@@ -150,6 +150,11 @@ export const registerResources = (
       'The font families the space loads, with their source and fallback'
     ],
     [
+      'Keyframes',
+      `plitzi://keyframes/${placeSegment(env)}`,
+      'The @keyframes the space declares, each frame by its offset, and those still written by hand in customCss'
+    ],
+    [
       'Schema variables',
       `plitzi://schema-variables/${placeSegment(env)}`,
       'Space-level values referenced via {{name}}'

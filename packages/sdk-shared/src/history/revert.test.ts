@@ -86,7 +86,7 @@ describe('revertSchema', () => {
 });
 
 describe('revertStyle', () => {
-  it('takes a style back through its selectors on every mode, tokens, fonts and theme', () => {
+  it('takes a style back through its selectors on every mode, tokens, fonts, keyframes and theme', () => {
     const before: Partial<HistoryStyle> = {
       platform: {
         desktop: { btn: { type: 'class', style: { color: 'red' } } as never },
@@ -95,6 +95,7 @@ describe('revertStyle', () => {
       },
       variables: { colors: { brand: '#f0f' } } as never,
       fonts: [{ family: 'Inter' } as never],
+      keyframes: { spin: { to: { transform: 'rotate(360deg)' } }, fade: { to: { opacity: 0 } } },
       theme: 'light' as never
     };
     const after = structuredClone(before) as HistoryStyle;
@@ -102,6 +103,7 @@ describe('revertStyle', () => {
     after.platform.mobile = {};
     (after.variables as Record<string, Record<string, string>>).colors.accent = '#0ff';
     after.fonts = [];
+    after.keyframes = { spin: { to: { transform: 'rotate(90deg)' } }, rise: { from: { opacity: 0 } } };
     after.theme = 'dark' as never;
 
     expect(revertStyle(after, diffStyle(before, after))).toEqual(before);

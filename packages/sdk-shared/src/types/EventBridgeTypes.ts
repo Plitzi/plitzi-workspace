@@ -47,6 +47,8 @@ export type EventBridgeEvent =
   | 'styleAddFont'
   | 'styleUpdateFont'
   | 'styleRemoveFont'
+  | 'styleSetKeyframes'
+  | 'styleRemoveKeyframes'
   | 'styleAddSnippet'
   | 'styleUpdateSettings'
   // Builder Events

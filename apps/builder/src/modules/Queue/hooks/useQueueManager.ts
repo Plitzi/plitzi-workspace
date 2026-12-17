@@ -282,6 +282,18 @@ const useQueueManager = ({
           return mutate('StyleRemoveFont', { family });
         }
 
+        case StyleActions.STYLE_SET_KEYFRAMES: {
+          const { name, frames } = item.action;
+
+          return mutate('StyleSetKeyframes', { name, frames });
+        }
+
+        case StyleActions.STYLE_REMOVE_KEYFRAMES: {
+          const { name } = item.action;
+
+          return mutate('StyleRemoveKeyframes', { name });
+        }
+
         case StyleActions.STYLE_UPDATE: {
           const { style, step } = item.action;
 

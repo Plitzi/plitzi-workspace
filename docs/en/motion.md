@@ -1,6 +1,6 @@
 # Motion — good practices
 
-Animation in a space is CSS: keyframes (the space's `keyframes`, kept at the top of its `customCss`), an `animation` or
+Animation in a space is CSS: keyframes (the space's `keyframes`, in its style beside its fonts), an `animation` or
 a `transition` on a class. Nothing
 stops a space from animating anything, and that is the risk — a page that looked smooth on the author's machine
 stutters on a phone, and stutters everywhere while it loads. This guide says what moves cheaply, what does not, and

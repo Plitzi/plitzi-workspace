@@ -146,16 +146,8 @@ const ASSET_SECTIONS: [PanelSection, ...PanelSection[]] = [
     )
   },
   { id: 'fonts', label: 'Fonts', content: <Fonts /> },
-  // An animation's steps, global to the space: kept in its settings' CSS, the draft's — locked on a branch.
-  {
-    id: 'keyframes',
-    label: 'Animations',
-    content: (
-      <NotOnBranch what="The keyframes">
-        <Keyframes />
-      </NotOnBranch>
-    )
-  }
+  // An animation's steps, global to the space: kept in its style, carried by a branch as the fonts are.
+  { id: 'keyframes', label: 'Animations', content: <Keyframes /> }
 ];
 
 /**

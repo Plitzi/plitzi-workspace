@@ -3,7 +3,6 @@ import type { ElementRuntime, WhileRunning } from '@plitzi/sdk-shared';
 import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
-import type { SpaceKeyframes } from '@plitzi/sdk-shared/style';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -325,10 +324,8 @@ export interface AISchemaVariable {
 /** Space-level settings: the arbitrary global CSS (`customCss`), state persistence, and the user/auth provider
  *  configuration. Every field is optional — a patch changes only the keys it sends. */
 export interface AISettings {
-  /** The space's own global CSS — without the notifications' rule (`notifications`) nor its keyframes (`keyframes`). */
+  /** The space's own global CSS — without the notifications' rule (`notifications`). */
   customCss?: string;
-  /** The space's @keyframes by name, each frame by its offset: what `upsertKeyframes` writes and classes play by name. */
-  keyframes?: SpaceKeyframes;
   /** How the toasts an `addNotification` step shows look: colours and shape, any CSS value. */
   notifications?: NotificationsSpec;
   /** Keep `runtime.state` — what `setState` writes — across reloads, filed under whoever is signed in. */

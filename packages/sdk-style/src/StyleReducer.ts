@@ -9,6 +9,7 @@ import StyleMap from './StyleMap';
 import type { SelectorValue } from './StyleMap/StyleMap';
 import type {
   DisplayMode,
+  KeyframesFrames,
   SnippetStyle,
   SpaceFont,
   Style,
@@ -36,6 +37,8 @@ export const StyleActions = {
   STYLE_ADD_FONT: 'STYLE_ADD_FONT',
   STYLE_UPDATE_FONT: 'STYLE_UPDATE_FONT',
   STYLE_REMOVE_FONT: 'STYLE_REMOVE_FONT',
+  STYLE_SET_KEYFRAMES: 'STYLE_SET_KEYFRAMES',
+  STYLE_REMOVE_KEYFRAMES: 'STYLE_REMOVE_KEYFRAMES',
   STYLE_ADD_SNIPPET: 'STYLE_ADD_SNIPPET',
   STYLE_UPDATE_SETTINGS: 'STYLE_UPDATE_SETTINGS'
 } as const;
@@ -87,6 +90,8 @@ export type StyleReducerActions = StyleReducerActionsBase &
         value: StyleVariableValue;
       }
     | { type: 'STYLE_REMOVE_VARIABLE'; category: StyleVariableCategory; name: string }
+    | { type: 'STYLE_SET_KEYFRAMES'; name: string; frames: KeyframesFrames }
+    | { type: 'STYLE_REMOVE_KEYFRAMES'; name: string }
     | { type: 'STYLE_ADD_FONT'; font: SpaceFont }
     | { type: 'STYLE_UPDATE_FONT'; family: string; font: SpaceFont }
     | { type: 'STYLE_REMOVE_FONT'; family: string }
@@ -236,6 +241,28 @@ const StyleReducer = (state: Style, action: StyleReducerActions) => {
 
       return produce(state, draft => {
         StyleMap.removeFont(draft, family);
+      });
+    }
+
+    // Keyframes: compiled into the stylesheet with the rest, so the cache is made again.
+
+    case StyleActions.STYLE_SET_KEYFRAMES: {
+      const { name, frames } = action;
+
+      return produce(state, draft => {
+        if (StyleMap.setKeyframes(draft, name, frames)) {
+          set(draft, 'cache', generateCache(draft));
+        }
+      });
+    }
+
+    case StyleActions.STYLE_REMOVE_KEYFRAMES: {
+      const { name } = action;
+
+      return produce(state, draft => {
+        if (StyleMap.removeKeyframes(draft, name)) {
+          set(draft, 'cache', generateCache(draft));
+        }
       });
     }
 

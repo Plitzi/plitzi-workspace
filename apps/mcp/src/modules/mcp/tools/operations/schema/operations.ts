@@ -19,9 +19,7 @@ import { deleteLayoutOp } from './pages/deleteLayout';
 import { deletePageOp } from './pages/deletePage';
 import { upsertLayoutOp } from './pages/upsertLayout';
 import { upsertPageOp } from './pages/upsertPage';
-import { deleteKeyframesOp } from './settings/deleteKeyframes';
 import { patchSettingsOp } from './settings/patchSettings';
-import { upsertKeyframesOp } from './settings/upsertKeyframes';
 import { deleteVariableOp } from './variables/deleteVariable';
 import { upsertVariableOp } from './variables/upsertVariable';
 
@@ -50,8 +48,6 @@ export const elementOps = {
   patchInteractionNode: patchInteractionNodeOp,
   deleteInteraction: deleteInteractionOp,
   patchSettings: patchSettingsOp,
-  upsertKeyframes: upsertKeyframesOp,
-  deleteKeyframes: deleteKeyframesOp,
   upsertComponent: upsertComponentOp,
   deleteComponent: deleteComponentOp
 };

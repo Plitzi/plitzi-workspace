@@ -178,6 +178,17 @@ export type FontHead = {
 
 //  ======== End Fonts ========
 
+// ======== Keyframes ========
+
+/** One frame's rules: kebab-case longhands, as a class's rules are stored. */
+export type KeyframeRules = Record<string, string | number>;
+
+/** A keyframes rule's frames by selector — `from`, `to`, `50%`, `0%, 100%` — in the order they are written. */
+export type KeyframesFrames = Record<string, KeyframeRules>;
+
+/** Every keyframes rule a space declares, by name. */
+export type SpaceKeyframes = Record<string, KeyframesFrames>;
+
 export type Style = {
   platform: Record<DisplayMode, Record<string, StyleItem>>;
   mode?: StyleMode;
@@ -187,6 +198,11 @@ export type Style = {
    *  because nothing else in the system loads a face. Optional because a document written before the manifest
    *  existed has none, and that is a real state every reader has to survive rather than a bug. */
   fonts?: SpaceFont[];
+  /**
+   * The space's own `@keyframes`, by name: global — any class plays one with `animation-name` — and compiled into
+   * `cache` with the rest. Optional, as `fonts`: a space that declares none has none.
+   */
+  keyframes?: SpaceKeyframes;
   /** The compiled stylesheet. Empty on a server-rendered page that links it as `cacheHref` instead. */
   cache: string;
   /**
@@ -211,6 +227,8 @@ export type StyleContextValue = {
   styleAddFont?: unknown;
   styleUpdateFont?: unknown;
   styleRemoveFont?: unknown;
+  styleSetKeyframes?: unknown;
+  styleRemoveKeyframes?: unknown;
   styleAddSnippet?: unknown;
   styleUpdateSettings?: unknown;
 };

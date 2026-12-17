@@ -2,13 +2,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
+import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
-import { keyframesCss, splitKeyframesCss } from '@plitzi/sdk-shared/style';
 
 import Keyframes from './Keyframes';
 
-import type { Style } from '@plitzi/sdk-shared';
+import type { SpaceKeyframes, Style } from '@plitzi/sdk-shared';
 import type { ContextType } from 'react';
+
+const workingBranch = vi.hoisted(() => ({ name: undefined as string | undefined }));
+vi.mock('@pmodules/Branches/useWorkingBranch', () => ({ default: () => workingBranch.name }));
 
 const showDialog = vi.fn(() => Promise.resolve(true));
 vi.mock('@plitzi/plitzi-ui/Modal', () => ({
@@ -34,35 +37,39 @@ const platform: Style['platform'] = {
   }
 };
 
-const panel = (customCss: string) => {
+const panel = (keyframes: SpaceKeyframes, customCss = 'body { margin: 0 }') => {
   const schemaUpdateSettings = vi.fn();
-  // The context's writer alone is what the panel reads of it.
+  const builderHandler = vi.fn();
+  // The contexts' writers alone are what the panel reads of them.
   const schema = { schemaUpdateSettings } as unknown as ContextType<typeof SchemaContext>;
+  const builder = { builderHandler } as unknown as ContextType<typeof BuilderContext>;
   render(
-    <StoreProvider value={{ style: { platform }, schema: { settings: { customCss } } }}>
-      <SchemaContext value={schema}>
-        <Keyframes />
-      </SchemaContext>
+    <StoreProvider value={{ style: { platform, keyframes }, schema: { settings: { customCss } } }}>
+      <BuilderContext value={builder}>
+        <SchemaContext value={schema}>
+          <Keyframes />
+        </SchemaContext>
+      </BuilderContext>
     </StoreProvider>
   );
 
-  // What it wrote, read back as the keyframes it declares and the CSS kept beside them.
-  return () => splitKeyframesCss(String(schemaUpdateSettings.mock.lastCall?.[0] ?? ''));
+  // The style's actions it called, and the CSS it wrote back, if any.
+  return { calls: () => builderHandler.mock.calls, css: (): unknown => schemaUpdateSettings.mock.lastCall?.[0] };
 };
 
 // Keyframes were written by hand in the space's CSS: none could be seen, picked, or told apart from what played them.
 describe('the keyframes panel', () => {
-  const stored = `${keyframesCss({ 'rl-spin': { to: { transform: 'rotate(360deg)' } } })}\n\nbody { margin: 0 }`;
+  const stored: SpaceKeyframes = { 'rl-spin': { to: { transform: 'rotate(360deg)' } } };
 
-  it('lists each keyframes with the classes that play it, and makes a new one beside the space’s CSS', () => {
+  it('lists each keyframes with the classes that play it, and makes a new one in the style', () => {
     const written = panel(stored);
 
     expect(screen.getByText('rl-spin')).toBeTruthy();
     expect(screen.getByText('1 frame · 1 class')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'New keyframes' }));
 
-    expect(Object.keys(written().keyframes)).toEqual(['rl-spin', 'fade-in']);
-    expect(written().customCss).toBe('body { margin: 0 }');
+    expect(written.calls()).toEqual([['styleSetKeyframes', 'fade-in', expect.any(Object)]]);
+    expect(written.css()).toBeUndefined();
   });
 
   it('is renamed only while no class plays it, and deleted saying what still plays it', async () => {
@@ -72,22 +79,45 @@ describe('the keyframes panel', () => {
     fireEvent.change(name, { target: { value: 'rl-turn' } });
     fireEvent.blur(name);
 
-    expect(screen.getByText('1 class plays it by this name: change their animation first.')).toBeTruthy();
+    expect(screen.getByText('.petal plays it by this name: change their animation first.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
-      expect(written().keyframes).toEqual({});
+      expect(written.calls()).toEqual([['styleRemoveKeyframes', 'rl-spin']]);
     });
   });
 
   // The demo's twenty-one were written as CSS: none was in the panel, nor offered to a class.
-  it('lists those written by hand in the space’s CSS, and moves one in to be edited here', () => {
-    const written = panel(`${stored}\n\n@keyframes rl-fall { from { top: 0 } to { top: 100% } }`);
+  it('lists those written by hand in the space’s CSS, and moves one into the style to be edited here', () => {
+    const written = panel(stored, 'body { margin: 0 }\n\n@keyframes rl-fall { from { top: 0 } to { top: 100% } }');
 
     // Written by hand, it is played by the classes that name it as any other.
     expect(screen.getByText('1 class')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit rl-fall here' }));
 
-    expect(written().keyframes['rl-fall']).toEqual({ from: { top: '0' }, to: { top: '100%' } });
-    expect(written().customCss).toBe('body { margin: 0 }');
+    expect(written.calls()).toEqual([['styleSetKeyframes', 'rl-fall', { from: { top: '0' }, to: { top: '100%' } }]]);
+    expect(written.css()).toBe('body { margin: 0 }');
+  });
+
+  // The website's keyframes are played by its CSS, not its classes: they read as unplayed, and deleting one said so.
+  it('counts the space’s CSS among what plays one', () => {
+    panel({ ...stored, 'rl-glow': { to: { opacity: 1 } } }, '.hero { animation: rl-glow 2s ease infinite; }');
+
+    expect(screen.getByText('1 frame · Advanced style')).toBeTruthy();
+    fireEvent.click(screen.getByText('rl-glow'));
+
+    expect(screen.getByText('Played by Advanced style.')).toBeTruthy();
+  });
+
+  // That CSS is the draft's: moved in on a branch, the branch would play it twice and the draft lose it.
+  it('moves none in on a branch', () => {
+    workingBranch.name = 'spring';
+    try {
+      panel(stored, '@keyframes rl-fall { to { top: 0 } }');
+
+      expect(screen.queryByRole('button', { name: 'Edit rl-fall here' })).toBeNull();
+      expect(screen.getByText(/move them in from the draft/)).toBeTruthy();
+    } finally {
+      workingBranch.name = undefined;
+    }
   });
 });

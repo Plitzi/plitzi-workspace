@@ -1,5 +1,7 @@
 import { get, set } from '@plitzi/plitzi-ui/helpers';
 
+import { isFrameSelector, isKeyframesName, SDK_KEYFRAMES_PREFIX } from '@plitzi/sdk-shared/style';
+
 import processSelector from '../helpers/processSelector';
 import getStyleItem from './helpers/getStyleItem';
 import addSelector from './methods/addSelector';
@@ -7,6 +9,7 @@ import updateSelector from './methods/updateSelector';
 
 import type {
   DisplayMode,
+  KeyframesFrames,
   SpaceFont,
   Style,
   StyleCategory,
@@ -277,6 +280,40 @@ class StyleMap {
     category: StyleVariableCategory,
     name: string
   ) => this.getInstance(style).removeVariable(category, name);
+
+  // Keyframes
+
+  /**
+   * A keyframes set whole by its name — what `animation-name` plays —, the name and every frame's offset checked: a
+   * name CSS reads unquoted and the SDK's own do not take, offsets `from`, `to` or a percentage. A refused one changes
+   * nothing.
+   */
+  static setKeyframes = (style: Pick<Style, 'keyframes'>, name: string, frames: KeyframesFrames): boolean => {
+    if (
+      !isKeyframesName(name) ||
+      name.startsWith(SDK_KEYFRAMES_PREFIX) ||
+      Object.keys(frames).length === 0 ||
+      !Object.keys(frames).every(isFrameSelector)
+    ) {
+      return false;
+    }
+
+    style.keyframes = { ...style.keyframes, [name]: frames };
+
+    return true;
+  };
+
+  /** A keyframes taken away by its name; nothing when the space has none of that name. */
+  static removeKeyframes = (style: Pick<Style, 'keyframes'>, name: string): boolean => {
+    if (!style.keyframes || !Object.hasOwn(style.keyframes, name)) {
+      return false;
+    }
+
+    const { [name]: _removed, ...rest } = style.keyframes;
+    style.keyframes = rest;
+
+    return true;
+  };
 
   // Fonts
 

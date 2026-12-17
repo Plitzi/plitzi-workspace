@@ -1,9 +1,4 @@
-import {
-  isFrameSelector,
-  isKeyframesName,
-  SDK_KEYFRAMES_PREFIX,
-  withKeyframesCss as withKeyframesRule
-} from '@plitzi/sdk-shared/style';
+import { isFrameSelector, isKeyframesName, SDK_KEYFRAMES_PREFIX } from '@plitzi/sdk-shared/style';
 
 import { AuthoringError } from './codes';
 import { css } from '../style/css';
@@ -11,7 +6,6 @@ import { css } from '../style/css';
 import type { CssProps } from '../style/types';
 import type { KeyframesFrames, SpaceKeyframes } from '@plitzi/sdk-shared/style';
 
-export { splitKeyframesCss } from '@plitzi/sdk-shared/style';
 export type { SpaceKeyframes } from '@plitzi/sdk-shared/style';
 
 /**
@@ -71,7 +65,3 @@ export const authorKeyframes = (spec: KeyframesSpec | undefined): SpaceKeyframes
     })
   );
 };
-
-/** The space's custom CSS with its keyframes at its top — where the style editor reads them back — checked first. */
-export const withKeyframesCss = (customCss: string, spec: KeyframesSpec | undefined): string =>
-  withKeyframesRule(customCss, authorKeyframes(spec));

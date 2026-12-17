@@ -98,6 +98,7 @@ const KIND_NOUN: Record<Exclude<ChangeKind, 'element'>, string> = {
   idStyle: 'id style',
   token: 'token',
   font: 'font',
+  keyframes: 'keyframes',
   file: 'function file'
 };
 

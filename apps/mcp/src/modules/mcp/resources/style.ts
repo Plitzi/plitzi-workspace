@@ -9,6 +9,7 @@ import {
   globalsUri,
   idUri,
   idsUri,
+  keyframesUri,
   styleVarUri,
   styleVarsUri
 } from '../helpers';
@@ -20,6 +21,7 @@ import {
   globalStyleTypes,
   idStyleIds,
   idStyleToAI,
+  keyframesToAI,
   styleVariablesToAI
 } from '../tools/operations/style/translator';
 
@@ -27,7 +29,7 @@ import type { Space } from '../helpers';
 import type { Env, ResourceEnvelope } from '../types';
 
 /** Style-schema reads: definitions, global (per-type) styles, design-token variables by category, and the fonts
- *  the space declares. Returns
+ *  and keyframes the space declares. Returns
  *  undefined when the URI belongs to another domain, null when the shape is ours but the ref does not resolve. */
 export const readStyleResource = (
   space: Space,
@@ -76,6 +78,10 @@ export const readStyleResource = (
     const font = (space.style.fonts ?? []).find(item => item.family === decodeURIComponent(family));
 
     return font ? envelope(font) : null;
+  }
+
+  if (uri === keyframesUri(env)) {
+    return envelope(keyframesToAI(space.style, space.schema.settings.customCss));
   }
 
   if (uri === styleVarsUri(env)) {

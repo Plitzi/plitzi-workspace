@@ -11,7 +11,7 @@ import type { KeyframeRules, KeyframesFrames } from '@plitzi/sdk-shared/style';
 export type KeyframesEditorProps = {
   name: string;
   frames: KeyframesFrames;
-  /** The classes that play it, by name. */
+  /** What plays it: its classes (`.petal`) and the space's CSS (`Advanced style`). */
   playedBy: readonly string[];
   /** The space's other keyframes' names: one it may not be renamed to. */
   taken: readonly string[];
@@ -21,8 +21,8 @@ export type KeyframesEditorProps = {
 };
 
 /**
- * A keyframes opened: its name — renamed only while no class plays it, which would stop playing it —, the classes that
- * do, a preview, and its frames in the order they play.
+ * A keyframes opened: its name — renamed only while nothing plays it, which would stop playing it —, what does, a
+ * preview, and its frames in the order they play.
  */
 const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, onDelete }: KeyframesEditorProps) => {
   const [draft, setDraft] = useState(name);
@@ -30,7 +30,7 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
   const problem = !renaming
     ? undefined
     : playedBy.length > 0
-      ? `${playedBy.length === 1 ? '1 class plays' : `${String(playedBy.length)} classes play`} it by this name: change their animation first.`
+      ? `${playedBy.join(', ')} play${playedBy.length === 1 ? 's' : ''} it by this name: change their animation first.`
       : nameProblem(draft.trim(), taken);
 
   const handleCommit = useCallback(() => {
@@ -75,8 +75,8 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
       <Input size="xs" label="Name" value={draft} error={problem} onChange={setDraft} onBlur={handleCommit} />
       <p className="text-ui-fg-muted m-0 text-[11px]">
         {playedBy.length === 0
-          ? 'No class plays it yet: pick it in a class’s Animations (Style → Effects).'
-          : `Played by ${playedBy.map(each => `.${each}`).join(', ')}.`}
+          ? 'Nothing plays it yet: pick it in a class’s Animations (Style → Effects).'
+          : `Played by ${playedBy.join(', ')}.`}
       </p>
       <KeyframesPreview name={name} frames={frames} />
       {ordered.map(([offset, rules]) => (

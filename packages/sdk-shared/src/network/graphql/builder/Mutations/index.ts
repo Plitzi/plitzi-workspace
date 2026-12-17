@@ -136,6 +136,8 @@ import SpaceRemoveVisitorMutation from './Space/visitors/SpaceRemoveVisitorMutat
 import StyleAddFontMutation from './Style/fonts/StyleAddFontMutation';
 import StyleRemoveFontMutation from './Style/fonts/StyleRemoveFontMutation';
 import StyleUpdateFontMutation from './Style/fonts/StyleUpdateFontMutation';
+import StyleRemoveKeyframesMutation from './Style/keyframes/StyleRemoveKeyframesMutation';
+import StyleSetKeyframesMutation from './Style/keyframes/StyleSetKeyframesMutation';
 import StyleAddSelectorMutation from './Style/selectors/StyleAddSelectorMutation';
 import StyleRemoveSelectorMutation from './Style/selectors/StyleRemoveSelectorMutation';
 import StyleRemoveSelectorsMutation from './Style/selectors/StyleRemoveSelectorsMutation';
@@ -404,6 +406,8 @@ export type BuilderMutationsMap = {
   StyleAddFont: unknown;
   StyleUpdateFont: unknown;
   StyleRemoveFont: unknown;
+  StyleSetKeyframes: unknown;
+  StyleRemoveKeyframes: unknown;
   StyleAddVariable: unknown;
   StyleUpdateVariable: unknown;
   StyleRemoveVariable: unknown;
@@ -556,6 +560,8 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   StyleAddFont: StyleAddFontMutation,
   StyleUpdateFont: StyleUpdateFontMutation,
   StyleRemoveFont: StyleRemoveFontMutation,
+  StyleSetKeyframes: StyleSetKeyframesMutation,
+  StyleRemoveKeyframes: StyleRemoveKeyframesMutation,
   StyleAddVariable: StyleAddVariableMutation,
   StyleUpdateVariable: StyleUpdateVariableMutation,
   StyleRemoveVariable: StyleRemoveVariableMutation,

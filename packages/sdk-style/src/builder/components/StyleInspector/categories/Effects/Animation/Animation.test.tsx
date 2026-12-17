@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
-import { keyframesCss } from '@plitzi/sdk-shared/style';
 
 import Animation from './Animation';
 import StyleInspectorContext from '../../../StyleInspectorContext';
@@ -21,7 +20,7 @@ const shown = (values: Record<string, string>) => {
     inheritData: {}
   } as unknown as StyleInspectorContextValue;
   render(
-    <StoreProvider value={{ schema: { settings: { customCss: keyframesCss(keyframes) } } }}>
+    <StoreProvider value={{ style: { keyframes }, schema: { settings: { customCss: '' } } }}>
       <StyleInspectorContext value={inspecting}>
         <Animation values={values} />
       </StyleInspectorContext>

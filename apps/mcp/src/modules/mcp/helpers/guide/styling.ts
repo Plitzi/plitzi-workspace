@@ -122,7 +122,8 @@ it on the class that sets the property (a \`playing\` speed on \`petal\` loses t
 - **Keyframes** are the space's, global: any class plays one by name (\`animation: spin 1s linear infinite\`).
   \`upsertKeyframes { name, frames }\` declares one or replaces it whole — \`frames\` by offset (\`from\`, \`to\`,
   \`"50%"\`, \`"0%, 100%"\`), each written as a class's CSS, held to the same vocabulary; \`deleteKeyframes { name }\`
-  removes it (a class still naming it plays nothing); one written by hand in \`customCss\` under the name is replaced. They read back as \`keyframes\` in \`plitzi://settings/{env}\`.
-  The draft's alone, as the settings are: refused on a branch.
+  removes it (a class still naming it plays nothing). Kept in the style, beside the fonts, and read back in
+  \`plitzi://keyframes/{env}\`, which also names those still written by hand in \`customCss\`: an \`upsertKeyframes\` of
+  that name takes one in (on the draft — that CSS is the draft's, so a branch refuses it).
 
 `;

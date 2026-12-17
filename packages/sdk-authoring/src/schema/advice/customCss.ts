@@ -1,7 +1,8 @@
-import { splitNotificationsCss } from '@plitzi/sdk-shared/style';
+import { handWrittenKeyframes, splitNotificationsCss } from '@plitzi/sdk-shared/style';
 
 import { declaredClasses } from './declaredClasses';
 import { foldCustomCss } from '../../decompile/customCss';
+import { isCssProperty } from '../../style/properties';
 
 import type { Suggestion } from './types';
 import type { Schema, Style } from '@plitzi/sdk-shared';
@@ -15,6 +16,7 @@ import type { Schema, Style } from '@plitzi/sdk-shared';
  * - What the SDK already does for every space: the stills for a visitor who asked for less motion, the theme toggle
  *   showing the icon of the scheme in use.
  * - The toasts dressed by hand, which `notifications` dresses.
+ * - Keyframes written by hand, which the space's `keyframes` holds — where the builder edits them and a class picks them.
  */
 
 /** The universal reset a space writes for `prefers-reduced-motion`, which the SDK's base layer makes already. */
@@ -103,6 +105,32 @@ export const suggestCustomCss = (schema: Schema, style: Style): Suggestion[] => 
         "{ font: 'var(--font-sans)', fontWeight: '500', minHeight: '0px', iconSize: '18px', closeColor: " +
         "'var(--muted)', progressHeight: '2px' }` — beside their colours; keep in `customCss` only what those do " +
         'not say.'
+    });
+  }
+
+  // Those whose every frame reads as rules of the vocabulary: one animating CSS it lacks stays where it is.
+  const movable = handWrittenKeyframes(ownCss).filter(
+    rule =>
+      rule.frames !== undefined &&
+      Object.values(rule.frames).every(rules =>
+        Object.keys(rules).every(property => isCssProperty(property) || property.startsWith('--'))
+      )
+  );
+  if (movable.length > 0) {
+    const names = [...new Set(movable.map(rule => rule.name))];
+    suggestions.push({
+      code: 'custom-css-keyframes',
+      elementIds: [],
+      saves: 0,
+      message:
+        `${String(names.length)} keyframes ${names.length === 1 ? 'is' : 'are'} written by hand in \`customCss\`: ` +
+        `${names
+          .slice(0, SHOWN_TARGETS)
+          .map(name => `\`${name}\``)
+          .join(', ')}${names.length > SHOWN_TARGETS ? `, and ${String(names.length - SHOWN_TARGETS)} more` : ''}. ` +
+        `Declare ${names.length === 1 ? 'it' : 'them'} in the space's \`keyframes\` — \`keyframes: { '${names[0]}': ` +
+        "{ from: { … }, to: { … } } }` — where the builder edits them (Assets → Animations) and a class's animations " +
+        'offer them; keep in `customCss` only keyframes animating CSS outside the vocabulary.'
     });
   }
 

@@ -15,5 +15,5 @@ const t = createTw({ colors: tokens(variables) });   // bg-surface → var(--sur
 - `hover:`, `focus-visible:`, `active:`… are the class's states; `group-hover/card:` is how it looks inside an
   ancestor wearing the class `card`.
 - What has no exact equivalent is refused with what to write instead (`tw-no-equivalent`): `sm:`/`xl:`, `dark:` (a
-  token with both values), `space-x-*` (`gap`), `animate-*` (keyframes in `customCss`). An unknown class is
+  token with both values), `space-x-*` (`gap`), `animate-*` (the space's `keyframes`). An unknown class is
   `tw-unknown-class` with the closest one; two classes that tie on a property are `tw-class-conflict`.

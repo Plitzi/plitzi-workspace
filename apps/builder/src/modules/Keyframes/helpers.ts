@@ -37,6 +37,37 @@ export const classesPlaying = (platform: Style['platform'], name: string): strin
   return [...playing].sort();
 };
 
+const CSS_ANIMATION = /(?:^|[\s;{])(?:-webkit-)?animation(-name)?\s*:\s*([^;}]*)/g;
+
+/** Whether the space's CSS plays a keyframes by name: in an `animation` or an `animation-name` of any rule of it. */
+export const cssPlays = (css: string, name: string): boolean =>
+  Array.from(css.matchAll(CSS_ANIMATION)).some(([, longhand, value]) =>
+    (longhand ? value.split(',') : value.split(/[\s,]+/)).some(word => word.trim() === name)
+  );
+
+/** Where the space's CSS is edited, as a player of a keyframes is named beside its classes. */
+export const ADVANCED_STYLE = 'Advanced style';
+
+/**
+ * What plays a keyframes by name — its classes (`.petal`) and the space's CSS (`Advanced style`) —: what stops
+ * animating once it is renamed or removed.
+ */
+export const playersOf = (platform: Style['platform'], css: string, name: string): string[] => [
+  ...classesPlaying(platform, name).map(each => `.${each}`),
+  ...(cssPlays(css, name) ? [ADVANCED_STYLE] : [])
+];
+
+/** What plays it, in a row's few words: `unplayed`, `2 classes`, `Advanced style`, `1 class · Advanced style`. */
+export const playedSummary = (players: readonly string[]): string => {
+  const classes = players.filter(player => player !== ADVANCED_STYLE).length;
+  const parts = [
+    ...(classes > 0 ? [`${String(classes)} class${classes === 1 ? '' : 'es'}`] : []),
+    ...(players.includes(ADVANCED_STYLE) ? [ADVANCED_STYLE] : [])
+  ];
+
+  return parts.length > 0 ? parts.join(' · ') : 'unplayed';
+};
+
 /** A name no keyframes of the space has yet: `fade-in`, then `fade-in-2`… */
 export const freshName = (taken: readonly string[], base = 'fade-in'): string => {
   let name = base;

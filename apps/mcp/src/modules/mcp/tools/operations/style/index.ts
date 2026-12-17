@@ -19,4 +19,6 @@ export * from './idStyles/deleteIdStyle';
 export * from './variables/upsertStyleVariable';
 export * from './fonts/upsertFont';
 export * from './fonts/deleteFont';
+export * from './keyframes/upsertKeyframes';
+export * from './keyframes/deleteKeyframes';
 export * from './variables/deleteStyleVariable';

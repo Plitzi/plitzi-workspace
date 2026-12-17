@@ -1,4 +1,4 @@
-import { componentView, fail, findComponentByRef, pageUri } from '../../helpers';
+import { componentView, fail, findComponentByRef, pageUri, settingsUri } from '../../helpers';
 import { isStyleOp } from '../operations';
 import * as actions from '../operations/actions';
 import * as connectors from '../operations/connectors';
@@ -41,9 +41,6 @@ const executeRooted = (space: Space, env: Env, op: Operation): OpResult => {
 
 /** What a branch does not carry — each environment's flags, the code, the data — refused there, never written to the draft. */
 const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
-  // The space's keyframes are in its settings' CSS, the draft's.
-  'upsertKeyframes',
-  'deleteKeyframes',
   'upsertFlag',
   'deleteFlag',
   'upsertConnector',
@@ -146,9 +143,9 @@ const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
     case 'deleteFont':
       return style.deleteFont(space, env, op);
     case 'upsertKeyframes':
-      return schema.upsertKeyframes(space, env, op);
+      return style.upsertKeyframes(space, env, op);
     case 'deleteKeyframes':
-      return schema.deleteKeyframes(space, env, op);
+      return style.deleteKeyframes(space, env, op);
     case 'upsertConnector':
       return connectors.upsertConnector(space, env, op);
     case 'patchConnector':
@@ -242,6 +239,15 @@ export const applyOperations = (space: Space, env: Env, ops: Operation[]): Mutat
       case 'upsertDataFile':
       case 'deleteDataFile':
         outcome.changedData = true;
+        break;
+      // The style's keyframes, and the settings too when one written by hand in `customCss` left it.
+      case 'upsertKeyframes':
+      case 'deleteKeyframes':
+        outcome.changedStyle = true;
+        if (result.staleResources.includes(settingsUri(env))) {
+          outcome.changedSchema = true;
+        }
+
         break;
       // Elements and the classes they declare: both stores.
       case 'addSpec':

@@ -153,7 +153,7 @@ const tokensOf = (variables: Style['variables'] | undefined): Record<string, unk
   );
 
 /** The part of a style a history reads. Its `cache` is not: it is the whole stylesheet, compiled from the rest. */
-export type HistoryStyle = Pick<Style, 'platform' | 'variables' | 'fonts' | 'theme' | 'mode'>;
+export type HistoryStyle = Pick<Style, 'platform' | 'variables' | 'fonts' | 'keyframes' | 'theme' | 'mode'>;
 
 /**
  * What changed between two versions of a style. A selector is one entity across the display modes, so "tablet only"
@@ -173,6 +173,7 @@ export const diffStyle = (before: Partial<HistoryStyle>, after: Partial<HistoryS
       byKey(before.fonts, font => font.family),
       byKey(after.fonts, font => font.family)
     ),
+    ...diffKeyed('keyframes', before.keyframes ?? {}, after.keyframes ?? {}),
     ...diffKeyed('setting', { theme: before.theme, mode: before.mode }, { theme: after.theme, mode: after.mode })
   ];
 };

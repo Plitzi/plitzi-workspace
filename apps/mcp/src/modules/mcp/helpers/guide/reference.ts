@@ -73,6 +73,7 @@ and go on with the tools you have meanwhile.
 - \`plitzi://id-styles/{env}\` — DOM **ids** that have an id rule (\`#id\`) targeting a single element. \`/{targetId}\` for one.
 - \`plitzi://style-variables/{env}\` — design tokens by category. \`/{category}\` for one.
 - \`plitzi://fonts/{env}\` — the font **families the space loads**, with their source and fallback. \`/{family}\` for one.
+- \`plitzi://keyframes/{env}\` — the space's **@keyframes**, each frame by its offset, and the names still hand-written in \`customCss\`.
 - \`plitzi://schema-variables/{env}\` — space-level values referenced in props as \`{{name}}\`.
 - \`plitzi://flags/{env}\` — the space's **feature flags**, each a default and its rules (see **Feature flags**).
 - \`plitzi://settings/{env}\` — space-level settings: the global \`customCss\` and the state/auth (user-provider) config.

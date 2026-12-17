@@ -19,6 +19,7 @@ import type {
 import type {
   DisplayMode,
   SnippetStyle,
+  KeyframesFrames,
   SpaceFont,
   Style,
   StyleCategory,
@@ -233,6 +234,18 @@ const BuilderStyleContextProvider = ({
     [dispatchStyle]
   );
 
+  const styleSetKeyframes = useCallback(
+    (name: string, frames: KeyframesFrames, fromSubscriptions = false) =>
+      dispatchStyle({ type: StyleActions.STYLE_SET_KEYFRAMES, name, frames, fromSubscriptions }),
+    [dispatchStyle]
+  );
+
+  const styleRemoveKeyframes = useCallback(
+    (name: string, fromSubscriptions = false) =>
+      dispatchStyle({ type: StyleActions.STYLE_REMOVE_KEYFRAMES, name, fromSubscriptions }),
+    [dispatchStyle]
+  );
+
   const styleAddSnippet = useCallback(
     (style: SnippetStyle, fromSubscriptions = false) =>
       dispatchStyle({ type: StyleActions.STYLE_ADD_SNIPPET, style, fromSubscriptions }),
@@ -297,6 +310,10 @@ const BuilderStyleContextProvider = ({
     subscriptionManager.subscribe('STYLE_UPDATE_FONT', ({ family, font }) => styleUpdateFont(family, font, true));
     subscriptionManager.subscribe('STYLE_REMOVE_FONT', ({ family }) => styleRemoveFont(family, true));
 
+    // Keyframes
+    subscriptionManager.subscribe('STYLE_SET_KEYFRAMES', ({ name, frames }) => styleSetKeyframes(name, frames, true));
+    subscriptionManager.subscribe('STYLE_REMOVE_KEYFRAMES', ({ name }) => styleRemoveKeyframes(name, true));
+
     // Others
     subscriptionManager.subscribe('STYLE_UPDATE_SETTINGS', ({ path, value }) => styleUpdateSettings(path, value, true));
 
@@ -317,6 +334,8 @@ const BuilderStyleContextProvider = ({
           'STYLE_ADD_FONT',
           'STYLE_UPDATE_FONT',
           'STYLE_REMOVE_FONT',
+          'STYLE_SET_KEYFRAMES',
+          'STYLE_REMOVE_KEYFRAMES',
           'STYLE_UPDATE_SETTINGS'
         ],
         true
@@ -338,6 +357,8 @@ const BuilderStyleContextProvider = ({
     styleAddFont,
     styleUpdateFont,
     styleRemoveFont,
+    styleSetKeyframes,
+    styleRemoveKeyframes,
     styleUpdateSettings
   ]);
 
@@ -357,6 +378,8 @@ const BuilderStyleContextProvider = ({
       styleAddFont,
       styleUpdateFont,
       styleRemoveFont,
+      styleSetKeyframes,
+      styleRemoveKeyframes,
       styleAddSnippet,
       styleUpdateSettings
     }),
@@ -375,6 +398,8 @@ const BuilderStyleContextProvider = ({
       styleAddFont,
       styleUpdateFont,
       styleRemoveFont,
+      styleSetKeyframes,
+      styleRemoveKeyframes,
       styleAddSnippet,
       styleUpdateSettings
     ]

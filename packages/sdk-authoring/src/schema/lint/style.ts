@@ -127,7 +127,10 @@ const lintVariables = (ctx: LintContext): void => {
  * (`plitzi-…`). Warned, not refused: a plugin's stylesheet can declare one out of sight of the space.
  */
 const lintAnimations = (ctx: LintContext): void => {
-  const declared = new Set(keyframesNamesIn(ctx.schema.settings.customCss));
+  const declared = new Set([
+    ...Object.keys(ctx.style.keyframes ?? {}),
+    ...keyframesNamesIn(ctx.schema.settings.customCss)
+  ]);
   const reported = new Set<string>();
   const items = Object.values(ctx.style.platform).flatMap(items => Object.values(items));
   for (const item of items) {

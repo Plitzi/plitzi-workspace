@@ -255,6 +255,9 @@ export const revertStyle = <S extends Partial<HistoryStyle>>(style: S, entries: 
     ...(next.fonts || ofKind(entries, 'font').length > 0
       ? { fonts: revertList(next.fonts ?? [], font => font.family, ofKind(entries, 'font')) }
       : {}),
+    ...(next.keyframes || ofKind(entries, 'keyframes').length > 0
+      ? { keyframes: revertKeyed(next.keyframes ?? {}, ofKind(entries, 'keyframes')) }
+      : {}),
     ...(theme ? { theme: beforeOf(theme) } : {}),
     ...(mode ? { mode: beforeOf(mode) } : {})
   };

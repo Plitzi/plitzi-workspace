@@ -115,6 +115,11 @@ export const SUGGESTION_CODES = {
     means: 'the toasts or their icon, close button or progress bar dressed with `.Toastify__*` rules in `customCss`',
     fix: '`notifications: { font, fontSize, fontWeight, minHeight, iconSize, closeColor, progressHeight, … }`'
   },
+  'custom-css-keyframes': {
+    kind: 'suggested',
+    means: '`@keyframes` written by hand in `customCss`, every frame of them rules the space’s `keyframes` can hold',
+    fix: "the space's `keyframes` — `keyframes: { spin: { to: { transform: 'rotate(360deg)' } } }` — where the builder edits them and a class's animations offer them"
+  },
   'heavy-animation': {
     kind: 'suggested',
     means:

@@ -267,14 +267,29 @@ const CLAUSES: Record<Cost, (selector: string) => string> = {
     'animation-play-state: running; }` in `customCss`'
 };
 
-export const suggestMotion = (schema: Schema, style: Style): Suggestion[] => {
-  const customCss = schema.settings.customCss;
-  if (!customCss.trim()) {
-    return [];
+/** The space's own keyframes (`style.keyframes`) with what each animates off the compositor, added to `found`. */
+const styleKeyframesIn = (style: Style, found: Map<string, Map<string, Cost>>) => {
+  for (const [name, frames] of Object.entries(style.keyframes ?? {})) {
+    const costs = new Map<string, Cost>();
+    for (const property of Object.values(frames).flatMap(rules => Object.keys(rules))) {
+      const cost = costOf(property);
+      if (cost) {
+        costs.set(property, cost);
+      }
+    }
+
+    if (costs.size > 0) {
+      found.set(name, costs);
+    }
   }
 
-  const segments = stylesheetSegments(customCss);
-  const keyframes = keyframesIn(segments, new Map());
+  return found;
+};
+
+export const suggestMotion = (schema: Schema, style: Style): Suggestion[] => {
+  const segments = stylesheetSegments(schema.settings.customCss);
+  // The style's keyframes, and those still written by hand in `customCss`.
+  const keyframes = styleKeyframesIn(style, keyframesIn(segments, new Map()));
   if (keyframes.size === 0) {
     return [];
   }

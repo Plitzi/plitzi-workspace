@@ -348,7 +348,7 @@ export const ELSEWHERE: readonly [RegExp, string][] = [
     /^(space|divide)-/,
     'it styles the children, not the element: give the element `gap` (`flex gap-4`, `grid gap-4`), or the children a class of their own.'
   ],
-  [/^animate-/, 'an animation needs its keyframes: declare them in `customCss` and name them with `animation`.'],
+  [/^animate-/, "an animation needs its keyframes: declare them in the space's `keyframes` and name them with `animation`."],
   [
     /^p[se]-|^m[se]-|^border-[se]-|^rounded-[se][se]?-|^(start|end)-/,
     'Plitzi holds the physical sides: write `l` or `r` (`pl-4`, `mr-2`).'

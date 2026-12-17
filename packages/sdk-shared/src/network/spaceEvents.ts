@@ -73,6 +73,9 @@ const schemaFlag = z.custom<SchemaFlag>(isSchemaFlag, { message: 'expected a fla
 
 const styleAttributes = z.custom<StyleItem['attributes']>(isRecord, { message: 'expected a style attributes object' });
 
+/** A keyframes rule's frames by offset, each its CSS — `SpaceKeyframes`' values. */
+const keyframesFrames = z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()])));
+
 const spaceFont = z.custom<SpaceFont>(
   value => isRecord(value) && typeof value.family === 'string' && typeof value.source === 'string',
   { message: 'expected a font with a family and a source' }
@@ -139,6 +142,8 @@ export const spaceEventSchemas = {
   STYLE_UPDATED: z.object({
     platform: z.custom<Style['platform']>(isRecord),
     variables: z.custom<Style['variables']>(isRecord),
+    // An agent's batch may have changed them, and they are compiled into the cache beside it.
+    keyframes: z.record(z.string(), keyframesFrames).optional(),
     cache: z.string()
   }),
 
@@ -242,6 +247,9 @@ export const spaceEventSchemas = {
   STYLE_ADD_FONT: z.object({ font: spaceFont }),
   STYLE_UPDATE_FONT: z.object({ family: z.string(), font: spaceFont }),
   STYLE_REMOVE_FONT: z.object({ family: z.string() }),
+  // A keyframes is addressed by its name: what `animation-name` plays, set whole.
+  STYLE_SET_KEYFRAMES: z.object({ name: z.string(), frames: keyframesFrames }),
+  STYLE_REMOVE_KEYFRAMES: z.object({ name: z.string() }),
 
   // A component edit travels as the call that made it, as a rename does: re-applying it on the receiver is exactly
   // what the writer did, and moving a subtree into a component touches more of the document than it would name.

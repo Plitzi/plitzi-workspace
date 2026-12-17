@@ -15,6 +15,7 @@ import {
   defsUri,
   foldersUri,
   fontsUri,
+  keyframesUri,
   interactionsUri,
   layoutsUri,
   mcpVersion,
@@ -212,6 +213,8 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
       // declares renders in a fallback silently, and an agent about to write typography should know before it adds
       // another one.
       { key: 'fonts', value: fontsToAI(space.style), read: fontsUri(env) },
+      // Names only: what a class's `animation-name` may play. The frames are a read away.
+      { key: 'keyframes', value: Object.keys(space.style.keyframes ?? {}), read: keyframesUri(env) },
       { key: 'settings', value: settingsToAI(space.schema), read: settingsUri(env) },
       { key: 'definitions', value: definitionRefs(space.style), read: defsUri(env) },
       // The two catalogs an agent consults once it has something specific to wire, rather than to orient itself.

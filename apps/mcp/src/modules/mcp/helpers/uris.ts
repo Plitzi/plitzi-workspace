@@ -77,6 +77,7 @@ export const idsUri = (env: Env): string => `plitzi://id-styles/${placeSegment(e
 export const idUri = (env: Env, targetId: string): string => `plitzi://id-styles/${placeSegment(env)}/${targetId}`;
 export const fontsUri = (env: Env): string => `plitzi://fonts/${placeSegment(env)}`;
 export const fontUri = (env: Env, family: string): string => `plitzi://fonts/${placeSegment(env)}/${family}`;
+export const keyframesUri = (env: Env): string => `plitzi://keyframes/${placeSegment(env)}`;
 export const styleVarsUri = (env: Env): string => `plitzi://style-variables/${placeSegment(env)}`;
 export const styleVarUri = (env: Env, category: string): string =>
   `plitzi://style-variables/${placeSegment(env)}/${category}`;

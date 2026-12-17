@@ -184,9 +184,10 @@ describe('specFromSpace', () => {
     const { spec } = specFromSpace(first);
 
     expect(compareSpaces(first, second)).toEqual([]);
-    // Read back from the CSS they were written as: every value is its text.
-    expect(spec.keyframes).toEqual({ 'caret-blink': { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0' } } });
-    expect(first.schema.settings.customCss).toMatch(/^@keyframes caret-blink \{/);
+    // Kept in the style, apart from the space's CSS, and compiled into its stylesheet: read back as they were written.
+    expect(first.style.keyframes).toEqual({ 'caret-blink': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0 } } });
+    expect(spec.keyframes).toEqual(first.style.keyframes);
+    expect(first.style.cache).toContain('@keyframes caret-blink {');
     expect(first.style.platform.desktop.caret.cache).toContain('&::after{content:"|";}');
     expect(first.style.platform.desktop.caret.cache).toContain('@media (prefers-reduced-motion: reduce)');
     expect(first.style.platform.desktop.caret.cache).toContain('@container card (max-width: 30rem)');

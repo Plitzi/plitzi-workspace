@@ -26,6 +26,13 @@ describe('keyframes written by hand in a space’s CSS', () => {
     expect(odd).toMatchObject({ name: 'odd', frames: undefined });
   });
 
+  // A custom property was refused as a property, and the website's spotlight stayed out of the editor.
+  it('read a custom property in its own case, and any other in lower case', () => {
+    const [spot] = handWrittenKeyframes('@keyframes lp-spot { 0% { --lpSpotX: 18%; OPACITY: 0 } }');
+
+    expect(spot.frames).toEqual({ '0%': { '--lpSpotX': '18%', opacity: '0' } });
+  });
+
   it('are taken out of it by name, what is around them kept', () => {
     expect(withoutHandWrittenKeyframes(css, 'rl-bloom')).not.toContain('rl-bloom');
     expect(withoutHandWrittenKeyframes(css, 'aurelle-marquee').startsWith('.x { color: red }')).toBe(true);

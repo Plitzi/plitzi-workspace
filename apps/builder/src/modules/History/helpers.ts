@@ -332,6 +332,7 @@ export const KIND_LABEL: Record<ChangeKind, string> = {
   idStyle: 'Id style',
   token: 'Token',
   font: 'Font',
+  keyframes: 'Keyframes',
   file: 'Function file'
 };
 

@@ -10,6 +10,8 @@ import { upsertGlobalStyleOp } from './globalStyles/upsertGlobalStyle';
 import { deleteIdStyleOp } from './idStyles/deleteIdStyle';
 import { patchIdStyleOp } from './idStyles/patchIdStyle';
 import { upsertIdStyleOp } from './idStyles/upsertIdStyle';
+import { deleteKeyframesOp } from './keyframes/deleteKeyframes';
+import { upsertKeyframesOp } from './keyframes/upsertKeyframes';
 import { deleteStyleVariableOp } from './variables/deleteStyleVariable';
 import { upsertStyleVariableOp } from './variables/upsertStyleVariable';
 
@@ -28,5 +30,7 @@ export const styleOps = {
   upsertStyleVariable: upsertStyleVariableOp,
   deleteStyleVariable: deleteStyleVariableOp,
   upsertFont: upsertFontOp,
-  deleteFont: deleteFontOp
+  deleteFont: deleteFontOp,
+  upsertKeyframes: upsertKeyframesOp,
+  deleteKeyframes: deleteKeyframesOp
 };

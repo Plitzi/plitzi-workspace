@@ -26,7 +26,7 @@ export const recipe: SpaceSpec = {
   name: 'Marquee',
   permanentUrl: 'marquee',
   settings: { siteName: 'Marquee', language: 'en', shareImage: '/og.png' },
-  customCss: '@keyframes marquee { to { transform: translateX(calc(-100% / 3)); } }',
+  keyframes: { marquee: { to: { transform: 'translateX(calc(-100% / 3))' } } },
   pages: [
     {
       id: 'home',

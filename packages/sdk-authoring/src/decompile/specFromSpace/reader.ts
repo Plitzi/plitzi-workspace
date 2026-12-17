@@ -1,4 +1,3 @@
-import { splitKeyframesCss } from '../../schema/keyframes';
 import { splitNotificationsCss } from '../../schema/notifications';
 import { categoryOf, definitionOf, withNamedIds } from '../documents';
 import { classesSpec, countSelectorUses, foldStylesheet, indexStyle, readElementDefaults } from './classes';
@@ -118,10 +117,9 @@ export class SpecReader {
     indexStyle(this, style);
     // An older export may carry no stylesheet at all.
     const written: unknown = schema.settings.customCss;
-    // The keyframes block and the notifications' rule are authoring's own writing: each goes back to the field it was
-    // written from.
-    const { keyframes, customCss: withoutKeyframes } = splitKeyframesCss(typeof written === 'string' ? written : '');
-    const { notifications, customCss: writtenOwn } = splitNotificationsCss(withoutKeyframes);
+    // The notifications' rule is authoring's own writing: it goes back to the field it was written from.
+    const { notifications, customCss: writtenOwn } = splitNotificationsCss(typeof written === 'string' ? written : '');
+    const keyframes = style.keyframes ?? {};
     const ownCss = foldStylesheet(this, writtenOwn);
     const pageFolders = readFolders(this);
     const roots = collectRoots(this);

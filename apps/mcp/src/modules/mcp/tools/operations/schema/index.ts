@@ -29,6 +29,4 @@ export * from './interactions/upsertInteractionFlow';
 export * from './interactions/patchInteractionNode';
 export * from './interactions/deleteInteraction';
 export * from './settings/patchSettings';
-export * from './settings/upsertKeyframes';
-export * from './settings/deleteKeyframes';
 export * from './components';

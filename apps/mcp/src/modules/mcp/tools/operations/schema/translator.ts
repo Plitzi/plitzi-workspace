@@ -1,7 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
 import { pageTypeOf, UNAVAILABLE_WHEN_ATTRIBUTE, unavailableWhenOf } from '@plitzi/sdk-shared/navigation';
-import { splitKeyframesCss } from '@plitzi/sdk-shared/style';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -447,13 +446,7 @@ export const settingsToAI = (schema: Schema): AISettings => {
   // The notifications' look is written into `customCss` as a rule of its own; it reads as the field it is edited by,
   // and `customCss` as the space's own CSS without it.
   if (typeof schema.settings.customCss === 'string') {
-    // The keyframes block at its top reads as the keyframes it declares, written by upsertKeyframes.
-    const { keyframes, customCss: withoutKeyframes } = splitKeyframesCss(schema.settings.customCss);
-    if (Object.keys(keyframes).length > 0) {
-      result.keyframes = keyframes;
-    }
-
-    const { notifications, customCss } = splitNotificationsCss(withoutKeyframes);
+    const { notifications, customCss } = splitNotificationsCss(schema.settings.customCss);
     if (customCss) {
       result.customCss = customCss;
     } else {

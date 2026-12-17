@@ -124,7 +124,7 @@ describe('BuilderStyleContextProvider', () => {
     const { unmount } = builder();
     const listened = [...stream.listeners.keys()];
 
-    expect(listened).toHaveLength(15);
+    expect(listened).toHaveLength(17);
 
     unmount();
 
@@ -167,6 +167,8 @@ describe('BuilderStyleContextProvider', () => {
       ['STYLE_ADD_FONT', { font }, StyleActions.STYLE_ADD_FONT],
       ['STYLE_UPDATE_FONT', { family: 'Inter', font }, StyleActions.STYLE_UPDATE_FONT],
       ['STYLE_REMOVE_FONT', { family: 'Inter' }, StyleActions.STYLE_REMOVE_FONT],
+      ['STYLE_SET_KEYFRAMES', { name: 'spin', frames: { to: { opacity: 0 } } }, StyleActions.STYLE_SET_KEYFRAMES],
+      ['STYLE_REMOVE_KEYFRAMES', { name: 'spin' }, StyleActions.STYLE_REMOVE_KEYFRAMES],
       ['STYLE_UPDATE_SETTINGS', { path: 'mode', value: 'mobile-first' }, StyleActions.STYLE_UPDATE_SETTINGS]
     ];
 

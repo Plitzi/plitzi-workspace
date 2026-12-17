@@ -136,6 +136,7 @@ const initQuery = (space: OfflineDataRaw) => {
           variables: style.variables ?? {},
           mode: style.mode ?? 'desktop-first',
           fonts: style.fonts ?? [],
+          keyframes: style.keyframes ?? {},
           cache: style.cache ?? '',
           __typename: 'Style'
         },

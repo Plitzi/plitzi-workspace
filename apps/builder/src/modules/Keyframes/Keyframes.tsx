@@ -5,36 +5,49 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useSpaceKeyframes } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
+import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 
 import HandWrittenRow from './components/HandWrittenRow';
 import KeyframesEditor from './components/KeyframesEditor';
 import KeyframesRow from './components/KeyframesRow';
-import { classesPlaying, freshName, NEW_FRAMES } from './helpers';
+import { freshName, NEW_FRAMES, playersOf } from './helpers';
 
 import type { KeyframesFrames } from '@plitzi/sdk-shared/style';
 
 /**
- * The space's keyframes: global, so any class plays one by name — kept where every surface reads them, the block at the
- * top of its custom CSS. Each says which classes play it, is seen played, and is edited frame by frame with the style
- * inspector's controls. The draft's, as the settings are.
+ * The space's keyframes: global, so any class plays one by name — kept in its style beside its fonts, so a branch
+ * carries them with the rest of the design. Each says which classes play it, is seen played, and is edited frame by
+ * frame with the style inspector's controls. Those written by hand in the space's CSS are listed apart and moved in on
+ * the draft, whose CSS it is.
  */
 const Keyframes = () => {
   const { showDialog } = useModal();
-  const { keyframes, setKeyframes, handWritten, names: playable, takeIn } = useSpaceKeyframes();
-  const [[platform]] = useBuilderStore(['style.platform']);
+  const {
+    keyframes,
+    setKeyframes,
+    removeKeyframes,
+    renameKeyframes,
+    handWritten,
+    names: playable,
+    takeIn
+  } = useSpaceKeyframes();
+  const branch = useWorkingBranch();
+  const [[platform, customCss]] = useBuilderStore(['style.platform', 'schema.settings.customCss']);
+  const css = typeof customCss === 'string' ? customCss : '';
   const [open, setOpen] = useState<string>();
   const names = useMemo(() => Object.keys(keyframes), [keyframes]);
-  // Every keyframes a class may play — the editor's and those written by hand — with the classes that play it.
+  // Every keyframes a class may play — the style's and those written by hand — with what plays it: its classes, and
+  // the space's CSS, which plays most of a space written as code.
   const playedBy = useMemo(
-    () => new Map(playable.map(name => [name, classesPlaying(platform, name)])),
-    [playable, platform]
+    () => new Map(playable.map(name => [name, playersOf(platform, css, name)])),
+    [css, playable, platform]
   );
 
   const handleAdd = useCallback(() => {
     const name = freshName(playable);
-    setKeyframes({ ...keyframes, [name]: NEW_FRAMES });
+    setKeyframes(name, NEW_FRAMES);
     setOpen(name);
-  }, [keyframes, playable, setKeyframes]);
+  }, [playable, setKeyframes]);
 
   const handleTakeIn = useCallback(
     (name: string) => {
@@ -47,19 +60,16 @@ const Keyframes = () => {
   const handleOpen = useCallback((name: string) => setOpen(current => (current === name ? undefined : name)), []);
 
   const handleChange = useCallback(
-    (name: string, frames: KeyframesFrames) => setKeyframes({ ...keyframes, [name]: frames }),
-    [keyframes, setKeyframes]
+    (name: string, frames: KeyframesFrames) => setKeyframes(name, frames),
+    [setKeyframes]
   );
 
-  // In place: a keyframes keeps where it is in the list, under its new name.
   const handleRename = useCallback(
     (from: string, to: string) => {
-      setKeyframes(
-        Object.fromEntries(Object.entries(keyframes).map(([name, frames]) => [name === from ? to : name, frames]))
-      );
+      renameKeyframes(from, to);
       setOpen(to);
     },
-    [keyframes, setKeyframes]
+    [renameKeyframes]
   );
 
   const handleDelete = useCallback(
@@ -72,23 +82,22 @@ const Keyframes = () => {
         <Modal.Body>
           {playing.length > 0 && (
             <p>
-              {playing.map(each => `.${each}`).join(', ')} still play it by name, and will play nothing once it is gone:
-              change their animation in Style → Effects → Animations.
+              {playing.join(', ')} still play it by name, and will play nothing once it is gone: change their animation
+              — a class&apos;s in Style → Effects → Animations, the space&apos;s CSS in Advanced style.
             </p>
           )}
-          {playing.length === 0 && <p>No class plays it.</p>}
+          {playing.length === 0 && <p>Nothing plays it: no class, nor the space&apos;s CSS.</p>}
         </Modal.Body>,
         undefined,
         { size: 'sm' },
         name
       );
       if (confirmed) {
-        const { [name]: _removed, ...rest } = keyframes;
-        setKeyframes(rest);
+        removeKeyframes(name);
         setOpen(undefined);
       }
     },
-    [keyframes, playedBy, setKeyframes, showDialog]
+    [playedBy, removeKeyframes, showDialog]
   );
 
   return (
@@ -107,7 +116,7 @@ const Keyframes = () => {
           <KeyframesRow
             name={name}
             frames={Object.keys(keyframes[name]).length}
-            playedBy={playedBy.get(name)?.length ?? 0}
+            playedBy={playedBy.get(name) ?? []}
             open={open === name}
             onOpen={handleOpen}
           />
@@ -132,14 +141,14 @@ const Keyframes = () => {
           </h4>
           <p className="text-ui-fg-muted m-0 px-2 text-[11px]">
             Played as the rest. Moved here, they are edited frame by frame; the ones it cannot read stay in Advanced
-            style.
+            style.{branch && ' That CSS is the draft’s: move them in from the draft.'}
           </p>
           {handWritten.map(rule => (
             <HandWrittenRow
               key={`${rule.name}-${String(rule.start)}`}
               name={rule.name}
-              editable={rule.frames !== undefined && !Object.hasOwn(keyframes, rule.name)}
-              playedBy={playedBy.get(rule.name)?.length ?? 0}
+              editable={!branch && rule.frames !== undefined && !Object.hasOwn(keyframes, rule.name)}
+              playedBy={playedBy.get(rule.name) ?? []}
               onTakeIn={handleTakeIn}
             />
           ))}

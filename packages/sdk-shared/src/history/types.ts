@@ -94,6 +94,7 @@ export type ChangeKind =
   | 'idStyle'
   | 'token'
   | 'font'
+  | 'keyframes'
   | 'file';
 
 /** One entity that changed, whole, before and after: the field-level difference is derived from the two. */

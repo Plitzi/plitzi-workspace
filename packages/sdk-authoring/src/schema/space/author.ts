@@ -7,7 +7,7 @@ import { suggestClassOverrides, suggestSpace, withoutQuieted } from '../advice';
 import { COMPONENT_SOURCES, GLOBAL_SOURCES, scopedHint } from '../bindings';
 import { AuthoringError } from '../codes';
 import { buildHandles } from '../handles';
-import { withKeyframesCss } from '../keyframes';
+import { authorKeyframes } from '../keyframes';
 import { withNotificationsCss } from '../notifications';
 import { familyOf } from '../pageFamily';
 import { refusalOf, SpaceRefusedError } from '../refusals';
@@ -394,6 +394,8 @@ export class SpaceAuthor {
       platform: this.platform,
       variables: this.spec.variables ?? {},
       ...(this.spec.fonts ? { fonts: parseFonts(this, this.spec.fonts) } : {}),
+      // Compiled into the stylesheet with the rest (`generateCache`): any class plays one by name.
+      ...(this.spec.keyframes ? { keyframes: authorKeyframes(this.spec.keyframes) } : {}),
       cache: ''
     };
     style.cache = generateCache(style);
@@ -413,11 +415,8 @@ export class SpaceAuthor {
       ...(this.spec.tests ? { tests: this.spec.tests } : {}),
       settings: {
         ...this.spec.settings,
-        // The keyframes at the top and the notifications' rules at the end: where the style editor reads each back.
-        customCss: withKeyframesCss(
-          withNotificationsCss(this.spec.customCss ?? '', this.spec.notifications),
-          this.spec.keyframes
-        ),
+        // The notifications' rules at the end: where the space's settings read them back.
+        customCss: withNotificationsCss(this.spec.customCss ?? '', this.spec.notifications),
         ...(this.spec.computed ? { computed: this.spec.computed } : {}),
         ...(this.spec.channels ? { channels: this.spec.channels } : {}),
         ...(withheldPage === undefined ? {} : { withheldPage })

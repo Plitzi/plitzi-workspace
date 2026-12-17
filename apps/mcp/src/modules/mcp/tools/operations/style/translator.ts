@@ -1,4 +1,4 @@
-import { familiesInCss, SYSTEM_FONTS } from '@plitzi/sdk-shared/style';
+import { familiesInCss, keyframesNamesIn, SYSTEM_FONTS } from '@plitzi/sdk-shared/style';
 
 import type {
   AIAncestorCondition,
@@ -13,6 +13,7 @@ import type {
 import type {
   DisplayMode,
   SpaceFont,
+  SpaceKeyframes,
   Style,
   StyleBlock,
   StyleItem,
@@ -274,3 +275,15 @@ export const fontsToAI = (style: Style): { declared: SpaceFont[]; namedButNotDec
     namedButNotDeclared: familiesInCss(style.cache).filter(family => !known.has(family.toLowerCase()))
   };
 };
+
+/**
+ * The space's keyframes: those its style declares, which `upsertKeyframes` writes, and the names of those still
+ * written by hand in `customCss` — played as well, and taken in by an `upsertKeyframes` of the same name.
+ */
+export const keyframesToAI = (
+  style: Style,
+  customCss: unknown
+): { declared: SpaceKeyframes; handWrittenInCustomCss: string[] } => ({
+  declared: style.keyframes ?? {},
+  handWrittenInCustomCss: typeof customCss === 'string' ? keyframesNamesIn(customCss) : []
+});

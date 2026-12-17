@@ -60,8 +60,9 @@ export const recipe: SpaceSpec = {
       primary: { light: '#4f46e5', dark: '#818cf8', default: '#4f46e5' }
     }
   },
-  customCss:
-    '@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }',
+  keyframes: {
+    'slide-in': { from: { opacity: 0, transform: 'translateX(24px)' }, to: { opacity: 1, transform: 'none' } }
+  },
   pages: [
     {
       id: 'home',

@@ -64,8 +64,6 @@ const documentOps = [
   closed(elementOps.patchInteractionNode),
   closed(elementOps.deleteInteraction),
   closed(elementOps.patchSettings),
-  closed(elementOps.upsertKeyframes),
-  closed(elementOps.deleteKeyframes),
   closed(elementOps.upsertComponent),
   closed(elementOps.deleteComponent),
   closed(styleOps.upsertDefinition),
@@ -81,7 +79,9 @@ const documentOps = [
   closed(styleOps.upsertStyleVariable),
   closed(styleOps.deleteStyleVariable),
   closed(styleOps.upsertFont),
-  closed(styleOps.deleteFont)
+  closed(styleOps.deleteFont),
+  closed(styleOps.upsertKeyframes),
+  closed(styleOps.deleteKeyframes)
 ] as const;
 
 export const documentOperation = union(documentOps);

@@ -376,8 +376,8 @@ read and write alike (`StyleBlock` in `sdk-shared`, compiled by `processSelector
 
 ### Motion
 
-Keyframes go in the space's `keyframes` — validated, written as the block `customCss` starts with, where the style
-editor reads them back (`splitKeyframesCss`) — and a class names them (`animation: 'marquee 30s linear infinite'`);
+Keyframes go in the space's `keyframes` — validated, kept in its style (`style.keyframes`) and compiled into its
+stylesheet, where the builder edits them (Assets → Animations) — and a class names them (`animation: 'marquee 30s linear infinite'`);
 one no keyframes declare is warned (`animation-name-unknown`). Animate
 `opacity` and `transform`: they keep running while the page hydrates, and anything else — a blur, a shadow, a
 `background-position`, a size — repaints on the main thread and stutters with it. A decoration that needs one of

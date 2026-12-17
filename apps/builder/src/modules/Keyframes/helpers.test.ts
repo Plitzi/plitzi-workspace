@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { classesPlaying, framesInOrder, freshName, nameProblem, nextOffset, offsetProblem } from './helpers';
+import {
+  classesPlaying,
+  cssPlays,
+  framesInOrder,
+  freshName,
+  nameProblem,
+  nextOffset,
+  offsetProblem,
+  playedSummary
+} from './helpers';
 
 import type { Style } from '@plitzi/sdk-shared';
 
@@ -56,5 +65,19 @@ describe('the keyframes panel', () => {
 
     expect(framesInOrder(frames).map(([offset]) => offset)).toEqual(['from', '50%', 'to']);
     expect(nextOffset(frames)).toBe('25%');
+  });
+
+  it('reads what the space’s CSS plays, by name and nothing else, and says it beside the classes', () => {
+    const css =
+      '.a { animation: rl-spin 1s linear infinite; }\n.b { animation-name: rl-fade, rl-pop; }\n@keyframes rl-x { to { animation-timing-function: ease; } }';
+
+    expect([cssPlays(css, 'rl-spin'), cssPlays(css, 'rl-pop'), cssPlays(css, 'ease'), cssPlays(css, 'rl-x')]).toEqual([
+      true,
+      true,
+      false,
+      false
+    ]);
+    expect(playedSummary(['.petal', '.leaf', 'Advanced style'])).toBe('2 classes · Advanced style');
+    expect(playedSummary([])).toBe('unplayed');
   });
 });

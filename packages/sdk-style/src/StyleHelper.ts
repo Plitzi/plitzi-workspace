@@ -1,5 +1,11 @@
 import { makeId } from '@plitzi/sdk-shared/helpers';
-import { DISPLAY_MODES, DISPLAY_MODE_MIN_WIDTH, displayModeWidthRem, isDisplayMode } from '@plitzi/sdk-shared/style';
+import {
+  DISPLAY_MODES,
+  DISPLAY_MODE_MIN_WIDTH,
+  displayModeWidthRem,
+  isDisplayMode,
+  keyframesCss
+} from '@plitzi/sdk-shared/style';
 import { styleVariablesToCss } from '@plitzi/sdk-variables';
 
 import type { DisplayMode, Style, TagType, StyleVariables } from '@plitzi/sdk-shared';
@@ -98,6 +104,12 @@ export const generateCache = (style: Style) => {
 
   if ((variables as StyleVariables | undefined) && Object.keys(variables).length) {
     cache.push(styleVariablesToCss(variables));
+  }
+
+  // The space's own keyframes, which its classes play by name: global, so after every rule and outside any breakpoint.
+  const keyframes = keyframesCss(style.keyframes);
+  if (keyframes) {
+    cache.push(keyframes);
   }
 
   return cache.join('\n');

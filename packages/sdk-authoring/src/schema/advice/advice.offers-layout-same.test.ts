@@ -500,6 +500,17 @@ describe('suggestions', () => {
     expect(toasts('.Toastify__close-button { background-color: red; }')).toBe(false);
     expect(toasts('.Toastify__toast { letter-spacing: 0.08em; text-transform: uppercase; }')).toBe(false);
   });
+  // Keyframes have a place of their own now: written in customCss, the builder's panel and a class's animations missed them.
+  it('reads keyframes written by hand as the space’s keyframes, and leaves those animating CSS it lacks', () => {
+    const keyframes = (customCss: string) =>
+      authorSpace(space([page('home', [container()])], { customCss })).suggestions.find(
+        entry => entry.code === 'custom-css-keyframes'
+      )?.message ?? '';
+
+    expect(keyframes('@keyframes spin { to { transform: rotate(360deg); } }')).toContain('`spin`');
+    expect(keyframes('@keyframes dash { to { stroke-dashoffset: 0; } }')).toBe('');
+    expect(keyframes('.x { color: red; }')).toBe('');
+  });
   it('does not read the rules the notifications write as the toasts dressed by hand', () => {
     const spec = space([page('home', [container()])], {
       notifications: { font: 'var(--font-sans)', minHeight: '0px', iconSize: '18px', closeColor: 'var(--muted)' },

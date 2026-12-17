@@ -165,7 +165,7 @@ Space-level configuration lives in \`plitzi://settings/{env}\` and is edited wit
 (merge — only the fields you pass change):
 - \`customCss\` — **raw global CSS** injected for the whole space. Use it only for genuinely site-wide rules
   (\`@font-face\`, resets). To style an element, write a **definition** and attach it — never customCss. Keyframes are
-  not written here: \`upsertKeyframes\` declares them, and they read back as \`keyframes\`, apart from \`customCss\`.
+  not written here: \`upsertKeyframes\` declares them in the style (\`plitzi://keyframes/{env}\`).
 - \`notifications\` — how the toasts an \`addNotification\` step shows look: colours (\`background\`, \`text\`,
   \`success\`, \`danger\`, \`warning\`, \`info\`), shape (\`radius\`, \`font\`, \`fontSize\`, \`fontWeight\`, \`lineHeight\`,
   \`minHeight\`, \`border\`, \`shadow\`, \`padding\`) and the parts inside (\`iconSize\`, \`iconGap\`, \`closeColor\`,

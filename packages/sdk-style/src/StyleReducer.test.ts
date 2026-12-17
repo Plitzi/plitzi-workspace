@@ -186,6 +186,30 @@ describe('StyleReducer', () => {
     expect(removed.fonts).toEqual([]);
   });
 
+  // Keyframes were raw CSS in the space's settings: they live in its style now, compiled into the stylesheet with it.
+  it('sets and removes keyframes by name, compiled into the stylesheet, and refuses what CSS would not read', () => {
+    const state = styleOf({ cache: '' });
+    const set = StyleReducer(state, {
+      type: StyleActions.STYLE_SET_KEYFRAMES,
+      name: 'spin',
+      frames: { to: { transform: 'rotate(360deg)' } }
+    });
+
+    expect(set.keyframes).toEqual({ spin: { to: { transform: 'rotate(360deg)' } } });
+    expect(set.cache).toContain('@keyframes spin {');
+    expect(StyleReducer(set, { type: StyleActions.STYLE_SET_KEYFRAMES, name: 'plitzi-spin', frames: { to: {} } })).toBe(
+      set
+    );
+    expect(StyleReducer(set, { type: StyleActions.STYLE_SET_KEYFRAMES, name: 'fall', frames: { halfway: {} } })).toBe(
+      set
+    );
+
+    const removed = StyleReducer(set, { type: StyleActions.STYLE_REMOVE_KEYFRAMES, name: 'spin' });
+
+    expect(removed.keyframes).toEqual({});
+    expect(removed.cache).not.toContain('@keyframes');
+  });
+
   it("adds a snippet's rules and tokens beside what the space has, keeping its own", () => {
     const state = styleOf({
       variables: { color: { brand: { light: '#000000', dark: '#ffffff', default: '#000000' } } }

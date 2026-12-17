@@ -83,6 +83,7 @@ const InitQuery = /* GraphQL */ `
         variables
         mode
         fonts
+        keyframes
         cache
       }
     }
