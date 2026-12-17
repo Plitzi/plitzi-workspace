@@ -42,6 +42,7 @@ The space is not written until these are fixed.
 | `binding-shape` | a binding with no `to` or no `source` | `bind: { content: 'posts.item.title' }`, or `bindTemplate(to, source, template)` |
 | `binding-source-out-of-scope` | a source read by an element that is not inside the element publishing it | move the element inside it, or share the value through `state` |
 | `binding-source-unknown` | a binding whose source names an element that does not exist, or with its prefix written wrong | the id of the element that publishes it, written alone — the prefix is filled in |
+| `binding-style-target-unknown` | a `style` binding onto something that is no CSS property — the category writes inline CSS, so it lands as `style="base:…"` and styles nothing | a property (`'background-color'`) or a custom one its class reads (`'--who'`); a class is switched in `initialState` at `'styleSelectors.base'` |
 | `binding-target-unknown` | a binding onto an attribute the element does not have — the value arrives and nothing shows it | one it lists (`content`); to follow data with a class, `variantFrom` |
 | `callback-key-unknown` | a `setState` / `toggleState` on an element writing a field it does not have | an attribute it lists, or for `category: 'state'` `visibility` / `styleSelectors.<selector>` |
 | `callback-not-answered` | a step sending an action the target element never answers to | the element that answers it; for a plugin, `declaredCallback(declaration, 'reset', { on })` |
@@ -202,6 +203,7 @@ The space is not written until these are fixed.
 | `style-pseudo-content` | a `content` CSS cannot read — text without its quotes draws nothing — or a `before`/`after` with no `content`, which is not there at all | the text in quotes inside the string — `content: '"→"'`, `'""'` for an empty box — or a function such as `counter(step)` |
 | `style-pseudo-property` | a property the pseudo-element ignores — the browser drops it without a word | one it honours (`::selection` paints, `::marker` and `::placeholder` take text and font), or style the element |
 | `style-pseudo-unknown` | a pseudo-element a class cannot dress | one of `before`, `after`, `marker`, `placeholder`, `first-letter`, `first-line`, `selection` — without the `::` |
+| `style-selector-target` | a `styleSelector` transformer in a binding that does not land on a class — only `initialState` at `styleSelectors.<key>` is one | `category: 'initialState'`, `to: 'styleSelectors.base'` (the slot whose class it switches); a variant of the class is `variantFrom` |
 | `style-state-unknown` | a state a selector does not react to | one of the states it lists (`hover`, `focus`, `active`…) |
 | `style-variable-category` | style variables under a category that is none — `colors` for `color` — which never reach the page | one of `color`, `spacing`, `shadow`, `custom` |
 | `style-variable-name` | a style variable whose name is no custom property’s — `--brand` or `brand color` — so `var(--…)` never reads it | letters, digits, `-` and `_`, starting with a letter or `_`, without the `--`: `brand-ink` |

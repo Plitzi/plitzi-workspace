@@ -29,6 +29,29 @@ describe('getProps (element resolution)', () => {
     expect(result.definition.styleSelectors.base).toContain('el1');
   });
 
+  // A run bound a class switch in the `style` category, which writes CSS properties: it rendered `style="base:qa-b"`.
+  // The class is the element's state — `initialState`, at `styleSelectors.<key>` — and that is where it switches.
+  it('switches the class a styleSelector binding names, in its initial state', () => {
+    const element = makeElement({
+      initialState: [
+        {
+          id: 'switch',
+          to: 'styleSelectors.base',
+          source: 'state.track',
+          transformers: [
+            { action: 'staticValue', params: { value: 'x' } },
+            { action: 'styleSelector', params: { selector: 'qa-b' } }
+          ]
+        }
+      ]
+    });
+    const result = getProps(element, internal, { state: { track: 'on' } });
+
+    expect(result.definition.styleSelectors.base).toContain('qa-b');
+    expect(result.definition.styleSelectors.base).not.toContain('el1');
+    expect(result.style ?? {}).toEqual({});
+  });
+
   it('leaves what the page server evaluates as written: a page title read against providers it cannot see', () => {
     const title = "{{ apiContainer_post.title|default('No such post') }} — Blog";
     const page: Element = {

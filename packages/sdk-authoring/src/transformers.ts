@@ -143,7 +143,8 @@ export const BUILTIN_TRANSFORMERS: Record<string, BuiltinTransformer> = {
   styleSelector: {
     title: 'Style Selector',
     description:
-      'Compute a style-class selector from data — bind a `style` target to switch an element’s class at runtime. ' +
+      'Compute a class from data — bind it in `initialState` at `styleSelectors.base` (or the slot’s key) to switch the ' +
+      'class an element wears at runtime. ' +
       'Builder-oriented (its `selector` options come from the style schema); prefer style variants for most cases.',
     strictParams: true,
     params: {

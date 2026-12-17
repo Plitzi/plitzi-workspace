@@ -53,6 +53,18 @@ export const BINDING_CODES = {
     means: 'a binding onto an attribute the element does not have — the value arrives and nothing shows it',
     fix: 'one it lists (`content`); to follow data with a class, `variantFrom`'
   },
+  'binding-style-target-unknown': {
+    kind: 'refused',
+    means:
+      'a `style` binding onto something that is no CSS property — the category writes inline CSS, so it lands as `style="base:…"` and styles nothing',
+    fix: "a property (`'background-color'`) or a custom one its class reads (`'--who'`); a class is switched in `initialState` at `'styleSelectors.base'`"
+  },
+  'style-selector-target': {
+    kind: 'refused',
+    means:
+      'a `styleSelector` transformer in a binding that does not land on a class — only `initialState` at `styleSelectors.<key>` is one',
+    fix: "`category: 'initialState'`, `to: 'styleSelectors.base'` (the slot whose class it switches); a variant of the class is `variantFrom`"
+  },
   'active-when-constant': {
     kind: 'refused',
     means: 'an `activeWhen` condition that reads nothing — always or never true',

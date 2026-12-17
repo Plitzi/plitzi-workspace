@@ -1,7 +1,7 @@
 import { serverTemplatesByType } from '@plitzi/sdk-elements/elements/declarations';
 import { hasTemplateSyntax, hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
-import { isCssProperty, isCustomProperty } from '../../style';
+import { cssPropertyName, isCssProperty, isCustomProperty, suggestCssProperty } from '../../style';
 import { boundAttribute } from '../bindings';
 import { BINDING_CATEGORIES, paramIssue } from '../guard';
 import { didYouMean } from '../suggest';
@@ -85,6 +85,26 @@ export const checkBindings = (ctx: LintContext, element: Element, where: string)
       ctx.error(
         'binding-target-unknown',
         `${at} lands on "${binding.to}", which a "${element.definition.type}" never reads — the value arrives and nothing shows it${(!styled && didYouMean(binding.to, names)) || '.'}${how}`,
+        element.id
+      );
+    }
+
+    // A class is the element's state, at the slot it dresses: anywhere else what the transformer names is no class — in
+    // `style` it became `style="base:qa-b"` and the element kept its own (a run's report).
+    const selectsClass = binding.transformers?.some(transformer => transformer.action === 'styleSelector') ?? false;
+    const onSlot = category === 'initialState' && binding.to.startsWith('styleSelectors.');
+    if (selectsClass && !onSlot) {
+      ctx.error(
+        'style-selector-target',
+        `${at} runs \`styleSelector\`, which names a class, in the \`${category}\` category — the class never reaches the element. A class is its state at the slot it dresses: \`category: 'initialState'\`, \`to: 'styleSelectors.base'\` (or the slot's key). A variant of the class it wears is \`variantFrom\`.`,
+        element.id
+      );
+    } else if (category === 'style' && !isCustomProperty(binding.to) && !isCssProperty(cssPropertyName(binding.to))) {
+      // The category writes the element's inline CSS, property by property: anything else lands there as text.
+      const property = suggestCssProperty(binding.to);
+      ctx.error(
+        'binding-style-target-unknown',
+        `${at} is a \`style\` binding, and "${binding.to}" is no CSS property — the category writes the element's inline CSS, so it lands as \`style="${binding.to}:…"\` and styles nothing.${property ? ` Did you mean "${property}"?` : ''} Bind a property (\`'background-color'\`) or a custom one its class reads (\`'--who'\`); to switch the class, \`category: 'initialState'\` at \`to: 'styleSelectors.base'\`.`,
         element.id
       );
     }

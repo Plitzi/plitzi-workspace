@@ -75,6 +75,38 @@ describe('lintSpace', () => {
       expect(lintSpace(documents).errors).toEqual([]);
     });
 
+    it('binding-style-target-unknown', () => {
+      const bound = (to: string) =>
+        withChange(({ schema }) => {
+          schema.flat.hello.definition.bindings = { style: [{ id: 'b1', to, source: 'state.tone' }] };
+        });
+
+      expect(errorsOf(bound('base'))).toContain('binding-style-target-unknown');
+      expect(errorsOf(bound('color'))).not.toContain('binding-style-target-unknown');
+      expect(errorsOf(bound('backgroundColor'))).not.toContain('binding-style-target-unknown');
+      expect(errorsOf(bound('--who'))).not.toContain('binding-style-target-unknown');
+    });
+
+    // A run bound a class switch in `style`: the element rendered `style="base:qa-b"` and kept its own class.
+    it('style-selector-target', () => {
+      const bound = (category: 'style' | 'initialState', to: string) =>
+        withChange(({ schema }) => {
+          schema.flat.hello.definition.bindings = {
+            [category]: [
+              {
+                id: 'b1',
+                to,
+                source: 'state.track',
+                transformers: [{ action: 'styleSelector', params: { selector: 'qa-b' } }]
+              }
+            ]
+          };
+        });
+
+      expect(errorsOf(bound('style', 'base'))).toEqual(['style-selector-target']);
+      expect(errorsOf(bound('initialState', 'styleSelectors.base'))).not.toContain('style-selector-target');
+    });
+
     it('visibility-as-attribute', () => {
       const documents = withChange(({ schema }) => {
         schema.flat.hello.definition.bindings = { attributes: [{ id: 'b1', to: 'visibility', source: 'state.open' }] };
