@@ -10,10 +10,14 @@ import { useCommonStore } from '@plitzi/sdk-shared/store';
 import IconField from '../../../components/IconField';
 import useSettingsUpdate from '../../useSettingsUpdate';
 
+import type { ScrollStepBehavior, ScrollStepPosition } from '@plitzi/sdk-shared/helpers';
+
 type SettingsProps = {
   mode?: 'page' | 'internal' | 'external';
   href?: string;
   hash?: string;
+  scrollBehavior?: ScrollStepBehavior;
+  scrollBlock?: ScrollStepPosition;
   target?: 'blank' | 'self' | 'parent' | 'top';
   label?: string;
   content?: string;
@@ -28,6 +32,8 @@ const Settings = ({
   mode = 'page',
   href = '#',
   hash = '',
+  scrollBehavior = 'auto',
+  scrollBlock = 'start',
   target = 'self',
   label = '',
   content = '',
@@ -150,6 +156,20 @@ const Settings = ({
           onChange={update.text('hash')}
           size="sm"
         />
+      )}
+      {mode !== 'external' && (hash !== '' || href.startsWith('#')) && (
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
+          <Select value={scrollBehavior} label="Scroll" onChange={update.text('scrollBehavior')} size="sm">
+            <option value="auto">At once</option>
+            <option value="smooth">Smooth</option>
+          </Select>
+          <Select value={scrollBlock} label="Lands at" onChange={update.text('scrollBlock')} size="sm">
+            <option value="start">Top</option>
+            <option value="center">Middle</option>
+            <option value="end">Bottom</option>
+            <option value="nearest">Nearest</option>
+          </Select>
+        </div>
       )}
       <Input
         value={label}

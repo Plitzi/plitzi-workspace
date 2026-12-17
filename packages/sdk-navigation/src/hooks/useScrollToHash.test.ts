@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HASH_WAIT_MS, useScrollToHash } from './useScrollToHash';
 
-const scrolled = vi.fn<(id: string) => void>();
+const scrolled = vi.fn<(id: string, how?: ScrollIntoViewOptions) => void>();
 
 const section = (id: string) => {
   const element = document.createElement('section');
@@ -16,8 +16,12 @@ const section = (id: string) => {
 describe('useScrollToHash', () => {
   beforeEach(() => {
     // jsdom lays nothing out, so it has no scrolling to do: what matters is which element was asked to.
-    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
-      scrolled(this.id);
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element, how?: boolean | ScrollIntoViewOptions) {
+      if (typeof how === 'object') {
+        scrolled(this.id, how);
+      } else {
+        scrolled(this.id);
+      }
     };
     scrolled.mockReset();
     vi.useFakeTimers();
@@ -29,11 +33,13 @@ describe('useScrollToHash', () => {
     vi.useRealTimers();
   });
 
-  it('lands on the section a fragment names', () => {
+  it('lands on the section a fragment names, at once and at its top unless the link says otherwise', () => {
     section('plans');
     renderHook(() => useScrollToHash({ hash: '#plans', enabled: true }));
+    renderHook(() => useScrollToHash({ hash: '#plans', enabled: true, behavior: 'smooth', block: 'center' }));
 
-    expect(scrolled).toHaveBeenCalledWith('plans');
+    expect(scrolled).toHaveBeenNthCalledWith(1, 'plans', { behavior: 'auto', block: 'start' });
+    expect(scrolled).toHaveBeenNthCalledWith(2, 'plans', { behavior: 'smooth', block: 'center' });
   });
 
   it('waits for a section that renders once its data arrives', async () => {
@@ -45,7 +51,7 @@ describe('useScrollToHash', () => {
       await Promise.resolve();
     });
 
-    expect(scrolled).toHaveBeenCalledWith('plans');
+    expect(scrolled).toHaveBeenCalledWith('plans', { behavior: 'auto', block: 'start' });
   });
 
   it('leaves somebody who started scrolling on their own where they are', async () => {

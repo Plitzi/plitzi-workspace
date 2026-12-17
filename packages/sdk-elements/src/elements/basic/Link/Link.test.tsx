@@ -256,6 +256,17 @@ describe('Link Tests', () => {
       expect(defaultPrevented).toBe(false);
     });
 
+    // A link that says how to scroll scrolls so, to a section of its own page as to another's.
+    it('carries how it scrolls to its section, and takes a section of its page from the browser for it', () => {
+      const scroll = { behavior: 'smooth', block: 'center' } as const;
+      const own = clickWith({ mode: 'page', href: '#plans', scrollBehavior: 'smooth', scrollBlock: 'center' });
+      const other = clickWith({ hash: 'plans', scrollBehavior: 'smooth', scrollBlock: 'center' });
+
+      expect(own.navigate).toHaveBeenCalledWith('#plans', { scroll });
+      expect(own.defaultPrevented).toBe(true);
+      expect(other.navigate).toHaveBeenCalledWith('/agents#plans', { scroll });
+    });
+
     // The builder's canvas is a frame of the builder's page: the browser took `#plans` for the builder's own address.
     it('lands on a section through the router in the builder’s canvas', () => {
       const { navigate, defaultPrevented } = clickWith({ mode: 'page', href: '#plans' }, {}, true);

@@ -14,6 +14,7 @@ import type { ConsentDecision, ConsentSource } from '../consent/consent';
 import type { ExperimentAssignments } from '../experiments/experiments';
 import type { FlagOverrides, FlagResolution } from '../flags/resolveFlags';
 import type { RolloutBuckets } from '../flags/rollout';
+import type { SectionScroll } from '../helpers/scroll';
 import type { UnavailableFacts } from '../navigation/pageTypes';
 
 /** Where a site's badge leads: who made it, and where to report one that abuses its address — the deployment's own. */
@@ -66,7 +67,8 @@ export type RuntimeSourceValues = {
  * How a navigation goes: `external` leaves the space for a whole address; `replace` takes the place of the address the
  * visitor is on, so Back skips it — a sheet opened by `?stats=1` and closed, which Back reopened.
  */
-export type NavigateHow = { external?: boolean; replace?: boolean };
+/** How a navigation goes: off the site, in place of the current entry, and how a section it names is scrolled to. */
+export type NavigateHow = { external?: boolean; replace?: boolean; scroll?: SectionScroll };
 
 export type FlagsState = {
   overrides?: FlagOverrides;

@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+import type { ScrollStepBehavior, ScrollStepPosition } from '@plitzi/sdk-shared/helpers';
+
 /** How long a fragment waits for its element: a section behind a provider appears once its data does. */
 export const HASH_WAIT_MS = 3000;
 
@@ -21,10 +23,17 @@ export type SpaceView = () => Window | null | undefined;
 
 const ownWindow: SpaceView = () => (typeof window === 'undefined' ? undefined : window);
 
-/** The element a fragment names in `view`'s document, scrolled to — `scroll-padding-top` and `scroll-behavior` are the document's to say. */
-const scrollToAnchor = (view: Window, id: string): boolean => {
+/**
+ * The element a fragment names in `view`'s document, scrolled to as the link said (`behavior`, `block`) — `auto` as the
+ * document's `scroll-behavior` says; the section's `scroll-margin-top` keeps it clear of a fixed header.
+ */
+const scrollToAnchor = (
+  view: Window,
+  id: string,
+  how: { behavior: ScrollStepBehavior; block: ScrollStepPosition }
+): boolean => {
   const element = view.document.getElementById(id);
-  element?.scrollIntoView({ block: 'start' });
+  element?.scrollIntoView(how);
 
   return element !== null;
 };
@@ -37,30 +46,35 @@ const scrollToAnchor = (view: Window, id: string): boolean => {
  * element is looked for now and, if absent, as the page fills in, for {@link HASH_WAIT_MS}; somebody who scrolls in the
  * meantime has gone somewhere else, and is left there. `navigationKey` makes a second click on the same link land again.
  * `view` is the window the space is drawn in — the builder's canvas, whose code runs in the builder's window, looked
- * for the section in the builder's document and never found it.
+ * for the section in the builder's document and never found it. `behavior` and `block` are the link's (`SectionScroll`).
  */
 export const useScrollToHash = ({
   hash,
   navigationKey,
   enabled,
-  view = ownWindow
+  view = ownWindow,
+  behavior = 'auto',
+  block = 'start'
 }: {
   hash: string;
   navigationKey?: string;
   enabled: boolean;
   view?: SpaceView;
+  behavior?: ScrollStepBehavior;
+  block?: ScrollStepPosition;
 }): void => {
   useEffect(() => {
     const id = idOf(hash);
     const into = view();
-    if (!enabled || !id || !into || scrollToAnchor(into, id)) {
+    const how = { behavior, block };
+    if (!enabled || !id || !into || scrollToAnchor(into, id, how)) {
       return undefined;
     }
 
     // One abort ends the wait however it ends: found, timed out, the person moved, or the page went away.
     const controller = new AbortController();
     const observer = new MutationObserver(() => {
-      if (scrollToAnchor(into, id)) {
+      if (scrollToAnchor(into, id, how)) {
         controller.abort();
       }
     });
@@ -76,7 +90,7 @@ export const useScrollToHash = ({
     );
 
     return () => controller.abort();
-  }, [hash, navigationKey, enabled, view]);
+  }, [hash, navigationKey, enabled, view, behavior, block]);
 };
 
 export default useScrollToHash;

@@ -16,6 +16,7 @@ import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { flagValues, passesFlagGate, resolveFlags, flagUserFrom } from '@plitzi/sdk-shared/flags';
 import { useRolloutBuckets } from '@plitzi/sdk-shared/flags/react';
+import { sectionScrollOf, sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { isAbsoluteUrl, maintenancePageOf, navigationTarget, unavailablePageOf } from '@plitzi/sdk-shared/navigation';
@@ -32,6 +33,7 @@ import { SpacePartsContext } from '../Network/spaceParts';
 
 import type { RedirectedAs } from './redirects';
 import type { CommonState, Element, NavigateHow, NavigationStatus, PageFolder, RouteParams } from '@plitzi/sdk-shared';
+import type { SectionScroll } from '@plitzi/sdk-shared/helpers';
 import type { ReactNode } from 'react';
 import type { Location, NavigateFunction, NavigationType, PathMatch } from 'react-router-dom';
 
@@ -244,10 +246,12 @@ const NavigationCore = ({
 
   const { action, pageId = '', pathMatch, redirectedFrom } = matchResult;
   const currentPageId = currentPageIdProp || pageId;
+  const sectionScroll = sectionScrollOf(routerLocation?.state);
   useScrollToHash({
     hash: routerLocation?.hash ?? '',
     navigationKey: routerLocation?.key,
-    enabled: previewMode && renderMode !== 'widget'
+    enabled: previewMode && renderMode !== 'widget',
+    ...sectionScroll
   });
   useScrollOnNavigation({
     pathname: routerLocation?.pathname ?? '',
@@ -274,8 +278,14 @@ const NavigationCore = ({
    * A caller may name a page id, a slug or a path, and the three are resolved here so that everything downstream —
    * the router, and the prefetch below — is talking about the same URL.
    */
+  // Where the router is now, for a section of this page (`#plans`): read as an address alone it was the home's.
+  const hereRef = useRef('');
+  hereRef.current = `${routerLocation?.pathname ?? ''}${routerLocation?.search ?? ''}`;
   const resolveTarget = useCallback(
-    (url: string) => navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url),
+    (url: string) =>
+      url.startsWith('#')
+        ? `${hereRef.current}${url}`
+        : navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url),
     []
   );
 
@@ -292,8 +302,8 @@ const NavigationCore = ({
     drawn.current = undefined;
   }, [location.pathname, location.search]);
   const goTo = useCallback(
-    (target: string, replace: boolean) =>
-      moveDrawn(() => void navigateRef.current?.(target, { replace }), {
+    (target: string, replace: boolean, scroll: SectionScroll | undefined) =>
+      moveDrawn(() => void navigateRef.current?.(target, { replace, state: sectionScrollState(scroll) }), {
         asked: store.get('schema.settings.viewTransitions'),
         host: browserHost(),
         drawn
@@ -302,7 +312,7 @@ const NavigationCore = ({
   );
 
   const handleNavigate = useCallback(
-    (url: string, { external = false, replace = false }: NavigateHow = {}) => {
+    (url: string, { external = false, replace = false, scroll }: NavigateHow = {}) => {
       if (external && typeof window !== 'undefined') {
         if (replace) {
           window.location.replace(url);
@@ -349,7 +359,7 @@ const NavigationCore = ({
             }
 
             if (drawable) {
-              handleNavigate(url, { replace });
+              handleNavigate(url, { replace, ...(scroll ? { scroll } : {}) });
             } else {
               loadFromServer(target);
             }
@@ -387,7 +397,7 @@ const NavigationCore = ({
        */
       if (!store.get('rsc.enabled')) {
         store.set('navigation.pendingLocation', '');
-        goTo(target, replace);
+        goTo(target, replace, scroll);
 
         return;
       }
@@ -400,7 +410,7 @@ const NavigationCore = ({
       });
       const go = () => {
         if (latestNavigation.current === ticket) {
-          goTo(target, replace);
+          goTo(target, replace, scroll);
         }
       };
       void Promise.race([prefetch, wait(PREFETCH_TIMEOUT_MS)]).then(go, go);

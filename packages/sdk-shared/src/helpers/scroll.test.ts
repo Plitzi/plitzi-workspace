@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { scrollDistance, scrollPosition, scrollState } from './scroll';
+import { scrollDistance, scrollPosition, scrollState, sectionScrollOf, sectionScrollState } from './scroll';
 
 const row = { scrollLeft: 0, scrollTop: 0, scrollWidth: 1000, scrollHeight: 100, clientWidth: 400, clientHeight: 100 };
 
@@ -39,5 +39,22 @@ describe('scrollState', () => {
     const column = { ...row, scrollWidth: 400, scrollHeight: 900, scrollTop: 300, clientHeight: 300 };
 
     expect(scrollState(column)).toEqual({ x: 0, y: 300, atStart: false, atEnd: false });
+  });
+});
+
+// A link's section scroll travels in the router's state, which anything may have written: only what it can be is read.
+describe('a section scroll in the router state', () => {
+  it('reads what a link said, and nothing of a state it did not write', () => {
+    const state = sectionScrollState({ behavior: 'smooth', block: 'center' });
+
+    expect(sectionScrollOf(state)).toEqual({ behavior: 'smooth', block: 'center' });
+    expect(sectionScrollOf({ sectionScroll: { behavior: 'fast', block: 'top' } })).toEqual({});
+    expect(sectionScrollOf(null)).toEqual({});
+    expect(sectionScrollOf('home')).toEqual({});
+  });
+
+  it('carries nothing for a link that says nothing', () => {
+    expect(sectionScrollState({})).toBeUndefined();
+    expect(sectionScrollState(undefined)).toBeUndefined();
   });
 });

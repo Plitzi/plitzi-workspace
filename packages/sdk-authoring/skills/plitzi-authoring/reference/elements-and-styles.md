@@ -48,7 +48,9 @@ an `anchor` (`anchor: 'plans'` → `id="plans"`: lowercase, digits, `-`) and lin
 `link({ href: 'home', hash: 'plans' })` goes to `/#plans` and scrolls there, waiting for a section that renders once
 its data arrives. One per page, layouts included; none in a component. In a list's row it is `<anchor>-<row key>`
 (`hash: 'pick-luna'`). Under a fixed
-header, give the section `scroll-margin-top` (the header's height) so it does not land beneath it.
+header, give the section `scroll-margin-top` (the header's height) so it does not land beneath it. The link says how it
+scrolls there: `scrollBehavior: 'smooth'` (`auto`, at once, when not said) and `scrollBlock` (`start`, `center`, `end`,
+`nearest`) — what a "Scroll to" step takes.
 
 **Some types hold no children.** A `heading`, `text`, `paragraph`, `image`, `formControl`… renders its own attributes
 and nothing nested in it — `authorSpace` refuses children there. A heading made of parts (a word in another colour, an

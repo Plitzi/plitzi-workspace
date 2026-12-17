@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 
 import { useScrollToHash } from '@plitzi/sdk-navigation';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { sectionScrollOf } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
@@ -207,7 +208,8 @@ const BuilderArea = ({
     hash: routerLocation.hash,
     navigationKey: routerLocation.key,
     enabled: previewMode,
-    view: canvasView
+    view: canvasView,
+    ...sectionScrollOf(routerLocation.state)
   });
 
   const baseElement = builderGetBaseElement(baseElementId);

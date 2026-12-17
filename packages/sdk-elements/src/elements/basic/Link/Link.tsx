@@ -15,6 +15,7 @@ import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
 
 import type { IconPlacement } from '../../../Element/ElementWords';
+import type { ScrollStepBehavior, ScrollStepPosition } from '@plitzi/sdk-shared/helpers';
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 
 export type LinkProps = {
@@ -29,6 +30,13 @@ export type LinkProps = {
    * land on `/pricing#plans`, scrolled to that element. Read in `page` and `internal` modes.
    */
   hash?: string;
+  /**
+   * How it scrolls to its `hash`'s section: `smooth`, or at once — `auto`, as the page's CSS says. The "Scroll to" step's
+   * words.
+   */
+  scrollBehavior?: ScrollStepBehavior;
+  /** Where its `hash`'s section lands in the window: its top at the top (`start`), the middle, the foot, or nearest. */
+  scrollBlock?: ScrollStepPosition;
   /**
    * What a screen reader announces instead of the link's contents.
    *
@@ -68,6 +76,8 @@ const Link = ({
   target = 'self',
   mode = 'page',
   hash = '',
+  scrollBehavior = 'auto',
+  scrollBlock = 'start',
   label = '',
   content = '',
   contentPlacement = 'after',
@@ -147,11 +157,18 @@ const Link = ({
     // A page of the site is navigated to in place — unless the link, or the person, asked for somewhere else: a
     // `target` of its own, or a click held with ⌘, Ctrl or Shift, or not the main button. The browser opens those.
     const elsewhere = target !== 'self' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
-    // A section of the page, in the builder's canvas, is the router's to land on: the canvas is a frame of the builder's
-    // page, and the browser took `#plans` for the builder's own address — the frame went to the builder.
-    if (!external && !elsewhere && (!sameDocument || builder)) {
+    // A section of the page is the browser's to land on — it moves the keyboard's place there too — unless the link says
+    // how to scroll, or it is in the builder's canvas: a frame of the builder's page, where the browser took `#plans` for
+    // the builder's own address and the frame went to the builder.
+    const scroll = { behavior: scrollBehavior, block: scrollBlock };
+    const scrollSaid = scrollBehavior !== 'auto' || scrollBlock !== 'start';
+    if (!external && !elsewhere && (!sameDocument || builder || scrollSaid)) {
       e.preventDefault();
-      navigate(url);
+      if (scrollSaid) {
+        navigate(url, { scroll });
+      } else {
+        navigate(url);
+      }
     }
   };
 

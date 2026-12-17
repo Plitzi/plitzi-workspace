@@ -1,5 +1,6 @@
 /** Static declaration for Link: type, default attributes and builder metadata. Data only, no React. */
 import { elementDeclaration, valuesOf } from '@plitzi/sdk-shared/authoring';
+import { SCROLL_BEHAVIORS, SCROLL_POSITIONS } from '@plitzi/sdk-shared/helpers';
 
 import type { LinkProps } from './Link';
 import type { AuthorableAttributes } from '@plitzi/sdk-shared/authoring';
@@ -15,7 +16,9 @@ const declaration = elementDeclaration<LinkAttributes>()({
     target: valuesOf<NonNullable<LinkProps['target']>>()(['self', 'blank', 'parent', 'top']),
     contentPlacement: valuesOf<NonNullable<LinkProps['contentPlacement']>>()(['before', 'after']),
     iconPlacement: valuesOf<NonNullable<LinkProps['iconPlacement']>>()(['before', 'after']),
-    current: valuesOf<NonNullable<LinkProps['current']>>()(['page', 'section'])
+    current: valuesOf<NonNullable<LinkProps['current']>>()(['page', 'section']),
+    scrollBehavior: valuesOf<NonNullable<LinkProps['scrollBehavior']>>()(SCROLL_BEHAVIORS),
+    scrollBlock: valuesOf<NonNullable<LinkProps['scrollBlock']>>()(SCROLL_POSITIONS)
   },
   content: {
     attributes: {
@@ -23,6 +26,8 @@ const declaration = elementDeclaration<LinkAttributes>()({
       target: 'self',
       mode: 'page',
       hash: '',
+      scrollBehavior: 'auto',
+      scrollBlock: 'start',
       label: '',
       content: '',
       contentPlacement: 'after',
@@ -37,7 +42,9 @@ const declaration = elementDeclaration<LinkAttributes>()({
         'this to go page-to-page rather than a button + interaction. Its words are its own `content` and an icon beside ' +
         'them its `icon` (Font Awesome classes) — no text or fontAwesome element inside it for them. It marks itself ' +
         'current on the page it leads to (`aria-current`, the `current` style state); its `current` set to `section` ' +
-        'keeps it current on every page under its path too — a menu entry for a section and its pages.',
+        'keeps it current on every page under its path too — a menu entry for a section and its pages. Its `hash` lands ' +
+        'on the section with that `anchor`, scrolled as `scrollBehavior` (`smooth`, or `auto` at once) and ' +
+        '`scrollBlock` (where the section lands: start, center, end, nearest) say.',
       items: [],
       styleSelectors: {
         icon: ''

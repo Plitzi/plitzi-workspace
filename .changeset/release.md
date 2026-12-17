@@ -39,6 +39,15 @@
   whose mask kept that first size. It is four bands of shade around the page now (`--plitzi-mask-*`), drawn only once
   measured (`data-plitzi-mask`).
 
+## Elements
+
+- **A link says how it scrolls to its section**: `scrollBehavior` (`smooth`, or `auto` — at once, as the page's CSS
+  says) and `scrollBlock` (where the section lands: `start`, `center`, `end`, `nearest`), the "Scroll to" step's words,
+  in its settings as "Scroll" and "Lands at" once it names a section. A navigation carries them (`NavigateHow.scroll`,
+  in the router's state) to where the section is scrolled to; a section of its own page that the link says how to
+  scroll to goes through the router too, resolved against the page it is on — read as an address alone, `#plans` was
+  the home's. A link that says nothing is left to the browser, as before.
+
 ## MCP
 
 - **A sketch's layers and objects take an `anchor`** (`add`, `update`; `null` reads it off where it is again), and

@@ -25,6 +25,30 @@ export const SCROLL_POSITIONS = ['start', 'center', 'end', 'nearest'] as const;
 
 export type ScrollStepPosition = (typeof SCROLL_POSITIONS)[number];
 
+/**
+ * How a link to a section scrolls there: `smooth` or at once (`auto`, as the document's CSS says), and where it lands
+ * the section — the `scrollIntoView` a "Scroll to" step does. Carried by a navigation in the router's state.
+ */
+export type SectionScroll = { behavior?: ScrollStepBehavior; block?: ScrollStepPosition };
+
+/** A navigation's section scroll, read off the router's state it travels in — nothing for any other state. */
+export const sectionScrollOf = (state: unknown): SectionScroll => {
+  const said: unknown =
+    typeof state === 'object' && state !== null && 'sectionScroll' in state ? state.sectionScroll : undefined;
+  if (typeof said !== 'object' || said === null) {
+    return {};
+  }
+
+  const behavior = 'behavior' in said ? SCROLL_BEHAVIORS.find(each => each === said.behavior) : undefined;
+  const block = 'block' in said ? SCROLL_POSITIONS.find(each => each === said.block) : undefined;
+
+  return { ...(behavior ? { behavior } : {}), ...(block ? { block } : {}) };
+};
+
+/** The router state a navigation carries its section scroll in — none when it says nothing. */
+export const sectionScrollState = (scroll: SectionScroll | undefined): { sectionScroll: SectionScroll } | undefined =>
+  scroll && (scroll.behavior !== undefined || scroll.block !== undefined) ? { sectionScroll: scroll } : undefined;
+
 /** A box within a pixel of an end is at it: fractional scroll offsets never land exactly on one. */
 const EDGE_TOLERANCE = 1;
 

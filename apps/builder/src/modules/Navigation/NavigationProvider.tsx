@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '@plitzi/sdk-auth';
 import { useNavigation, getPaths, matchRoutePath, getRouteParams } from '@plitzi/sdk-navigation';
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
+import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
@@ -107,14 +108,17 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
   // A page by its id — as a flow's navigate names one — goes to its full path, as the published page's does: the
   // builder's own reading sent a page with a slug to it relative, and a journey's move to `account` went nowhere.
   const handleNavigate = useCallback(
-    (url: string, { external = false, replace = false }: NavigateHow = {}) => {
+    (url: string, { external = false, replace = false, scroll }: NavigateHow = {}) => {
       if (external && typeof window !== 'undefined') {
         window.location.href = url;
 
         return;
       }
 
-      void navigate(navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url), { replace });
+      void navigate(navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url), {
+        replace,
+        state: sectionScrollState(scroll)
+      });
     },
     [navigate]
   );
