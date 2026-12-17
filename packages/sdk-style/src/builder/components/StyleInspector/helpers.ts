@@ -1,3 +1,4 @@
+import { resolveLayoutChain } from '@plitzi/sdk-shared/schema';
 import {
   conditionLabel,
   STYLE_MOTION_CONDITIONS,
@@ -53,23 +54,49 @@ export const conditionOptions = (block?: StyleBlock): Option[] =>
     value: condition
   }));
 
+const attributeOf = (element: Element, key: string): string => {
+  const value: unknown = element.attributes[key];
+
+  return typeof value === 'string' ? value : '';
+};
+
 /**
  * The classes an element's ancestors carry, closest first: what an "ancestor" condition can name. Only the base slot
- * counts — a slot's class sits on an inner node of that ancestor, not around the element.
+ * counts — a slot's class sits on an inner node of that ancestor, not around the element. Past its page, the layouts the
+ * page is drawn in, from the container its body goes into: a class on a layout's stage is around every element of the
+ * page, and its rules were said to be around none.
  */
 export const ancestorClasses = (flat: Schema['flat'], element?: Element): string[] => {
   const classes = new Set<string>();
-  const parentId = element?.definition.parentId;
-  let current = parentId ? flat[parentId] : undefined;
-  while (current) {
-    for (const name of current.definition.styleSelectors.base.split(' ')) {
-      if (name) {
-        classes.add(name);
+  const walk = (from: Element | undefined): Element | undefined => {
+    let current = from;
+    let root = from;
+    while (current) {
+      for (const name of current.definition.styleSelectors.base.split(' ')) {
+        if (name) {
+          classes.add(name);
+        }
       }
+
+      root = current;
+      const nextId = current.definition.parentId;
+      current = nextId ? flat[nextId] : undefined;
     }
 
-    const nextId = current.definition.parentId;
-    current = nextId ? flat[nextId] : undefined;
+    return root;
+  };
+
+  const parentId = element?.definition.parentId;
+  const page = walk(parentId ? flat[parentId] : undefined);
+  if (page) {
+    const elementOf = (id: string): Element | undefined => (Object.hasOwn(flat, id) ? flat[id] : undefined);
+    for (const { slot } of resolveLayoutChain(
+      elementOf,
+      attributeOf(page, 'layout'),
+      attributeOf(page, 'layoutContainer')
+    )) {
+      walk(elementOf(slot));
+    }
   }
 
   return [...classes];

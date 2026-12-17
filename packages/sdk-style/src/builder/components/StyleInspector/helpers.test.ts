@@ -42,6 +42,40 @@ describe('ancestorClasses', () => {
   });
 });
 
+// A class on a layout's stage is around every element of the pages drawn in it: its rules were said to be around none,
+// and "Remove unused" offered to delete rules that played.
+describe('ancestorClasses through the layouts a page is drawn in', () => {
+  const shell: Element = {
+    id: 'shell',
+    attributes: {},
+    definition: { label: 'Shell', type: 'layoutContainer', rootId: 'shell', styleSelectors: { base: 'shell' } }
+  };
+  const inLayout: Schema['flat'] = {
+    shell,
+    stage: node('stage', 'stage', 'shell'),
+    slot: node('slot', 'main', 'stage'),
+    home: { ...node('home', 'page'), attributes: { layout: 'shell', layoutContainer: 'slot' } },
+    track: node('track', 'marquee-track', 'home')
+  };
+
+  it('goes on from the container the page goes into, up to the layout', () => {
+    expect(ancestorClasses(inLayout, inLayout.track)).toEqual(['page', 'main', 'stage', 'shell']);
+  });
+
+  it('says a rule under a layout’s class is used', () => {
+    const item: StyleItem = {
+      name: 'marquee-track',
+      type: 'class',
+      attributes: {
+        base: { ancestors: { stage: { variants: { playing: { default: { 'animation-duration': '4s' } } } } } }
+      },
+      cache: ''
+    };
+
+    expect(unusedAncestors(inLayout, item)).toEqual(new Set());
+  });
+});
+
 describe('ancestorOptions', () => {
   it('says which conditions an ancestor already has rules for', () => {
     const options = ancestorOptions(['card', 'layout'], {

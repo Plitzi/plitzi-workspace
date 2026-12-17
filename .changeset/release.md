@@ -4,6 +4,11 @@
 
 ## Builder
 
+- **A rule under a layout's class is no longer called unused**: the style inspector walked an element's ancestors up
+  to its page and stopped, so a class on the layout the page is drawn in (`stage`, around every element of its
+  pages) read as around none — marked in amber, with "Remove unused" offering to delete rules that played. It walks on
+  from the container the page goes into, through every layout around it.
+
 - **A link to a section lands on it in the preview**: the canvas is a frame of the builder's page, whose code runs in
   the builder's window — a page and its section (`/` + `#plans`) scrolled nothing, the section looked for in the
   builder's document, and a link to a section of the same page (`#plans`) was read against the builder's own address
