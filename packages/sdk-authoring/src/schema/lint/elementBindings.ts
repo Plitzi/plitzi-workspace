@@ -1,5 +1,5 @@
 import { serverTemplatesByType } from '@plitzi/sdk-elements/elements/declarations';
-import { transformerFits } from '@plitzi/sdk-shared/dataSource';
+import { transformerFits, transformerTargetOf } from '@plitzi/sdk-shared/dataSource';
 import { hasTemplateSyntax, hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { cssPropertyName, isCssProperty, isCustomProperty, suggestCssProperty } from '../../style';
@@ -90,13 +90,19 @@ export const checkBindings = (ctx: LintContext, element: Element, where: string)
       );
     }
 
-    // A class is the element's state, at the slot it dresses: anywhere else what the transformer names is no class — in
-    // `style` it became `style="base:qa-b"` and the element kept its own (a run's report).
-    const misplaced = binding.transformers?.some(({ action }) => !transformerFits(action, category, binding.to)) ?? false;
-    if (misplaced) {
+    // A class and a variant are the element's state: anywhere else they never reach it — a class bound in `style` was
+    // written as `style="base:qa-b"` and the element kept its own (a run's report).
+    const misplaced = binding.transformers?.find(({ action }) => !transformerFits(action, category, binding.to));
+    if (misplaced?.action === 'styleSelector') {
       ctx.error(
         'style-selector-target',
-        `${at} runs \`styleSelector\`, which names a class, in the \`${category}\` category — the class never reaches the element. A class is its state at the slot it dresses: \`category: 'initialState'\`, \`to: 'styleSelectors.base'\` (or the slot's key). A variant of the class it wears is \`variantFrom\`.`,
+        `${at} runs \`styleSelector\`, which names a class, in the \`${category}\` category — the class never reaches the element. A class is its state at the slot it dresses: ${transformerTargetOf('styleSelector') ?? ''}. A variant of the class it wears is \`variantFrom\`.`,
+        element.id
+      );
+    } else if (misplaced) {
+      ctx.error(
+        'style-variant-target',
+        `${at} runs \`styleVariant\`, which picks the variants an element's classes use, in the \`${category}\` category — they never reach the element. They are its state: ${transformerTargetOf('styleVariant') ?? ''} — what \`variantFrom\` writes.`,
         element.id
       );
     } else if (category === 'style' && !isCustomProperty(binding.to) && !isCssProperty(cssPropertyName(binding.to))) {

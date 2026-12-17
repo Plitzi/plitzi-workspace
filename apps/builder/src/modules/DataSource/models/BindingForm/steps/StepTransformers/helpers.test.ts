@@ -11,6 +11,8 @@ describe('the transformers a binding is offered', () => {
   it('offers styleSelector only on a slot’s class, and keeps the one a binding already runs', () => {
     expect(values('initialState', 'styleSelectors.base')).toContain('styleSelector');
     expect(values('style', 'width')).not.toContain('styleSelector');
+    expect(values('style', 'width')).not.toContain('styleVariant');
+    expect(values('initialState', 'styleVariant')).toContain('styleVariant');
     expect(values('style', 'width')).toContain('twigTemplate');
     expect(values('style', 'base', 'styleSelector')).toContain('styleSelector');
   });

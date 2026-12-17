@@ -65,6 +65,12 @@ export const BINDING_CODES = {
       'a `styleSelector` transformer in a binding that does not land on a class — only `initialState` at `styleSelectors.<key>` is one',
     fix: "`category: 'initialState'`, `to: 'styleSelectors.base'` (the slot whose class it switches); a variant of the class is `variantFrom`"
   },
+  'style-variant-target': {
+    kind: 'refused',
+    means:
+      'a `styleVariant` transformer in a binding that does not land on the variants — only `initialState` at `styleVariant` holds them',
+    fix: "`category: 'initialState'`, `to: 'styleVariant'` — what `variantFrom` writes"
+  },
   'active-when-constant': {
     kind: 'refused',
     means: 'an `activeWhen` condition that reads nothing — always or never true',

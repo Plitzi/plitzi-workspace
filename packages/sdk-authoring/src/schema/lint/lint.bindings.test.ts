@@ -107,6 +107,28 @@ describe('lintSpace', () => {
       expect(errorsOf(bound('initialState', 'styleSelectors.base'))).not.toContain('style-selector-target');
     });
 
+    // The same for the variants an element's classes use: computed anywhere but its state, they styled nothing.
+    it('style-variant-target', () => {
+      const bound = (category: 'style' | 'initialState', to: string) =>
+        withChange(({ schema }) => {
+          schema.flat.hello.definition.bindings = {
+            [category]: [
+              {
+                id: 'b1',
+                to,
+                source: 'state.track',
+                transformers: [
+                  { action: 'styleVariant', params: { key: 'hello.base', variant: 'on', append: 'false' } }
+                ]
+              }
+            ]
+          };
+        });
+
+      expect(errorsOf(bound('style', 'color'))).toContain('style-variant-target');
+      expect(errorsOf(bound('initialState', 'styleVariant'))).not.toContain('style-variant-target');
+    });
+
     it('visibility-as-attribute', () => {
       const documents = withChange(({ schema }) => {
         schema.flat.hello.definition.bindings = { attributes: [{ id: 'b1', to: 'visibility', source: 'state.open' }] };
