@@ -1,5 +1,16 @@
 # @plitzi/sdk-style
 
+## 0.40.8
+
+### Patch Changes
+
+- a60a9cf: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [a60a9cf]
+  - @plitzi/sdk-event-bridge@0.40.8
+  - @plitzi/sdk-shared@0.40.8
+  - @plitzi/sdk-variables@0.40.8
+
 ## 0.40.7
 
 ### Patch Changes
