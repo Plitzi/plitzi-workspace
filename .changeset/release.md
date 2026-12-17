@@ -4,6 +4,10 @@
 
 ## Builder
 
+- **A sketch's flow plays without a render loop**: the player fits the page to its stage's width, and the stage's
+  scrollbar came and went with the scale — a page about as tall as the stage lost its bar, grew, brought it back, until
+  React stopped it ("Maximum update depth exceeded"). The stage keeps the bar's room (`scrollbar-gutter: stable`).
+
 - **Advanced style is locked on a branch**, as the settings are: the space's custom CSS is one of its settings, the
   draft's, which a branch never carries — the platform refused it there. A branch's classes and global and id styles mark
   the Tools panel, where the style inspector edits them, and no longer the Advanced style.

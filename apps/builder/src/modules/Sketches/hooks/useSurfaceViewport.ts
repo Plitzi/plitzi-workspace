@@ -130,7 +130,13 @@ const useSurfaceViewport = (
       ask(0, 0, factor, originOf(e.clientX, e.clientY));
     };
 
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    // The same size again is no change: a new object for it drew the whole sketch once more on every notice.
+    const measure = () =>
+      setSize(current =>
+        current.width === element.clientWidth && current.height === element.clientHeight
+          ? current
+          : { width: element.clientWidth, height: element.clientHeight }
+      );
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);

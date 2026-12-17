@@ -55,6 +55,9 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
       return undefined;
     }
 
+    // The stage keeps its scrollbar's room (`scrollbar-gutter: stable`): its width the same with the bar as without, the
+    // scale never undoes the bar it brought — fitted to the width the bar left, a page as tall as the stage lost its bar,
+    // grew again and brought it back, an update for every turn until React stopped it.
     const fit = () => setScale(Math.min(1, (element.clientWidth - 48) / page.width));
     fit();
     const observer = new ResizeObserver(fit);
@@ -175,7 +178,12 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
           Close
         </Button>
       </div>
-      <div ref={stage} role="region" aria-label="The page played" className="min-h-0 grow overflow-auto p-6">
+      <div
+        ref={stage}
+        role="region"
+        aria-label="The page played"
+        className="min-h-0 grow [scrollbar-gutter:stable] overflow-auto p-6"
+      >
         <div className="relative mx-auto origin-top" style={{ width: page.width * scale, height: page.height * scale }}>
           {/* A page of its own each: the canvas holds one page's document, and another put in it looks for the first. */}
           <div
