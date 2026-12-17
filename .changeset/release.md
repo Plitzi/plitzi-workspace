@@ -1,3 +1,13 @@
+---
+'@plitzi/cli': patch
+---
+
+## Builder
+
+- **A layout's shade no longer dims the page it frames**: loaded with a cold cache, or hovered as it finished loading,
+  the canvas stayed dimmed below the height the shell was first drawn at — the shade was a `clip-path` with a hole,
+  whose mask kept that first size. It is four bands of shade around the page now (`--plitzi-mask-*`), drawn only once
+  measured (`data-plitzi-mask`).
 
 ## MCP
 
