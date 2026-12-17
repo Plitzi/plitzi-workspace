@@ -7,7 +7,12 @@ import { useNetwork } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
-import { splitNotificationsCss, withNotificationsCss } from '@plitzi/sdk-shared/style';
+import {
+  splitKeyframesCss,
+  splitNotificationsCss,
+  withKeyframesCss,
+  withNotificationsCss
+} from '@plitzi/sdk-shared/style';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 
 import type { AutoComplete } from '@plitzi/plitzi-ui/CodeMirror';
@@ -19,12 +24,13 @@ const StyleAdvanceEditor = () => {
     'style.variables'
   ]);
   const { schemaUpdateSettings } = use(SchemaContext);
-  // The notifications' look is written into the same string as a rule of its own, and edited in the space's settings:
-  // this editor shows the space's own CSS without it, and keeps it when that CSS is saved.
-  const stored = useMemo(
-    () => splitNotificationsCss(typeof customCssProp === 'string' ? customCssProp : ''),
-    [customCssProp]
-  );
+  // The notifications' look and the space's keyframes are written into the same string, each as a block of its own,
+  // and edited in their own panels: this editor shows the space's own CSS without them, and keeps them when it saves.
+  const stored = useMemo(() => {
+    const { keyframes, customCss } = splitKeyframesCss(typeof customCssProp === 'string' ? customCssProp : '');
+
+    return { keyframes, ...splitNotificationsCss(customCss) };
+  }, [customCssProp]);
   const [customCss, setCustomCss] = useState(() => stored.customCss);
   const schemaUpdateSettingsDebounce = useMemo(
     () => schemaUpdateSettings && debounce(schemaUpdateSettings, 500),
@@ -34,8 +40,12 @@ const StyleAdvanceEditor = () => {
   const { networkQuery, networkLoading } = useNetwork({ initLoading: false, server, webKey });
 
   const save = useCallback(
-    (own: string) => schemaUpdateSettingsDebounce?.(withNotificationsCss(own, stored.notifications), 'customCss'),
-    [schemaUpdateSettingsDebounce, stored.notifications]
+    (own: string) =>
+      schemaUpdateSettingsDebounce?.(
+        withKeyframesCss(withNotificationsCss(own, stored.notifications), stored.keyframes),
+        'customCss'
+      ),
+    [schemaUpdateSettingsDebounce, stored.notifications, stored.keyframes]
   );
 
   const handleChange = useCallback(

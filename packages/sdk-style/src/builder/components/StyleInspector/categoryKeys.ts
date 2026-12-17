@@ -197,7 +197,15 @@ export const EFFECTS_KEYS: CategoryKeys = {
     'transform',
     'transform-origin',
     'perspective',
-    'will-change'
+    'will-change',
+    'animation-name',
+    'animation-duration',
+    'animation-timing-function',
+    'animation-delay',
+    'animation-iteration-count',
+    'animation-direction',
+    'animation-fill-mode',
+    'animation-play-state'
   ],
   advanced: [
     'transform-origin',

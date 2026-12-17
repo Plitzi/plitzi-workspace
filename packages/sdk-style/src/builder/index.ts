@@ -10,5 +10,6 @@ import StyleAdvanceEditor from './StyleAdvanceEditor';
 export * from './BuilderStyleContextProvider';
 export * from './StyleAdvanceEditor';
 export * from './components';
+export * from './hooks';
 
 export { BuilderStyleContextProvider, StyleAdvanceEditor, components };

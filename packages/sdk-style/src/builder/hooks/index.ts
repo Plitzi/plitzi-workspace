@@ -1,3 +1,6 @@
 import useSpaceFonts from './useSpaceFonts';
+import useSpaceKeyframes from './useSpaceKeyframes';
 
-export { useSpaceFonts };
+export type * from './useSpaceKeyframes';
+
+export { useSpaceFonts, useSpaceKeyframes };

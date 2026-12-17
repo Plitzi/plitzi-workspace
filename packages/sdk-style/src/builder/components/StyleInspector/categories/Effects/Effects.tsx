@@ -1,6 +1,7 @@
 import { memo, useCallback } from 'react';
 
 import { BLEND_MODES } from '../blendModes';
+import Animation from './Animation';
 import BoxShadow from './BoxShadow';
 import Filter from './Filters/Filter';
 import Transform from './Transform';
@@ -34,7 +35,8 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
     transform,
     'transform-origin': transformOrigin,
     perspective,
-    'will-change': willChange
+    'will-change': willChange,
+    ...animationValues
   } = useInspectorValues({
     keys: EFFECTS_KEYS.dot,
     asValue: true,
@@ -53,7 +55,15 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
       transform: undefined,
       'transform-origin': undefined,
       perspective: undefined,
-      'will-change': undefined
+      'will-change': undefined,
+      'animation-name': undefined,
+      'animation-duration': undefined,
+      'animation-timing-function': undefined,
+      'animation-delay': undefined,
+      'animation-iteration-count': undefined,
+      'animation-direction': undefined,
+      'animation-fill-mode': undefined,
+      'animation-play-state': undefined
     },
     replaceTokens
   });
@@ -161,6 +171,7 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           </CategorySection>
         </CategoryAdvanced>
         <Transition onChange={handleChange('transition')} value={transition} />
+        <Animation values={animationValues} />
         <Filter onChange={handleChange('filter')} value={filter} />
         <CategoryAdvanced>
           <Filter

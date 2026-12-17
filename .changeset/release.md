@@ -4,6 +4,12 @@
 
 ## Builder
 
+- **The style inspector edits a class's animations**: Effects has an Animations list beside Transitions — a row per
+  animation (a class may play several), its keyframes picked among the space's own (one it names that the space does
+  not declare is said to play nothing), its duration, delay, curve, repeats, direction, what it keeps and whether it
+  runs. They were the `animation-*` longhands, editable in Raw Style alone. The advanced CSS editor shows the space's
+  CSS without its keyframes and keeps them as it saves, as it keeps the notifications' look.
+
 - **A rule under a layout's class is no longer called unused**: the style inspector walked an element's ancestors up
   to its page and stopped, so a class on the layout the page is drawn in (`stage`, around every element of its
   pages) read as around none — marked in amber, with "Remove unused" offering to delete rules that played. It walks on
