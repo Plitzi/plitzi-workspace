@@ -35,7 +35,12 @@ import ContainerMap from './containers/ContainerMap';
 import ContainerServer from './containers/ContainerServer';
 import ContainerSettings from './containers/ContainerSettings';
 import ContainerTests from './containers/ContainerTests';
-import { POPUPS_ACTIVE_LEFT_KEY } from '../helpers/activeView';
+import {
+  LAST_PANELS_LEFT_KEY,
+  LAST_PANELS_RIGHT_KEY,
+  TAB_PANELS_LEFT_KEY,
+  TAB_PANELS_RIGHT_KEY
+} from '../helpers/activeView';
 import { getPopups, isFullViewId } from '../helpers/utils';
 
 import type { FullViewId } from '../helpers/utils';
@@ -89,11 +94,21 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   // into a scope already mounted drew nothing. A fresh scope holds the component's tree from its first render.
   const { component, scope } = useOpenComponent();
   const baseElementId = component ? component.rootId : currentPageId;
-  const [popupsActiveLeft, setPopupsActiveLeft] = useStorage<string[]>(POPUPS_ACTIVE_LEFT_KEY, []);
+  // What the last tab left on each side, for a new tab to open with — never followed: another tab's panels are its own.
+  const [lastLeft, setLastLeft] = useStorage<string[]>(LAST_PANELS_LEFT_KEY, [], 'localStorage', false);
   // The element's tools open the first time, nothing being kept yet; from then on, as the person leaves them.
+  const [lastRight, setLastRight] = useStorage<string[]>(
+    LAST_PANELS_RIGHT_KEY,
+    [ELEMENT_TOOLS_PANEL_ID],
+    'localStorage',
+    false
+  );
+  // This tab's own, kept through a reload of it (`TAB_PANELS_LEFT_KEY`).
+  const [popupsActiveLeft, setPopupsActiveLeft] = useStorage<string[]>(TAB_PANELS_LEFT_KEY, lastLeft, 'sessionStorage');
   const [popupsActiveRight, setPopupsActiveRight] = useStorage<string[]>(
-    'builder-state.popupSidePanel.popupsActive.right',
-    [ELEMENT_TOOLS_PANEL_ID]
+    TAB_PANELS_RIGHT_KEY,
+    lastRight,
+    'sessionStorage'
   );
   const [leftWidth, setLeftWidth] = useStorage('builder-state.popupSidePanel.width.left', LEFT_PANEL_WIDTH);
   // Its share of a narrow window at most (below 1280 px) — the right's the larger, its tools need it — the canvas
@@ -109,11 +124,13 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
       const valueParsed = popups[placement].filter(p => p.active).map(p => p.id);
       if (placement === 'left') {
         setPopupsActiveLeft(valueParsed);
+        setLastLeft(valueParsed);
       } else if (placement === 'right') {
         setPopupsActiveRight(valueParsed);
+        setLastRight(valueParsed);
       }
     },
-    [setPopupsActiveLeft, setPopupsActiveRight]
+    [setLastLeft, setLastRight, setPopupsActiveLeft, setPopupsActiveRight]
   );
 
   const builderHandler = useCallback(

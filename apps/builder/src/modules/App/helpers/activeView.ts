@@ -1,14 +1,21 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 
 /**
- * Where the sidebar's open entries on the left are kept: the first, when it is a whole view (`FULL_VIEW_IDS`), is
- * drawn where the page's canvas is.
+ * The sidebar's open entries on each side in THIS tab — the first on the left, when it is a whole view
+ * (`FULL_VIEW_IDS`), is drawn where the page's canvas is. Kept in the tab's session, under a root key of its own: kept
+ * where every tab keeps its builder state, another tab opening a panel took this one's view with it — a sketch shown
+ * here went back to the canvas, its icon still lit (a `storage` event names the root key alone, whatever it came from).
  */
-export const POPUPS_ACTIVE_LEFT_KEY = 'builder-state.popupSidePanel.popupsActive.left';
+export const TAB_PANELS_LEFT_KEY = 'builder-tab.popupsActive.left';
+export const TAB_PANELS_RIGHT_KEY = 'builder-tab.popupsActive.right';
 
-/** Whether a sketch is drawn where the page's canvas is: what following a collaborator moves is then the sketch's. */
+/** The open entries the last tab left on each side: what a new tab opens with, read once and never followed. */
+export const LAST_PANELS_LEFT_KEY = 'builder-state.popupSidePanel.popupsActive.left';
+export const LAST_PANELS_RIGHT_KEY = 'builder-state.popupSidePanel.popupsActive.right';
+
+/** Whether a sketch is drawn where the page's canvas is, in this tab: what following a collaborator moves is then the sketch's. */
 export const useInSketch = (): boolean => {
-  const [left] = useStorage<string[]>(POPUPS_ACTIVE_LEFT_KEY, []);
+  const [left] = useStorage<string[]>(TAB_PANELS_LEFT_KEY, [], 'sessionStorage');
 
   return left[0] === 'sketches';
 };

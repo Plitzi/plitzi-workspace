@@ -1,17 +1,15 @@
 import { get } from '@plitzi/plitzi-ui/helpers';
-import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { useCallback, memo } from 'react';
+import { useCallback, memo, use } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { POPUPS_ACTIVE_LEFT_KEY } from '@pmodules/App/helpers/activeView';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 const PageHeader = () => {
   const [[pageDefinitions, currentPageId]] = useBuilderStore(['pageDefinitions', 'navigation.currentPageId']);
-  const [, setPopupsActiveLeft] = useStorage<string[]>(POPUPS_ACTIVE_LEFT_KEY, []);
+  const { openPanel } = use(SidebarPanelContext);
 
-  const handleClick = useCallback(() => {
-    setPopupsActiveLeft(state => (!state.includes('pages') ? [...state, 'pages'] : state.filter(p => p !== 'pages')));
-  }, [setPopupsActiveLeft]);
+  // The pages, opened as the sidebar opens any panel: written into the kept list instead, the panel never followed it.
+  const handleClick = useCallback(() => openPanel('pages'), [openPanel]);
 
   const pageLabel = get(pageDefinitions, `${currentPageId}.attributes.name`, '') as string;
   const isHome = get(pageDefinitions, `${currentPageId}.attributes.default`, false) as boolean;
