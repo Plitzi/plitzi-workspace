@@ -190,6 +190,11 @@ export type BranchChange = {
    * what its point in the graph opens to. None for a change kept before they were.
    */
   lines?: string[];
+  /**
+   * How many lines `lines` leaves out, past {@link BRANCH_CHANGE_LINES_MOST}: they are in the Activity. None when it says
+   * them all — a list cut short says so, or whoever reads it takes it for the whole change.
+   */
+  linesLeftOut?: number;
 };
 
 /** How many lines of one change a branch's point says: the rest is in the Activity. */

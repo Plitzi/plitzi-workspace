@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  linesOf,
   BRANCH_STEPS,
   MERGED_SHOWN,
   mergedAsItIs,
@@ -483,5 +484,14 @@ describe('placeUrl', () => {
       'https://app.test/spaces/7/update?panel=reviews&environment=production'
     );
     expect(placeUrl(here, { environment: 'main' })).toBe('https://app.test/spaces/7/update?panel=reviews');
+  });
+});
+
+// A change says its first lines: one that leaves some out says how many, or its reader takes the list for all of it.
+describe('linesOf', () => {
+  it('says a change whole, or how many lines it leaves out and where they are', () => {
+    expect(linesOf({ lines: ['Changed token “ink”'] })).toEqual(['Changed token “ink”']);
+    expect(linesOf({ lines: ['a', 'b'], linesLeftOut: 3 })).toEqual(['a', 'b', '…and 3 more, in Activity']);
+    expect(linesOf({})).toEqual([]);
   });
 });

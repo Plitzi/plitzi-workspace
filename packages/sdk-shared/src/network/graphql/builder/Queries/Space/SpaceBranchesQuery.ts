@@ -35,6 +35,7 @@ const SpaceBranchesQuery = /* GraphQL */ `
           }
           summary
           lines
+          linesLeftOut
         }
       }
       gate {

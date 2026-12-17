@@ -1,4 +1,4 @@
-import type { BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
+import type { BranchChange, BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { ChangeKind } from '@plitzi/sdk-shared/history';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
@@ -434,7 +434,7 @@ export const branchGraph = (
           by: change.by.name,
           summary: firstLine(change.summary),
           head: index === 0 && !branch.merged,
-          ...(change.lines && change.lines.length > 0 ? { details: change.lines } : {})
+          ...(change.lines && change.lines.length > 0 ? { details: linesOf(change) } : {})
         }))
       ];
       // Compact, as a version-control tool folds a branch: what it has not merged yet one row — the latest's place, how
@@ -736,6 +736,12 @@ export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
 };
 
 /** The panels a branch's changes mark, from the kinds it changes. */
+/** What a change's point opens to: its lines, and how many it leaves out when it says only the first. */
+export const linesOf = (change: Pick<BranchChange, 'lines' | 'linesLeftOut'>): string[] => [
+  ...(change.lines ?? []),
+  ...(change.linesLeftOut ? [`…and ${String(change.linesLeftOut)} more, in Activity`] : [])
+];
+
 export const panelsChanged = (kinds: readonly ChangeKind[]): ReadonlySet<string> =>
   new Set(kinds.flatMap(kind => PANELS_OF_KIND[kind]));
 

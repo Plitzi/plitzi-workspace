@@ -11,6 +11,10 @@
 
 ## MCP
 
+- **A branch's change says when its lines are cut short**: `plitzi_branches` lists each change's first 12 lines
+  (`lines`), and now `linesLeftOut` says how many more there are — in the Activity. The builder's branch graph ends the
+  list with "…and N more, in Activity".
+
 - **An agent looks again for what is new after Plitzi is updated**: the server's instructions and the guide
   (`plitzi://guide` § When Plitzi is updated) say to list tools and resources as a session starts, again when a tool,
   an operation or a resource the guide names is not there or the version changed (`serverInfo.version`,
