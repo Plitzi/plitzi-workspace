@@ -38,8 +38,16 @@ const arrange = (
   };
 
   if (arrangement.mode === 'grid') {
-    const columns = Math.max(1, Math.floor(arrangement.columns));
-    const cell = (inner.width - gap * (columns - 1)) / columns;
+    // As many columns as it says, or fewer where its members would be narrower than the narrowest of them was drawn:
+    // a grid of three cards is one column on a phone, and three again on a desktop.
+    const narrowest = Math.min(...members.map(member => member.box.width));
+    const cellOf = (count: number) => (inner.width - gap * (count - 1)) / count;
+    let columns = Math.max(1, Math.floor(arrangement.columns));
+    while (columns > 1 && cellOf(columns) < narrowest) {
+      columns -= 1;
+    }
+
+    const cell = cellOf(columns);
     let y = padding;
     for (let start = 0; start < members.length; start += columns) {
       const row = members.slice(start, start + columns);
@@ -60,20 +68,74 @@ const arrange = (
     return placed;
   }
 
-  let along = padding;
-  for (const member of members) {
-    if (arrangement.mode === 'column') {
+  if (arrangement.mode === 'column') {
+    let along = padding;
+    for (const member of members) {
       const { at, size } = across(member.box.width, inner.width);
       placed[member.id] = { ...member.box, x: padding + at, y: along, width: size };
       along += member.box.height + gap;
+    }
+
+    return placed;
+  }
+
+  // A row goes on to a next line where its members no longer fit the layer's width, as a wrapping row does: in one line
+  // they are aligned across the layer's height, as drawn; in several, across each line's.
+  const lines: SketchNode[][] = [];
+  let used = 0;
+  for (const member of members) {
+    const line = lines.at(-1);
+    // Half a pixel of room: members laid edge to edge by arithmetic stay on one line.
+    if (line && used + gap + member.box.width > inner.width + 0.5) {
+      lines.push([member]);
+      used = member.box.width;
+    } else if (line) {
+      line.push(member);
+      used += gap + member.box.width;
     } else {
-      const { at, size } = across(member.box.height, inner.height);
-      placed[member.id] = { ...member.box, x: along, y: padding + at, height: size };
-      along += member.box.width + gap;
+      lines.push([member]);
+      used = member.box.width;
     }
   }
 
+  let top = padding;
+  for (const line of lines) {
+    const height = lines.length === 1 ? inner.height : Math.max(...line.map(member => member.box.height));
+    let along = padding;
+    for (const member of line) {
+      const { at, size } = across(member.box.height, height);
+      placed[member.id] = { ...member.box, x: along, y: top + at, height: size };
+      along += member.box.width + gap;
+    }
+
+    top += height + gap;
+  }
+
   return placed;
+};
+
+/**
+ * How tall an arranged layer's members need it to be at `width`: its last line's bottom and its padding — more than it
+ * was drawn at where a row went on to a next line or a grid to fewer columns. None for a free layer.
+ */
+export const arrangedHeight = (
+  page: Pick<SketchPage, 'id' | 'nodes'>,
+  layer: { id: string; arrangement: SketchArrangement },
+  width: number
+): number | undefined => {
+  const { arrangement } = layer;
+  if (arrangement.mode === 'free') {
+    return undefined;
+  }
+
+  const members = childrenOf(page, layer.id);
+  if (members.length === 0) {
+    return undefined;
+  }
+
+  const boxes = Object.values(arrange(arrangement, { x: 0, y: 0, width, height: 0 }, members));
+
+  return Math.max(...boxes.map(box => box.y + box.height)) + arrangement.padding;
 };
 
 /**

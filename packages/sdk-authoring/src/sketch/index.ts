@@ -11,4 +11,5 @@ export * from './measure';
 export * from './operations';
 export * from './placing';
 export * from './problems';
+export * from './reflow';
 export * from './space';

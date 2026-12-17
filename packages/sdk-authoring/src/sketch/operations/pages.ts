@@ -1,7 +1,8 @@
-import { SKETCH_FIDELITY_SAID, isSketchDraft } from '@plitzi/sdk-shared/sketch';
+import { SKETCH_FIDELITY_SAID, childrenOf, isSketchDraft } from '@plitzi/sdk-shared/sketch';
 
 import { SKETCH_PAGE_SIZES } from './defaults';
 import { sketchClearSpot } from '../placing';
+import { followedSaid, resizePage } from './resize';
 import {
   Refused,
   applyEntries,
@@ -102,11 +103,24 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
     },
     operation.note
   );
-  writePage(session, next);
+  // A page resized takes what it holds with it, each as its anchor says, or is laid out again for a width it no longer
+  // fits: one page for every width, not one each.
+  const followed = resizePage(page, next);
+  // What it holds, gone taller at the new width, is never cut off by its old height — unless a height was asked for.
+  const bottom = Math.max(0, ...childrenOf(followed.page, page.id).map(node => node.box.y + node.box.height));
+  const fitted =
+    operation.height !== undefined
+      ? { ...followed.page, height: operation.height }
+      : bottom > followed.page.height
+        ? { ...followed.page, height: Math.ceil(bottom) }
+        : followed.page;
+  writePage(session, fitted);
   // Read off before and after: what changed, said; nothing asked that differs, said too — never an empty answer.
-  const changed = pageChanges(page, next);
+  const changed = pageChanges(page, fitted);
   if (changed.length > 0) {
-    session.answers.push(`page ${page.id} "${page.title}" ${changed.join(', ')}`);
+    session.answers.push(
+      `page ${page.id} "${page.title}" ${changed.join(', ')}${followedSaid(followed.moved, followed.laidOut)}`
+    );
   } else if (!redrawn) {
     session.answers.push(`page ${page.id} "${page.title}" left as it was: nothing asked differs from what it is`);
   }

@@ -156,6 +156,19 @@ in the sketch's order (← →, `pageBeside`) or any from the player's list, ↑
 its keys before the sketch does, so an arrow never moves what is selected behind it —, comments pinned to objects, and
 **comparing** a page with another (`sketchPageDifferences`: what only one holds, what differs, what each tries).
 
+**One page for every width.** A page or a free layer resized — its handles, a breakpoint picked, `updatePage { width }`
+— takes what it holds with it, each by its anchor per axis (`SketchAnchor`: `start`, `end`, `both` to stretch,
+`center`, `scale`; `anchors.ts` in `@plitzi/sdk-shared/sketch`). One not said is read off where it is across (`anchorOf`:
+taking most of the width is stretched, a middle on the middle centred, nearer the right edge the end) and is the top
+down: a page grows with what it holds, and what was low on it stays where it was drawn. Made narrower than its anchors
+fit — something past its holder's side, or on another it was not on —, the page is laid out again for its width
+(`sketchReflowed`, sdk-authoring): what has no room side by side stacked, headings smaller, as tall as that needs. An
+arranged layer places its own: a row goes on to a next line and a grid to fewer columns where its members would be
+narrower than they were drawn (`arrange`); one drawn around what it holds takes the height that needs, and what is
+below it moves by as much. `updatePage` resizes with `resizePage`; the handles show it live with the same function
+(`sketchPageResized`), and undo sets a page's size back before its layers and objects, put back whole. The inspector
+says and sets a node's anchor ("Follows the width"). "Tablet and phone" lays out copies with the same `sketchReflowed`.
+
 **Faster at it**, as a design tool is: one set of actions (`useSketchCommands`, named in `helpers/keys.ts`) run by the
 keys, by the menu a right click opens (`SketchContextMenu`: copy, paste, duplicate, the look, a layer, the order, delete
 — a right click on what is not selected selects it first) and by **⌘K** (`SketchPalette`, `helpers/palette.ts`), which

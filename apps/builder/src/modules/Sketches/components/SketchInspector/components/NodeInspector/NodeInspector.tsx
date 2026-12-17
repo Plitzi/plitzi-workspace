@@ -11,6 +11,7 @@ import {
 } from '../../../../helpers/lookFields';
 import { fontChoicesOf } from '../../../../helpers/quickStyle';
 import AlignField from '../AlignField';
+import AnchorFields from '../AnchorFields';
 import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
 import ColorField from '../ColorField';
@@ -347,6 +348,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
             onDone={onDone}
           />
         </div>
+        <AnchorFields page={page} node={node} change={change} onDone={onDone} />
       </section>
     </>
   );

@@ -295,6 +295,76 @@ describe('a batch of operations', () => {
   });
 });
 
+// A page made narrower took nothing with it: what was past the new edge was cut off, and a page was drawn for each width.
+describe('a page or a free layer resized', () => {
+  const header = [
+    object('logo', { box: { x: 40, y: 20, width: 120, height: 40, rotation: 0 } }),
+    object('menu', { box: { x: 1280, y: 20, width: 120, height: 40, rotation: 0 } }),
+    layer('hero', { box: { x: 0, y: 100, width: 1440, height: 400, rotation: 0 } }),
+    object('cta', { parentId: 'hero', box: { x: 1200, y: 80, width: 200, height: 40, rotation: 0 } })
+  ];
+
+  it('takes what it holds with it, each as its anchor says, and says how many followed', () => {
+    const result = apply([{ op: 'updatePage', pageId: 'home', width: 390 }], 'person', state(header));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+
+    const { nodes } = result.state.pages.home;
+    expect([nodes.logo.box.x, nodes.menu.box.x, nodes.hero.box.width, nodes.cta.box.x]).toEqual([40, 230, 390, 150]);
+    expect(nodes.menu.version).toBe(2);
+    expect(result.answers[0]).toContain('now 390×900 — 3 layers and objects followed it');
+  });
+
+  it('lays a page out again for a width its anchors no longer fit: what has no room side by side stacked', () => {
+    const hero = [
+      layer('hero', { box: { x: 0, y: 0, width: 1440, height: 500, rotation: 0 } }),
+      object('words', { parentId: 'hero', box: { x: 120, y: 100, width: 560, height: 120, rotation: 0 } }),
+      object('picture', {
+        parentId: 'hero',
+        kind: 'image',
+        box: { x: 760, y: 100, width: 560, height: 300, rotation: 0 }
+      })
+    ];
+    const result = apply([{ op: 'updatePage', pageId: 'home', width: 390 }], 'person', state(hero));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+
+    const { nodes, height } = result.state.pages.home;
+    expect(nodes.picture.box.y).toBeGreaterThanOrEqual(nodes.words.box.y + nodes.words.box.height);
+    expect(nodes.picture.box.x + nodes.picture.box.width).toBeLessThanOrEqual(390);
+    expect(height).toBeGreaterThanOrEqual(nodes.hero.box.y + nodes.hero.box.height);
+    expect(result.answers[0]).toContain('laid out again for its width');
+  });
+
+  it('keeps an anchor said for a node, and reads it off where it is again once taken off', () => {
+    const said = apply(
+      [{ op: 'update', pageId: 'home', id: 'menu', version: 1, anchor: { x: 'start' } }],
+      'person',
+      state(header)
+    );
+    expect(said.ok && said.state.pages.home.nodes.menu.anchor).toEqual({ x: 'start' });
+    if (!said.ok) {
+      return;
+    }
+
+    const narrowed = applySketchOperations(said.state, [{ op: 'updatePage', pageId: 'home', width: 1420 }], context());
+    expect(narrowed.ok && narrowed.state.pages.home.nodes.menu.box.x).toBe(1280);
+
+    const cleared = applySketchOperations(
+      said.state,
+      [{ op: 'update', pageId: 'home', id: 'menu', version: 2, anchor: null }],
+      context()
+    );
+    expect(cleared.ok && cleared.state.pages.home.nodes.menu.anchor).toBeUndefined();
+  });
+});
+
 describe('a wireframe', () => {
   it('is made as one, switched to a design and back: the same layers and objects, drawn the other way', () => {
     const made = apply([{ op: 'addPage', id: 'draft', title: 'Draft', fidelity: 'wireframe' }]);

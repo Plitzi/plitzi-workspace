@@ -1,5 +1,6 @@
-import { sketchTextHeight } from '@plitzi/sdk-authoring';
-import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { arrangedHeight, childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import { sketchTextHeight } from './measure';
 
 import type { SketchBox, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -162,10 +163,11 @@ const narrowestOf = (item: Item): number => (item.node ? narrowest(item.node) : 
  * with the page — while each still has room, else wrapped as words wrap: each as narrow as it may be, the next on the
  * line while it fits; cards of one width sharing a line, a lone one across it, a row that spanned what holds it still
  * spanning it. Each column laid out so again in its width, words as tall as they come out, pictures their shape,
- * headings smaller on a phone. Every layer left free, each in its place, so each is moved after as any other. Its
- * boxes in what holds each, and how tall the page comes out.
+ * headings smaller on a phone. An arranged layer keeps its arrangement, which places its own at the width it is given.
+ * Its boxes in what holds each, and how tall the page comes out — what a page narrowed in place (`updatePage`) and the
+ * builder's "Tablet and phone" copies are laid out by.
  */
-export const reflowed = (
+export const sketchReflowed = (
   page: SketchPage,
   width: number
 ): { boxes: Record<string, SketchBox>; sizes: Record<string, number>; height: number } => {
@@ -180,7 +182,13 @@ export const reflowed = (
       sizes[node.id] = size;
     }
 
-    const height = node.type === 'layer' ? fold(node, w) : heightAt(node, w, size);
+    // An arranged layer places its own members at any width (`arrange`): it is only as tall as they come out at it.
+    const height =
+      node.type !== 'layer'
+        ? heightAt(node, w, size)
+        : node.arrangement.mode === 'free'
+          ? fold(node, w)
+          : (arrangedHeight(page, node, w) ?? node.box.height);
     boxes[node.id] = { ...node.box, x: Math.round(x), y: Math.round(y), width: Math.round(w), height };
 
     return height;

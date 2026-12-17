@@ -235,11 +235,15 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   space; held to who may change its pages) — or \`componentId\` instead, once it is made a component or written into
   one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', id?, kind,
   parentId?, box?, place?, text?, placeholder?, src?, alt?, shape?, component?: { id, props }, classes?, look?,
-  linkTo?, name?, intents? }\` or a layer \`{ type: 'layer', id?, parentId?, name?, box?, place?, arrangement?, look?,
-  members? }\` — \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height
+  linkTo?, name?, anchor?, intents? }\` or a layer \`{ type: 'layer', id?, parentId?, name?, box?, place?, arrangement?, look?,
+  members?, anchor? }\` — \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height
   take the height they come out at; \`id\` (yours to choose, unique on the page) lets what a layer holds name it as
   its \`parentId\` in the same write; \`members\` makes a layer of objects already there · \`update { pageId, id, version,
-  box?, look?, fields?, arrangement?, intents? }\` (\`null\` takes a look or a field away) · \`reparent { pageId, id,
+  box?, look?, fields?, arrangement?, anchor?, intents? }\` (\`null\` takes a look or a field away, or the anchor). One page
+  serves every width: resized (\`updatePage { width }\`), a page or a free layer takes what it holds with it, each by its
+  \`anchor: { x?, y? }\` — \`start\`, \`end\`, \`both\` (stretch), \`center\`, \`scale\`; across read off where it is,
+  down \`start\` —, a row goes on to a next line and a grid to fewer columns where they no longer fit, and the page grows to
+  hold them · \`reparent { pageId, id,
   parentId }\` · \`order { pageId, id, to: front|back|forward|backward }\` · \`duplicate { pageId, ids }\` · \`delete {
   pageId, ids }\` · \`put { pageId, nodes, remove? }\` (layers and objects put back whole, as read — an undo) · \`addNote { text, x, y }\`, \`updateNote\`, \`deleteNote\` · \`addReference\`, \`updateReference\`,
   \`deleteReference\` · \`addFlow { name, startPageId, pageIds? }\`, \`updateFlow\`, \`deleteFlow\` · \`keepBlock {

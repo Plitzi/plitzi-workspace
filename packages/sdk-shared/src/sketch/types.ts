@@ -88,6 +88,18 @@ export type SketchPicture = { id: string; width: number; height: number; preview
  */
 export type SketchIntents = Partial<Record<string, string>>;
 
+/**
+ * How a layer or an object follows what holds it — a page, or a free layer — as that is resized, along one axis: it
+ * keeps its distance to the `start` (left, top) or to the `end`, keeps `both` and stretches, stays at the `center`, or
+ * `scale`s with it. What an arranged layer holds is placed by the layer and follows nothing of its own.
+ */
+export const SKETCH_ANCHORS = ['start', 'end', 'both', 'center', 'scale'] as const;
+
+export type SketchAnchorSide = (typeof SKETCH_ANCHORS)[number];
+
+/** Its anchor on each axis; one not said is read off where it is (`anchorOf`). */
+export type SketchAnchor = { x?: SketchAnchorSide; y?: SketchAnchorSide };
+
 type SketchNodeBase = {
   id: string;
   /** What holds it: its page's id, or a layer's. */
@@ -102,6 +114,8 @@ type SketchNodeBase = {
   hidden?: boolean;
   locked?: boolean;
   intents?: SketchIntents;
+  /** How it follows what holds it as that is resized; read off where it is when not said. */
+  anchor?: SketchAnchor;
 };
 
 /** A box of a page that holds objects and layers: what becomes a container of the space's page. */

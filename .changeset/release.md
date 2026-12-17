@@ -4,6 +4,15 @@
 
 ## Builder
 
+- **A sketch's page is one page for every width**: resized — by its handles, a breakpoint picked, `updatePage { width }`
+  — a page or a free layer takes what it holds with it, each by its anchor per axis (`start`, `end`, `both` to
+  stretch, `center`, `scale`; read off where it is across, the top down; said in the inspector's "Follows the width" and
+  in the operations' `anchor`). Made narrower than its anchors fit, the page is laid out again for its width as "Tablet
+  and phone" lays out its copies — what has no room stacked, headings smaller — and grows as tall as that needs. A row
+  goes on to a next line and a grid to fewer columns where they no longer fit, an arranged layer drawn around what it
+  holds takes the height that needs, and the handles show all of it live. Undo puts a resized page back with what it
+  holds where it was. "Tablet and phone" keeps an arranged layer's arrangement in its copies.
+
 - **"Token values" reads the space's style tokens, as the canvas shows them**: `var(--x)` was looked up among the
   schema's variables only, and a colour — kept per scheme — never read as one; the inspector's values, swatches and
   gradient bars now read each token in the canvas's scheme (its `default` where it has none for it), a selector's own
@@ -24,6 +33,9 @@
   measured (`data-plitzi-mask`).
 
 ## MCP
+
+- **A sketch's layers and objects take an `anchor`** (`add`, `update`; `null` reads it off where it is again), and
+  `updatePage { width }` answers how many followed the page, or that it was laid out again for its width.
 
 - **A value of the wrong kind says what to write**: a style variable given a number, a scheme other than default, light
   and dark, a CSS value that is neither text nor a number, a schema variable given an object were answered "Invalid

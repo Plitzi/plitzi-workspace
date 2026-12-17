@@ -9,6 +9,7 @@ import { distancesOf } from '../../../../helpers/distances';
 import { isMovable } from '../../../../helpers/drag';
 import { frameDocumentOf } from '../../../../helpers/frame';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
+import { pageWhileResized } from '../../../../helpers/pagePlace';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
 import { titleBarOf } from '../../../../helpers/pageTitleBar';
 import { pageFidelityMark } from '../../../../helpers/pointer';
@@ -125,8 +126,10 @@ const SketchPageView = ({
     return () => cancelAnimationFrame(frame);
   }, [handDrawn, visible, page]);
   const { displayBorderComponents } = use(AppContext);
-  const schema = usePageSchema(page, pictureUrls);
   const { place, beginPageMove, beginPageResize } = usePagePlace(page, zoom, onPlacePage);
+  // While its handles resize it, what it holds follows them live, where letting it go keeps it.
+  const shown = useMemo(() => pageWhileResized(page, place), [page, place]);
+  const schema = usePageSchema(shown, pictureUrls);
   const width = place?.width ?? page.width;
   const height = place?.height ?? page.height;
   const pageSelected = selectedIds?.length === 0;
@@ -161,7 +164,7 @@ const SketchPageView = ({
     handleCopied
   );
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
-  const placed = useMemo(() => placeNodes(page), [page]);
+  const placed = useMemo(() => placeNodes(shown), [shown]);
   const order = useMemo(() => drawOrderOf(page), [page]);
   const open = useMemo(() => problems.filter(problem => problem.intended === undefined), [problems]);
   const problemsOf = useMemo(() => {

@@ -38,13 +38,6 @@ export const operationsBack = (after: State, before: State): SketchOperation[] =
       });
     }
 
-    const current = is?.nodes ?? {};
-    const changed = Object.values(was.nodes).filter(node => current[node.id] !== node);
-    const added = Object.keys(current).filter(id => !Object.hasOwn(was.nodes, id));
-    if (changed.length > 0 || added.length > 0) {
-      operations.push({ op: 'put', pageId, nodes: changed, ...(added.length > 0 ? { remove: added } : {}) });
-    }
-
     if (
       is &&
       (is.title !== was.title ||
@@ -72,6 +65,15 @@ export const operationsBack = (after: State, before: State): SketchOperation[] =
         note: was.note ?? null,
         tries
       });
+    }
+
+    // Its layers and objects put back after its size: a page resized takes what it holds with it, and they go back
+    // whole, where they were.
+    const current = is?.nodes ?? {};
+    const changed = Object.values(was.nodes).filter(node => current[node.id] !== node);
+    const added = Object.keys(current).filter(id => !Object.hasOwn(was.nodes, id));
+    if (changed.length > 0 || added.length > 0) {
+      operations.push({ op: 'put', pageId, nodes: changed, ...(added.length > 0 ? { remove: added } : {}) });
     }
   }
 

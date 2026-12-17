@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isSketchNode } from './guard';
 import {
   SKETCH_ALIGNS,
+  SKETCH_ANCHORS,
   SKETCH_FIDELITIES,
   SKETCH_OBJECT_KINDS,
   SKETCH_PAGE_WIDTHS,
@@ -123,6 +124,13 @@ const placement = z
   .strict()
   .describe('Where it goes beside another, `gap` apart (24 when not said)');
 
+const anchor = z
+  .object({ x: z.enum(SKETCH_ANCHORS).optional(), y: z.enum(SKETCH_ANCHORS).optional() })
+  .strict()
+  .describe(
+    'How it follows a resized page or free layer: start, end, both (stretch), center or scale per axis; read off where it is when not said'
+  );
+
 const intents = z
   .record(z.string(), z.string().min(1).max(300))
   .describe('A check of how it reads or will convert (`sketch-*` code) broken on purpose, and why');
@@ -136,6 +144,7 @@ const newObject = z
     box: box.optional(),
     place: placement.optional(),
     look: look.optional(),
+    anchor: anchor.optional(),
     intents: intents.optional()
   })
   .extend(objectFields.shape)
@@ -152,6 +161,7 @@ const newLayer = z
     arrangement: arrangement.optional(),
     look: look.optional(),
     members: z.array(id).max(500).optional().describe('Layers and objects of the same parent moved into it'),
+    anchor: anchor.optional(),
     intents: intents.optional()
   })
   .strict();
@@ -256,6 +266,7 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       look: lookPatch.optional(),
       fields: objectFields.optional(),
       arrangement: arrangement.optional(),
+      anchor: anchor.nullable().optional().describe('null reads it off where it is again'),
       intents: z.record(z.string(), z.string().max(300).nullable()).optional()
     })
     .strict(),

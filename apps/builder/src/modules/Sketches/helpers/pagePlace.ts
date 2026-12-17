@@ -1,4 +1,7 @@
+import { sketchPageResized } from '@plitzi/sdk-authoring';
+
 import type { Edges } from './snapping';
+import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** Where a page sits on the sketch and how large it is, in page pixels. */
 export type PagePlace = { x: number; y: number; width: number; height: number };
@@ -31,3 +34,10 @@ export const resizedPage = (start: PagePlace, edges: Edges, dx: number, dy: numb
     height: Math.round(height)
   };
 };
+
+/**
+ * A page as it is drawn while its handles resize it to `place`: what it holds where letting it go keeps it
+ * (`sketchPageResized`, what `updatePage` reads). The page itself while it is only moved.
+ */
+export const pageWhileResized = (page: SketchPage, place: PagePlace | undefined): SketchPage =>
+  place ? sketchPageResized(page, place) : page;

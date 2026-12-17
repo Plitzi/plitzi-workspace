@@ -1,9 +1,8 @@
-import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES, sketchClearSpot } from '@plitzi/sdk-authoring';
+import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES, sketchClearSpot, sketchReflowed } from '@plitzi/sdk-authoring';
 import { pageFootprint } from '@plitzi/sdk-shared/sketch';
 
 import { copiesOf } from './copies';
 import { newSketchNodeId } from './ids';
-import { reflowed } from './reflow';
 
 import type { Sketch, SketchNode, SketchOperation, SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
 
@@ -17,7 +16,7 @@ export const narrowerThan = (breakpoint: SketchPageWidth): SketchPageWidth[] =>
   breakpoint === 'desktop' ? ['tablet', 'phone'] : breakpoint === 'tablet' ? ['phone'] : [];
 
 /**
- * A page at the narrower widths, beside it — each a copy laid out again for its width (`reflowed`): what stood side
+ * A page at the narrower widths, beside it — each a copy laid out again for its width (`sketchReflowed`): what stood side
  * by side stacked where it no longer has room, words as tall as they come out — to see the three at once, and each then
  * worked on as any page. Right of the page when that is clear, else where the sketch has room.
  */
@@ -27,7 +26,7 @@ export const narrowerVersions = (
 ): { operations: SketchOperation[]; ids: string[] } => {
   const versions = narrowerThan(page.breakpoint).map(breakpoint => {
     const { width } = SKETCH_PAGE_SIZES[breakpoint];
-    const laid = reflowed(page, width);
+    const laid = sketchReflowed(page, width);
 
     return { breakpoint, width, height: laid.height, laid, id: newSketchNodeId('page') };
   });
@@ -61,7 +60,7 @@ export const narrowerVersions = (
       const size = Object.hasOwn(laid.sizes, from) ? laid.sizes[from] : undefined;
       const look = size === undefined ? copy.look : { ...copy.look, fontSize: size };
 
-      return copy.type === 'layer' ? { ...copy, box, look, arrangement: { mode: 'free' } } : { ...copy, box, look };
+      return { ...copy, box, look };
     });
     const left = x;
     x += width + SKETCH_PAGE_GAP;

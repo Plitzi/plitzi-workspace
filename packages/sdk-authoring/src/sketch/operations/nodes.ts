@@ -20,6 +20,7 @@ import {
   writePage
 } from './session';
 import { sketchTextHeight } from '../measure';
+import { followedSaid, followHolder } from './resize';
 
 import type { Session } from './session';
 import type { SketchNewLayer, SketchNewObject, SketchOperation } from './types';
@@ -85,6 +86,7 @@ const addLayer = (session: Session, page: SketchPage, spec: SketchNewLayer): Ske
     arrangement: spec.arrangement ?? { mode: 'free' },
     look: spec.look ?? {},
     ...(spec.name ? { name: spec.name } : {}),
+    ...(spec.anchor ? { anchor: spec.anchor } : {}),
     ...(spec.intents ? { intents: spec.intents } : {})
   };
   const nodes = { ...page.nodes, [id]: layer };
@@ -119,6 +121,7 @@ const addObject = (session: Session, page: SketchPage, spec: SketchNewObject): S
       z: topZ(page, parentId) + 1,
       version: 1,
       look: spec.look ?? {},
+      ...(spec.anchor ? { anchor: spec.anchor } : {}),
       ...(spec.intents ? { intents: spec.intents } : {})
     },
     spec
@@ -166,9 +169,20 @@ const update = (session: Session, operation: Extract<NodeOperation, { op: 'updat
     delete next.intents;
   }
 
-  const written = writePage(session, { ...page, nodes: { ...page.nodes, [node.id]: next } });
+  if (operation.anchor === null) {
+    delete next.anchor;
+  } else if (operation.anchor) {
+    next.anchor = operation.anchor;
+  }
+
+  // A free layer resized takes what it holds with it, each as its anchor says; an arranged one places its own.
+  const followed =
+    next.type === 'layer' && next.arrangement.mode === 'free'
+      ? followHolder({ ...page, nodes: { ...page.nodes, [node.id]: next } }, node.id, node.box, next.box)
+      : { page: { ...page, nodes: { ...page.nodes, [node.id]: next } }, moved: 0 };
+  const written = writePage(session, followed.page);
   touch(session, page.id, node.id);
-  session.answers.push(`${node.id} now ${where(written, next)}`);
+  session.answers.push(`${node.id} now ${where(written, next)}${followedSaid(followed.moved)}`);
 };
 
 const reparent = (session: Session, operation: Extract<NodeOperation, { op: 'reparent' }>) => {
