@@ -1,5 +1,21 @@
 # @plitzi/plitzi-sdk
 
+## 0.40.7
+
+### Patch Changes
+
+- @plitzi/sdk-auth@0.40.7
+  - @plitzi/sdk-dev-tools@0.40.7
+  - @plitzi/sdk-elements@0.40.7
+  - @plitzi/sdk-event-bridge@0.40.7
+  - @plitzi/sdk-interactions@0.40.7
+  - @plitzi/sdk-navigation@0.40.7
+  - @plitzi/sdk-plugins@0.40.7
+  - @plitzi/sdk-schema@0.40.7
+  - @plitzi/sdk-shared@0.40.7
+  - @plitzi/sdk-style@0.40.7
+  - @plitzi/sdk-variables@0.40.7
+
 ## 0.40.6
 
 ### Patch Changes

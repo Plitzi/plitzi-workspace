@@ -1,5 +1,9 @@
 # @plitzi/sdk-shared
 
+## 0.40.7
+
+No changes in this release.
+
 ## 0.40.6
 
 No changes in this release.
