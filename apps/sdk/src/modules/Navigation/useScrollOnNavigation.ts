@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { HASH_WAIT_MS, OWN_SCROLL_EVENTS } from './useScrollToHash';
+import { HASH_WAIT_MS, OWN_SCROLL_EVENTS } from '@plitzi/sdk-navigation';
 
 /** How the router came to a location: a link or a step (`PUSH`, `REPLACE`), or the browser's back and forward (`POP`). */
 export type NavigationAction = 'POP' | 'PUSH' | 'REPLACE';

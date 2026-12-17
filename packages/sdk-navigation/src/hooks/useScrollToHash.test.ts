@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useScrollToHash, { HASH_WAIT_MS } from './useScrollToHash';
+import { HASH_WAIT_MS, useScrollToHash } from './useScrollToHash';
 
 const scrolled = vi.fn<(id: string) => void>();
 
@@ -89,5 +89,25 @@ describe('useScrollToHash', () => {
     renderHook(() => useScrollToHash({ hash: '#100%', enabled: true }));
 
     expect(scrolled.mock.calls.map(([id]) => id)).toEqual(['café', '100%']);
+  });
+
+  // The builder's canvas is an iframe its code does not run in: the section was looked for in the builder's document.
+  it('looks for the section in the window the space is drawn in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow;
+    const inside = view?.document.createElement('section');
+    if (!view || !inside) {
+      throw new Error('jsdom gave the iframe no window');
+    }
+
+    inside.id = 'plans';
+    view.document.body.append(inside);
+    inside.scrollIntoView = () => {
+      scrolled(`frame:${inside.id}`);
+    };
+    renderHook(() => useScrollToHash({ hash: '#plans', enabled: true, view: () => view }));
+
+    expect(scrolled).toHaveBeenCalledWith('frame:plans');
   });
 });

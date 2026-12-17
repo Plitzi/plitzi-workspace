@@ -5,7 +5,7 @@ import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
-import { useSdkStore } from '@plitzi/sdk-shared/store';
+import { useRenderSettings, useSdkStore } from '@plitzi/sdk-shared/store';
 
 import { ariaCurrent } from './ariaCurrent';
 import usePrefetchInView from './usePrefetchInView';
@@ -82,6 +82,7 @@ const Link = ({
   const {
     settings: { previewMode }
   } = usePlitzi();
+  const { builder } = useRenderSettings();
   // Where the site's router is mounted (a tenant's `/acme`): a page's address carries it, its route does not.
   const base = (use(NetworkContext).server.basePath ?? '/').replace(/\/+$/, '');
   const [[pageDefinitions, pageFolders, routeParams, queryParams, navigate, location, prefetch]] = useSdkStore([
@@ -146,7 +147,9 @@ const Link = ({
     // A page of the site is navigated to in place — unless the link, or the person, asked for somewhere else: a
     // `target` of its own, or a click held with ⌘, Ctrl or Shift, or not the main button. The browser opens those.
     const elsewhere = target !== 'self' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
-    if (!external && !sameDocument && !elsewhere) {
+    // A section of the page, in the builder's canvas, is the router's to land on: the canvas is a frame of the builder's
+    // page, and the browser took `#plans` for the builder's own address — the frame went to the builder.
+    if (!external && !elsewhere && (!sameDocument || builder)) {
       e.preventDefault();
       navigate(url);
     }

@@ -4,6 +4,13 @@
 
 ## Builder
 
+- **A link to a section lands on it in the preview**: the canvas is a frame of the builder's page, whose code runs in
+  the builder's window — a page and its section (`/` + `#plans`) scrolled nothing, the section looked for in the
+  builder's document, and a link to a section of the same page (`#plans`) was read against the builder's own address
+  and took the frame there. The canvas scrolls to the section the address names while it is previewed
+  (`useScrollToHash`, now in `@plitzi/sdk-navigation`, with the window the space is drawn in), and a section link goes
+  through the router there.
+
 - **A sketch's page is one page for every width**: resized — by its handles, a breakpoint picked, `updatePage { width }`
   — a page or a free layer takes what it holds with it, each by its anchor per axis (`start`, `end`, `both` to
   stretch, `center`, `scale`; read off where it is across, the top down; said in the inspector's "Follows the width" and

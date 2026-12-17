@@ -16,9 +16,14 @@ const idOf = (hash: string): string => {
   }
 };
 
-/** The element a fragment names, scrolled to — `scroll-padding-top` and `scroll-behavior` are the document's to say. */
-const scrollToAnchor = (id: string): boolean => {
-  const element = document.getElementById(id);
+/** The window a space is drawn in: the page's own, or the builder's canvas — an iframe its code does not run in. */
+export type SpaceView = () => Window | null | undefined;
+
+const ownWindow: SpaceView = () => (typeof window === 'undefined' ? undefined : window);
+
+/** The element a fragment names in `view`'s document, scrolled to — `scroll-padding-top` and `scroll-behavior` are the document's to say. */
+const scrollToAnchor = (view: Window, id: string): boolean => {
+  const element = view.document.getElementById(id);
   element?.scrollIntoView({ block: 'start' });
 
   return element !== null;
@@ -31,26 +36,31 @@ const scrollToAnchor = (id: string): boolean => {
  * client-side navigation never asks it to, and a section that renders once its data arrives is not there yet. So the
  * element is looked for now and, if absent, as the page fills in, for {@link HASH_WAIT_MS}; somebody who scrolls in the
  * meantime has gone somewhere else, and is left there. `navigationKey` makes a second click on the same link land again.
+ * `view` is the window the space is drawn in — the builder's canvas, whose code runs in the builder's window, looked
+ * for the section in the builder's document and never found it.
  */
-const useScrollToHash = ({
+export const useScrollToHash = ({
   hash,
   navigationKey,
-  enabled
+  enabled,
+  view = ownWindow
 }: {
   hash: string;
   navigationKey?: string;
   enabled: boolean;
+  view?: SpaceView;
 }): void => {
   useEffect(() => {
     const id = idOf(hash);
-    if (!enabled || !id || typeof document === 'undefined' || scrollToAnchor(id)) {
+    const into = view();
+    if (!enabled || !id || !into || scrollToAnchor(into, id)) {
       return undefined;
     }
 
     // One abort ends the wait however it ends: found, timed out, the person moved, or the page went away.
     const controller = new AbortController();
     const observer = new MutationObserver(() => {
-      if (scrollToAnchor(id)) {
+      if (scrollToAnchor(into, id)) {
         controller.abort();
       }
     });
@@ -60,13 +70,13 @@ const useScrollToHash = ({
       clearTimeout(timer);
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(into.document.body, { childList: true, subtree: true });
     OWN_SCROLL_EVENTS.forEach(event =>
-      window.addEventListener(event, () => controller.abort(), { once: true, passive: true, signal: controller.signal })
+      into.addEventListener(event, () => controller.abort(), { once: true, passive: true, signal: controller.signal })
     );
 
     return () => controller.abort();
-  }, [hash, navigationKey, enabled]);
+  }, [hash, navigationKey, enabled, view]);
 };
 
 export default useScrollToHash;

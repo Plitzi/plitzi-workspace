@@ -4,7 +4,14 @@ import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-rou
 
 import { useStoreById } from '@plitzi/nexus/react';
 import { AuthContext } from '@plitzi/sdk-auth';
-import { useNavigation, getPaths, matchRoutePath, getRouteParams, notFoundPageFor } from '@plitzi/sdk-navigation';
+import {
+  useNavigation,
+  getPaths,
+  matchRoutePath,
+  getRouteParams,
+  notFoundPageFor,
+  useScrollToHash
+} from '@plitzi/sdk-navigation';
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { flagValues, passesFlagGate, resolveFlags, flagUserFrom } from '@plitzi/sdk-shared/flags';
@@ -20,7 +27,6 @@ import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-sha
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
 import useMaintenanceReload from './useMaintenanceReload';
 import useScrollOnNavigation from './useScrollOnNavigation';
-import useScrollToHash from './useScrollToHash';
 import { browserHost, moveDrawn } from './viewTransition';
 import { SpacePartsContext } from '../Network/spaceParts';
 

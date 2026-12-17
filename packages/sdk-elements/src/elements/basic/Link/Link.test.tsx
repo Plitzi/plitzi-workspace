@@ -222,10 +222,10 @@ describe('Link Tests', () => {
   });
 
   describe('where a click goes', () => {
-    const clickWith = (props: Partial<Parameters<typeof Link>[0]>, init: MouseEventInit = {}) => {
+    const clickWith = (props: Partial<Parameters<typeof Link>[0]>, init: MouseEventInit = {}, builder = false) => {
       const navigate = vi.fn();
       const { container } = render(
-        <StoreProvider value={{ ...storeValue, navigation: { ...navigation, navigate } }}>
+        <StoreProvider value={{ ...storeValue, navigation: { ...navigation, navigate }, render: { builder } }}>
           <ElementContext value={skipHocEntry()}>
             <Link mode="internal" href="/agents" {...props} />
           </ElementContext>
@@ -254,6 +254,14 @@ describe('Link Tests', () => {
 
       expect(navigate).not.toHaveBeenCalled();
       expect(defaultPrevented).toBe(false);
+    });
+
+    // The builder's canvas is a frame of the builder's page: the browser took `#plans` for the builder's own address.
+    it('lands on a section through the router in the builder’s canvas', () => {
+      const { navigate, defaultPrevented } = clickWith({ mode: 'page', href: '#plans' }, {}, true);
+
+      expect(navigate).toHaveBeenCalledWith('#plans');
+      expect(defaultPrevented).toBe(true);
     });
 
     it('leaves a link with a target of its own to the browser', () => {

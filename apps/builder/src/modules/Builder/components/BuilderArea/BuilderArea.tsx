@@ -3,7 +3,9 @@ import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { memo, useCallback, use, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
+import { useScrollToHash } from '@plitzi/sdk-navigation';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
@@ -196,6 +198,17 @@ const BuilderArea = ({
     // @todo: Hmm what to put here
     return { innerWidth: 1440, innerHeight: 900 } as Window;
   }, []);
+
+  // A link to a section — `#plans`, or a page and its section — lands on it in the canvas while it is previewed: the
+  // space's code runs in the builder's window, its page in the canvas' frame.
+  const canvasView = useCallback(() => ref.current?.contentWindow, []);
+  const routerLocation = useLocation();
+  useScrollToHash({
+    hash: routerLocation.hash,
+    navigationKey: routerLocation.key,
+    enabled: previewMode,
+    view: canvasView
+  });
 
   const baseElement = builderGetBaseElement(baseElementId);
   const baseElementData = get(baseElement, 'data');
