@@ -4,7 +4,7 @@ import { use, useMemo } from 'react';
 import { VARIABLE_REGEX } from '@plitzi/sdk-shared/schema';
 import { baseDefaultValue } from '@plitzi/sdk-shared/style';
 
-import { resolveTokens } from '../cssValues';
+import { resolveTokens, shownValueOf } from '../cssValues';
 import StyleInspectorContext from '../StyleInspectorContext';
 
 import type { StyleInspectorContextValue } from '../StyleInspectorContext';
@@ -40,11 +40,11 @@ const useInspectorValues = <TAsValue extends boolean>({
   strictMode = false,
   replaceTokens = false
 }: UseInspectorValuesProps<TAsValue>): UseInspectorValuesReturn<TAsValue> => {
-  let { inheritData, bindingData, variables, getValues } = {} as StyleInspectorContextValue;
+  let { inheritData, bindingData, variables, tokens, getValues } = {} as StyleInspectorContextValue;
   if (skipContext) {
-    ({ inheritData, bindingData, variables, getValues } = context);
+    ({ inheritData, bindingData, variables, tokens, getValues } = context);
   } else {
-    ({ inheritData, bindingData, variables, getValues } = use(StyleInspectorContext));
+    ({ inheritData, bindingData, variables, tokens, getValues } = use(StyleInspectorContext));
   }
 
   const attributes = getValues();
@@ -98,26 +98,20 @@ const useInspectorValues = <TAsValue extends boolean>({
       if (strictMode) {
         value = get(attributes, key, get(defaultValues ?? {}, key));
       } else {
-        value = get(
-          attributes,
-          key,
-          get(
-            bindingData,
-            key,
-            get(inheritData, `${key}.0.value`, get(defaultValues ?? {}, key, baseDefaultValue[key]))
-          )
-        );
+        value =
+          shownValueOf(key, attributes, bindingData, inheritData) ??
+          get(defaultValues ?? {}, key, baseDefaultValue[key]);
       }
 
       if (replaceTokens && typeof value === 'string') {
-        value = resolveTokens(value, variables);
+        value = resolveTokens(value, { tokens, variables });
       }
 
       valuesParsedAux[key] = value;
     });
 
     return valuesParsedAux;
-  }, [keys, strictMode, replaceTokens, attributes, defaultValues, inheritData, bindingData, variables]);
+  }, [keys, strictMode, replaceTokens, attributes, defaultValues, inheritData, bindingData, variables, tokens]);
 
   if (asValue) {
     return valuesParsed as UseInspectorValuesReturn<TAsValue>;

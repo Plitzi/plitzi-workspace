@@ -14,8 +14,11 @@ type GradientPreviewBarProps = {
 
 /** The stops drawn on a bar over a checkerboard, with their handles on it; a click on the bar adds a stop there. */
 const GradientPreviewBar = ({ gradientCSS, children, onClick }: GradientPreviewBarProps) => {
-  const { variables } = use(StyleInspectorContext);
-  const background = useMemo(() => ({ background: resolveTokens(gradientCSS, variables) }), [gradientCSS, variables]);
+  const { variables, tokens } = use(StyleInspectorContext);
+  const background = useMemo(
+    () => ({ background: resolveTokens(gradientCSS, { tokens, variables }) }),
+    [gradientCSS, variables, tokens]
+  );
 
   return (
     <div

@@ -14,18 +14,25 @@ export type OptionIconGroupProps = {
     active?: boolean;
     size?: 'md' | 'sm' | 'xs' | 'custom';
   }[];
+  /** Read-only: the value shown is a token's ("Token values"), not the element's. */
+  disabled?: boolean;
+  title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
 };
 
-const OptionIconGroup = ({ items = [], onChange }: OptionIconGroupProps) => {
+const OptionIconGroup = ({ items = [], disabled, title, onChange }: OptionIconGroupProps) => {
   const itemsParsed = useMemo(
     () => items.filter(item => typeof item.isVisible !== 'boolean' || item.isVisible),
     [items]
   );
 
   const handleChange = useCallback(
-    (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => () => onChange?.(value),
-    [onChange]
+    (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => () => {
+      if (!disabled) {
+        onChange?.(value);
+      }
+    },
+    [disabled, onChange]
   );
 
   return (
@@ -44,7 +51,8 @@ const OptionIconGroup = ({ items = [], onChange }: OptionIconGroupProps) => {
           key={i}
           onClick={handleChange(item.value)}
           icon={typeof item.icon === 'string' ? item.icon : undefined}
-          title={item.description}
+          title={title ?? item.description}
+          disabled={disabled}
         >
           {typeof item.icon !== 'string' && item.icon}
         </IconGroup.Icon>

@@ -27,6 +27,8 @@ export type StyleInspectorContextValue = {
   styleCondition?: string;
   displayMode: DisplayMode;
   variables: Record<string, unknown>;
+  /** The style tokens as the canvas shows them (`tokenValuesOf`): what `var(--x)` reads as in the inspector. */
+  tokens: Record<string, string>;
   inheritData: InheritData['style'];
   bindingData: Partial<Record<StyleCategory, StyleValue>>;
   getValues: () => Partial<Record<StyleCategory, StyleValue>>;

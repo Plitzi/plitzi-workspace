@@ -29,7 +29,7 @@ const GradientStopHandle = ({
   onSelect,
   onRemove
 }: GradientStopHandleProps) => {
-  const { variables } = use(StyleInspectorContext);
+  const { variables, tokens } = use(StyleInspectorContext);
   const handleRef = useRef<HTMLButtonElement>(null);
   const isCapturing = useRef(false);
   const hasMoved = useRef(false);
@@ -37,7 +37,7 @@ const GradientStopHandle = ({
     () => normalizeLeft(stop.position.split(' ')[0] ?? '', trackRef.current?.getBoundingClientRect().width ?? Infinity),
     [stop.position, trackRef]
   );
-  const color = useMemo(() => resolveTokens(stop.color, variables), [stop.color, variables]);
+  const color = useMemo(() => resolveTokens(stop.color, { tokens, variables }), [stop.color, variables, tokens]);
 
   const getPct = useCallback(
     (clientX: number): number => {

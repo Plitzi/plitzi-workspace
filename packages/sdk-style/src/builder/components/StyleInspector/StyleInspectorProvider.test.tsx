@@ -39,7 +39,12 @@ const Probe = () => {
 const inspect = (props: Partial<StyleInspectorProviderProps> = {}) => {
   const onChange = vi.fn<NonNullable<StyleInspectorProviderProps['onChange']>>();
   render(
-    <StoreProvider value={{ runtime: { sources: { variables: { brand: '#05f' } } } }}>
+    <StoreProvider
+      value={{
+        runtime: { sources: { variables: { brand: '#05f' } } },
+        style: { variables: { color: { ink: { default: '#111', dark: '#eee' } }, spacing: { gap: '8px' } } }
+      }}
+    >
       <StyleInspectorProvider
         selector={selector}
         displayMode="desktop"
@@ -70,6 +75,14 @@ describe('StyleInspectorProvider', () => {
     expect(inspector.getValues()).toEqual({ color: 'red', 'padding-top': '4px' });
     expect(inspector.variables).toEqual({ brand: '#05f' });
     expect(inspector.styleSelector).toBe('base');
+  });
+
+  // "Token values" read `var(--ink)` as nothing: a colour is kept per scheme now, and the space's style tokens were
+  // never in what it read — only the schema's variables.
+  it('reads the space’s style tokens as the canvas shows them, a selector’s own over them', () => {
+    const { inspector } = inspect({ selector: { ...selector, variables: { spacing: { gap: '12px' } } } });
+
+    expect(inspector.tokens).toEqual({ ink: '#111', gap: '12px' });
   });
 
   it('reads nothing for a selector it does not hold', () => {

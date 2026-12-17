@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Children } from 'react';
 
 import InspectorLabel from '../InspectorLabel';
+import CategorySectionKeysContext from './CategorySectionKeysContext';
 
 import type { StyleCategory } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -22,6 +23,8 @@ const ROW_LIMIT = 2;
 
 const CategorySection = ({ children, className, direction = 'row', label, keys }: CategoryOptionProps) => {
   const count = Children.toArray(children).length;
+  // Its one control edits the properties it names: shared with it, so it can tell where its value comes from.
+  const shared = count === 1 ? keys : undefined;
 
   if (direction === 'row' && count > ROW_LIMIT) {
     return (
@@ -32,7 +35,9 @@ const CategorySection = ({ children, className, direction = 'row', label, keys }
           </InspectorLabel>
         )}
         {/* As many columns as the panel's width holds, so a wider panel lays the same controls out in fewer rows. */}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] items-end gap-2">{children}</div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] items-end gap-2">
+          <CategorySectionKeysContext value={shared}>{children}</CategorySectionKeysContext>
+        </div>
       </div>
     );
   }
@@ -50,7 +55,7 @@ const CategorySection = ({ children, className, direction = 'row', label, keys }
           {label}
         </InspectorLabel>
       )}
-      {children}
+      <CategorySectionKeysContext value={shared}>{children}</CategorySectionKeysContext>
     </Flex>
   );
 };

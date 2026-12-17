@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { splitByCommaOutsideParens, splitBySpaceOutsideParens } from './cssValues';
+import { resolveTokens, splitByCommaOutsideParens, splitBySpaceOutsideParens, tokenValuesOf } from './cssValues';
 
 describe('splitByCommaOutsideParens', () => {
   describe('basic values', () => {
@@ -274,5 +274,31 @@ describe('splitBySpaceOutsideParens', () => {
         'calc(100% - 10px)'
       ]);
     });
+  });
+});
+
+// A colour is kept per scheme: read in the scheme the canvas shows, else its default — and a token another names.
+describe('tokens as the inspector reads them', () => {
+  const variables = {
+    color: { ink: { default: '#111', dark: '#eee' }, paper: { default: '#fff' }, accent: { default: 'var(--ink)' } },
+    shadow: { lift: { default: '0 1px #ccc', dark: '0 1px #000' } }
+  };
+
+  it('reads each token in one scheme, its default where it has none for it', () => {
+    expect(tokenValuesOf('dark', variables)).toEqual({
+      ink: '#eee',
+      paper: '#fff',
+      accent: 'var(--ink)',
+      lift: '0 1px #000'
+    });
+    expect(tokenValuesOf('light', variables, { color: { ink: { default: '#222' } } }).ink).toBe('#222');
+  });
+
+  it('replaces a style token and a schema variable, one token read through another', () => {
+    const lookup = { tokens: tokenValuesOf('dark', variables), variables: { title: 'Hi' } };
+
+    expect(resolveTokens('var(--ink)', lookup)).toBe('#eee');
+    expect(resolveTokens('var(--accent)', lookup)).toBe('#eee');
+    expect(resolveTokens('{{title}} and var(--missing)', lookup)).toBe('Hi and var(--missing)');
   });
 });

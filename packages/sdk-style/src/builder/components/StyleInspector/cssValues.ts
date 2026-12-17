@@ -2,7 +2,7 @@ import { get } from '@plitzi/plitzi-ui/helpers';
 
 import { VARIABLE_REGEX } from '@plitzi/sdk-shared/schema';
 
-import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
+import type { ColorScheme, StyleCategory, StyleValue, StyleVariables } from '@plitzi/sdk-shared';
 
 /**
  * Reading CSS values that hold lists — shadows, filters, transitions, background layers — where a comma or a space
@@ -50,17 +50,85 @@ export const splitBySpaceOutsideParens = (value: string): string[] => splitOutsi
  * what the editor itself draws (a swatch, a preview), whose document has none of the space's custom properties. A
  * token the space does not declare stays as it was.
  */
-export const resolveTokens = (value: string, variables: Record<string, unknown>): string => {
+/**
+ * What a property shows when the selector sets none of its own: its own value, else a binding's, else what it inherits —
+ * nothing when none says. The one order the inspector reads a value in.
+ */
+export const shownValueOf = (
+  key: StyleCategory,
+  own: Partial<Record<StyleCategory, StyleValue>>,
+  bindingData: Partial<Record<StyleCategory, StyleValue>>,
+  inheritData: Partial<Record<StyleCategory, { value?: StyleValue }[]>>
+): StyleValue | undefined => {
+  if (own[key] !== undefined) {
+    return own[key];
+  }
+
+  if (bindingData[key] !== undefined) {
+    return bindingData[key];
+  }
+
+  return inheritData[key]?.[0]?.value;
+};
+
+/** The first token a value reads — `var(--x)` or `{{x}}` — or none. */
+export const tokenIn = (value: unknown): string | undefined =>
+  typeof value === 'string' ? (VARIABLE_REGEX.exec(value)?.[0] ?? undefined) : undefined;
+
+/** What a value's tokens read as: `var(--x)` a style token's, `{{x}}` a schema variable's. */
+export type TokenLookup = {
+  /** Each style token's value in the scheme the canvas shows (`tokenValuesOf`). */
+  tokens: Readonly<Record<string, string>>;
+  variables: Readonly<Record<string, unknown>>;
+};
+
+/** How deep a token read through another is followed: `--hover: var(--brand)`. */
+const TOKEN_DEPTH = 5;
+
+/**
+ * A value with its tokens replaced by what they hold — a token another one names read through it. One that holds nothing
+ * readable stays as it is written.
+ */
+export const resolveTokens = (value: string, { tokens, variables }: TokenLookup): string => {
   let resolved = value;
-  for (const match of value.matchAll(new RegExp(VARIABLE_REGEX, 'g'))) {
-    const name = match[1] || match[2];
-    const replacement = get(variables, name, undefined);
-    if (typeof replacement === 'string' || typeof replacement === 'number') {
-      resolved = resolved.replace(match[0], String(replacement));
+  for (let depth = 0; depth < TOKEN_DEPTH; depth++) {
+    const next = resolved.replace(new RegExp(VARIABLE_REGEX, 'g'), (whole, token?: string, variable?: string) => {
+      const replacement: unknown = token ? tokens[token] : variable ? get(variables, variable) : undefined;
+
+      return typeof replacement === 'string' || typeof replacement === 'number' ? String(replacement) : whole;
+    });
+    if (next === resolved) {
+      break;
     }
+
+    resolved = next;
   }
 
   return resolved;
+};
+
+/**
+ * The space's style tokens as one scheme shows them — a colour is kept per scheme (`{ default, light, dark }`), and a
+ * shadow may be: the scheme's own value, else its `default`. A selector's own tokens over the space's, as the page reads
+ * them.
+ */
+export const tokenValuesOf = (
+  scheme: ColorScheme,
+  ...groups: (Partial<StyleVariables> | undefined)[]
+): Record<string, string> => {
+  const tokens: Record<string, string> = {};
+  for (const variables of groups) {
+    for (const group of Object.values(variables ?? {})) {
+      for (const [name, value] of Object.entries(group)) {
+        const read = typeof value === 'object' ? (value[scheme] ?? value.default ?? value.light ?? value.dark) : value;
+        if (read !== undefined) {
+          tokens[name] = read;
+        }
+      }
+    }
+  }
+
+  return tokens;
 };
 
 /** What a control answered as the text a stylesheet holds: a word or a number, and nothing for anything else. */

@@ -4,6 +4,12 @@
 
 ## Builder
 
+- **"Token values" reads the space's style tokens, as the canvas shows them**: `var(--x)` was looked up among the
+  schema's variables only, and a colour — kept per scheme — never read as one; the inspector's values, swatches and
+  gradient bars now read each token in the canvas's scheme (its `default` where it has none for it), a selector's own
+  over the space's, a token named by another read through it. A control whose value a token gives is read-only while
+  "Token values" is on, and says which token: the value is the token's, not the element's.
+
 - **A sketch's flow plays without a render loop**: the player fits the page to its stage's width, and the stage's
   scrollbar came and went with the scale — a page about as tall as the stage lost its bar, grew, brought it back, until
   React stopped it ("Maximum update depth exceeded"). The stage keeps the bar's room (`scrollbar-gutter: stable`).

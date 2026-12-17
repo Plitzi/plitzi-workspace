@@ -14,6 +14,9 @@ export type OptionMetricInputProps = {
   units?: { label: string; value: string }[];
   allowedWords?: string[];
   allowVariables?: boolean;
+  /** Read-only: the value shown is a token's ("Token values"), not the element's. */
+  disabled?: boolean;
+  title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue>) => void;
 };
 
@@ -38,12 +41,14 @@ const OptionMetricInput = ({
   ],
   allowedWords = ['auto', 'none'],
   allowVariables = true,
+  disabled,
+  title,
   onChange
 }: OptionMetricInputProps) => {
   const handleChange = useCallback((value: StyleValue) => onChange?.(value), [onChange]);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1" title={title}>
       {preffix && <span className="text-xs">{preffix}:</span>}
       <MetricInput
         size="xs"
@@ -54,6 +59,7 @@ const OptionMetricInput = ({
         units={units}
         allowedWords={allowedWords}
         allowVariables={allowVariables}
+        disabled={disabled}
         onChange={handleChange}
         className={clsx('w-full min-w-0', className)}
       />

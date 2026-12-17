@@ -26,6 +26,7 @@ import useStyleInherit from './hooks/useStyleInherit';
 import InspectorSearchContext from './InspectorSearchContext';
 import { categoryMatches, normalizeQuery } from './search';
 import StyleInspectorProvider from './StyleInspectorProvider';
+import TokenValuesContext from './TokenValuesContext';
 import { makeSelector } from '../../../StyleHelper';
 
 import type { CategoryId } from './categoryKeys';
@@ -228,108 +229,112 @@ const Inspector = ({
       onChange={handleChange}
     >
       <InspectorSearchContext value={query}>
-        <div className="flex grow flex-col justify-between">
-          <div className="flex grow flex-col">
-            <InspectorSearch value={search} onChange={setSearch} />
-            {nothingFound && (
-              <p className="text-ui-fg-subtle m-0 px-3 py-4 text-xs">
-                No property here matches “{search.trim()}”.
-                {!showAllOptions &&
-                  mode === 'element' &&
-                  ' “All options” includes the categories this element does not use.'}
-              </p>
-            )}
-            {shown('list') && (
-              <List replaceTokens={replaceTokens} isCollapsed={collapsed('list')} onCollapse={handleChangeCollapse} />
-            )}
-            {shown('listItem') && (
-              <ListItem
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('listItem')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('display') && (
-              <Display
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('display')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('displayFlexChild') && (
-              <DisplayFlexChild
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('displayFlexChild')}
-                isFlexVertical={isFlexVertical}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('spacing') && (
-              <Spacing
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('spacing')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('size') && (
-              <Size replaceTokens={replaceTokens} isCollapsed={collapsed('size')} onCollapse={handleChangeCollapse} />
-            )}
-            {shown('position') && (
-              <Position
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('position')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('typography') && (
-              <Typography
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('typography')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('background') && (
-              <Background
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('background')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('border') && (
-              <Border
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('border')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('effects') && (
-              <Effects
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('effects')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('others') && (
-              <Others
-                replaceTokens={replaceTokens}
-                isCollapsed={collapsed('others')}
-                onCollapse={handleChangeCollapse}
-              />
-            )}
-            {shown('variables') && <Variables isCollapsed={collapsed('variables')} onCollapse={handleChangeCollapse} />}
-            {shown('rawStyle') && (
-              <RawStyle isCollapsed={collapsed('rawStyle')} selectors={selectors} onCollapse={handleChangeCollapse} />
-            )}
+        <TokenValuesContext value={replaceTokens}>
+          <div className="flex grow flex-col justify-between">
+            <div className="flex grow flex-col">
+              <InspectorSearch value={search} onChange={setSearch} />
+              {nothingFound && (
+                <p className="text-ui-fg-subtle m-0 px-3 py-4 text-xs">
+                  No property here matches “{search.trim()}”.
+                  {!showAllOptions &&
+                    mode === 'element' &&
+                    ' “All options” includes the categories this element does not use.'}
+                </p>
+              )}
+              {shown('list') && (
+                <List replaceTokens={replaceTokens} isCollapsed={collapsed('list')} onCollapse={handleChangeCollapse} />
+              )}
+              {shown('listItem') && (
+                <ListItem
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('listItem')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('display') && (
+                <Display
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('display')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('displayFlexChild') && (
+                <DisplayFlexChild
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('displayFlexChild')}
+                  isFlexVertical={isFlexVertical}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('spacing') && (
+                <Spacing
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('spacing')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('size') && (
+                <Size replaceTokens={replaceTokens} isCollapsed={collapsed('size')} onCollapse={handleChangeCollapse} />
+              )}
+              {shown('position') && (
+                <Position
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('position')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('typography') && (
+                <Typography
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('typography')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('background') && (
+                <Background
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('background')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('border') && (
+                <Border
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('border')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('effects') && (
+                <Effects
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('effects')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('others') && (
+                <Others
+                  replaceTokens={replaceTokens}
+                  isCollapsed={collapsed('others')}
+                  onCollapse={handleChangeCollapse}
+                />
+              )}
+              {shown('variables') && (
+                <Variables isCollapsed={collapsed('variables')} onCollapse={handleChangeCollapse} />
+              )}
+              {shown('rawStyle') && (
+                <RawStyle isCollapsed={collapsed('rawStyle')} selectors={selectors} onCollapse={handleChangeCollapse} />
+              )}
+            </div>
+            <InspectorFooter
+              replaceTokens={replaceTokens}
+              showAllOptions={showAllOptions}
+              canShowAllOptions={mode === 'element'}
+              onCollapseAll={handleCollapseAll}
+              onChangeReplaceTokens={handleChangeReplaceTokens}
+              onChangeShowAllOptions={handleChangeShowAllOptions}
+            />
           </div>
-          <InspectorFooter
-            replaceTokens={replaceTokens}
-            showAllOptions={showAllOptions}
-            canShowAllOptions={mode === 'element'}
-            onCollapseAll={handleCollapseAll}
-            onChangeReplaceTokens={handleChangeReplaceTokens}
-            onChangeShowAllOptions={handleChangeShowAllOptions}
-          />
-        </div>
+        </TokenValuesContext>
       </InspectorSearchContext>
     </StyleInspectorProvider>
   );

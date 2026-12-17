@@ -20,10 +20,12 @@ export type ColorSwatchProps = {
  * theme and white on the light one.
  */
 const ColorSwatch = ({ className, value, property = 'background-color' }: ColorSwatchProps) => {
-  const { variables } = use(StyleInspectorContext);
+  const { variables, tokens } = use(StyleInspectorContext);
   const style = useMemo<CSSProperties>(
-    () => ({ [property === 'background' ? 'background' : 'backgroundColor']: resolveTokens(value, variables) }),
-    [property, value, variables]
+    () => ({
+      [property === 'background' ? 'background' : 'backgroundColor']: resolveTokens(value, { tokens, variables })
+    }),
+    [property, value, variables, tokens]
   );
 
   return (

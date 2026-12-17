@@ -8,12 +8,22 @@ export type OptionSelectProps = {
   className?: string;
   children?: ReactNode;
   value?: StyleValue;
+  /** Read-only: the value shown is a token's ("Token values"), not the element's. */
+  disabled?: boolean;
+  title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue>) => void;
 };
 
-const OptionSelect = ({ children, className, value, onChange }: OptionSelectProps) => {
+const OptionSelect = ({ children, className, value, disabled, title, onChange }: OptionSelectProps) => {
   return (
-    <Select size="xs" value={value} onChange={onChange} className={clsx('w-full min-w-0', className)}>
+    <Select
+      size="xs"
+      value={value}
+      disabled={disabled}
+      title={title}
+      onChange={onChange}
+      className={clsx('w-full min-w-0', className)}
+    >
       {children}
     </Select>
   );

@@ -4,7 +4,9 @@ import { useCallback, useMemo } from 'react';
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { baseDefaultValue, styleTargetRules } from '@plitzi/sdk-shared/style';
+import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 
+import { tokenValuesOf } from './cssValues';
 import useStyleBinding from './hooks/useStyleBinding';
 import StyleInspectorContext from './StyleInspectorContext';
 
@@ -55,6 +57,13 @@ const StyleInspectorProvider = ({
 }: StyleInspectorProviderProps) => {
   const bindingData = useStyleBinding({ element });
   const [schemaVariables = emptyObject] = useCommonStore('runtime.sources.variables');
+  const [styleVariables] = useCommonStore('style.variables');
+  // What a token reads as is what the canvas shows: its own scheme, set apart from the editor's (SPACE_THEME_AREA).
+  const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
+  const tokens = useMemo(
+    () => tokenValuesOf(resolvedTheme, styleVariables, selector?.variables),
+    [resolvedTheme, styleVariables, selector?.variables]
+  );
 
   const getValues = useCallback(
     (): Partial<Record<StyleCategory, StyleValue>> =>
@@ -140,6 +149,7 @@ const StyleInspectorProvider = ({
       styleCondition,
       displayMode,
       variables: schemaVariables,
+      tokens,
       inheritData: inheritData.style,
       bindingData: bindingData,
       getValues,
@@ -158,6 +168,7 @@ const StyleInspectorProvider = ({
       styleCondition,
       displayMode,
       schemaVariables,
+      tokens,
       inheritData.style,
       bindingData,
       getValues,
