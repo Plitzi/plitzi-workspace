@@ -194,8 +194,9 @@ names or go the long way round, and no further. That point is not chosen: the ag
 the tools carry the work a rule can do, and every surface an agent reads is held to these:
 
 - **A fixed start budget.** What a session loads before its first action has a ceiling held by a test: the MCP's tool
-  listing (`e2e/connector.test.ts`, every raise said in its comment) and each skill's core (`skills.test.ts`: a
-  `SKILL.md` is a routing table and the rules that go wrong most; the rest is in references, one subject each).
+  listing (`apps/mcp/src/modules/mcp/e2e/connector.test.ts`, every raise said in its comment) and each skill's core
+  (`skills.test.ts`: a `SKILL.md` is a routing table and the rules that go wrong most; the rest is in references, one
+  subject each).
 - **Intentions first, operations on demand.** The common work is a tool with few parameters and closed values
   (`plitzi_set_attributes`, `plitzi_set_classes`, `plitzi_bind_attribute`, `plitzi_place_component`, `plitzi_add_page`;
   `plitzi element where` and `plitzi element edit` on a project). The operations stay for what no tool foresaw — their

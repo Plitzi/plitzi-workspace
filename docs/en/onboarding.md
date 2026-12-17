@@ -136,7 +136,7 @@ Three things trip people up on day one:
    That is the design, not a bug — see the auth documentation.
 
 The full model — the five credential kinds, RBAC, domain binding, iframes, environments, and self-hosting — is
-documented in `docs/auth/` of the server repository, with `docs/auth/ecosystem.html` as a diagram-first read
+documented in `plitzi-sdk-server`'s `docs/auth/`, with its `docs/auth/ecosystem.html` as a diagram-first read
 (open it in a browser; it is self-contained).
 
 ## Portals and the sibling layout
@@ -180,7 +180,7 @@ Before opening a PR: `yarn typecheck`, `yarn lint`, and tests for changed behavi
 
 Start with the guides, in this order: how data reaches a space and how it is presented ([Connectors](./connectors.md)
 and the CMS elements it covers), [Server actions](./server-actions.md) for the work a page cannot do in
-the browser, and `docs/auth/` in the server repository for who is allowed to do any of it. Between them they cover
+the browser, and `plitzi-sdk-server`'s `docs/auth/` for who is allowed to do any of it. Between them they cover
 most of what a new developer would otherwise learn by surprise.
 
 An RFC that has shipped is deleted rather than left to read like a plan — see [docs/rfc/README.md](../rfc/README.md)

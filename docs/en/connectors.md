@@ -31,7 +31,7 @@ The central idea:
 
 ## 2. The manifest: what it is and what it is for
 
-The `ConnectorManifest` (`apps/server/src/modules/connectors/types.ts`) is the declarative contract describing how to
+The `ConnectorManifest` (`packages/sdk-actions/src/connectors/types.ts`) is the declarative contract describing how to
 talk to one backend. The *engine* (`engine.ts`) knows nothing about Strapi or WordPress: it reads the manifest,
 resolves templates and builds the request.
 
@@ -118,7 +118,7 @@ every field stays editable. An outdated preset is fixed by editing a row, never 
                        └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### Server — `apps/server/src/modules/connectors/`
+### Server — `packages/sdk-actions/src/connectors/`
 
 - **`engine.ts`**
   - `fetchConnectorRecords`: builds the URL by resolving templates (Twig) with `credential`, `resource`,
@@ -268,7 +268,7 @@ modes**, chosen in Settings with **Data source** (`definition.runtime`):
    - `id in serverData` → the server's slice.
 3. **A provider with only a `query` keeps the browser's shape.** A server provider without a connector or an action —
    a JSON file the deployment serves (`publicFileResolver`), the project's data (`dataLookupResolver`), or another
-   site's address (`externalQueryResolver`) — is answered `{ status, data }`, as `useApi` publishes it, and its mock is
+   site's address (`externalQueryReader`) — is answered `{ status, data }`, as `useApi` publishes it, and its mock is
    wrapped the same way in the builder (`helpers/serverMock.ts`). A binding reads `<source>.data.<field>` whichever
    runtime the provider has, so moving one to the server changes no path. Which of them reads a `query` is one rule,
    `serverQueryOf` (`sdk-shared/schema`): its template is filled in with what the page server knows of the visit —
@@ -389,7 +389,7 @@ and the client only hydrates.
    - `matchRoutePath` matches `/posts/123` against `/posts/:id` and extracts `routeParams = { id: '123' }`
      (`matchPath.ts` is a react-router clone; the same matcher the client router uses).
    - It collects the page's subtree and keeps the `runtime === 'server'` elements → your ApiContainer.
-4. The resolver (`apps/server/src/modules/connectors/resolver.ts`):
+4. The resolver (`packages/sdk-actions/src/connectors/resolver.ts`):
    - Reads the element's attributes (connector, resource, singleRecord, filters).
    - `space.connector` → the manifest, `space.credential` → the secret, read only when it is a `custom` one
      (**neither** leaves the server).
@@ -529,20 +529,20 @@ indexable).
 
 | Piece | Path |
 |-------|------|
-| Manifest types | `apps/server/src/modules/connectors/types.ts` |
-| Engine (read/write) | `apps/server/src/modules/connectors/engine.ts` |
-| Resolver (the RSC bridge) | `apps/server/src/modules/connectors/resolver.ts` |
-| Slice projection | `apps/server/src/modules/connectors/projection.ts` |
+| Manifest types | `packages/sdk-actions/src/connectors/types.ts` |
+| Engine (read/write) | `packages/sdk-actions/src/connectors/engine.ts` |
+| Resolver (the RSC bridge) | `packages/sdk-actions/src/connectors/resolver.ts` |
+| Slice projection | `packages/sdk-actions/src/connectors/projection.ts` |
 | RSC resolution | `apps/server/src/modules/rsc/resolveRscData.ts` |
-| A server `query`: what it is, and another site's | `packages/sdk-shared/src/schema/serverQuery.ts`, `apps/server/src/modules/rsc/externalQueryResolver.ts` |
+| A server `query`: what it is, and another site's | `packages/sdk-shared/src/schema/serverQuery.ts`, `apps/server/src/modules/rsc/externalQueryReader.ts` |
 | `server.ssr` injection (rscData + rscPath) | `apps/server/src/helpers/buildServerInfo.ts` |
 | RSC endpoint publication | `apps/server/src/core/services/resolve.ts` (`resolveRscEndpoint`) |
 | Route matcher (client/server) | `packages/sdk-shared/src/navigation/matchPath.ts` + `routes.ts` |
 | `/_rsc` endpoint | `apps/server/src/modules/rsc/handler.ts` |
-| `/_action` endpoint | `apps/server/src/modules/actions/connectorWrite.ts` |
+| `/_action` endpoint | `packages/sdk-actions/src/engine/connectorWrite.ts` |
 | Builder panel | `apps/builder/src/modules/Connectors/` |
 | Presets | `packages/sdk-shared/src/connectors/presets.ts` |
-| CMS credential | `apps/builder/src/modules/Space/Models/SpaceCredentialForm.tsx` |
+| CMS credential | `apps/builder/src/modules/Space/Models/SpaceCredentialForm/SpaceCredentialForm.tsx` |
 | Provider element | `packages/sdk-elements/src/elements/provider/ApiContainer/ApiContainer.tsx` |
 | Provider settings | `packages/sdk-elements/src/elements/provider/ApiContainer/Settings.tsx` |
 | Provider paging | `packages/sdk-elements/src/elements/provider/ApiContainer/hooks/useProviderPagination.ts` |

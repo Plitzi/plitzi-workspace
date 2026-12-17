@@ -35,7 +35,7 @@ holds under the shared run.
 
 A test against a real database (`*.integration.test.ts` in `apps/server`, skipped with no database) shares it with
 every other run on the machine: whatever it creates is named after its process (`runName(base)`, `<base>_<pid>`,
-`apps/server/src/modules/tests/runNames.ts`), dropped at its end, and what a run killed before its end left under the
+`packages/sdk-kernel/src/testing/runNames.ts`), dropped at its end, and what a run killed before its end left under the
 same base is dropped at the start (`leftByGoneRun`) — fixed names had two runs at once empty each other's tables.
 
 Cover edge cases, re-renders, leaks and performance — not just the happy path.

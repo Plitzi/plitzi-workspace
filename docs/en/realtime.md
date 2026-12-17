@@ -111,7 +111,7 @@ await ctx.publish('desk', 'lists', null); // forgotten
 channel({ id: 'desk', topic: 'desk', children: [lists({ id: 'lists', bind: { lists: 'desk.retained.lists' } })] });
 ```
 
-How it holds (`apps/server/src/modules/realtime/retained.ts`):
+How it holds (`packages/sdk-actions/src/realtime/retained.ts`):
 
 - **Kept where the grants are**: the store the server's actions use for `kv` (`realtime-retained:<space>:<env>:<topic>`,
   one JSON value per topic), so every replica hands a joining page the same. Written by compare-and-swap, so two types

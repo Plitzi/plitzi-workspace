@@ -179,7 +179,8 @@ A deployment of the platform runs the runtimes with an orchestrator, in its api 
 | `packRuntime` / `inspectRuntime` / `loadRuntime` | A runtime packed, read without running it, and loaded where the host resolves its packages |
 
 `plitzi-sdk-server` is the reference: `services/runtimes` (the orchestrator, with a `local` driver — child processes
-beside `yarn start` — and a `k8s` one), `entrypoints/spaceRuntime.ts` (the host) and the `space_runtime*` tables.
+beside `yarn start` —, a `k8s` one — a pod each — and an `ecs` one — a Fargate service each, on AWS),
+`entrypoints/spaceRuntime.ts` (the host) and the `space_runtime*` tables.
 
 Locally, spaces answer at `<permanentUrl>.plitzi.local`, which the development certificate covers — one `/etc/hosts`
 line (`127.0.0.1 pizarra.plitzi.local`) and a runtime's public address resolves on the machine that runs it.

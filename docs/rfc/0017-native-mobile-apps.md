@@ -162,9 +162,9 @@ Screens for the flow: **login (PIN)** → **tables** → **menu** (categories, m
 
 1. **Offline** — a local queue of `runServerAction` calls, retried with the same `idempotencyKey`. This is the main
    technical reason to go native rather than an installable web app.
-2. **Real-time** — published spaces refresh by polling today (`ApiContainer.refreshSeconds`); server actions stream
-   their own progress, but there is no server→client push channel for a published space. Polling every ~5 s is
-   acceptable to start; push (FCM / APNs + server events) later.
+2. **Real-time** — published spaces refresh by polling (`ApiContainer.refreshSeconds`) or subscribe to channels
+   (`docs/en/realtime.md`) while the page is open; server actions stream their own progress. What reaches a device in
+   the background is push (FCM / APNs + server events), later.
 3. **Shared logic between spaces** — the kitchen (web) and the waiter (mobile) use the same "create order" action
    (§9.5).
 4. **Hardware** — Bluetooth/network ticket printers, if requested, through `hostAction`.
@@ -289,19 +289,19 @@ cascade, `hover`, `visited`, `focus-visible` semantics, `customCss`.
 ### 6.7 The server surface a native client would use
 
 - **Server actions** live on the space's SSR host at `config.action.path ?? '/_action'`
-  (`apps/server/src/core/services/action.ts`), published to the web client as `server.ssr.actionPath` and stored in
-  `actions.endpoint`. Sub-routes: `GET /_action/catalog` (requires a user), `POST /_action/hook/:id` (signed webhooks),
-  `DELETE /_action/run/:runId` (cancel). Progress is streamed; the web client reads it with `fetch` + a reader, never
-  `EventSource`.
+  (`packages/sdk-actions/src/worker/stages/action.ts`), published to the web client as `server.ssr.actionPath` and
+  stored in `actions.endpoint`. Sub-routes: `GET /_action/catalog` (requires a user), `POST /_action/hook/:id` (signed
+  webhooks), `DELETE /_action/run/:runId` (cancel). Progress is streamed; the web client reads it with `fetch` + a
+  reader, never `EventSource`.
 - **RSC data** at `config.rsc?.path ?? '/_rsc'` — not used on mobile (D3).
 - **Analytics ingest** at `${apiServer}/v1/collect`, keyed by the space's `webKey`.
-- **The builder's client-side SDK** talks GraphQL with `Authorization: Bearer <webKey>` and an `sdk-version` header
-  (`apps/sdk/src/modules/App/AppHelper.ts`).
-- **Gap:** there is **no JSON endpoint that serves a published space's schema** to a non-browser client; SSR embeds
-  it in the page. A native client needs one (§9.3).
+- **The SDK asks for a space** at the page server's `/_plitzi/space.json` with `Authorization: Bearer <webKey>`
+  (`apps/sdk/src/modules/Network/askSpace.ts`, answered by `apps/server/src/modules/ssr/spaceDocument.ts`).
+- **Schema delivery:** `/_plitzi/space.json` serves the space as it is now, by its public key — the web SDK's. A native
+  client needs it with the minimum catalog version it was published for (§9.3).
 - **Per-space backend logic:** `SpaceAction`, `SpaceConnector`, `SpaceCredential` (`packages/sdk-shared/src/types/SpaceTypes.ts`)
   are owned by a space.
-- **Real-time for published spaces:** polling only (`ApiContainer.refreshSeconds`).
+- **Real-time for published spaces:** channels (`docs/en/realtime.md`), besides polling (`ApiContainer.refreshSeconds`).
 
 ### 6.8 Size of the client logic that has to exist on the device
 
