@@ -1,6 +1,6 @@
 {
   "name": "@plitzi/sdk-navigation",
-  "version": "0.40.8",
+  "version": "0.40.9",
   "license": "AGPL-3.0",
   "files": [
     "dist"

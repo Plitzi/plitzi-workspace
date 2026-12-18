@@ -46,7 +46,9 @@ export const patchSettingsOp = z
     customCss: z
       .string()
       .optional()
-      .describe('Raw global CSS for the whole space (@font-face, resets); keyframes are upsertKeyframes’, in the style'),
+      .describe(
+        'Raw global CSS for the whole space (@font-face, resets); keyframes are upsertKeyframes’, in the style'
+      ),
     notifications: notifications
       .optional()
       .describe(`The toasts' look: ${NOTIFICATIONS_FIELDS.join(', ')} — CSS values; null removes one`),

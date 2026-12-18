@@ -1,5 +1,16 @@
 # @plitzi/sdk-interactions
 
+## 0.40.9
+
+### Patch Changes
+
+- 44ee012: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [44ee012]
+  - @plitzi/sdk-auth@0.40.9
+  - @plitzi/sdk-event-bridge@0.40.9
+  - @plitzi/sdk-shared@0.40.9
+
 ## 0.40.8
 
 ### Patch Changes
