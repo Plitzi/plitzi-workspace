@@ -13,6 +13,7 @@ import { FLAG_CODES } from './flags';
 import { FLOW_CODES } from './flows';
 import { AUTHORING_CODES } from './index';
 import { PAGE_CODES } from './pages';
+import { SECURITY_CODES } from './security';
 import { SELECTOR_CODES } from './selectors';
 import { SERVER_CODES } from './server';
 import { SKETCH_CODES } from './sketches';
@@ -42,6 +43,7 @@ const SUBJECTS = {
   FLOW_CODES,
   SERVER_CODES,
   ACCESSIBILITY_CODES,
+  SECURITY_CODES,
   TEST_CODES,
   SKETCH_CODES,
   SUGGESTION_CODES

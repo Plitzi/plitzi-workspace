@@ -11,7 +11,9 @@ of it; each line is something that has shipped broken before.
       burying the ones that matter. The ones your change opened up first — [efficiency.md](efficiency.md).
 - [ ] `npm run lint:space` is clean — no file past 400 lines, no rows of data inline, no colour that is not a token —
       or each departure says why where it is ([structure.md](structure.md#checked-for-you)).
-- [ ] No console errors on any page you touched.
+- [ ] No console errors or warnings on any page you touched. Every file a page loads — an image, a frame, a plugin's
+      file, a `url()`, a font — is an `https://` address or a path on the space's host: an `http://` one is mixed
+      content, blocked or warned of (`insecure-url`).
 
 ## Nothing flashes, nothing jumps
 

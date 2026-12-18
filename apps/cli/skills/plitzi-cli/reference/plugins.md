@@ -76,6 +76,9 @@ is what `create --from` brings back; `plitzi source pack` writes what would be k
 
 A self-hosted page server does not need `pack`: it compiles a plugin from its source (`action: 'compile'`).
 
+What a plugin fetches — a picture, a model, a map — is handed to it as an `https://` address (a file of the space's CDN
+is one): an `http://` one is mixed content on the page, and authoring warns of it (`insecure-url`).
+
 The same server decides its own say over the space's **feature flags**: `createServer({ flags: { newCheckout: true } })`
 (or a function of `{ spaceId, environment }` when it serves several). It overrides what the space declares — only for
 flags the space declares — and is overridden by the SDK's `flags` prop and a tester's dev tools. Declaring the flags

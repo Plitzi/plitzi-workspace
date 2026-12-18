@@ -20,6 +20,7 @@ import { ELEMENT_CODES } from './elements';
 import { FLAG_CODES } from './flags';
 import { FLOW_CODES } from './flows';
 import { PAGE_CODES } from './pages';
+import { SECURITY_CODES } from './security';
 import { SELECTOR_CODES } from './selectors';
 import { SERVER_CODES } from './server';
 import { SKETCH_CODES } from './sketches';
@@ -54,6 +55,7 @@ export const AUTHORING_CODES = {
   ...FLOW_CODES,
   ...SERVER_CODES,
   ...ACCESSIBILITY_CODES,
+  ...SECURITY_CODES,
   ...TEST_CODES,
   ...SKETCH_CODES,
   ...SUGGESTION_CODES

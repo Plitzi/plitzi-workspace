@@ -83,7 +83,8 @@ const objectsOf = (block: RulesPart): StyleObject[] => [
   )
 ];
 
-const rulesOf = (item: StyleItem): StyleObject[] => Object.values(item.attributes).flatMap(objectsOf);
+/** Every rule set a selector holds — its own, its variants', its states', under every condition. */
+export const rulesOf = (item: StyleItem): StyleObject[] => Object.values(item.attributes).flatMap(objectsOf);
 
 /**
  * A `var(--x)` nothing declares: the property it is in is dropped by the browser, and the page shows the inherited

@@ -19,6 +19,7 @@ import { lintMaintenancePage } from './maintenance';
 import { lintMotion } from './motion';
 import { lintPages } from './pages';
 import { lintQuiet } from './quiet';
+import { lintInsecureElements, lintInsecureStyle } from './security';
 import { lintTypeSlots } from './slots';
 import { lintStyle } from './style';
 import { lintComputed } from './templates';
@@ -73,6 +74,7 @@ export const lintSpace = (
   lintUsers(ctx);
   lintElements(ctx);
   lintEmbeds(ctx);
+  lintInsecureElements(ctx);
   lintTypeSlots(ctx);
   lintDataPaths(ctx);
   lintActionOutputBindings(ctx);
@@ -84,6 +86,7 @@ export const lintSpace = (
   lintChannels(ctx);
   lintFlows(ctx);
   lintStyle(ctx);
+  lintInsecureStyle(ctx);
   lintAccessibility(ctx);
   lintTests(ctx);
 
@@ -95,6 +98,7 @@ export const lintSpace = (
     const own = new LintContext(schema, style, catalogs, component);
     lintElements(own);
     lintEmbeds(own);
+    lintInsecureElements(own);
     lintDataPaths(own);
     lintAnchors(own);
     lintLinks(own);

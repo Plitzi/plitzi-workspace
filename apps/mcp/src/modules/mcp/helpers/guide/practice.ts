@@ -30,6 +30,11 @@ page's scripts run.
   few elements about to move.
 - Reduced motion is the SDK's: it cuts every animation to an instant for whoever asks — never write that reset.
 
+## Files a page loads
+- Every file a page fetches — an image's \`src\`, a frame's, a plugin attribute's file, a \`url()\` in CSS, a font — is an
+  \`https://\` address or a path on the space's host (\`/…\`): an \`http://\` one is mixed content, blocked or warned
+  of on an https page (\`insecure-url\`). A link may still lead to an \`http://\` page.
+
 ## Accessibility — pages people, screen readers and browser agents can all use
 A page is read three ways: seen, heard through a screen reader, and worked by a **browser agent** (Claude in Chrome)
 — which finds the controls it can press in the same **accessibility tree** a screen reader walks. A control that
