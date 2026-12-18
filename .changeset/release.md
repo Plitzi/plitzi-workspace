@@ -4,6 +4,6 @@
 
 ## Builder
 
-- **Playing the motion plays the space's own animations again too**: the header's motion button, and the dev tools'
-  Replay, restarted only the declared motion (arrivals, loops); an animation the space's keyframes play is motion as
-  much, and starts again with it, so both can be tried as often as wanted. A transition is not restarted.
+- **The space's own animations are motion too**: the canvas holds them still with the declared motion while editing,
+  and the header's motion button — and the dev tools' Replay — plays them again from the start with it, as often as
+  wanted, where they ran on and were never restarted. A transition is neither held nor restarted.

@@ -11,7 +11,6 @@ import { sectionScrollOf } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
-import { isMotionAnimation } from '@plitzi/sdk-shared/schema';
 import { ownHtml } from '@plitzi/sdk-shared/security';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { fontLinkAssets, fontsToHead, fontUrlResolver, layoutGridCss } from '@plitzi/sdk-shared/style';
@@ -36,7 +35,7 @@ import BuilderAreaHeader from './BuilderAreaHeader';
 import BuilderAreaOverlay from './BuilderAreaOverlay';
 import BuilderAreaTracking from './BuilderAreaTracking';
 import { canvasEditCss } from './canvasEditCss';
-import { canvasMotionCss } from './canvasMotionCss';
+import { canvasMotionCss, isSpaceMotion } from './canvasMotionCss';
 import { liveCanvas } from './liveCanvas';
 import styleFrame from '../../Assets/index-iframe.scss?inline';
 import useFrameTheme from '../../hooks/useFrameTheme';
@@ -135,7 +134,7 @@ const BuilderArea = ({
   useCanvasStudio(studio ? ref : NO_FRAME);
   const refContainer = useRef<HTMLDivElement>(null);
 
-  // Replaying restarts what is already running — the declared motion and the space's own animations (`isMotionAnimation`):
+  // Replaying restarts what is already running — the declared motion and the space's own animations (`isSpaceMotion`):
   // an arrival that played once sits finished, and turning the motion on again would not move it. Reading the animations flushes the frame's styles, so the ones just turned on are there.
   useEffect(() => {
     if (motionReplays === 0) {
@@ -144,7 +143,7 @@ const BuilderArea = ({
 
     const frameDocument = ref.current?.contentDocument ?? document;
     for (const animation of frameDocument.getAnimations()) {
-      if (isMotionAnimation(animation)) {
+      if (isSpaceMotion(animation)) {
         animation.cancel();
         animation.play();
       }

@@ -34,8 +34,9 @@ none of it. An arrival from the side starts beside where it lands, so the SDK's 
 (`overflow-x: clip`): it never scrolls the page while it plays. Content wider than the page scrolls in a box of its own
 (`overflow-x: auto`). It is refused where it could not play (`motion-invalid`, `motion-no-tag` on a provider with no tag). In the
 builder it is the element's **Motion** tab — each preset a tile that plays it while the pointer rests on it, and the
-choices read back as a sentence; the canvas holds it still while editing, and **▶** in the header (or **Play on the
-canvas** in the tab) plays it from the start — the space's own `[data-hydrated]` loops with it. **Preview** plays it as
+choices read back as a sentence; the canvas holds it still while editing — the space's own animations (its keyframes)
+with it — and **▶** in the header (or **Play on the canvas** in the tab) plays all of it from the start, as often as it
+is pressed: the space's own `[data-hydrated]` loops too. **Preview** plays it as
 the published page does: loops running, arrivals played as they come into view. Over MCP, `motion` is a field of `upsertElement` and
 `patchElement`; `npx plitzi explain motion` lists every preset. Anything the presets do not cover is CSS, by the practices below.
 

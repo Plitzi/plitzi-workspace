@@ -19,8 +19,8 @@ const BORDER_TITLES: Record<(typeof DISPLAY_BORDER)[number], string> = {
 
 /**
  * How the canvas is drawn, in one group as history and the devices are: the elements' outlines (dark, light, none),
- * the layout grid, and the elements' declared motion — still while editing, played from the start on asking. Drawn as
- * the group's own icons: `IconGroup` keeps only those of its children.
+ * the layout grid, and the motion — the elements' declared one and the space's own animations — still while editing,
+ * played from the start on asking. Drawn as the group's own icons: `IconGroup` keeps only those of its children.
  */
 const ViewButtons = () => {
   const {
