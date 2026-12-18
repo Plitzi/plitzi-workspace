@@ -151,13 +151,15 @@ describe('a branch’s card at its merge', () => {
       );
     };
 
+    // The ways to look at it follow its comparison, which lands after the card: waited for, not raced — the next step
+    // is drawn before it, and on CI's slower runners the comparison was not there yet when it was looked for.
     it('offers its one next step, and the two ways to look at it', async () => {
       asked();
 
-      expect(await screen.findByRole('button', { name: 'Ask for review' })).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'See changes' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Ask for review' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Merge & close' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Compare' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
     });

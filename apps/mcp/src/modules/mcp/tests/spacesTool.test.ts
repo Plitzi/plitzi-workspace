@@ -81,7 +81,10 @@ describe('plitzi_spaces', () => {
   });
 
   it('is offered on a connection with no space, which it says, with the steps to connect one', async () => {
-    const client = await connect(undefined, adaptersWith(() => Promise.resolve(SPACES)));
+    const client = await connect(
+      undefined,
+      adaptersWith(() => Promise.resolve(SPACES))
+    );
     const { tools } = await client.listTools();
 
     expect(tools.map(tool => tool.name)).toContain('plitzi_spaces');
