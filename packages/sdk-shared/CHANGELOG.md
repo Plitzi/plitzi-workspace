@@ -1,5 +1,12 @@
 # @plitzi/sdk-shared
 
+## 0.40.10
+
+### Patch Changes
+
+- 56e1ac8: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+
 ## 0.40.9
 
 ### Patch Changes
