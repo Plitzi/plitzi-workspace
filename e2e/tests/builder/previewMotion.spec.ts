@@ -78,4 +78,25 @@ describeTarget('builder', subject => {
     await expect(frame.locator('html')).not.toHaveAttribute('data-hydrated', '');
     await expect.poll(() => playStates(frame, IDS.own)).toEqual([]);
   });
+
+  // Whoever is trying motion out reloads often: Play was lost with each reload, and the canvas was still again.
+  test('keeps the motion playing across a reload of the builder', async ({ page }) => {
+    // Wide enough for the header's own button: below 1400 px it is an item of the canvas's view menu.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
+    const frame = canvas(page);
+    await expect(frame.locator(`[data-plitzi-el="${IDS.own}"]`)).toBeAttached({ timeout: 60_000 });
+
+    await page.getByTitle('Motion: still — click to play it').click();
+
+    await expect(page.getByTitle('Motion: playing — click to hold it still')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => playStates(frame, IDS.loop)).toContain('running');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const reloaded = canvas(page);
+    await expect(reloaded.locator(`[data-plitzi-el="${IDS.own}"]`)).toBeAttached({ timeout: 60_000 });
+
+    await expect(page.getByTitle('Motion: playing — click to hold it still')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => playStates(reloaded, IDS.loop)).toContain('running');
+  });
 });
