@@ -500,7 +500,9 @@ After finishing any set of code changes, always run:
   (`ownsAddress` in the SDK's `NavigationProvider`). Read as "the builder", `!previewMode` held nothing on a live page.
 - **Plugins must behave in the builder**: inert outside preview (`settings.previewMode`), and never the global
   `window`/`document` (plugin JS runs in the builder's realm, its DOM in the canvas iframe) — use the node's
-  `ownerDocument.defaultView` or `utils.getWindow()`.
+  `ownerDocument.defaultView` or `utils.getWindow()`. The exception is an object that never joins the page and that a
+  library of the plugin checks with `instanceof` (a canvas handed to MapLibre as a texture): made by the frame, it is
+  no `HTMLCanvasElement` in the builder's realm — Meridian's globe broke on it — so the plugin's own `document` makes it.
 - **nexus `StoreProvider` without `inherit` is isolated**: one that overrides a key uses `inherit="live"`.
 - **Every element has a `Settings.tsx`** registered in `sdk-elements/src/elements/settings.ts`, even an empty one.
 - **sdk-authoring is defensive**: every field validated at runtime against its declaration, refusals say exactly what
