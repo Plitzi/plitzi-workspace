@@ -126,7 +126,10 @@ a text child also ignores the box's colour and hover. Chrome on several pages is
 \`current\` state of its class, not by a copy of the header per page. Sibling rows of data are one \`repeatElement\`; a
 block repeated with other words is a **component** (\`upsertComponent { fromRef }\`). \`plitzi_apply\` (with or
 without \`dryRun\`) answers with **\`suggestions\`** for what the batch could have written shorter, each with the elements
-it saves — never blocking; take them unless the copies are about to diverge.
+it saves — never blocking, and **never part of what the person asked**: which to take is your call. One that only
+tidies what you just wrote, take and carry on; one that reshapes their space — pages into one page with data, blocks
+into a component or a layout, anything removed — finish what they asked, then say what it would change and save, and
+ask first (\`suggestionsNote\` says so beside them).
 
 **Interactions** (\`upsertInteractionFlow\`): a \`trigger\` node first, then callbacks/utilities **in order** (links
 computed for you). Node types: \`callback\` (an element's own callback — \`elementId\` is that element), \`globalCallback\`

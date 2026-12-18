@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildSpace, capturing } from '../../tests/helpers';
-import { apply } from '../apply';
+import { apply, SUGGESTIONS_NOTE } from '../apply';
 import { draftBatch } from './draftBatch';
 
 import type { Operation } from '../operations';
@@ -98,6 +98,22 @@ describe('draftBatch — suggestions', () => {
     expect(checked.errors).toBeUndefined();
     expect(checked.suggestions?.some(line => line.startsWith('[content-attribute]'))).toBe(true);
     expect(saved.suggestions).toEqual(checked.suggestions);
+  });
+
+  // None is what the person asked for: beside them, what to do with them — the agent's call, asking before a reshape.
+  it('says beside them that they are not what was asked, and when to ask first', async () => {
+    const checked = await apply({ operations: labelledButton, dryRun: true }, buildSpace());
+    const quiet = await apply(
+      {
+        operations: [{ type: 'patchElement', pageRef: 'home', ref: 'c1', props: { subType: 'section' } }],
+        dryRun: true
+      },
+      buildSpace()
+    );
+
+    expect(checked.suggestionsNote).toBe(SUGGESTIONS_NOTE);
+    expect(checked.suggestionsNote).toContain('ask before making it');
+    expect(quiet.suggestionsNote).toBeUndefined();
   });
 
   it('says nothing of what the space already held', async () => {

@@ -17,3 +17,11 @@
   of the top level, a family's pages and pages that take the record from the address are left alone. Authoring, the
   MCP after each batch, the CLI's lint and the builder's Space Issues say it alike; the MCP guide's Data section and the
   skill say it in a line.
+
+## MCP
+
+- **Suggestions are the agent's call, and a reshape is asked first**: `plitzi_apply` answers `suggestionsNote` beside its
+  `suggestions` — none is what the person asked; one that only tidies what the batch wrote is taken on the way, one that
+  reshapes their space (pages into one page with data, blocks into a component or a layout, anything removed) is said,
+  with what it changes and saves, and asked about once what they asked is done. The guide and the authoring skill say
+  the same; a `plitzi run`, with nobody to ask, still takes them.

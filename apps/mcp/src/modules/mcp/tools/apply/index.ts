@@ -56,6 +56,19 @@ export const NOTHING_CHANGED = 'Nothing changed: every operation left the space 
 const noWarnings = (warnings: string[]): string[] | undefined => (warnings.length > 0 ? warnings : undefined);
 
 /**
+ * Said with the suggestions, where the agent reads them: none is what the person asked for, and which to take is the
+ * agent's call. One that only tidies what the batch itself wrote is taken on the way; one that reshapes the person's
+ * space — ten pages made one page and a data file, blocks made a component — is a change they never saw coming, and is
+ * asked first.
+ */
+export const SUGGESTIONS_NOTE =
+  "Not part of what was asked — your call: take one that only tidies what you just wrote and carry on; one that reshapes the person's space (pages into one page with data, blocks into a component or a layout, anything removed), say what it would change and save and ask before making it, once what they asked is done.";
+
+/** The suggestions a batch opened up, with what to do with them — nothing when there are none. */
+const offered = (suggestions: string[]): { suggestions?: string[]; suggestionsNote?: string } =>
+  suggestions.length > 0 ? { suggestions, suggestionsNote: SUGGESTIONS_NOTE } : {};
+
+/**
  * Whether the batch left a store as the space holds it. A write sent again — a client that timed out and retried, an
  * agent that lost the answer — reads the space as the first left it, and its operations change nothing: written again,
  * it would be a second entry in the space's history for an edit nobody made. Strict the other way: any difference, an
@@ -163,7 +176,7 @@ export const apply = async (
       changed: changedResources(draft, env, outcome.staleResources),
       elements: resolvedElements(draft, env, outcome.elementRefs),
       warnings: noWarnings(warnings),
-      suggestions: noWarnings(suggestions)
+      ...offered(suggestions)
     };
   }
 
@@ -309,7 +322,7 @@ export const apply = async (
       ...(unsaved.length > 0 ? [`NOT saved: ${unsaved.join(', ')} — this server has no store to save it in`] : []),
       ...warnings
     ]),
-    suggestions: noWarnings(suggestions)
+    ...offered(suggestions)
   };
 };
 

@@ -32,7 +32,9 @@ A change to a space on Plitzi itself — the builder's — is the Plitzi MCP ser
 1. **Find, then write.** `npx plitzi element where <id|class|words>` answers the file, the line and the call: edit there, and
    extend what the space already has. People move files — never keep a note of where something is.
 2. **Author.** `npm run author`. A refusal says what to write instead: do exactly that. Every problem comes at once —
-   fix them all before running again. Zero warnings; take the suggestions, the biggest first.
+   fix them all before running again. Zero warnings. A suggestion is your call: one that tidies what you just wrote,
+   take it; one that reshapes the person's space (pages into one page with data, a component, a layout), ask them first
+   — in a `plitzi run`, with nobody to ask, take them, the biggest first.
 3. **Look.** `npm run check -- /path --width 1440,390` says in text whether the page is whole; `npm run shot` only
    when the text is not enough.
 4. **Before saying done:** `npm run lint:space` clean, and the [review checklist](reference/review-checklist.md).

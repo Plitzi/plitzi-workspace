@@ -6,9 +6,11 @@ of it; each line is something that has shipped broken before.
 ## It renders, and says so
 
 - [ ] `authorSpace` returns **zero warnings**. Each one is written code that will not do what it says.
-- [ ] Every **suggestion** is taken, or left for a reason you can say (the copies are about to diverge; three cards a
-      person rewords on the canvas) — and then quieted where it is written, `quiet: ['repeated-shape']`, so it stops
-      burying the ones that matter. The ones your change opened up first — [efficiency.md](efficiency.md).
+- [ ] Every **suggestion** is taken, asked about, or left for a reason you can say (the copies are about to diverge;
+      three cards a person rewords on the canvas) — and then quieted where it is written, `quiet: ['repeated-shape']`, so
+      it stops burying the ones that matter. One that tidies what you wrote is taken; one that reshapes the person's
+      space (pages into one page with data, a component, a layout) is asked first — in a `plitzi run`, taken. The ones
+      your change opened up first — [efficiency.md](efficiency.md).
 - [ ] `npm run lint:space` is clean — no file past 400 lines, no rows of data inline, no colour that is not a token —
       or each departure says why where it is ([structure.md](structure.md#checked-for-you)).
 - [ ] No console errors or warnings on any page you touched. Every file a page loads — an image, a frame, a plugin's

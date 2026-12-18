@@ -66,6 +66,8 @@ export interface WriteResponse {
   warnings?: string[];
   /** Shorter ways to the same page the batch opened up. Never a reason it was refused. */
   suggestions?: string[];
+  /** What to do with them, beside them: offered to the person, never made unasked (`SUGGESTIONS_NOTE`). */
+  suggestionsNote?: string;
   errors?: ValidationError[];
   conflict?: { message: string; conflicts: Conflict[] };
 }
@@ -110,6 +112,8 @@ export interface ValidationResult {
   warnings: string[];
   /** Shorter ways to the same page the batch would open up — a layout, a component, an element's own content. */
   suggestions?: string[];
+  /** What to do with them, beside them: offered to the person, never made unasked (`SUGGESTIONS_NOTE`). */
+  suggestionsNote?: string;
 }
 
 // --- plitzi_search ---
