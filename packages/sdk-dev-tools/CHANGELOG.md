@@ -1,5 +1,15 @@
 # @plitzi/sdk-dev-tools
 
+## 0.40.12
+
+### Patch Changes
+
+- ab5f27b: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [ab5f27b]
+  - @plitzi/sdk-schema@0.40.12
+  - @plitzi/sdk-shared@0.40.12
+
 ## 0.40.11
 
 ### Patch Changes
