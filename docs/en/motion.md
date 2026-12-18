@@ -119,7 +119,8 @@ hover that moves a card or a page that scrolls itself.
 ## Checking a page
 
 On a running build, the dev tools' **QA** tab pauses every animation where it is, to look at a moment of it, plays them
-at a quarter of their speed (**Slow**), plays the declared motion again from the start (**Replay**), and shows the page
+at a quarter of their speed (**Slow**), plays the motion again from the start — the declared motion and the space's own
+animations, as the builder's **Play** does (**Replay**) — and shows the page
 with reduced motion — the SDK's own rule, applied by the class `plitzi-reduced-motion` on the document — without
 changing the machine's setting. Its **X-ray** marks every element that declares motion, beside what else is wired to
 it.

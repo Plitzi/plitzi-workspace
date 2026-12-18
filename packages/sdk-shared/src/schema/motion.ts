@@ -409,8 +409,11 @@ export const MOTION_PLAY_CSS = [
   '[data-motion-on="scroll"][data-motion-enter], [data-motion-on="scroll"][data-motion-stagger] > * { animation-timeline: auto, auto !important; }'
 ].join('\n');
 
-/** Whether an animation is one of the declared motion's — what replaying the canvas restarts, and nothing else. */
+/**
+ * Whether an animation is part of the page's motion — what replaying it restarts (the builder's Play, the dev tools'
+ * Replay): the declared motion's (`plitzi-motion-*`) and every CSS animation the space's styles play, its own keyframes
+ * included — an animation is motion as much as an arrival is. A transition is not: it follows a change of state (a
+ * hover, a class), never the page's arrival, and played again it would move from a state nobody is in.
+ */
 export const isMotionAnimation = (animation: object): boolean =>
-  'animationName' in animation &&
-  typeof animation.animationName === 'string' &&
-  animation.animationName.startsWith('plitzi-motion-');
+  'animationName' in animation && typeof animation.animationName === 'string' && animation.animationName !== '';

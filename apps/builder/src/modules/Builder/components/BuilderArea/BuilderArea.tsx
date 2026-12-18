@@ -135,8 +135,8 @@ const BuilderArea = ({
   useCanvasStudio(studio ? ref : NO_FRAME);
   const refContainer = useRef<HTMLDivElement>(null);
 
-  // Replaying restarts what is already running: an arrival that played once sits finished, and turning the motion on
-  // again would not move it. Reading the animations flushes the frame's styles, so the ones just turned on are there.
+  // Replaying restarts what is already running — the declared motion and the space's own animations (`isMotionAnimation`):
+  // an arrival that played once sits finished, and turning the motion on again would not move it. Reading the animations flushes the frame's styles, so the ones just turned on are there.
   useEffect(() => {
     if (motionReplays === 0) {
       return;

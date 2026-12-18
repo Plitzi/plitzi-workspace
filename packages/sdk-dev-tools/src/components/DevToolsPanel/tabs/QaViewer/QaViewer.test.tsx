@@ -242,16 +242,21 @@ describe('QaViewer', () => {
     expect(playing.playbackRate).toBe(1);
   });
 
-  it('replays the declared motion, and nothing else that moves', () => {
+  // An animation is motion as much as an arrival: replaying left the space's own keyframes as they were.
+  it('replays the page’s motion — the declared one and its own animations — and no transition', () => {
     render(createElement(Harness, { page: null }));
     const arrival = animation('plitzi-motion-rise');
     const spinner = animation('spin');
-    page().getAnimations = () => [arrival, spinner] as unknown as Animation[];
+    const hover = { transitionProperty: 'opacity', playbackRate: 1, cancel: vi.fn(), play: vi.fn() };
+    page().getAnimations = () => [arrival, spinner, hover] as unknown as Animation[];
 
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
 
-    expect(arrival.cancel).toHaveBeenCalledTimes(1);
-    expect(arrival.play).toHaveBeenCalledTimes(1);
-    expect(spinner.play).not.toHaveBeenCalled();
+    for (const replayed of [arrival, spinner]) {
+      expect(replayed.cancel).toHaveBeenCalledTimes(1);
+      expect(replayed.play).toHaveBeenCalledTimes(1);
+    }
+
+    expect(hover.play).not.toHaveBeenCalled();
   });
 });

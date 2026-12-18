@@ -60,10 +60,13 @@ describe('motion', () => {
     expect(travelled('0 -24px')).toBe(`0 calc(var(${MOTION_TRAVEL_PROPERTY}, 1) * -24px)`);
   });
 
-  it('tells the animations of the declared motion from any other the page runs', () => {
-    // jsdom has no Web Animations: what the check reads of a CSS animation is its name.
+  // Replaying the motion left the space's own keyframes as they were: an animation is motion as much as an arrival.
+  it('takes every CSS animation of the page for its motion, its own keyframes too, and no transition', () => {
+    // jsdom has no Web Animations: what the check reads of a CSS animation is its name, of a transition its property.
     expect(isMotionAnimation({ animationName: 'plitzi-motion-fade-up' })).toBe(true);
-    expect(isMotionAnimation({ animationName: 'spin-logo' })).toBe(false);
+    expect(isMotionAnimation({ animationName: 'spin-logo' })).toBe(true);
+    expect(isMotionAnimation({ transitionProperty: 'opacity' })).toBe(false);
+    expect(isMotionAnimation({ animationName: '' })).toBe(false);
     expect(isMotionAnimation({})).toBe(false);
   });
 
