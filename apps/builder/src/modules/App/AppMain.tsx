@@ -97,12 +97,13 @@ const AppMain = ({
     'black'
   );
   const [displayGrid, setDisplayGrid] = useStorage<boolean>('builder-state.app.displayGrid', false);
-  const [motionPlaying, setMotionPlaying] = useState(false);
+  // Kept across reloads: whoever is trying motion out reloads the page often, and Play was lost with each one.
+  const [motionPlaying, setMotionPlaying] = useStorage<boolean>('builder-state.app.motionPlaying', false);
   const [motionReplays, setMotionReplays] = useState(0);
   const replayMotion = useCallback(() => {
     setMotionPlaying(true);
     setMotionReplays(count => count + 1);
-  }, []);
+  }, [setMotionPlaying]);
   const [pageLoads, setPageLoads] = useState(0);
   const [getRuntimeState, getSettings, getSchema, getShown, getPicked] = useBuilderStoreGetter([
     'runtime.state',

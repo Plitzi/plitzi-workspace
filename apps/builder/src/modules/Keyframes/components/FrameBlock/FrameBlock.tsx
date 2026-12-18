@@ -39,7 +39,7 @@ const FrameBlock = ({ offset, rules, taken, removable, onMove, onRules, onRemove
     <section aria-label={`Frame at ${offset}`} className="border-ui-line flex flex-col gap-2 rounded-md border p-2">
       <div className="flex items-start gap-1">
         <div className="min-w-0 grow">
-          <Input size="xs" label="At" value={draft} error={problem} onChange={setDraft} onBlur={handleCommit} />
+          <Input size="xs" label="Frame at" value={draft} error={problem} onChange={setDraft} onBlur={handleCommit} />
         </div>
         {removable && (
           <button

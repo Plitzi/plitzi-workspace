@@ -10,7 +10,7 @@ import type { FrameLocator, Page } from '@playwright/test';
  *  marked the canvas live (`data-hydrated`, which the SDK's root sets on a published page), so the loops — the
  *  declared ones and a space's own CSS keyed off it — never started, and an arrival waiting to be seen never played.
  *  This is that, end to end: the loop runs, the space's own animation runs, the arrival is seen — and editing again
- *  holds them still. */
+ *  holds them still: the space's own animations with its declared motion, as an animation is motion too. */
 
 const IDS = { page: 'preview-motion-page', loop: 'preview-loop', own: 'preview-own', arrival: 'preview-arrival' };
 
@@ -62,9 +62,9 @@ describeTarget('builder', subject => {
     const frame = canvas(page);
     await expect(frame.locator(`[data-plitzi-el="${IDS.own}"]`)).toBeAttached({ timeout: 60_000 });
 
-    // Editing: the declared loop is held off altogether, the space's own one waits for a page that is live.
+    // Editing: the declared loop and the space's own animation are both held off altogether.
     await expect.poll(() => playStates(frame, IDS.loop)).toEqual([]);
-    await expect.poll(() => playStates(frame, IDS.own)).toEqual(['paused']);
+    await expect.poll(() => playStates(frame, IDS.own)).toEqual([]);
 
     await previewButton(page).click();
 
@@ -76,6 +76,6 @@ describeTarget('builder', subject => {
     await page.getByTitle('Back to editing').click();
 
     await expect(frame.locator('html')).not.toHaveAttribute('data-hydrated', '');
-    await expect.poll(() => playStates(frame, IDS.own)).toEqual(['paused']);
+    await expect.poll(() => playStates(frame, IDS.own)).toEqual([]);
   });
 });

@@ -103,16 +103,35 @@ export const offsetProblem = (offset: string, taken: readonly string[]): string 
   return taken.includes(offset) ? 'There is a frame at that offset already.' : undefined;
 };
 
-const positionOf = (offset: string): number => {
-  const first = offset.split(',')[0]?.trim() ?? '';
+/** Where each selector of a frame plays, as a percentage: `from` is 0, `to` 100, and `0%, 100%` both. */
+export const positionsOf = (offset: string): number[] =>
+  offset.split(',').map(selector => {
+    const at = selector.trim();
 
-  return first === 'from' ? 0 : first === 'to' ? 100 : Number.parseFloat(first);
-};
+    return at === 'from' ? 0 : at === 'to' ? 100 : Number.parseFloat(at);
+  });
+
+const positionOf = (offset: string): number => positionsOf(offset)[0] ?? 0;
+
+/** A frame on the timeline: the frame it is (its offset as written) and one place it plays. */
+export type FrameMarkerAt = { offset: string; at: number };
+
+/** Every place a frame plays, in order: a frame written for two (`0%, 100%`) is marked at both. */
+export const markersOf = (frames: KeyframesFrames): FrameMarkerAt[] =>
+  Object.keys(frames)
+    .flatMap(offset => positionsOf(offset).map(at => ({ offset, at })))
+    .sort((a, b) => a.at - b.at);
+
+/** The frame that plays at a position, if one does — what adding a frame there would collide with. */
+export const frameAt = (frames: KeyframesFrames, at: number): string | undefined =>
+  markersOf(frames).find(marker => marker.at === at)?.offset;
+
+/** A frame's offset written for a position on the timeline: `from` and `to` at the ends, a percentage between. */
+export const offsetFor = (at: number): string => (at <= 0 ? 'from' : at >= 100 ? 'to' : `${String(at)}%`);
+
+/** How long a preview plays its keyframes once, in seconds: a choice of the stage, never the space's. */
+export const PREVIEW_DURATIONS = [0.5, 1, 2, 4] as const;
 
 /** The frames in the order they play: by their first offset. */
 export const framesInOrder = (frames: KeyframesFrames): [string, KeyframesFrames[string]][] =>
   Object.entries(frames).sort(([a], [b]) => positionOf(a) - positionOf(b));
-
-/** Where a frame added goes: halfway, else the first free quarter or tenth. */
-export const nextOffset = (frames: KeyframesFrames): string =>
-  ['50%', '25%', '75%', '10%', '90%', '40%', '60%'].find(offset => !Object.hasOwn(frames, offset)) ?? '33%';

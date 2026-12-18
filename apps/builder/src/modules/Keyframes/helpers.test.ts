@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   classesPlaying,
   cssPlays,
+  frameAt,
   framesInOrder,
   freshName,
+  markersOf,
   nameProblem,
-  nextOffset,
+  offsetFor,
   offsetProblem,
   playedSummary
 } from './helpers';
@@ -64,7 +66,6 @@ describe('the keyframes panel', () => {
     const frames = { to: {}, '50%': {}, from: {} };
 
     expect(framesInOrder(frames).map(([offset]) => offset)).toEqual(['from', '50%', 'to']);
-    expect(nextOffset(frames)).toBe('25%');
   });
 
   it('reads what the space’s CSS plays, by name and nothing else, and says it beside the classes', () => {
@@ -79,5 +80,26 @@ describe('the keyframes panel', () => {
     ]);
     expect(playedSummary(['.petal', '.leaf', 'Advanced style'])).toBe('2 classes · Advanced style');
     expect(playedSummary([])).toBe('unplayed');
+  });
+});
+
+// Each frame was a whole inspector stacked under the last: the timeline marks them instead, and one is edited at a time.
+describe('the keyframes timeline', () => {
+  it('marks every place a frame plays, in order, a frame written for two at both', () => {
+    expect(markersOf({ to: {}, '0%, 100%': {}, '40%': {}, from: {} })).toEqual([
+      { offset: '0%, 100%', at: 0 },
+      { offset: 'from', at: 0 },
+      { offset: '40%', at: 40 },
+      { offset: 'to', at: 100 },
+      { offset: '0%, 100%', at: 100 }
+    ]);
+  });
+
+  it('finds the frame at a position, and writes a new one there as CSS would', () => {
+    const frames = { from: {}, '40%': {}, to: {} };
+
+    expect(frameAt(frames, 40)).toBe('40%');
+    expect(frameAt(frames, 41)).toBeUndefined();
+    expect([offsetFor(0), offsetFor(41), offsetFor(100)]).toEqual(['from', '41%', 'to']);
   });
 });

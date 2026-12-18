@@ -7,3 +7,8 @@
 - **The space's own animations are motion too**: the canvas holds them still with the declared motion while editing,
   and the header's motion button — and the dev tools' Replay — plays them again from the start with it, as often as
   wanted, where they ran on and were never restarted. A transition is neither held nor restarted.
+- **The motion button stays on across reloads**: kept with the builder's other view settings, so trying motion out no
+  longer means pressing it again after each reload.
+- **Animations: a timeline instead of a column of inspectors**: a keyframes plays on its stage, is held at any moment
+  with a slider from 0% to 100%, and marks each frame where it plays; one frame — the one picked — is edited at a time,
+  and a frame is added where the playhead stands.

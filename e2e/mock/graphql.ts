@@ -252,6 +252,13 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   SpaceTestsQuery: space => ({ data: { SpaceTests: testsAnswer(testsOf(space)) } }),
   // The element as saved, as the server answers it: the query selects its fields, and `true` in their place is an answer
   // Apollo reads as an element missing every one of them.
+  // A keyframes saved or removed answers its name, as the platform's does: `true` in its place was a record missing it.
+  StyleSetKeyframesMutation: (_space, variables) => ({
+    data: { StyleSetKeyframes: { name: variables.name, __typename: 'StyleKeyframes' } }
+  }),
+  StyleRemoveKeyframesMutation: (_space, variables) => ({
+    data: { StyleRemoveKeyframes: { name: variables.name, __typename: 'StyleKeyframes' } }
+  }),
   SpaceUpdateElementMutation: (_space, variables) => {
     const element = isRecord(variables.element) ? variables.element : {};
 

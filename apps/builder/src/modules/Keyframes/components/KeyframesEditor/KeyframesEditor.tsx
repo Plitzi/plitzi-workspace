@@ -1,10 +1,9 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useState } from 'react';
 
-import { framesInOrder, nameProblem, nextOffset } from '../../helpers';
+import { framesInOrder, nameProblem } from '../../helpers';
 import FrameBlock from '../FrameBlock';
-import KeyframesPreview from '../KeyframesPreview';
+import KeyframesStage from '../KeyframesStage';
 
 import type { KeyframeRules, KeyframesFrames } from '@plitzi/sdk-shared/style';
 
@@ -21,11 +20,16 @@ export type KeyframesEditorProps = {
 };
 
 /**
- * A keyframes opened: its name — renamed only while nothing plays it, which would stop playing it —, what does, a
- * preview, and its frames in the order they play.
+ * A keyframes opened: its name — renamed only while nothing plays it, which would stop playing it —, what does, the
+ * stage that plays it and holds it at any moment, and the one frame picked on its timeline, edited with the style
+ * inspector's controls. One at a time: each frame's whole inspector stacked under the last ran the panel off the screen.
  */
 const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, onDelete }: KeyframesEditorProps) => {
   const [draft, setDraft] = useState(name);
+  const ordered = framesInOrder(frames);
+  const [picked, setPicked] = useState<string | undefined>(ordered.at(0)?.[0]);
+  // A frame taken out, or moved, leaves the first one picked rather than none.
+  const selected = picked !== undefined && Object.hasOwn(frames, picked) ? picked : ordered.at(0)?.[0];
   const renaming = draft.trim() !== name;
   const problem = !renaming
     ? undefined
@@ -40,11 +44,13 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
   }, [draft, name, onRename, problem, renaming]);
 
   const handleMove = useCallback(
-    (from: string, to: string) =>
+    (from: string, to: string) => {
       onChange(
         name,
         Object.fromEntries(Object.entries(frames).map(([offset, rules]) => [offset === from ? to : offset, rules]))
-      ),
+      );
+      setPicked(to);
+    },
     [frames, name, onChange]
   );
 
@@ -61,44 +67,51 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
     [frames, name, onChange]
   );
 
-  const handleAddFrame = useCallback(
-    () => onChange(name, { ...frames, [nextOffset(frames)]: {} }),
+  // Added where the playhead stands, and picked: what it should be there is what is edited next.
+  const handleAdd = useCallback(
+    (offset: string) => {
+      onChange(name, { ...frames, [offset]: {} });
+      setPicked(offset);
+    },
     [frames, name, onChange]
   );
 
   const handleDelete = useCallback(() => onDelete(name), [name, onDelete]);
 
-  const ordered = framesInOrder(frames);
-
   return (
     <div className="flex flex-col gap-2 px-1 pb-2">
-      <Input size="xs" label="Name" value={draft} error={problem} onChange={setDraft} onBlur={handleCommit} />
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 grow">
+          <Input size="xs" label="Name" value={draft} error={problem} onChange={setDraft} onBlur={handleCommit} />
+        </div>
+        <button
+          type="button"
+          aria-label={`Delete ${name}`}
+          title={`Delete ${name}`}
+          className="text-ui-fg-subtle hover:bg-ui-hover mt-5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md hover:text-red-600 dark:hover:text-red-400"
+          onClick={handleDelete}
+        >
+          <i className="fa-solid fa-trash-can text-xs" aria-hidden />
+        </button>
+      </div>
       <p className="text-ui-fg-muted m-0 text-[11px]">
         {playedBy.length === 0
           ? 'Nothing plays it yet: pick it in a class’s Animations (Style → Effects).'
           : `Played by ${playedBy.join(', ')}.`}
       </p>
-      <KeyframesPreview name={name} frames={frames} />
-      {ordered.map(([offset, rules]) => (
+      <KeyframesStage name={name} frames={frames} selected={selected} onSelect={setPicked} onAdd={handleAdd} />
+      {selected !== undefined && (
         <FrameBlock
-          key={offset}
-          offset={offset}
-          rules={rules}
-          taken={ordered.map(([other]) => other).filter(other => other !== offset)}
+          key={selected}
+          offset={selected}
+          rules={frames[selected]}
+          taken={ordered.map(([other]) => other).filter(other => other !== selected)}
           removable={ordered.length > 1}
           onMove={handleMove}
           onRules={handleRules}
           onRemove={handleRemove}
         />
-      ))}
-      <div className="flex items-center justify-between gap-2">
-        <Button size="xs" intent="secondary" onClick={handleAddFrame}>
-          Add a frame
-        </Button>
-        <Button size="xs" intent="danger" onClick={handleDelete}>
-          Delete
-        </Button>
-      </div>
+      )}
     </div>
   );
 };

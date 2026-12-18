@@ -80,7 +80,7 @@ describe('the keyframes panel', () => {
     fireEvent.blur(name);
 
     expect(screen.getByText('.petal plays it by this name: change their animation first.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete rl-spin' }));
     await waitFor(() => {
       expect(written.calls()).toEqual([['styleRemoveKeyframes', 'rl-spin']]);
     });
@@ -119,5 +119,54 @@ describe('the keyframes panel', () => {
     } finally {
       workingBranch.name = undefined;
     }
+  });
+});
+
+// Each frame was a whole inspector under the last, and the animation could only be watched looping: the timeline holds
+// it at any moment, marks each frame, and one frame is edited at a time.
+describe('a keyframes on its timeline', () => {
+  const pulse: SpaceKeyframes = {
+    'rl-pulse': { from: { opacity: '0' }, '40%': { opacity: '1' }, to: { opacity: '0.5' } }
+  };
+
+  const opened = () => {
+    const written = panel(pulse);
+    fireEvent.click(screen.getByText('rl-pulse'));
+
+    return written;
+  };
+
+  it('edits one frame at a time, the one picked on the timeline', () => {
+    opened();
+
+    expect(screen.getAllByRole('region', { name: /^Frame at / })).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Frame at from' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Frame at 40%' }));
+
+    expect(screen.getByRole('region', { name: 'Frame at 40%' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Frame at 40%' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('slider', { name: 'Position in the animation' })).toHaveProperty('value', '40');
+  });
+
+  it('holds the animation where the slider stands, paused', () => {
+    opened();
+    fireEvent.change(screen.getByRole('slider', { name: 'Position in the animation' }), { target: { value: '25' } });
+
+    expect(screen.getByRole('img', { name: 'rl-pulse, held at 25%' })).toBeTruthy();
+    const square = screen.getByRole('img', { name: 'rl-pulse, held at 25%' }).firstElementChild;
+    // Two seconds a play: held a quarter in, it starts half a second back, and stays there.
+    expect(square?.getAttribute('style')).toMatch(/-0\.5s.*paused/);
+  });
+
+  it('adds a frame where the playhead stands, and picks it — never over one that is there', () => {
+    const written = opened();
+    const slider = screen.getByRole('slider', { name: 'Position in the animation' });
+    fireEvent.change(slider, { target: { value: '40' } });
+
+    expect(screen.getByRole('button', { name: 'Add a frame at 40%' })).toHaveProperty('disabled', true);
+    fireEvent.change(slider, { target: { value: '70' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a frame at 70%' }));
+
+    expect(written.calls().at(-1)).toEqual(['styleSetKeyframes', 'rl-pulse', { ...pulse['rl-pulse'], '70%': {} }]);
   });
 });
