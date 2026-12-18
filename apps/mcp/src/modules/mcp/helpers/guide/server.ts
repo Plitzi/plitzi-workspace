@@ -203,6 +203,9 @@ nobody edits element by element.
   since you read it) refuses it — read it again.
 - **What a provider reads is in the page it renders**: data a page must not carry belongs in a server action, which
   answers only what is shown. The live site reads what the space was last published with, never the draft.
+- **Records a visitor browses — posts, products, profiles — are rows here, never a page each**: one page at
+  \`posts/:slug\` reads its record (\`navigation.routeParams.slug\`), with \`notFound\` for an address no record has; a
+  new post is a row, not a page copied. Pages written again per record are said (\`pages-of-one-shape\`).
 
 ## Realtime channels
 Pages that see each other — cursors, presence, a shared board, a game. Three parts, all needed:

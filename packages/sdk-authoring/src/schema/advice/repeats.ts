@@ -1,4 +1,5 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { getPageFullPath, pageTypeOf } from '@plitzi/sdk-shared/navigation';
 
 import { declaredClasses } from './declaredClasses';
 
@@ -18,6 +19,9 @@ import type { Element, Schema, Style } from '@plitzi/sdk-shared';
  * - `shape`: the same elements and classes, whatever they say. Three or more of them are a component, or a list.
  *
  * Only the largest copy is reported: a footer repeated on four pages is one suggestion, not one per element in it.
+ *
+ * Whole pages are read first: pages of one folder with one structure — `/posts/first`, `/posts/second`… — are one page
+ * written again for each record, and that is said once, of them all, before any part of them.
  */
 
 /** Smaller than this, a copy costs less than the layout or component that would hold it. */
@@ -26,6 +30,8 @@ const MIN_SHAPE = 4;
 const MIN_SHAPE_COPIES = 3;
 /** Two copies are worth a component only when each is this large. */
 const MIN_PAIR = 8;
+/** Pages of one folder and one structure, from this many: a record written as a page, again for each. */
+const MIN_RECORD_PAGES = 3;
 
 type Signatures = { exact: string; near: string; shape: string; outside: string; wiring: string; size: number };
 
@@ -358,6 +364,60 @@ export const suggestRepeats = (
   };
 
   const suggestions: Suggestion[] = [];
+
+  /**
+   * The folder a page answers in — `/posts` for `/posts/first` — when it is in one and its address takes no param:
+   * pages of one folder are what a collection of records looks like, where pages of the top level (home, about,
+   * pricing) are a site's pages, alike or not.
+   */
+  const collectionOf = (pageId: string): string | undefined => {
+    const path = getPageFullPath(flat, schema.pageFolders, pageId, true);
+    const at = path.lastIndexOf('/');
+
+    return at > 0 && !path.includes(':') ? path.slice(0, at) : undefined;
+  };
+  const contentOf = (pageId: string): string =>
+    (flat[pageId].definition.items ?? []).map(child => signatures.get(child)?.exact ?? '').join(',');
+  const recordPages = new Map<string, string[]>();
+  for (const pageId of schema.pages) {
+    const folder = Object.hasOwn(flat, pageId) ? collectionOf(pageId) : undefined;
+    const shape = signatures.get(pageId)?.shape;
+    if (folder === undefined || shape === undefined || familyOfPage.has(pageId)) {
+      continue;
+    }
+
+    if (pageTypeOf(flat[pageId].attributes) !== 'page') {
+      continue;
+    }
+
+    const key = `${folder}|${shape}`;
+    recordPages.set(key, [...(recordPages.get(key) ?? []), pageId]);
+  }
+
+  for (const group of recordPages.values()) {
+    const size = sizeOf(group[0]);
+    if (group.length < MIN_RECORD_PAGES || size < MIN_SHAPE || new Set(group.map(contentOf)).size === 1) {
+      continue;
+    }
+
+    const folder = collectionOf(group[0]) ?? '';
+    const records = folder.slice(folder.lastIndexOf('/') + 1);
+    suggestions.push({
+      code: 'pages-of-one-shape',
+      elementIds: group,
+      saves: (group.length - 1) * size,
+      message:
+        `${String(group.length)} pages under ${folder}/ (${named(group)}) are one page of ${String(size)} elements ` +
+        'written again for each record — only their words, pictures and links differ. One page at ' +
+        `\`${folder}/:slug\` reading its record from one data file (\`/data/${records}.json\`, by a provider with ` +
+        "`runtime: 'server'`, and `notFound` for an address no record has) draws every one of them, its `seoTitle` " +
+        "says the record (`'{{ apiContainer_<id>.title }}'`), and a new one is a row of data, not a page copied by " +
+        "hand: the authoring skill's `detail-page` recipe. Pages an author writes each in its own words — docs, a " +
+        "menu's sections — are one `pageFamily` in code instead. Alike on purpose: `quiet: ['pages-of-one-shape']` " +
+        'on them, with why.'
+    });
+    group.forEach(cover);
+  }
 
   // Chrome: one copy per page, on several pages. Exact copies first; then the ones that differ only in a class.
   for (const key of ['exact', 'near'] as const) {

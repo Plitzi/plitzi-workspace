@@ -35,6 +35,12 @@ export const SUGGESTION_CODES = {
       'a picture that keeps no room before it arrives — no `width` and `height` of its own, and no class holding its box: what is under it jumps when it loads (Lighthouse: "Image elements do not have explicit width and height", Cumulative Layout Shift)',
     fix: "the picture's own `width` and `height` in px (`width: 1600, height: 1000`: the browser keeps their ratio at the width its class draws it), or an `aspect-ratio` in its class"
   },
+  'pages-of-one-shape': {
+    kind: 'suggested',
+    means:
+      'three pages or more of one folder written with one structure, only their words, pictures and links different — a post, a product, a profile written again as a page for each record: the document carries every copy, and a new record is a page copied by hand',
+    fix: "one page whose address takes the record's key — `posts/:slug` — reading its record from one data file by a `runtime: 'server'` provider, with `notFound` for an address no record has and a `seoTitle` that says the record (the authoring skill's `detail-page` recipe); for pages an author writes each in its own words, one `pageFamily` over data in code — or, alike on purpose, `quiet: ['pages-of-one-shape']` on them"
+  },
   'repeated-on-pages': {
     kind: 'suggested',
     means: 'the same block — a header, a footer, a side panel — written into several pages',
