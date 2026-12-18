@@ -17,6 +17,13 @@ export type PlitziModule = {
 export const generatePluginModule = async (url: string): Promise<PlitziModule | undefined> => {
   try {
     const response = await fetch(url);
+    // An error page imported as a module failed as a SyntaxError naming a blob, never the plugin nor the status.
+    if (!response.ok) {
+      throw new Error(
+        `Plitzi: the plugin at ${url} could not be loaded: its server answered ${String(response.status)}`
+      );
+    }
+
     const moduleBlob = new Blob([await response.text()], { type: 'text/javascript' });
 
     return (await import(/* @vite-ignore */ /* webpackIgnore: true */ URL.createObjectURL(moduleBlob))) as PlitziModule;

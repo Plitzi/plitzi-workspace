@@ -60,6 +60,10 @@ const loadComponent = (
     const { version, initialItems, plugins } = Module;
 
     if (!mainType) {
+      console.error(
+        `Plitzi: the plugin at ${url} has no \`type\` on its default export, so none of its elements can be drawn. Export the component with its declaration (\`Object.assign(Component, declaration)\`).`
+      );
+
       return { default: NotFound as ComponentPluginWithHOC };
     }
 
@@ -83,6 +87,11 @@ const loadComponent = (
     }
 
     const element = plitziJsxSkipHOC ? plugins?.[type] : plitziComponent.plugins[type];
+    if (!element) {
+      console.error(
+        `Plitzi: the plugin "${mainType}" at ${url} declares no element "${type}" (its \`plugins\` hold ${Object.keys(plugins ?? {}).join(', ') || 'none'}), so that element cannot be drawn.`
+      );
+    }
 
     return { default: (element ?? NotFound) as ComponentPluginWithHOC };
   };

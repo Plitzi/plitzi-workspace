@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useEffect } from 'react';
 
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useRenderSettings } from '@plitzi/sdk-shared/store';
@@ -14,14 +15,36 @@ export type NotFoundProps = {
   className?: string;
 };
 
+/** Each type said once a page: a list of a hundred of them is one plugin missing, not a hundred problems. */
+const said = new Set<string>();
+
+/**
+ * What draws an element whose type nothing registered draws — a plugin not installed, or not loaded. On a live page it
+ * draws nothing, so a visitor sees no broken box; it says so in the console, or the element is simply gone and nothing
+ * says why (Meridian's globe in the builder's preview).
+ */
 const NotFound = ({ ref, className = '' }: NotFoundProps) => {
   const {
-    definition: { label }
+    id,
+    definition: { label, type }
   } = useElement();
   const {
     settings: { previewMode }
   } = usePlitzi();
   const { isHydrating } = useRenderSettings();
+  useEffect(() => {
+    if (said.has(type)) {
+      return;
+    }
+
+    said.add(type);
+    console.warn(
+      type
+        ? `Plitzi: the element "${id}" is a "${type}", which no component and no plugin of this page draws, so it shows nothing. Install the plugin that declares "${type}" on the space, or give the element a type that exists.`
+        : `Plitzi: the element "${id}" has no type, so nothing draws it. Give it the type of an element or of a plugin of the space.`
+    );
+  }, [id, type]);
+
   if (typeof window === 'undefined' || previewMode || isHydrating) {
     return undefined;
   }

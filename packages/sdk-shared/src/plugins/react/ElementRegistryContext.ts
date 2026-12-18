@@ -55,7 +55,11 @@ export const createElementRegistry = (
   };
 };
 
-/** Absent where nothing keeps one (the builder's canvas, a bare test): its readers read the two contexts themselves. */
+/**
+ * Absent where nothing keeps one — a bare test, the builder's canvas — and its readers read the two contexts themselves.
+ * The builder sets it absent on purpose (its `PluginsContextProvider`): it is drawn inside a page of its host, whose
+ * registry, shared by this name, is of that page's elements and none of the space's.
+ */
 const ElementRegistryContext = sharedContext<ElementRegistry | undefined>('ElementRegistryContext', undefined);
 
 export default ElementRegistryContext;

@@ -52,12 +52,15 @@ describe('loadComponent', () => {
     }).toEqual({ type: 'typed', origin: 'remote', version: '1.2.3', initialItems: ['child'] });
   });
 
-  it('draws the not-found element for a module that could not be loaded, or names no type', async () => {
+  it('draws the not-found element for a module that could not be loaded, or names no type — and says why', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     generatePluginModule.mockResolvedValueOnce(undefined);
     expect((await load('https://cdn.example.com/plugins/missing.mjs')).default).toBe(NotFound);
 
     generatePluginModule.mockResolvedValueOnce(plugin());
     expect((await load('https://cdn.example.com/plugins/untyped.mjs')).default).toBe(NotFound);
+    expect(String(error.mock.calls.at(-1)?.[0])).toContain('untyped.mjs has no `type` on its default export');
+    error.mockRestore();
   });
 
   /** One module, several elements: each element of the plugin loads from the same URL and must get its own. */
@@ -68,7 +71,10 @@ describe('loadComponent', () => {
 
     expect((await loadComponent(url, vi.fn(), true, true, 'toggle')()).default).toBe(toggle);
     expect((await loadComponent(url, vi.fn(), true, true, 'map')()).default.type).toBe('map');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect((await loadComponent(url, vi.fn(), true, true, 'absent')()).default).toBe(NotFound);
+    expect(String(error.mock.calls.at(-1)?.[0])).toContain('declares no element "absent" (its `plugins` hold toggle)');
+    error.mockRestore();
 
     const wrapped = (await loadComponent(url, vi.fn(), true, false, 'toggle')()).default;
     expect(wrapped.type).toBe('toggle');

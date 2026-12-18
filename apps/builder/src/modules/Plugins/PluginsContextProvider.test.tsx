@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { ComponentProvider } from '@plitzi/sdk-elements/Component';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
-import { PluginAssetsContext, PluginsContext } from '@plitzi/sdk-shared/plugins/react';
+import {
+  createElementRegistry,
+  ElementRegistryContext,
+  PluginAssetsContext,
+  PluginsContext
+} from '@plitzi/sdk-shared/plugins/react';
 import Elements from '@pmodules/Elements/Elements';
 
 import PluginsContextProvider from './PluginsContextProvider';
@@ -18,6 +23,7 @@ import type {
   PluginsContextValue
 } from '@plitzi/sdk-shared';
 import type { NetworkContextValue } from '@plitzi/sdk-shared/network/react';
+import type { ElementRegistry } from '@plitzi/sdk-shared/plugins/react';
 
 // The catalog under test is the elements': the space's components — their chip and their list — read a store these
 // tests do not mount, and a space with none is all they need of it.
@@ -180,5 +186,42 @@ describe('PluginsContextProvider — a plugin the host hands over in its own cod
       type: 'link',
       params: { href: '/seat-picker.css' }
     });
+  });
+});
+
+/**
+ * The builder is drawn by a page of its host — a space's page with the builder as its plugin — whose SDK keeps a registry
+ * of that page's elements. The canvas's containers followed it in preview, found none of the edited space's plugins in
+ * it, and drew nothing where each one was: Meridian's globe was gone the moment Preview was pressed.
+ */
+describe('PluginsContextProvider — inside its host page', () => {
+  it('leaves the host page’s element registry outside: the canvas reads the builder’s own contexts', () => {
+    const host = createElementRegistry({
+      components: { current: {} },
+      componentDefinitions: { current: {} },
+      plugins: { plitziBuilder: plugin('plitziBuilder', 'Builder') }
+    });
+    const seen: { registry?: ElementRegistry | null } = { registry: null };
+    const Probe = () => {
+      seen.registry = use(ElementRegistryContext);
+
+      return null;
+    };
+    const mutate = vi.fn();
+    const subscriptionManager = { subscribe: () => () => undefined, unsubscribe: vi.fn(), stop: vi.fn() };
+
+    render(
+      <ElementRegistryContext value={host}>
+        <NetworkContext value={{ mutate, subscriptionManager } as unknown as NetworkContextValue}>
+          <ComponentProvider>
+            <PluginsContextProvider plugins={installed}>
+              <Probe />
+            </PluginsContextProvider>
+          </ComponentProvider>
+        </NetworkContext>
+      </ElementRegistryContext>
+    );
+
+    expect(seen.registry).toBeUndefined();
   });
 });

@@ -4,7 +4,7 @@ import { useCallback, use, useEffect, useMemo, useRef, useState, useReducer } fr
 import { getStyle, pluginParseDefinition, getLocalCustomStyle } from '@plitzi/sdk-plugins';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
-import { PluginAssetsContext, PluginsContext } from '@plitzi/sdk-shared/plugins/react';
+import { ElementRegistryContext, PluginAssetsContext, PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import PluginsReducer from './PluginsReducer';
@@ -309,9 +309,15 @@ const PluginsContextProvider = ({ children, plugins: pluginsProp }: PluginsConte
 
   const pluginAssetsContextValue = useMemo(() => ({ assets: assetsState }), [assetsState]);
 
+  // The builder is mounted in a page of its own host (a space's page drawing it as a plugin), whose SDK keeps a registry
+  // of THAT page's elements. Shared by name, it reached the canvas: in preview its containers drew from the host's
+  // registry, found none of the space's plugins and drew nothing where each was (Meridian's globe). The canvas keeps
+  // none — its containers read the two contexts above, the builder's.
   return (
     <PluginsContext value={pluginsContextValue}>
-      <PluginAssetsContext value={pluginAssetsContextValue}>{children}</PluginAssetsContext>
+      <PluginAssetsContext value={pluginAssetsContextValue}>
+        <ElementRegistryContext value={undefined}>{children}</ElementRegistryContext>
+      </PluginAssetsContext>
     </PluginsContext>
   );
 };
