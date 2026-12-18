@@ -148,6 +148,25 @@ describeTarget('builder', subject => {
     await capture('agent-built');
   });
 
+  // Following, the person's own move takes the canvas back: the follow would pull it from under them the moment the
+  // agent moved again.
+  test('stops following the agent once the person scrolls the canvas themselves', async ({ page }) => {
+    test.skip(!isMockBackend(), 'the server is played here: the live backend has no agent at work');
+
+    await serveAgent(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
+    const canvas = page.frameLocator('iframe').first();
+    await expect(canvas.getByText('Café Lumen')).toBeVisible({ timeout: 60_000 });
+    const bar = page.getByRole('status').filter({ hasText: 'Following Claude' });
+    await expect(bar).toBeVisible();
+
+    await canvas.getByText('Café Lumen').first().hover();
+    await page.mouse.wheel(0, 300);
+
+    await expect(bar).toBeHidden();
+  });
+
   test('applies it at once for whoever turned “Watch it build” off', async ({ page }) => {
     test.skip(!isMockBackend(), 'the server is played here: the live backend has no agent at work');
 

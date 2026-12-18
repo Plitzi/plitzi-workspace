@@ -12,7 +12,7 @@ import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
 import { ownHtml } from '@plitzi/sdk-shared/security';
-import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { fontLinkAssets, fontsToHead, fontUrlResolver, layoutGridCss } from '@plitzi/sdk-shared/style';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import { processCssTokens } from '@plitzi/sdk-style/helpers';
@@ -22,6 +22,7 @@ import BuilderContextMenu from '@pmodules/Builder/components/BuilderContextMenu'
 import { canvasIconsAssets } from '@pmodules/Builder/helpers/canvasIcons';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import CollaboratorArea from '@pmodules/Collaboration/components/CollaboratorArea';
+import { onOwnMove } from '@pmodules/Collaboration/helpers/ownMoves';
 import CommentPins from '@pmodules/Comments/components/CommentPins';
 import CommentPopover from '@pmodules/Comments/components/CommentPopover';
 import { fontsBaseUrl } from '@pmodules/Fonts/fontsBaseUrl';
@@ -184,6 +185,34 @@ const BuilderArea = ({
     'collaboration.following'
   ]);
   const followed = supportRealTime ? collaborators.find(each => each.instanceId === following) : undefined;
+  const setState = useBuilderStoreSetter();
+  const refArea = useRef<HTMLDivElement>(null);
+
+  // Following, the person's own move on the canvas — a wheel, a finger, a press in it, a key that moves the page — stops
+  // it: they are reading the canvas where they chose, and the follow would take it from under them. The frame's
+  // document is replaced as it loads, so it is listened to again then.
+  useEffect(() => {
+    if (following === undefined) {
+      return undefined;
+    }
+
+    const stop = (): void => setState('collaboration.following', undefined);
+    const frame = ref.current;
+    const area = refArea.current;
+    const offArea = area ? onOwnMove(area, stop, { keys: false }) : () => undefined;
+    let offFrame = frame?.contentWindow ? onOwnMove(frame.contentWindow, stop, { keys: true }) : () => undefined;
+    const reloaded = (): void => {
+      offFrame();
+      offFrame = frame?.contentWindow ? onOwnMove(frame.contentWindow, stop, { keys: true }) : () => undefined;
+    };
+    frame?.addEventListener('load', reloaded);
+
+    return () => {
+      offArea();
+      offFrame();
+      frame?.removeEventListener('load', reloaded);
+    };
+  }, [following, setState]);
   const { rootRef } = use(ContainerRootContext);
 
   const getWindow = useCallback(() => {
@@ -264,6 +293,7 @@ const BuilderArea = ({
 
   return (
     <div
+      ref={refArea}
       className={clsx(
         'builder-area flex flex-col select-none',
         {

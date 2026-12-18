@@ -37,7 +37,8 @@ const SUBSCRIBER = 'collaborator-places';
  * Where every collaborator is — read off their cursor and selection as they arrive, kept out of the store so a cursor
  * never re-renders the editor — and following one: a header avatar pressed goes to the page they have open and to
  * their cursor on it (`CollaboratorArea`), then keeps the canvas with them — onto the pages they open too, when the
- * person lets it — until it is pressed again, stopped from the bar, or Escape. An agent that joins is followed at once
+ * person lets it — until it is pressed again, stopped from the bar, Escape, or the person moves on their own: another
+ * page opened, or the canvas scrolled or pressed (`BuilderArea`, `onOwnMove`). An agent that joins is followed at once
  * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Who is followed is looked at at their
  * zoom too, as they change it. Nobody followed, nothing moves alone.
  * In a sketch, the same following moves the sketch's view instead (`SketchEditor`); who goes to a page of the space
@@ -52,6 +53,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const getPageId = useBuilderStoreGetter('navigation.currentPageId');
   const getNavigate = useBuilderStoreGetter('navigation.navigate');
   const [following] = useBuilderStore('collaboration.following');
+  const [pageId] = useBuilderStore('navigation.currentPageId');
   const [collaborators] = useBuilderStore('collaboration.collaborators');
   const [followAgents] = useStorage<boolean>(FOLLOW_AGENTS_KEY, true);
   const setState = useBuilderStoreSetter();
@@ -93,6 +95,33 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     [setState]
   );
 
+  // The page the follow itself opens. Any other opened while following is the person's own — from the pages, a link, a
+  // search — and stops it: the follow would take them back the moment whom it follows moved.
+  const steered = useRef<string | undefined>(undefined);
+  const steer = useCallback(
+    (rootId: string) => {
+      steered.current = rootId;
+      getNavigate()(rootId);
+    },
+    [getNavigate]
+  );
+  const lastPage = useRef(pageId);
+  useEffect(() => {
+    const before = lastPage.current;
+    lastPage.current = pageId;
+    if (pageId === before || followed.current.following === undefined) {
+      return;
+    }
+
+    if (pageId === steered.current) {
+      steered.current = undefined;
+
+      return;
+    }
+
+    setFollowing(undefined);
+  }, [pageId, setFollowing]);
+
   // Drawn again where whom it followed went: followed on from here, as before the move — once, as it is drawn.
   const resumed = useRef(false);
   useEffect(() => {
@@ -122,12 +151,12 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
       }
 
       if (place.rootId !== getPageId()) {
-        getNavigate()(place.rootId);
+        steer(place.rootId);
       }
 
       setAsked(instanceId);
     },
-    [getNavigate, getPageId, getSchema, openPanel]
+    [getPageId, getSchema, openPanel, steer]
   );
 
   /**
@@ -280,12 +309,12 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
           return;
         }
 
-        getNavigate()(place.rootId);
+        steer(place.rootId);
       }
 
       setAsked(instanceId);
     },
-    [getCollaborators, getNavigate, getPageId, getSchema, say]
+    [getCollaborators, getPageId, getSchema, say, steer]
   );
 
   const unfollow = useCallback(() => setFollowing(undefined), [setFollowing]);
