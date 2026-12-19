@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
 import { placeKey } from '@plitzi/sdk-shared/branches';
 import { deepEqual } from '@plitzi/sdk-shared/helpers';
 import { generateCache } from '@plitzi/sdk-style';
@@ -54,15 +55,6 @@ export const applyShape = {
 export const NOTHING_CHANGED = 'Nothing changed: every operation left the space as it was.';
 
 const noWarnings = (warnings: string[]): string[] | undefined => (warnings.length > 0 ? warnings : undefined);
-
-/**
- * Said with the suggestions, where the agent reads them: none is what the person asked for, and which to take is the
- * agent's call. One that only tidies what the batch itself wrote is taken on the way; one that reshapes the person's
- * space — ten pages made one page and a data file, blocks made a component — is a change they never saw coming, and is
- * asked first.
- */
-export const SUGGESTIONS_NOTE =
-  "Not part of what was asked — your call: take one that only tidies what you just wrote and carry on; one that reshapes the person's space (pages into one page with data, blocks into a component or a layout, anything removed), say what it would change and save and ask before making it, once what they asked is done.";
 
 /** The suggestions a batch opened up, with what to do with them — nothing when there are none. */
 const offered = (suggestions: string[]): { suggestions?: string[]; suggestionsNote?: string } =>

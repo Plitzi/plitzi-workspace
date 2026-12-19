@@ -315,6 +315,8 @@ anything: the page renders as written.
   A few cards a person rewords by hand can stay cards; siblings that bind different data, keep different state, fill
   from a template of their own or render on the server are controls written alike, and are not offered. Copies apart
   that read different sources are one component still: each instance binds its own to a \`json\` prop.
+- \`pages-of-one-shape\` — three pages or more of one folder with one structure, each a record written as a page: one
+  page at \`posts/:slug\` reading its record from a data file (see *Data*). A reshape: ask the person first.
 - \`content-attribute\` — a \`button\` or \`link\` whose children are only a \`text\` and/or a \`fontAwesome\`: its words
   are its own \`content\` and the icon its \`icon\`. What the text's class adds (\`white-space: nowrap\`) moves to the
   box's class — never the class itself; the icon's class goes in the \`icon\` slot.
@@ -329,7 +331,8 @@ anything: the page renders as written.
   which every element — a link's words included — takes by itself: remove it, and name the colour once on the page.
 - \`literal-colour\` — a class painted from the palette typing out a token's light value: \`var(--token)\` when it
   should follow the scheme; a token of one value when it must stay the same in both.
-\`plitzi://explain/<code>\` explains each. Take one unless the copies are about to diverge; one left on purpose is
+\`plitzi://explain/<code>\` explains each. None is what the person asked: one that tidies what you just wrote, take; one
+that reshapes their space, ask first — the answer's \`suggestionsNote\` says it. One left on purpose is
 quieted on an element it names — \`quiet: ["repeated-shape"]\` on \`upsertElement\`/\`patchElement\` (\`null\` removes it)
 — and is not offered again, here, in the builder or in authoring. Suggestions' codes only.
 

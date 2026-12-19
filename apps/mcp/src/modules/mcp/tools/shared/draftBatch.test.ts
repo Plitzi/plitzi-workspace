@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
+
 import { buildSpace, capturing } from '../../tests/helpers';
-import { apply, SUGGESTIONS_NOTE } from '../apply';
+import { apply } from '../apply';
 import { draftBatch } from './draftBatch';
 
 import type { Operation } from '../operations';

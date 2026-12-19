@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
+import { isSuggestionCode, SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
 import { checkProjectLayout } from '@plitzi/sdk-shared/project';
 
 import { finding } from './catalog';
@@ -317,6 +318,11 @@ export const reportText = (report: LintReport): string => {
         `Authoring's suggestions (${suggested.join(', ')}) are quieted on the element they are about — \`quiet: ['${suggested[0]}']\` — not by a \`plitzi-lint-disable\` comment, which silences only lint's own codes.`
       )
     );
+  }
+
+  // What to do with them, as the MCP and `author` say it beside theirs: the agent's call, a reshape asked first.
+  if (report.findings.some(each => each.origin === 'authoring' && isSuggestionCode(each.code))) {
+    lines.push(chalk.dim(SUGGESTIONS_NOTE));
   }
 
   const summary = [

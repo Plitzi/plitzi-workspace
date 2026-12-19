@@ -28,7 +28,7 @@ import type { PluginHostOptions } from '@plitzi/sdk-authoring';
 const authorScript = (): string => `import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { authorSpace, planFixes, refusalOf, SpaceRefusedError } from '@plitzi/sdk-authoring';
+import { authorSpace, planFixes, refusalOf, SpaceRefusedError, SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
 import { projectSpace } from '@plitzi/sdk-authoring/node';
 
 import type { ProjectSpaceSource } from '@plitzi/sdk-authoring/node';
@@ -96,7 +96,14 @@ try {
   const behind = outdated();
   if (json) {
     console.log(
-      JSON.stringify({ ok: true, pages: schema.pages.length, warnings, suggestions, ...(behind ? { outdated: behind } : {}) })
+      JSON.stringify({
+        ok: true,
+        pages: schema.pages.length,
+        warnings,
+        suggestions,
+        ...(suggestions.length > 0 ? { suggestionsNote: SUGGESTIONS_NOTE } : {}),
+        ...(behind ? { outdated: behind } : {})
+      })
     );
   } else {
     for (const warning of warnings) {
@@ -107,6 +114,12 @@ try {
     for (const suggestion of suggestions) {
       const at = suggestion.at ? \` · \${suggestion.at}\` : '';
       console.warn(\`[suggest] \${suggestion.code} · \${suggestion.message} (saves \${suggestion.saves})\${at}\`);
+    }
+
+    // What to do with them, as the MCP says it beside a batch's: the agent's call, a reshape asked first. Under a
+    // prefix of its own: a run reads every \`[suggest] \` line as a suggestion a task must read.
+    if (suggestions.length > 0) {
+      console.warn(\`[suggestions] \${SUGGESTIONS_NOTE}\`);
     }
 
     // After both: \`plitzi space fix\` writes a warning's fix and a suggestion's alike, where it has one reading.

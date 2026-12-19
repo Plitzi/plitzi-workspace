@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { authorSpace, container, styles } from '@plitzi/sdk-authoring';
+import { authorSpace, container, styles, SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
 
 import { lint } from '.';
 import create from '../commands/project/create';
@@ -287,6 +287,8 @@ describe('plitzi space lint', () => {
     expect(said.join('\n')).toContain(
       "Authoring's suggestions (content-attribute) are quieted on the element they are about — `quiet: ['content-attribute']`"
     );
+    // What to do with them, said as the MCP and `author` say it: the agent's call, a reshape asked first.
+    expect(said.join('\n')).toContain(SUGGESTIONS_NOTE);
   }, 30_000);
 
   it('leaves authoring’s literal-colour to colour-not-token, which says each colour at its line', async () => {

@@ -23,5 +23,7 @@
 - **Suggestions are the agent's call, and a reshape is asked first**: `plitzi_apply` answers `suggestionsNote` beside its
   `suggestions` — none is what the person asked; one that only tidies what the batch wrote is taken on the way, one that
   reshapes their space (pages into one page with data, blocks into a component or a layout, anything removed) is said,
-  with what it changes and saves, and asked about once what they asked is done. The guide and the authoring skill say
+  with what it changes and saves, and asked about once what they asked is done. One note, authoring's
+  (`SUGGESTIONS_NOTE`), said alike by the CLI: `npm run author` prints it after its suggestions (`[suggestions]`, and
+  `suggestionsNote` in `--json`), `plitzi space lint` after its report. The MCP guide, the CLI and authoring skills say
   the same; a `plitzi run`, with nobody to ask, still takes them.

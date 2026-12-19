@@ -53,6 +53,15 @@ const quietCodes = (schema: Schema): Map<string, string[]> =>
  * Each names what to write instead, and the ones about elements say how many it saves, which is what they are ranked
  * by.
  */
+/**
+ * What to do with the suggestions, said beside them wherever an agent reads them — the MCP's apply, `npm run author`:
+ * none is what the person asked for, and which to take is the agent's call. One that only tidies what it just wrote is
+ * taken on the way; one that reshapes the person's space — ten pages made one page and a data file, blocks made a
+ * component — is a change they never saw coming, and is asked first. A run with nobody to ask takes them.
+ */
+export const SUGGESTIONS_NOTE =
+  "Not part of what was asked — your call: take one that only tidies what you just wrote and carry on; one that reshapes the person's space (pages into one page with data, blocks into a component or a layout, anything removed), say what it would change and save and ask before making it, once what they asked is done.";
+
 export const suggestSpace = (
   { schema, style }: { schema: Schema; style: Style },
   {
