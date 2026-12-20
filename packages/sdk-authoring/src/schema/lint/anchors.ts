@@ -29,11 +29,12 @@ const attributeText = (element: Element, key: string): string => {
  * element's own `anchor`, and the `id` of every heading a Markdown element renders. One in a list's rows is not the
  * page's: each row's is its own (`rowAnchors`).
  */
-const anchorsOfPage = (
+export const anchorsOfPage = (
   ctx: LintContext,
   byRoot: ReadonlyMap<string, Element[]>,
   pageId: string,
-  rowAnchors?: Set<string>
+  rowAnchors?: Set<string>,
+  asAttributes?: Map<string, string>
 ): Map<string, string[]> => {
   const page = ctx.element(pageId);
   const chain = page
@@ -45,6 +46,13 @@ const anchorsOfPage = (
   [...roots]
     .flatMap(root => byRoot.get(root) ?? [])
     .forEach(element => {
+      // Written where nothing reads it — an attribute of an element that takes none by that name: not the page's, but
+      // what a link to it was meant to land on (`anchor-missing` says so).
+      const written = attributeText(element, 'anchor');
+      if (written && !ctx.attributeNamesFor(element)?.includes('anchor')) {
+        asAttributes?.set(written, element.id);
+      }
+
       if (element.definition.anchor && inRows(ctx, element.id)) {
         rowAnchors?.add(element.definition.anchor);
 
@@ -60,6 +68,39 @@ const anchorsOfPage = (
     });
 
   return anchors;
+};
+
+/** The space's elements by the page or layout they are in: what a page's anchors are read off. */
+export const elementsByRoot = (ctx: LintContext): Map<string, Element[]> => {
+  const byRoot = new Map<string, Element[]>();
+  Object.values(ctx.flat).forEach(element => {
+    const root = element.definition.rootId;
+    byRoot.set(root, [...(byRoot.get(root) ?? []), element]);
+  });
+
+  return byRoot;
+};
+
+/** The page a link to a section goes to, resolved as the link resolves it: a page id or that page's path. */
+export const linkedPage = (ctx: LintContext, link: Element): string | undefined => {
+  if ((attributeText(link, 'mode') || 'page') !== 'page') {
+    return undefined;
+  }
+
+  const { flat, schema } = ctx;
+  const path = getPageFullPath(flat, schema.pageFolders, attributeText(link, 'href'), true);
+
+  return [...ctx.pageIds].find(id => getPageFullPath(flat, schema.pageFolders, id, true) === path);
+};
+
+/**
+ * The anchor a malformed `hash` was meant to be, when the page it goes to carries it: `#1-the-plan` for the heading
+ * "1. The plan", whose id drops what comes before its first letter. One reading, so a fix may write it.
+ */
+export const meantAnchor = (hash: string, anchors: ReadonlyMap<string, string[]>): string | undefined => {
+  const meant = anchorOf(hash);
+
+  return anchors.has(meant) ? meant : undefined;
 };
 
 /** One element's own anchor: well formed, on something that renders, and rendered once. */
@@ -92,41 +133,42 @@ const lintOwnAnchor = (ctx: LintContext, element: Element, anchor: string): void
   }
 };
 
+/** What a page carries: its anchors, the ones its lists draw per row, and the ones written as an attribute nothing reads. */
+interface PageAnchors {
+  anchors: Map<string, string[]>;
+  rows: Set<string>;
+  asAttributes: Map<string, string>;
+}
+
 /** A link to a section: a well-formed anchor that the page it goes to carries. */
-const lintLinkHash = (
-  ctx: LintContext,
-  link: Element,
-  anchorsByPage: (pageId: string) => { anchors: Map<string, string[]>; rows: Set<string> }
-): void => {
+const lintLinkHash = (ctx: LintContext, link: Element, anchorsByPage: (pageId: string) => PageAnchors): void => {
   const hash = attributeText(link, 'hash');
   if (!hash || attributeText(link, 'mode') === 'external') {
     return;
   }
 
   const where = ctx.describe(link.id);
+  const pageId = linkedPage(ctx, link);
   if (!isAnchor(hash)) {
+    const meant = pageId ? meantAnchor(hash, anchorsByPage(pageId).anchors) : undefined;
     ctx.error(
       'anchor-invalid',
-      `${where} goes to the section ${JSON.stringify(hash)}: an anchor is ${FORMAT}, written without the "#".`,
+      `${where} goes to the section ${JSON.stringify(hash)}: an anchor is ${FORMAT}, written without the "#".${
+        meant
+          ? ` "${pageId ?? ''}" carries "${meant}" — a heading's id drops what comes before its first letter: \`hash: '${meant}'\`.`
+          : ''
+      }`,
       link.id
     );
 
     return;
   }
 
-  if ((attributeText(link, 'mode') || 'page') !== 'page') {
-    return;
-  }
-
-  // Resolved as the link resolves it: a page id or that page's path both name it.
-  const { flat, schema } = ctx;
-  const path = getPageFullPath(flat, schema.pageFolders, attributeText(link, 'href'), true);
-  const pageId = [...ctx.pageIds].find(id => getPageFullPath(flat, schema.pageFolders, id, true) === path);
   if (!pageId) {
     return;
   }
 
-  const { anchors, rows } = anchorsByPage(pageId);
+  const { anchors, rows, asAttributes } = anchorsByPage(pageId);
   if (!anchors.has(hash) && rows.has(hash)) {
     ctx.error(
       'anchor-in-row',
@@ -139,6 +181,17 @@ const lintLinkHash = (
 
   // One row's: drawn from the data, so its name is not known here — only that a list's rows carry it.
   if (!anchors.has(hash) && [...rows].some(row => hash.startsWith(`${row}-`))) {
+    return;
+  }
+
+  const writtenOn = asAttributes.get(hash);
+  if (!anchors.has(hash) && writtenOn) {
+    ctx.error(
+      'anchor-missing',
+      `${where} goes to "${pageId}#${hash}", and ${ctx.describe(writtenOn)} has "${hash}" written as an attribute \`anchor\`, which nothing reads — so it would land at the top. An anchor is the element's own, beside its attributes: \`anchor: '${hash}'\` on "${writtenOn}".`,
+      link.id
+    );
+
     return;
   }
 
@@ -195,22 +248,17 @@ export const lintAnchors = (ctx: LintContext): void => {
     return;
   }
 
-  const byRoot = new Map<string, Element[]>();
-  Object.values(ctx.flat).forEach(element => {
-    const root = element.definition.rootId;
-    const elements = byRoot.get(root) ?? [];
-    elements.push(element);
-    byRoot.set(root, elements);
-  });
-  const byPage = new Map<string, { anchors: Map<string, string[]>; rows: Set<string> }>();
-  const anchorsByPage = (pageId: string): { anchors: Map<string, string[]>; rows: Set<string> } => {
+  const byRoot = elementsByRoot(ctx);
+  const byPage = new Map<string, PageAnchors>();
+  const anchorsByPage = (pageId: string): PageAnchors => {
     const known = byPage.get(pageId);
     if (known) {
       return known;
     }
 
     const rows = new Set<string>();
-    const found = { anchors: anchorsOfPage(ctx, byRoot, pageId, rows), rows };
+    const asAttributes = new Map<string, string>();
+    const found = { anchors: anchorsOfPage(ctx, byRoot, pageId, rows, asAttributes), rows, asAttributes };
     byPage.set(pageId, found);
 
     return found;

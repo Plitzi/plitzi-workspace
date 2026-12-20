@@ -15,7 +15,7 @@ export const ANCHOR_CODES = {
   'anchor-invalid': {
     kind: 'refused',
     means: "an `anchor` or a link's `hash` that is not lowercase letters, digits and `-`",
-    fix: "`anchor: 'plans'`, `hash: 'plans'` — no `#`"
+    fix: "`anchor: 'plans'`, `hash: 'plans'` — no `#`; a heading's anchor drops its number (`1. The plan` is `the-plan`)"
   },
   'anchor-no-tag': {
     kind: 'refused',
@@ -41,7 +41,7 @@ export const ANCHOR_CODES = {
   'anchor-missing': {
     kind: 'refused',
     means: 'a link whose `hash` no element on the page it goes to carries — it would land at the top',
-    fix: 'the anchor the message lists, or give the section that `anchor`'
+    fix: "the anchor the message lists, or give the section that `anchor` — the element's own, never an attribute"
   },
   'link-current-section': {
     kind: 'warned',

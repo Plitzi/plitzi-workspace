@@ -114,6 +114,16 @@ describe('a planned edit, made in the source', () => {
     ).toBe("text({ content: 'Hi' })");
   });
 
+  // An anchor written among the attributes, moved to the element's own: the two edits its fix plans, one after the other.
+  it('moves an anchor out of the attributes to the element’s own', () => {
+    const source = "container({ id: 'box', attributes: { anchor: 'policy-1', role: 'region' } });";
+    const removed = edited(source, 'container', { on: 'attribute', op: 'remove', key: 'anchor' });
+
+    expect(edited(removed, 'container', { on: 'field', op: 'set', key: 'anchor', value: 'policy-1' })).toBe(
+      "container({ id: 'box', attributes: { role: 'region' }, anchor: 'policy-1' });"
+    );
+  });
+
   it('says why when the call is not where it was', () => {
     expect(edited("text({ content: 'Hi' })", 'content', { on: 'attribute', op: 'remove', key: 'content' })).toBe(
       'unplaced: the call that wrote it is not where it was'

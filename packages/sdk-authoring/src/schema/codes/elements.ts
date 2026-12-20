@@ -37,7 +37,7 @@ export const ELEMENT_CODES = {
   'unknown-attribute': {
     kind: 'refused',
     means: 'an attribute the element does not have',
-    fix: 'one it lists; an event (`onClick`) is a flow: `flows: [[onClick(), …]]`'
+    fix: "one it lists; an event (`onClick`) is a flow: `flows: [[onClick(), …]]`; an `anchor` is the element's own, beside its attributes"
   },
   'attribute-value': {
     kind: 'refused',

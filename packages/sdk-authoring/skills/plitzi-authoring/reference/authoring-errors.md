@@ -31,8 +31,8 @@ The space is not written until these are fixed.
 | `ancestor-shape` | an ancestor condition given keys other than `css`, `states` and `variants` — `pseudos` (an ancestor's rules reach the element, never its `::before`/`::after`) or `conditions` — which were dropped without a word | for `pseudos`, a custom property the ancestor's state sets — `ancestors: { [card.name]: { states: { hover: { '--fill-opacity': '1' } } } }` — read by the class's own pseudo-element: `pseudos: { before: { css: { opacity: 'var(--fill-opacity, 0.6)' } } }`; for `conditions`, the condition on the class's own `css` — `conditions: { 'motion-reduce': { css: { transition: 'none' } } }` |
 | `anchor-duplicate` | one anchor on two elements of the same page (layouts included) | rename all but one |
 | `anchor-in-row` | a link to an anchor drawn in a list’s rows — each row’s is named after its row, so the link lands at the top | link to one row’s (`hash: 'answer-<row key>'`), the list’s own anchor, or one outside it |
-| `anchor-invalid` | an `anchor` or a link's `hash` that is not lowercase letters, digits and `-` | `anchor: 'plans'`, `hash: 'plans'` — no `#` |
-| `anchor-missing` | a link whose `hash` no element on the page it goes to carries — it would land at the top | the anchor the message lists, or give the section that `anchor` |
+| `anchor-invalid` | an `anchor` or a link's `hash` that is not lowercase letters, digits and `-` | `anchor: 'plans'`, `hash: 'plans'` — no `#`; a heading's anchor drops its number (`1. The plan` is `the-plan`) |
+| `anchor-missing` | a link whose `hash` no element on the page it goes to carries — it would land at the top | the anchor the message lists, or give the section that `anchor` — the element's own, never an attribute |
 | `anchor-no-tag` | an anchor on an element that renders no element of its own | the anchor on the element around it, or `subType: 'div'` on the provider |
 | `anchor-repeated` | an anchor inside a component — it would be in the page once per instance | the anchor on the element around the instance (in a list row, an anchor is the row’s own: that one is fine) |
 | `as-without-from` | `as` with no `from` — `as` is how the source `from` names is shown | `from: 'products.item.price', as: 'price'` |
@@ -228,7 +228,7 @@ The space is not written until these are fixed.
 | `unavailable-page-twice` | two unavailable pages (`type: 'unavailable'`): the server would draw whichever it found first | `type: 'unavailable'` on one page of the space; the others made pages of their own |
 | `unavailable-when` | `unavailableWhen` on a page that is not the unavailable page (`type: 'unavailable'`), or naming a case it is never drawn in | on the unavailable page alone, any of `'serverDown'`, `'platformDown'`, `'providerFailed'`, `'providerSlow'` — left out, every one |
 | `UNKNOWN_CSS_PROPERTY` | a property in the style document the style editor cannot read back | the property it suggests |
-| `unknown-attribute` | an attribute the element does not have | one it lists; an event (`onClick`) is a flow: `flows: [[onClick(), …]]` |
+| `unknown-attribute` | an attribute the element does not have | one it lists; an event (`onClick`) is a flow: `flows: [[onClick(), …]]`; an `anchor` is the element's own, beside its attributes |
 | `unknown-field` | a field the space, a page, an element, a binding or a step does not have | the field it suggests; an element's attribute goes inside the factory's props (`button({ content })`) |
 | `unknown-transformer` | a transformer that does not exist | one of the transformers it lists |
 | `utility-module` | a utility sent to a module — a utility takes none | drop the `on` |

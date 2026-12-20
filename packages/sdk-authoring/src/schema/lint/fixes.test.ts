@@ -37,6 +37,11 @@ const broken: Record<string, () => Documents> = {
       schema.flat.hello.attributes.caption = 'Never read';
       Reflect.deleteProperty(schema.flat.hello.attributes, 'content');
     }),
+  'anchor-invalid': () =>
+    withChange(({ schema }) => {
+      schema.flat['about-text'].definition.anchor = 'about-us';
+      schema.flat['to-about'].attributes.hash = '1-about-us';
+    }),
   'attribute-kind': () =>
     withChange(({ schema }) => {
       schema.flat.go.attributes.disabled = 'true';

@@ -18,7 +18,17 @@
   MCP after each batch, the CLI's lint and the builder's Space Issues say it alike; the MCP guide's Data section and the
   skill say it in a line.
 
+- **What an agent meant, said and fixed**: an `anchor` written among an element's attributes is said to be the
+  element's own, a link to it names where it was written, and its fix moves it there instead of dropping it; an HTML
+  attribute's name an element reads under its own (`loading` → an image's `loadMode`) is named and renamed; a link to
+  a heading written with its number (`#1-the-plan`) names the anchor the page carries (`the-plan`), and its fix points
+  it there.
+
 ## MCP
+
+- **What a batch breaks elsewhere is refused**: a section's anchor renamed or removed, a page deleted — a link the
+  batch never touched left pointing at nothing — is refused with the element it broke ("Your change breaks element
+  …"). What an untouched element already had wrong is still not held against the batch.
 
 - **A tree written whole is checked whole**: `plitzi_apply` held a batch to what its ops named, and an element written
   with its `children` named only its root — a page of sixty elements written under one `upsertElement` was saved with

@@ -3,6 +3,7 @@ import { hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { LOAD_STRATEGIES, RUNTIMES } from '../guard';
 import { didYouMean } from '../suggest';
+import { meantAttribute } from './attributeNames';
 import { checkAttributeTemplates, checkBindings, shorten } from './elementBindings';
 import { checkRequiredMessage, warnFormControls } from './forms';
 import { checkIntent, warnRouteParams } from './intent';
@@ -84,10 +85,13 @@ const checkAttributes = (ctx: LintContext, element: Element, where: string): voi
         ? ` What happens on an event is a flow: \`flows: [[${name}(), setState({ … })]]\`.`
         : name === 'decorative' && names.includes('label')
           ? ` Without a \`label\` a "${type}" is already decorative — hidden from screen readers: leave \`decorative\` out.`
-          : '';
+          : name === 'anchor'
+            ? ` An anchor is the element's own, beside its attributes, not one of them: \`anchor: '${typeof value === 'string' ? value : 'section'}'\`.`
+            : '';
+      const meant = name === 'anchor' ? undefined : meantAttribute(name, names);
       ctx.error(
         'unknown-attribute',
-        `${where} sets "${name}", which a "${type}" never reads${didYouMean(name, names) || '.'}${hint || (names.length > 0 ? ` It reads ${names.join(', ')}.` : ' It reads no attribute: remove it.')}`,
+        `${where} sets "${name}", which a "${type}" never reads${meant ? ` — did you mean "${meant}"?` : '.'}${hint || (names.length > 0 ? ` It reads ${names.join(', ')}.` : ' It reads no attribute: remove it.')}`,
         element.id
       );
       continue;

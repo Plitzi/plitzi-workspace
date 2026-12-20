@@ -157,23 +157,26 @@ const preExistingIn = (before: LintIssue[], draft: LintIssue[]): ((issue: LintIs
  * - Everything found in an element the batch touches blocks it, structural or not — one an op names, and every one it
  *   made, a tree of `children` whole (`createdIds`). One already there is labelled pre-existing, so the
  *   agent never takes it for its own change — and fixes it in the same batch.
- * - Elements the batch never touches are not held against it.
+ * - An element the batch never touches is not held to what it already had wrong, but is to what the batch broke in it:
+ *   a section's anchor renamed or removed leaves a link elsewhere pointing at nothing, a page removed leaves its links
+ *   to nowhere — said with the element it broke, and refused like any other.
  * - A warning about no element — a class (a tablet rule a phone never gets), a token, a colour — is the space's: said
  *   when the batch brought it, as the builder's problems panel says it. One the space already had is not the batch's.
  *
  * The space as it was is read only when the draft has something to say about: telling an old issue from a new one is
  * the one thing that reading is for, and most batches leave nothing to tell.
  */
-export const lintDraft = (draft: Space, ops: Operation[], before?: Space): ValidationResult => {
-  const touched = new Set([...touchedIds(draft, ops), ...(before ? createdIds(before, draft) : [])]);
+export const lintDraft = (draft: Space, ops: Operation[], before: Space): ValidationResult => {
+  const touched = new Set([...touchedIds(draft, ops), ...createdIds(before, draft)]);
   const { structure, meaning, all } = readingOf(draft);
   const onTouched = (issue: LintIssue): boolean => issue.elementId !== undefined && touched.has(issue.elementId);
+  const elsewhere = (issue: LintIssue): boolean => issue.elementId !== undefined && !touched.has(issue.elementId);
 
-  const candidates = [...structure.errors, ...meaning.errors.filter(onTouched)];
-  const touchedWarnings = [...structure.warnings, ...meaning.warnings].filter(onTouched);
+  const candidates = [...structure.errors, ...meaning.errors];
+  const elementWarnings = [...structure.warnings, ...meaning.warnings].filter(issue => issue.elementId !== undefined);
   const spaceWarnings = meaning.warnings.filter(issue => issue.elementId === undefined);
   const preExisting =
-    before && (candidates.length > 0 || touchedWarnings.length > 0 || spaceWarnings.length > 0)
+    candidates.length > 0 || elementWarnings.length > 0 || spaceWarnings.length > 0
       ? preExistingIn(readingOf(before).all, all)
       : () => false;
 
@@ -182,7 +185,9 @@ export const lintDraft = (draft: Space, ops: Operation[], before?: Space): Valid
     path: issue.elementId ? `element "${issue.elementId}"` : 'schema',
     message: preExisting(issue)
       ? `Pre-existing malformation in element "${issue.elementId ?? ''}": ${said(issue)}`
-      : said(issue),
+      : elsewhere(issue)
+        ? `Your change breaks element "${issue.elementId ?? ''}", which the batch did not touch: ${said(issue)}`
+        : said(issue),
     hint: [
       preExisting(issue)
         ? 'This issue already exists in the space (NOT caused by your change), but the save is blocked until you fix it too, in this same batch.'
@@ -196,9 +201,15 @@ export const lintDraft = (draft: Space, ops: Operation[], before?: Space): Valid
   const errors = candidates.filter(issue => onTouched(issue) || !preExisting(issue)).map(toError);
   const lineOf = (issue: LintIssue): string => [said(issue), fixOf(issue)].filter(Boolean).join(' ');
   const warnings = [
-    ...touchedWarnings.map(issue =>
-      preExisting(issue) ? `Pre-existing issue in element "${issue.elementId ?? ''}": ${lineOf(issue)}` : lineOf(issue)
-    ),
+    ...elementWarnings
+      .filter(issue => onTouched(issue) || !preExisting(issue))
+      .map(issue =>
+        preExisting(issue)
+          ? `Pre-existing issue in element "${issue.elementId ?? ''}": ${lineOf(issue)}`
+          : elsewhere(issue)
+            ? `Your change leaves element "${issue.elementId ?? ''}", which the batch did not touch, with: ${lineOf(issue)}`
+            : lineOf(issue)
+      ),
     ...spaceWarnings.filter(issue => !preExisting(issue)).map(lineOf)
   ];
 
@@ -207,11 +218,9 @@ export const lintDraft = (draft: Space, ops: Operation[], before?: Space): Valid
   const testsNow = all.filter(issue => issue.code === 'test-unreadable');
   if (testsNow.length > 0) {
     const testsBefore = new Set(
-      before
-        ? readingOf(before)
-            .all.filter(issue => issue.code === 'test-unreadable')
-            .map(issue => issue.message)
-        : []
+      readingOf(before)
+        .all.filter(issue => issue.code === 'test-unreadable')
+        .map(issue => issue.message)
     );
     for (const issue of testsNow.filter(each => !testsBefore.has(each.message))) {
       warnings.push(

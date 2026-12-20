@@ -111,6 +111,42 @@ describe('draftBatch — a tree written whole', () => {
   });
 });
 
+// What a batch breaks beyond what it touched: a link elsewhere left pointing at a section it renamed or removed.
+describe('draftBatch — what a batch breaks elsewhere', () => {
+  const linked = async () => {
+    const cap = capturing(buildSpace());
+    const result = await apply(
+      {
+        operations: [
+          { type: 'upsertElement', pageRef: 'home', element: { ref: 'plans', type: 'container', anchor: 'plans' } },
+          {
+            type: 'upsertElement',
+            pageRef: 'home',
+            element: { ref: 'go', type: 'link', props: { content: 'Plans', hash: 'plans' } }
+          }
+        ]
+      },
+      buildSpace(),
+      cap.persisters
+    );
+    expect(result.errors ?? []).toEqual([]);
+
+    return cap.saved();
+  };
+
+  it.each([
+    ['renames the anchor', { type: 'patchElement', pageRef: 'home', ref: 'plans', anchor: 'pricing' }],
+    ['removes the section', { type: 'deleteElement', pageRef: 'home', ref: 'plans' }]
+  ] as const)('refuses a batch that %s a link elsewhere points at, naming the link', async (_, operation) => {
+    const result = await apply({ operations: [operation], dryRun: true }, await linked());
+
+    expect(result.applied).toBe(false);
+    expect(result.errors?.map(error => error.message)).toEqual([
+      expect.stringMatching(/^Your change breaks element "go", which the batch did not touch: \[anchor-missing\]/)
+    ]);
+  });
+});
+
 // A shorter way to the same page is said once, when the batch opens it up — never a refusal, and never again on the
 // next batch that leaves it as it was.
 describe('draftBatch — suggestions', () => {

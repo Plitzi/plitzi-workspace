@@ -1,9 +1,12 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { hasTemplateSyntax } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { ANCHOR_PATTERN, isAnchor } from '@plitzi/sdk-shared/schema';
 import { asColorVariable } from '@plitzi/sdk-shared/style';
 
 import { boundAttribute } from '../bindings';
 import { closest } from '../suggest';
+import { anchorsOfPage, elementsByRoot, linkedPage, meantAnchor } from './anchors';
+import { meantAttribute } from './attributeNames';
 import { LintContext } from './context';
 import { STATE_PATH_PARAMS } from './flows';
 import { isPlainContainer } from './lists';
@@ -79,7 +82,9 @@ const settleUnknownKeys = (
   on: FixChange['on'],
   report: Report,
   /** What each key reads when left out: one that holds only that is free to be written. */
-  defaults: Record<string, unknown> = {}
+  defaults: Record<string, unknown> = {},
+  /** The key an unknown one was meant to be: a typo's by default. */
+  meantOf: (key: string, known: readonly string[]) => string | undefined = closest
 ) => {
   for (const key of Object.keys(record)) {
     if (known.includes(key)) {
@@ -108,7 +113,7 @@ const settleUnknownKeys = (
       continue;
     }
 
-    const meant = closest(key, known);
+    const meant = meantOf(key, known);
     if (meant !== undefined && record[meant] === undefined) {
       record[meant] = record[key];
       report(`Renamed the ${what} "${key}" to "${meant}".`, { on, op: 'rename', key, to: meant });
@@ -176,8 +181,59 @@ const FIXERS: Record<string, Fixer> = {
   'unknown-attribute': (element, ctx, report) => {
     // The names the linter holds the element to: its type's, and an instance's props and slot besides.
     const names = ctx.attributeNamesFor(element);
-    if (!isRoot(element) && names) {
-      settleUnknownKeys(element.attributes, names, 'attribute', 'attribute', report, ctx.defaultsFor(element));
+    if (isRoot(element) || !names) {
+      return;
+    }
+
+    // An anchor written among the attributes is the element's own, meant: put where it is read, not dropped with them.
+    const written: unknown = element.attributes.anchor;
+    if (
+      !names.includes('anchor') &&
+      isAnchor(written) &&
+      (element.definition.anchor === undefined || element.definition.anchor === written)
+    ) {
+      element.definition.anchor = written;
+      Reflect.deleteProperty(element.attributes, 'anchor');
+      report(`Moved the attribute "anchor", which nothing reads, to the element's own \`anchor\`: "${written}".`, {
+        on: 'attribute',
+        op: 'remove',
+        key: 'anchor'
+      });
+      report(`The element's own \`anchor\` is now "${written}".`, {
+        on: 'field',
+        op: 'set',
+        key: 'anchor',
+        value: written
+      });
+    }
+
+    settleUnknownKeys(
+      element.attributes,
+      names,
+      'attribute',
+      'attribute',
+      report,
+      ctx.defaultsFor(element),
+      meantAttribute
+    );
+  },
+
+  'anchor-invalid': (element, ctx, report) => {
+    const hash: unknown = element.attributes.hash;
+    if (element.definition.type !== 'link' || typeof hash !== 'string' || hash === '' || ANCHOR_PATTERN.test(hash)) {
+      return;
+    }
+
+    const pageId = linkedPage(ctx, element);
+    const meant = pageId ? meantAnchor(hash, anchorsOfPage(ctx, elementsByRoot(ctx), pageId)) : undefined;
+    if (meant) {
+      element.attributes.hash = meant;
+      report(`The link goes to "${meant}", the anchor "${pageId ?? ''}" carries, not "${hash}".`, {
+        on: 'attribute',
+        op: 'set',
+        key: 'hash',
+        value: meant
+      });
     }
   },
 
