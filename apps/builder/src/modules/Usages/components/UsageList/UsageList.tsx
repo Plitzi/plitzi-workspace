@@ -1,17 +1,20 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Switch from '@plitzi/plitzi-ui/Switch';
+import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo, useState } from 'react';
 
 import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
 
 import { CATEGORY_COPY, UNUSED_NOTE } from '../../helpers/copy';
+import { isUsageSort, isUsageWidth, listUsages, USAGE_SORTS, USAGE_WIDTHS } from '../../helpers/listing';
 import { isUnused } from '../../helpers/usageIndex';
 import UsageRow from '../UsageRow';
 
 import type { UsageCategory, UsageItem } from '../../helpers/usageIndex';
-import type { ChangeEvent } from 'react';
+
+type Shown = 'all' | 'unused';
 
 /** Rows drawn at first: a space with thousands of classes is searched, not scrolled. */
 const PAGE_SIZE = 200;
@@ -24,26 +27,38 @@ export type UsageListProps = {
 /**
  * What the space declares of one kind, each with where it is used — and, filtered, what nothing uses.
  *
- * The search, the filter and the row open are kept among the builder's preferences: opening a component from here
- * draws every panel again inside it, and the list has to be where it was when that is done.
+ * The search, the filters, the order and the row open are kept among the builder's preferences: opening a component
+ * from here draws every panel again inside it, and the list has to be where it was when that is done. The filters are
+ * chips that say how many each leaves — what nothing uses, and for classes the width they have rules at — and the
+ * order a menu beside them: a long list is narrowed and sorted, not scrolled.
  */
 const UsageList = ({ category, items }: UsageListProps) => {
   const copy = CATEGORY_COPY[category];
   const [query, setQuery] = useStorage<string>(`builder-state.usages.${category}.query`, '');
   const [unusedOnly, setUnusedOnly] = useStorage<boolean>(`builder-state.usages.${category}.unusedOnly`, false);
+  const [storedSort, setSort] = useStorage<string>(`builder-state.usages.${category}.sort`, 'name');
+  const [storedWidth, setWidth] = useStorage<string>(`builder-state.usages.${category}.width`, 'all');
   const [openKey, setOpenKey] = useStorage<string>(`builder-state.usages.${category}.open`, '');
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const hasUnused = useMemo(() => items.some(isUnused), [items]);
+  const sort = isUsageSort(storedSort) ? storedSort : 'name';
+  // Only classes have widths: a width kept from them never narrows another kind.
+  const width = category === 'classes' && isUsageWidth(storedWidth) ? storedWidth : 'all';
+  const unusedCount = useMemo(() => items.filter(isUnused).length, [items]);
+  const narrowed = query.trim() !== '' || unusedOnly || width !== 'all';
 
-  const listed = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+  const listed = useMemo(
+    () => listUsages(items, { query, unusedOnly, sort, width }),
+    [items, query, unusedOnly, sort, width]
+  );
+  const widthOptions = useMemo(
+    () =>
+      USAGE_WIDTHS.map(({ id, label }) => {
+        const count = id === 'all' ? items.length : items.filter(item => item.displayModes?.includes(id)).length;
 
-    return items.filter(
-      item =>
-        (!unusedOnly || isUnused(item)) &&
-        (!needle || item.name.toLowerCase().includes(needle) || item.detail.toLowerCase().includes(needle))
-    );
-  }, [items, query, unusedOnly]);
+        return { value: id, label, count };
+      }),
+    [items]
+  );
 
   const handleQuery = useCallback(
     (value: string) => {
@@ -53,13 +68,23 @@ const UsageList = ({ category, items }: UsageListProps) => {
     [setQuery]
   );
 
-  const handleUnusedOnly = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      setUnusedOnly(e.target.checked);
+  const handleShown = useCallback(
+    (value: Shown) => {
+      setUnusedOnly(value === 'unused');
       setLimit(PAGE_SIZE);
     },
     [setUnusedOnly]
   );
+
+  const handleWidth = useCallback(
+    (value: string) => {
+      setWidth(value);
+      setLimit(PAGE_SIZE);
+    },
+    [setWidth]
+  );
+
+  const handleSort = useCallback((value: string) => setSort(value), [setSort]);
 
   const handleToggle = useCallback((key: string) => setOpenKey(state => (state === key ? '' : key)), [setOpenKey]);
 
@@ -73,15 +98,63 @@ const UsageList = ({ category, items }: UsageListProps) => {
       {items.length > 0 && (
         <>
           <PanelSearch placeholder={copy.search} value={query} onChange={handleQuery} />
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="text-ui-fg-subtle text-xs">
-              {listed.length} of {items.length}
-            </span>
-            <Switch size="xs" label={copy.unusedFilter} checked={unusedOnly} onChange={handleUnusedOnly} />
+          <div className="flex items-center gap-1.5 px-1">
+            <FilterChips<Shown>
+              label="Show"
+              options={[
+                { value: 'all', label: 'All', count: items.length },
+                { value: 'unused', label: copy.unusedFilter, count: unusedCount, attention: unusedCount > 0 }
+              ]}
+              value={unusedOnly ? 'unused' : 'all'}
+              onChange={handleShown}
+            />
+            {/* What "unused" can know, said where it is asked for rather than over every list. */}
+            <i
+              className="fa-solid fa-circle-info text-ui-fg-subtle shrink-0 text-[11px]"
+              title={UNUSED_NOTE}
+              aria-label={UNUSED_NOTE}
+              role="img"
+            />
+            {narrowed && (
+              <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px] tabular-nums">
+                {listed.length} of {items.length}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center justify-end gap-1.5 px-1">
+            {category === 'classes' && (
+              <Select
+                size="xs"
+                value={width}
+                title="Classes with rules at"
+                aria-label="Rules at"
+                onChange={handleWidth}
+                className="min-w-0 grow basis-0"
+              >
+                {widthOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label} · {option.count}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Select
+              size="xs"
+              value={sort}
+              title="Order"
+              aria-label="Order"
+              onChange={handleSort}
+              className={category === 'classes' ? 'min-w-0 grow basis-0' : 'w-auto'}
+            >
+              {USAGE_SORTS.map(option => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
           </div>
         </>
       )}
-      {hasUnused && <p className="text-ui-fg-subtle px-1 text-xs leading-snug">{UNUSED_NOTE}</p>}
       <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto">
         {items.length === 0 && <EmptyState size="panel" icon={copy.icon} title={copy.empty} />}
         {items.length > 0 && listed.length === 0 && (

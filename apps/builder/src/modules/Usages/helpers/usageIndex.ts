@@ -3,10 +3,11 @@ import { isInstance } from '@plitzi/sdk-schema';
 import { GLOBAL_SOURCES } from '@plitzi/sdk-shared/dataSource';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { templatePaths } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { DISPLAY_MODES } from '@plitzi/sdk-shared/style';
 import { rootName } from '@pmodules/Builder/helpers/searchElements';
 import { componentLabel } from '@pmodules/Components/helpers';
 
-import type { Element, Schema, Style, StyleItem, StyleVariableValue } from '@plitzi/sdk-shared';
+import type { DisplayMode, Element, Schema, Style, StyleItem, StyleVariableValue } from '@plitzi/sdk-shared';
 
 export type UsageCategory = 'components' | 'classes' | 'variables' | 'dataSources';
 
@@ -36,6 +37,8 @@ export type UsageItem = {
   detail: string;
   /** The element that declares it, where one does: a component's root, a data source's provider. */
   owner?: ElementUsage;
+  /** A class's: the widths it has rules at, as the style keeps them — what the panel filters classes by. */
+  displayModes?: DisplayMode[];
   elements: ElementUsage[];
   references: SpaceReference[];
   /**
@@ -421,8 +424,9 @@ export const buildUsageIndex = (source: UsageSource): UsageIndex => {
     });
   }
 
-  const classDisplayModes = new Map<string, string[]>();
-  for (const [displayMode, items] of Object.entries(stylePlatform)) {
+  const classDisplayModes = new Map<string, DisplayMode[]>();
+  for (const displayMode of DISPLAY_MODES) {
+    const items = stylePlatform[displayMode];
     for (const item of Object.values(items)) {
       if (item.type === 'class') {
         classDisplayModes.set(item.name, [...(classDisplayModes.get(item.name) ?? []), displayMode]);
@@ -431,7 +435,8 @@ export const buildUsageIndex = (source: UsageSource): UsageIndex => {
   }
 
   for (const name of [...classDisplayModes.keys()].sort()) {
-    collector.add('classes', { key: `class:${name}`, name, detail: (classDisplayModes.get(name) ?? []).join(', ') });
+    const displayModes = classDisplayModes.get(name) ?? [];
+    collector.add('classes', { key: `class:${name}`, name, detail: displayModes.join(', '), displayModes });
   }
 
   const tokenKeys = new Map<string, string[]>();

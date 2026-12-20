@@ -23,6 +23,10 @@
 - **One height in a row**: the header's plan pill and its Upgrade button, and a font's source beside its buttons (a
   neutral pill now, not a green check), stand as tall as each other.
 
+- **Usages narrows and orders instead of scrolling**: its kinds are tabs with how many there are, what nothing uses a
+  chip with its count (the note on what "unused" can know behind an info mark), and a list ordered by name or by how
+  much each is used. Classes take the width they have rules at — desktop, tablet, mobile.
+
 ## Elements
 
 - **A `text` is a `<span>`, with a `subType` for what its words are**: it was a `<div>` styled inline, so a sentence
