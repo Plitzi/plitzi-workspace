@@ -14,6 +14,9 @@ const t = createTw({ colors: tokens(variables) });   // bg-surface → var(--sur
   mobile. A property only a wider range sets is `revert` below it.
 - `hover:`, `focus-visible:`, `active:`… are the class's states; `group-hover/card:` is how it looks inside an
   ancestor wearing the class `card`.
+- Classes written for Tailwind v3 (most found on the web) read as written with `createTw({ version: 3 })`: its renamed
+  classes (`bg-gradient-to-r`, `flex-grow`), the ones v4 moved a step (`shadow-sm`, `rounded-sm`, `ring`), its
+  `gray-200` borders. On a v4 page a v3-only name is refused with its v4 name.
 - What has no exact equivalent is refused with what to write instead (`tw-no-equivalent`): `sm:`/`xl:`, `dark:` (a
   token with both values), `space-x-*` (`gap`), `animate-*` (the space's `keyframes`). An unknown class is
   `tw-unknown-class` with the closest one; two classes that tie on a property are `tw-class-conflict`.

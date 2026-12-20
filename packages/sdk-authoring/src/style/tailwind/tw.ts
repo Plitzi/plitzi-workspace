@@ -1,5 +1,6 @@
 import { DEFAULT_TRANSITION } from './scales';
 import { KNOWN_NAMES, NoEquivalent, resolveUtility } from './utilities';
+import { fromV3, V3_BORDER_COLOR, v3Hint } from './v3';
 import { AuthoringError } from '../../schema/codes';
 import { didYouMean } from '../../schema/suggest';
 
@@ -313,12 +314,36 @@ const rangesOf = (bucket: Bucket, own?: Record<Range, Declarations>): Record<Ran
   };
 };
 
+/** v3's reset drew every border `gray-200`: an edge a v3 class list gives a width and no colour keeps that colour. */
+const drawV3Borders = (bucket: Bucket): void => {
+  const declarations = Object.values(bucket);
+  for (const edge of ['top', 'right', 'bottom', 'left']) {
+    const color = `border-${edge}-color`;
+    if (declarations.some(declared => declared.has(color))) {
+      continue;
+    }
+
+    for (const declared of declarations) {
+      const width = declared.get(`border-${edge}-width`);
+      if (width) {
+        declared.set(color, { value: V3_BORDER_COLOR, weight: width.weight, by: width.by });
+      }
+    }
+  }
+};
+
 export interface TwOptions {
   /**
    * Colour names beside Tailwind's palette, or in place of one of its names: the space's tokens, so `bg-surface` is
    * `var(--surface)` — `createTw({ colors: tokens(variables) })`.
    */
   colors?: TailwindColors;
+  /**
+   * The Tailwind the classes are written in. `4` (the default) reads v4's names; `3` reads a v3 page as written: its
+   * renamed classes (`bg-gradient-to-r`, `flex-grow`), the ones v4 moved a step down a scale (`shadow-sm`,
+   * `rounded-sm`, `ring`) and its border drawn `gray-200` where no colour is given.
+   */
+  version?: 3 | 4;
 }
 
 /** Turns Tailwind classes into the rules `styles()` takes. See {@link createTw}. */
@@ -334,16 +359,26 @@ export type Tw = (classes: string) => RuleSetSpec;
  * have, or one with no exact equivalent here (`sm:`, `dark:`, `space-x-4`), is refused with what to write instead.
  */
 export const createTw =
-  ({ colors = {} }: TwOptions = {}): Tw =>
+  ({ colors = {}, version = 4 }: TwOptions = {}): Tw =>
   classes => {
     const buckets = new Map<string, { target: Target; bucket: Bucket }>([['|', { target: {}, bucket: {} }]]);
     for (const written of classes.split(/\s+/).filter(Boolean)) {
-      const { breakpoint, target, utility } = parseClass(written);
+      const parsed = parseClass(written);
+      const { breakpoint, target } = parsed;
+      const utility = version === 3 ? fromV3(parsed.utility) : parsed.utility;
+      if (utility instanceof NoEquivalent) {
+        return refuse('tw-no-equivalent', `"${written}": ${utility.reason}`);
+      }
+
       const resolved = resolveUtility(utility, colors);
       if (resolved === undefined) {
+        const hint = version === 4 ? v3Hint(utility) : undefined;
+
         return refuse(
           'tw-unknown-class',
-          `"${written}" is not a Tailwind class tw() knows${didYouMean(utility, KNOWN_NAMES)} A colour of the space is \`createTw({ colors })\`; any CSS at all is \`[property:value]\`.`
+          hint === undefined
+            ? `"${written}" is not a Tailwind class tw() knows${didYouMean(utility, KNOWN_NAMES)} A colour of the space is \`createTw({ colors })\`; any CSS at all is \`[property:value]\`.`
+            : `"${written}" is not a Tailwind v4 class.${hint}`
         );
       }
 
@@ -369,6 +404,12 @@ export const createTw =
         if (!earlier || weight <= earlier.weight) {
           declared.set(property, { value, weight, by: written });
         }
+      }
+    }
+
+    if (version === 3) {
+      for (const { bucket } of buckets.values()) {
+        drawV3Borders(bucket);
       }
     }
 

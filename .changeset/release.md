@@ -37,6 +37,11 @@
 
 ## Authoring
 
+- **`tw()` reads Tailwind v3**: `createTw({ version: 3 })` reads classes written for v3 — most found on the web — as
+  written: its renamed classes (`bg-gradient-to-r`, `flex-grow`, `overflow-ellipsis`), the ones v4 moved a step down a
+  scale (`shadow-sm`, `rounded-sm`, `blur-sm`, `ring`, `outline-none`) and its `gray-200` border where no colour is
+  given; its separate opacity classes are refused with the colour-with-opacity v4 writes. On a v4 page (the default) a
+  v3-only name is refused naming its v4 name and the option.
 - **`pages-of-one-shape`: records written as pages**: three pages or more of one folder with one structure, only their
   words, pictures and links different — ten posts written as ten pages — are said once, of them all: one page at
   `posts/:slug` reading its record from one data file (`notFound` for an address no record has, a `seoTitle` that says
