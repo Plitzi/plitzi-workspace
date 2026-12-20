@@ -6,8 +6,8 @@ One factory per element, named after it. Attributes and the authoring fields go 
 
 ```ts
 heading({ content: 'Fieldnotes', subType: 'h2', class: title })
-image({ src: '/fox.jpg', alt: 'A fox', css: { 'aspect-ratio': '3/2' } })
-image({ src: 'https://cdn.shop.com/p.jpg', alt: '…', sizes: '360px', width: 1200, height: 800 })   // resized by the page server
+image({ src: '/fox.jpg', alt: 'A fox', css: { width: '100%', 'aspect-ratio': '3/2' } })  // no width: drawn 140px wide
+image({ src: 'https://cdn.shop.com/p.jpg', alt: '…', sizes: '360px', width: 1200, height: 800, css: { width: '360px' } })   // resized by the page server
 container({ class: card, children: [ … ] })
 text('Wildlife, close up')          // a string is the content
 container([hero, grid])             // an array is the children

@@ -321,11 +321,8 @@ describe('layout combinators', () => {
 describe('a condition or a pseudo-element given a rule set’s other keys', () => {
   it('is refused naming the key and where its rule goes, never as a CSS value', () => {
     expect(() =>
-      toBlocks({
-        css: { color: 'red' },
-        // @ts-expect-error -- a condition holds css, states and pseudos
-        conditions: { 'motion-reduce': { ancestors: { '.row:hover': { css: { scale: '1' } } } } }
-      })
+      // @ts-expect-error -- a condition holds css, states and pseudos
+      toBlocks({ conditions: { 'motion-reduce': { ancestors: { '.row:hover': { css: { scale: '1' } } } } } })
     ).toThrow(
       /\[style-part-shape\] `conditions\['motion-reduce'\]` cannot hold `ancestors`: its rules are `css`, `states`, `pseudos`/
     );

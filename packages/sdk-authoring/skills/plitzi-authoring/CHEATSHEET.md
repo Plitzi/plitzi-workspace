@@ -37,7 +37,7 @@ link({ href: 'about', content: 'About' })  // a page id, a '/path', or a URL —
 link({ href: 'home', hash: 'plans' })  // → /#plans, onto the element with anchor: 'plans'
 container({ motion: { enter: 'fade-up', on: 'view' }, children })  // arrives once as it comes into view; stagger, loop too
 button({ content: 'Save', flows })  // holds children too: then content: ''
-image({ src, alt })  // or decorative: true
+image({ src, alt, css: { width: '100%' } })  // or decorative: true; no width from a class: drawn 140px wide
 embed({ src, title })  // a map, a player: another page in a frame; allow: 'autoplay; encrypted-media; fullscreen'
 svg('<svg …>…</svg>', { label })  // checked, sanitised; currentColor follows the class
 svg(svgFile(new URL('./logo.svg', import.meta.url)))  // a file, compacted: svgFile/svgFiles from '@plitzi/sdk-authoring/node'

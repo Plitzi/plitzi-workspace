@@ -206,3 +206,33 @@ describe('image-without-size, a suggestion', () => {
     expect(found[0].message).toContain('aspect-ratio');
   });
 });
+
+describe('image-default-width, a suggestion', () => {
+  const phoneWide = styles('phoneWide', { css: { mobile: { width: '100%' } } });
+  const natural = styles('natural', { css: { desktop: { width: 'auto' } } });
+
+  it('offers a picture no class gives a width at any width: it is drawn a 140px thumbnail', () => {
+    const found = offered(
+      space(
+        {
+          home: [
+            photo('bare'),
+            image({ id: 'attributes-only', src: '/a.jpg', alt: 'A', width: 1600, height: 1000 }),
+            image({ id: 'vector', src: '/b.svg', alt: 'B' }),
+            image({ id: 'thumb', src: '/c.jpg', alt: 'C', class: thumb }),
+            image({ id: 'fills', src: '/d.jpg', alt: 'D', class: autoHeight }),
+            image({ id: 'phone', src: '/e.jpg', alt: 'E', class: phoneWide }),
+            image({ id: 'own-size', src: '/f.jpg', alt: 'F', class: natural }),
+            image({ id: 'own-css', src: '/g.jpg', alt: 'G', css: { width: '100%' } })
+          ]
+        },
+        { classes: { thumb, framed, filling, autoHeight, phoneWide, natural } }
+      ),
+      'image-default-width'
+    );
+
+    expect(found.map(suggestion => suggestion.elementIds)).toEqual([['bare'], ['attributes-only'], ['vector']]);
+    expect(found[0].message).toContain("140px wide, a thumbnail — its `width` attribute is the picture's ratio");
+    expect(found[0].message).toContain("`width: '100%'` to fill where it sits");
+  });
+});

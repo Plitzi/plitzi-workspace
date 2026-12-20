@@ -37,6 +37,9 @@
 
 ## Authoring
 
+- **`image-default-width`, a suggestion**: a picture no class gives a `width`, at any width, is drawn at an image's
+  own — 140px wide, a thumbnail, whatever its `width` attribute says. Said with the fix (`width: '100%'`, a length, or
+  `'auto'`). The skill's image examples and a recipe gave none; they now do.
 - **`tw()` reads Tailwind v3**: `createTw({ version: 3 })` reads classes written for v3 — most found on the web — as
   written: its renamed classes (`bg-gradient-to-r`, `flex-grow`, `overflow-ellipsis`), the ones v4 moved a step down a
   scale (`shadow-sm`, `rounded-sm`, `blur-sm`, `ring`, `outline-none`) and its `gray-200` border where no colour is

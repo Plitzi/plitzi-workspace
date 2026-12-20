@@ -35,6 +35,12 @@ export const SUGGESTION_CODES = {
       'a picture that keeps no room before it arrives — no `width` and `height` of its own, and no class holding its box: what is under it jumps when it loads (Lighthouse: "Image elements do not have explicit width and height", Cumulative Layout Shift)',
     fix: "the picture's own `width` and `height` in px (`width: 1600, height: 1000`: the browser keeps their ratio at the width its class draws it), or an `aspect-ratio` in its class"
   },
+  'image-default-width': {
+    kind: 'suggested',
+    means:
+      "a picture no class gives a `width`, at any width: it is drawn at an image's own, 140px wide — a thumbnail, whatever its `width` attribute says (that is the picture's ratio)",
+    fix: "the width it is drawn at, in its class: `width: '100%'` to fill where it sits, a length, or `'auto'` for the picture's own size"
+  },
   'pages-of-one-shape': {
     kind: 'suggested',
     means:

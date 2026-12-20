@@ -17,6 +17,8 @@ import type { Element, Schema, Style, StyleObject, StyleValue } from '@plitzi/sd
 /** Below this, drawn or declared, a picture is an avatar or an icon: never what a visitor waits for, and light to fetch. */
 const SMALL_PX = 200;
 const ROOT_PX = 16;
+/** The width an image is drawn at when no class gives it one: the SDK's stylesheet (`apps/sdk` `_image.scss`). */
+const IMAGE_DEFAULT_PX = 140;
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -52,6 +54,8 @@ type Picture = {
    * (`100%` of a framed box too) — what Lighthouse counts as sized.
    */
   boxed: boolean;
+  /** No class gives it a `width` at any width: it is drawn at the element's own (`IMAGE_DEFAULT_PX`), a thumbnail. */
+  widthless: boolean;
 };
 
 const rulesAt = (rules: Style['platform']['desktop'], className: string): StyleObject | undefined =>
@@ -80,7 +84,7 @@ const decides = (value: StyleValue | undefined): boolean => {
 
 const pictureOf = (element: Element, repeated: boolean, opening: boolean, style: Style): Picture => {
   const classes = textOf(element.definition.styleSelectors.base).split(/\s+/).filter(Boolean);
-  const { desktop, mobile } = style.platform;
+  const { desktop, tablet, mobile } = style.platform;
   const width = readClasses(desktop, classes, 'width');
   const drawnPx = pixels(width);
   const mobilePx = pixels(readClasses(mobile, classes, 'width'));
@@ -93,7 +97,8 @@ const pictureOf = (element: Element, repeated: boolean, opening: boolean, style:
     drawnMobilePx: mobilePx !== drawnPx ? mobilePx : undefined,
     boxed:
       decides(readClasses(desktop, classes, 'aspect-ratio')) ||
-      (decides(width) && decides(readClasses(desktop, classes, 'height')))
+      (decides(width) && decides(readClasses(desktop, classes, 'height'))),
+    widthless: [desktop, tablet, mobile].every(rules => readClasses(rules, classes, 'width') === undefined)
   };
 };
 
@@ -252,7 +257,8 @@ const unsized = (pictures: Picture[]): Picture[] =>
   );
 
 /**
- * How a space's pages load their pictures (`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`), read
+ * How a space's pages load their pictures (`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`,
+ * `image-default-width`), read
  * page by page as each draws them. A picture a component holds is said once, however many
  * pages place it — and never told to wait on one page when it is the one asked for first on another.
  */
@@ -296,6 +302,14 @@ export const suggestImages = (schema: Schema, style: Style): Suggestion[] => {
           elementIds: [element.id],
           saves: 0,
           message: `"${element.id}" keeps no room before its picture arrives — no \`width\` and \`height\` of its own, and no class holding its box: what is under it jumps down when it loads (Lighthouse's Cumulative Layout Shift). Give it the picture's own \`width\` and \`height\` in px (\`width: 1600, height: 1000\`: the browser keeps their ratio at whatever width its class draws it), or an \`aspect-ratio\` in its class.`
+        })),
+      ...pictures
+        .filter(({ element, widthless }) => widthless && unsaid('image-default-width', element.id))
+        .map(({ element }): Suggestion => ({
+          code: 'image-default-width',
+          elementIds: [element.id],
+          saves: 0,
+          message: `"${element.id}" is given no \`width\` by any class, so it is drawn at an image's own: ${String(IMAGE_DEFAULT_PX)}px wide, a thumbnail — its \`width\` attribute is the picture's ratio, not the width it is drawn at. Give its class the width it is drawn at: \`width: '100%'\` to fill where it sits, a length, or \`'auto'\` for the picture's own size.`
         }))
     ];
   });

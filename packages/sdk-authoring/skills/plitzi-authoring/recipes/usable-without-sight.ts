@@ -13,6 +13,8 @@ const card = styles('plan-card', {
   padding: '16px',
   'text-align': 'left'
 });
+const photo = styles('team-photo', { width: '100%' });
+const grain = styles('grain', { width: '64px' });
 
 export const recipe: SpaceSpec = {
   name: 'Accessible',
@@ -40,9 +42,10 @@ export const recipe: SpaceSpec = {
               alt: 'The team at the 2026 offsite',
               width: 1200,
               height: 800,
-              fetchPriority: 'high'
+              fetchPriority: 'high',
+              class: photo
             }),
-            image({ src: '/grain.png', decorative: true, width: 64, height: 64 })
+            image({ src: '/grain.png', decorative: true, width: 64, height: 64, class: grain })
           ]
         })
       ]
