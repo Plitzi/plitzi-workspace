@@ -9,7 +9,9 @@ import type { Element, Schema, Style, StyleObject, StyleValue } from '@plitzi/sd
  * Read off what the document says. Which picture is the largest a visitor sees first (Lighthouse's "Largest Contentful
  * Paint") is the browser's to measure, so it is taken to be the first picture a page draws of its own — its layouts
  * hold the shell, a logo — that is not small: no class draws it narrower than `SMALL_PX`, nor are both its declared
- * `width` and `height` under it (an avatar, an icon). A vector (`.svg`) is never the one.
+ * `width` and `height` under it (an avatar, an icon). A vector (`.svg`) is never the one. And only in the block the page
+ * opens with (`openingOf`): a page whose hero is words alone opens on text, and the first picture of its seventh
+ * section — a team's first photo — is one most visitors scroll to, not one they wait for.
  */
 
 /** Below this, drawn or declared, a picture is an avatar or an icon: never what a visitor waits for, and light to fetch. */
@@ -39,6 +41,8 @@ type Picture = {
   element: Element;
   /** Drawn inside a `list` or a `table`: once a row, however many rows the data has. */
   repeated: boolean;
+  /** In the block the page opens with — what a visitor sees before they scroll. */
+  opening: boolean;
   /** The width its classes fix at the desktop, in px. */
   drawnPx: number | undefined;
   /** The width a `mobile` rule fixes instead, in px. */
@@ -74,7 +78,7 @@ const decides = (value: StyleValue | undefined): boolean => {
   return text !== '' && text !== 'auto';
 };
 
-const pictureOf = (element: Element, repeated: boolean, style: Style): Picture => {
+const pictureOf = (element: Element, repeated: boolean, opening: boolean, style: Style): Picture => {
   const classes = textOf(element.definition.styleSelectors.base).split(/\s+/).filter(Boolean);
   const { desktop, mobile } = style.platform;
   const width = readClasses(desktop, classes, 'width');
@@ -84,6 +88,7 @@ const pictureOf = (element: Element, repeated: boolean, style: Style): Picture =
   return {
     element,
     repeated,
+    opening,
     drawnPx,
     drawnMobilePx: mobilePx !== drawnPx ? mobilePx : undefined,
     boxed:
@@ -116,21 +121,48 @@ const startsHidden = (element: Element): boolean =>
   element.definition.initialState?.visibility === false &&
   !(element.definition.bindings?.initialState ?? []).some(binding => binding.to === 'visibility');
 
+const itemsOf = (flat: Schema['flat'], id: string): string[] =>
+  Object.hasOwn(flat, id) ? (flat[id].definition.items ?? []) : [];
+
+/**
+ * The block a page opens with: its first child, past the wrappers that hold everything (a `main` around the page, a
+ * container around that) — the hero, or whatever a visitor sees before they scroll. A block whose first child holds
+ * nothing (a picture, a line of words) is itself the opening, all of it.
+ */
+const openingOf = (flat: Schema['flat'], pageId: string): string => {
+  let block = pageId;
+  while (itemsOf(flat, block).length === 1 && itemsOf(flat, itemsOf(flat, block)[0]).length > 0) {
+    block = itemsOf(flat, block)[0];
+  }
+
+  const first = itemsOf(flat, block).at(0);
+
+  return first !== undefined && itemsOf(flat, first).length > 0 ? first : block;
+};
+
 /**
  * A page's own pictures in the order it draws them — a component's as each instance places it, an element a
  * `reference` copies with it — leaving out what starts hidden. Its layouts are left to the shell they are.
  */
 const picturesOf = (schema: Schema, pageId: string, style: Style): Picture[] => {
   const pictures: Picture[] = [];
-  const walk = (id: string, flat: Schema['flat'], repeated: boolean, path: ReadonlySet<string>): void => {
+  const openingId = openingOf(schema.flat, pageId);
+  const walk = (
+    id: string,
+    flat: Schema['flat'],
+    repeated: boolean,
+    path: ReadonlySet<string>,
+    inOpening = false
+  ): void => {
     const element = flat[id] as Element | undefined;
     if (!element || startsHidden(element)) {
       return;
     }
 
+    const opening = inOpening || (flat === schema.flat && id === openingId);
     const { type } = element.definition;
     if (type === 'image') {
-      pictures.push(pictureOf(element, repeated, style));
+      pictures.push(pictureOf(element, repeated, opening, style));
     }
 
     const referenceId = textOf(element.attributes.referenceId);
@@ -138,14 +170,14 @@ const picturesOf = (schema: Schema, pageId: string, style: Style): Picture[] => 
       const component = element.attributes.referenceType === 'component' ? schema.components[referenceId] : undefined;
       const deeper = new Set([...path, referenceId]);
       if (component) {
-        walk(component.rootId, component.flat, repeated, deeper);
+        walk(component.rootId, component.flat, repeated, deeper, opening);
       } else {
-        walk(referenceId, flat, repeated, deeper);
+        walk(referenceId, flat, repeated, deeper, opening);
       }
     }
 
     const inRows = repeated || type === 'list' || type === 'table';
-    (element.definition.items ?? []).forEach(item => walk(item, flat, inRows, path));
+    (element.definition.items ?? []).forEach(item => walk(item, flat, inRows, path, opening));
   };
   walk(pageId, schema.flat, false, new Set());
 
@@ -228,7 +260,7 @@ export const suggestImages = (schema: Schema, style: Style): Suggestion[] => {
   const pages = schema.pages.map(pageId => {
     const pictures = picturesOf(schema, pageId, style);
 
-    return { pageId, pictures, first: pictures.find(isSizeable) };
+    return { pageId, pictures, first: pictures.find(picture => picture.opening && isSizeable(picture)) };
   });
   const firsts = new Set(pages.flatMap(({ first }) => (first ? [first.element.id] : [])));
   const said = new Set<string>();
@@ -241,17 +273,16 @@ export const suggestImages = (schema: Schema, style: Style): Suggestion[] => {
   };
 
   const perPage = pages.flatMap(({ pageId, pictures, first }) => {
-    const later = first
-      ? pictures
-          .slice(pictures.indexOf(first) + 1)
-          .filter(
-            picture =>
-              isSizeable(picture) &&
-              !firsts.has(picture.element.id) &&
-              (textOf(picture.element.attributes.loadMode) || 'auto') === 'auto' &&
-              unsaid('images-not-lazy', picture.element.id)
-          )
-      : [];
+    // With no picture in the block it opens with, every picture of the page is one a visitor scrolls to.
+    const later = pictures
+      .slice(first ? pictures.indexOf(first) + 1 : 0)
+      .filter(
+        picture =>
+          isSizeable(picture) &&
+          !firsts.has(picture.element.id) &&
+          (textOf(picture.element.attributes.loadMode) || 'auto') === 'auto' &&
+          unsaid('images-not-lazy', picture.element.id)
+      );
 
     return [
       ...unprioritized(pageId, pictures, first).filter(({ elementIds }) =>

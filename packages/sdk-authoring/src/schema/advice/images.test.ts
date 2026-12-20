@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorSpace, component, container, image, list, styles } from '../../index';
+import { authorSpace, component, container, heading, image, list, styles } from '../../index';
 
 import type { ElementSpec, SpaceSpec } from '../../index';
 
@@ -60,17 +60,44 @@ describe('first-image-not-prioritized, a suggestion', () => {
     const found = offered(
       space({
         home: [
-          image({ id: 'avatar', src: '/me.jpg', alt: 'Me', width: 44, height: 44 }),
-          image({ id: 'thumbnail', src: '/t.jpg', alt: 'T', class: thumb }),
-          image({ id: 'logo', src: '/logo.svg', alt: 'Logo' }),
-          container({ id: 'dialog', visible: false, children: [photo('in-dialog')] }),
-          photo('hero')
+          container({
+            id: 'opening',
+            children: [
+              image({ id: 'avatar', src: '/me.jpg', alt: 'Me', width: 44, height: 44 }),
+              image({ id: 'thumbnail', src: '/t.jpg', alt: 'T', class: thumb }),
+              image({ id: 'logo', src: '/logo.svg', alt: 'Logo' }),
+              container({ id: 'dialog', visible: false, children: [photo('in-dialog')] }),
+              photo('hero')
+            ]
+          })
         ]
       }),
       'first-image-not-prioritized'
     );
 
     expect(found.map(suggestion => suggestion.elementIds)).toEqual([['hero']]);
+  });
+
+  // A hero of words alone: the first picture was a team's photo seven sections down, and it was told to load first.
+  it('looks for it only in the block the page opens with, past the wrappers around the page', () => {
+    const page = (lead: ElementSpec[]) =>
+      space({
+        home: [
+          container({
+            id: 'main',
+            children: [
+              container({ id: 'hero', children: [heading('Words alone'), ...lead] }),
+              container({ id: 'team', children: [photo('team-photo')] })
+            ]
+          })
+        ]
+      });
+
+    expect(offered(page([]), 'first-image-not-prioritized')).toEqual([]);
+    expect(offered(page([]), 'images-not-lazy').map(suggestion => suggestion.elementIds)).toEqual([['team-photo']]);
+    expect(offered(page([photo('hero-photo')]), 'first-image-not-prioritized').map(s => s.elementIds)).toEqual([
+      ['hero-photo']
+    ]);
   });
 
   it('leaves a first picture drawn in a list’s rows: only the first row is above the fold', () => {

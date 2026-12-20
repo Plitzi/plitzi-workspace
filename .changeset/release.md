@@ -24,6 +24,11 @@
   a heading written with its number (`#1-the-plan`) names the anchor the page carries (`the-plan`), and its fix points
   it there.
 
+- **The picture a visitor waits for is looked for where they look first**: `first-image-not-prioritized` took the
+  first large picture anywhere on the page — on a page whose hero is words alone, a team's photo seven sections down,
+  told to load before everything. It is now looked for in the block the page opens with (past the wrappers around the
+  page); with none there, it says nothing, and every picture of the page is one to load lazily.
+
 ## MCP
 
 - **What a batch breaks elsewhere is refused**: a section's anchor renamed or removed, a page deleted — a link the
