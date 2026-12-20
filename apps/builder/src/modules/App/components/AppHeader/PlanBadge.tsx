@@ -27,7 +27,8 @@ const PlanBadge = () => {
   return (
     <div id="header-plan" className="text-ui-fg-subtle flex items-center gap-1.5 self-center text-xs">
       <span
-        className="border-ui-line-strong text-ui-fg-muted rounded-full border px-2 py-0.5 whitespace-nowrap max-[1279px]:hidden"
+        // As tall as the button beside it (16px of line, 8 of padding, 2 of border): a 22px pill sat under a 26px button.
+        className="border-ui-line-strong text-ui-fg-muted rounded-full border px-2 py-1 leading-4 whitespace-nowrap max-[1279px]:hidden"
         title="This space's plan"
       >
         {entitlements.tierLabel}

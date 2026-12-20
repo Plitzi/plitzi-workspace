@@ -1,4 +1,3 @@
-import Badge from '@plitzi/plitzi-ui/Badge';
 import Button from '@plitzi/plitzi-ui/Button';
 import Flex from '@plitzi/plitzi-ui/Flex';
 
@@ -33,7 +32,11 @@ const FontRow = ({ font, uses, canMirror = false, mirroring = false, onRemove, o
           {font.family}
         </span>
         <Flex alignItems="center" gap={1}>
-          <Badge size="xs">{SOURCE_LABEL[font.source]}</Badge>
+          {/* Where it comes from, said plainly and as tall as the buttons beside it: a Badge is a success, green with a
+              check, and 2px taller than they are. */}
+          <span className="border-ui-line-strong text-ui-fg-muted rounded-full border px-2 py-1 text-[11px] leading-4 whitespace-nowrap">
+            {SOURCE_LABEL[font.source]}
+          </span>
           {font.source === 'google' && canMirror && (
             <Button
               size="xs"

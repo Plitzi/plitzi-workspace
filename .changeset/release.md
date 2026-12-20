@@ -16,6 +16,13 @@
   no catalog, and why (`no-api-key`, or `upstream-failed` for a key Google refuses); the panel says which, and asks no
   more while it is open.
 
+- **A disclosure on the canvas opens for the work done in it**: every disclosure was drawn open while the space was
+  edited, so a menu floating over the header hid the page under it the whole time — an agent at work anywhere else
+  left it there. It is now drawn as saved, and open while what is selected is in it, or while the agent the person
+  follows works in it. Pressed in the preview, a disclosure no longer closes as it opens.
+- **One height in a row**: the header's plan pill and its Upgrade button, and a font's source beside its buttons (a
+  neutral pill now, not a green check), stand as tall as each other.
+
 ## Elements
 
 - **A `text` is a `<span>`, with a `subType` for what its words are**: it was a `<div>` styled inline, so a sentence

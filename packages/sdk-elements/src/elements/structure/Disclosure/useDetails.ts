@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import { isElementTarget, isNodeTarget } from '@plitzi/sdk-shared/helpers';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
 import type { KeyboardEvent, MouseEvent, RefObject, SyntheticEvent } from 'react';
@@ -34,7 +35,10 @@ const useDetails = ({ ref, open, setOpen, editing, closeOnClickOutside, closeOnN
 
   const onToggle = useCallback(
     (event: SyntheticEvent<HTMLElement>) => {
-      const next = event.currentTarget instanceof HTMLDetailsElement && event.currentTarget.open;
+      // Read off the node, not `instanceof`: in the builder the canvas is another window, with an `HTMLDetailsElement`
+      // of its own — the check said false there, and a disclosure played in the preview closed as it opened.
+      const target = event.currentTarget;
+      const next = 'open' in target && target.open === true;
       if (!editing && next !== open) {
         setOpen(next);
       }
@@ -44,7 +48,9 @@ const useDetails = ({ ref, open, setOpen, editing, closeOnClickOutside, closeOnN
 
   const onClickCapture = useCallback(
     (event: MouseEvent<HTMLElement>) => {
-      if (editing && event.target instanceof Element && summaryOf(event.currentTarget)?.contains(event.target)) {
+      // Realm-safe, as above: `instanceof Element` missed every press on the canvas, and the summary's own toggle closed
+      // the disclosure the press had just opened by selecting it.
+      if (editing && isElementTarget(event.target) && summaryOf(event.currentTarget)?.contains(event.target)) {
         event.preventDefault();
       }
     },
@@ -71,7 +77,7 @@ const useDetails = ({ ref, open, setOpen, editing, closeOnClickOutside, closeOnN
     }
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !details.contains(event.target)) {
+      if (isNodeTarget(event.target) && !details.contains(event.target)) {
         setOpen(false);
       }
     };

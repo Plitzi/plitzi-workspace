@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
@@ -36,9 +36,9 @@ const setElementState = <S extends Record<string, unknown> = Record<string, unkn
 const entry = elementEntry('question', { plitziJsxSkipHOC: true, setElementState });
 
 /** The disclosure on a page at `href`, its summary first; `rerender` moves it to another page. */
-const drawn = (props: DisclosureProps, href = 'https://site.test/') => {
+const drawn = (props: DisclosureProps, href = 'https://site.test/', builder: Record<string, unknown> = {}) => {
   const tree = (at: string, next: DisclosureProps) => (
-    <StoreProvider value={{ navigation: { href: at } }}>
+    <StoreProvider value={{ navigation: { href: at }, ...builder }}>
       <ElementContext value={entry}>
         <Disclosure {...next}>
           <summary>Can I cancel?</summary>
@@ -112,16 +112,61 @@ describe('Disclosure', () => {
     expect(written).toEqual([]);
   });
 
-  it('in the builder, stays open to be edited and its summary selects rather than closes it', () => {
-    surface.previewMode = false;
-    drawn({ open: false, name: 'faq' });
+  // Drawn open the whole time it was edited, a menu floating over the page hid the page under it — while an agent
+  // worked anywhere else too. It opens for the work done in it, and closes once the work moves on.
+  describe('in the builder', () => {
+    /** The disclosure and its answer, as the builder's store holds them, with what is worked on. */
+    const builder = (worked: Record<string, unknown>) => ({
+      schema: {
+        flat: {
+          question: { id: 'question', attributes: {}, definition: { type: 'disclosure', items: ['answer'] } },
+          answer: { id: 'answer', attributes: {}, definition: { type: 'text', parentId: 'question', items: [] } },
+          elsewhere: { id: 'elsewhere', attributes: {}, definition: { type: 'text', items: [] } }
+        }
+      },
+      ...worked
+    });
+    const agent = (elementId: string) => ({
+      instanceId: 'claude-1',
+      color: '#d97757',
+      user: { firstName: 'Claude', surName: '' },
+      elementState: { selected: { elementId, rootId: 'home' } },
+      agent: { for: 'Ada' }
+    });
 
-    expect(details()?.open).toBe(true);
-    expect(details()?.hasAttribute('name')).toBe(false);
+    beforeEach(() => {
+      surface.previewMode = false;
+    });
 
-    const press = new MouseEvent('click', { bubbles: true, cancelable: true });
-    screen.getByText('Can I cancel?').dispatchEvent(press);
+    it('is closed while the work is elsewhere, and its summary selects rather than closes it', () => {
+      drawn({ open: false, name: 'faq' }, undefined, builder({ elementSelected: 'elsewhere' }));
 
-    expect(press.defaultPrevented).toBe(true);
+      expect(details()?.open).toBe(false);
+      expect(details()?.hasAttribute('name')).toBe(false);
+
+      const press = new MouseEvent('click', { bubbles: true, cancelable: true });
+      screen.getByText('Can I cancel?').dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('opens while what is selected is in it, and when it is saved open', () => {
+      drawn({ open: false }, undefined, builder({ elementSelected: 'answer' }));
+      expect(details()?.open).toBe(true);
+      cleanup();
+
+      drawn({ open: true }, undefined, builder({}));
+      expect(details()?.open).toBe(true);
+    });
+
+    it('opens while the agent the person follows works in it — and not for one they do not follow', () => {
+      const working = { collaboration: { collaborators: [agent('answer')], following: 'claude-1' } };
+      const { unmount } = drawn({ open: false }, undefined, builder(working));
+      expect(details()?.open).toBe(true);
+      unmount();
+
+      drawn({ open: false }, undefined, builder({ collaboration: { collaborators: [agent('answer')] } }));
+      expect(details()?.open).toBe(false);
+    });
   });
 });

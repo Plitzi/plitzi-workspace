@@ -63,6 +63,12 @@ describeTarget('builder', subject => {
     await withoutServerCapabilities(page);
     await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Publish')).toBeVisible({ timeout: 60_000 });
+    // The header's plan and its Upgrade side by side, one height: the pill sat 4px shorter than the button.
+    const plan = page.locator('#header-plan');
+    const heights = await plan.evaluate(header =>
+      [...header.children].map(child => Math.round(child.getBoundingClientRect().height))
+    );
+    expect(heights).toEqual([heights[0], heights[0]]);
     await page.getByTitle('Server').click();
 
     await page.getByRole('button', { name: 'Connectors', exact: true }).click();

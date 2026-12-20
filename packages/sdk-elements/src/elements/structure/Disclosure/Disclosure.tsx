@@ -5,6 +5,7 @@ import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import declaration from './declaration';
 import useDetails from './useDetails';
+import useWorkedOnInside from './useWorkedOnInside';
 import withElement from '../../../Element/hocs/withElement';
 import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
@@ -48,14 +49,16 @@ const Disclosure = ({
   closeOnClickOutside = false,
   closeOnNavigate = true
 }: DisclosureProps) => {
-  const { setElementState } = useElement();
+  const { id, setElementState } = useElement();
   const {
     settings: { previewMode }
   } = usePlitzi();
   const ownRef = useRef<HTMLElement | null>(null);
   const ref = refProp ?? ownRef;
-  // Edited in the builder, what it holds is always there to edit, and its summary selects rather than closes it.
+  // Edited in the builder its summary selects rather than closes it, and it is drawn open while what is worked on is
+  // in it (`useWorkedOnInside`) — or when it is saved open — and closed the rest of the time, as a dropdown is.
   const editing = !previewMode;
+  const workedOn = useWorkedOnInside(id);
 
   const setOpen = useCallback((next: boolean) => setElementState(withOpen(next)), [setElementState]);
 
@@ -82,8 +85,8 @@ const Disclosure = ({
       tag="details"
       ref={ref}
       className={clsx('plitzi-component__disclosure', className)}
-      open={editing || open}
-      // Grouped only on the page: in the builder every one of a group stays open to be edited.
+      open={open || (editing && workedOn)}
+      // Grouped only on the page: in the builder the one being edited opens whatever the others are.
       name={name && !editing ? name : undefined}
       onToggle={onToggle}
       onClickCapture={onClickCapture}
