@@ -76,3 +76,40 @@ describe('suggestions — pages of one shape', () => {
     expect(codes).not.toContain('pages-of-one-shape');
   });
 });
+
+describe('suggestions — the same sections on many pages', () => {
+  // Twelve service pages at the top level, each written with the same sections in its own words: said as one kind of
+  // page, not once a section — 68 suggestions on one space, each a part of the same thing to do.
+  const service = (id: string): PageSpec => ({
+    id,
+    name: id,
+    slug: id,
+    body: [
+      container({
+        id: `${id}-do`,
+        children: [heading({ content: `What ${id} does` }), text({ content: `${id}, in a line.` }), text(`More ${id}.`)]
+      }),
+      container({
+        id: `${id}-faq`,
+        children: [
+          heading({ content: `${id} questions` }),
+          container({ children: [text(`Is ${id} for me?`), text('Yes.')] }),
+          container({ children: [text(`How long does ${id} take?`), text('Weeks.')] })
+        ]
+      })
+    ]
+  });
+
+  it('says the sections of one kind of page once, naming the pages', () => {
+    const suggestions = authorSpace(
+      space([page('home', []), ...['audit', 'build', 'train', 'run'].map(service)])
+    ).suggestions.filter(suggestion => suggestion.code === 'repeated-shape');
+
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0].message).toContain(
+      '4 pages ("audit", "build", "train" and 1 more) carry the same 2 sections'
+    );
+    expect(suggestions[0].message).toContain('`detail-page`');
+    expect(suggestions[0].elementIds).toEqual(expect.arrayContaining(['audit-do', 'run-do', 'audit-faq', 'run-faq']));
+  });
+});

@@ -42,6 +42,11 @@
   is now said to be its copy, and its fix makes it `decorative: true`; any other is told that HTML's `alt=""` is
   `decorative: true` here.
 
+- **The same sections on many pages are said once**: twelve service pages written with the same six sections came
+  back as one `repeated-shape` per section — 68 on one space, all one thing to do. Shapes copied once a page on mostly
+  the same pages are now one suggestion naming the pages and the sections: one kind of page, written once with its
+  records as data (`detail-page`) or as a `pageFamily`.
+
 ## MCP
 
 - **What a batch breaks elsewhere is refused**: a section's anchor renamed or removed, a page deleted — a link the

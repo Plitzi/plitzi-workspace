@@ -474,6 +474,13 @@ export const suggestRepeats = (
     }
   }
 
+  /**
+   * Shapes copied once on each of a set of pages — a service page's "what we do", its FAQ, its CTA — held back to be
+   * said together: twelve pages written each with the same six sections are one kind of page, and six suggestions
+   * one per section left an agent with dozens of things to do where there was one (`samePages`).
+   */
+  const perPage: { suggestion: Suggestion; pages: Set<string> }[] = [];
+
   // Copies of one structure saying different things: a component, or a list when they are siblings.
   const everywhere = Object.keys(flat).filter(id => !pages.has(id) && flat[id].definition.type !== 'layoutContainer');
   for (const group of groupBy(everywhere, signatures, 'shape')) {
@@ -509,7 +516,9 @@ export const suggestRepeats = (
       `${String(MIN_PAIR)} or more); a helper called once a copy still writes each into the document. Alike on ` +
       "purpose: `quiet: ['repeated-shape']` on them — or once, on the row copies side by side sit in — with a comment " +
       'saying why.';
-    suggestions.push({
+    const roots = new Set(fresh.map(id => flat[id].definition.rootId));
+    const onePerPage = !siblings && roots.size === fresh.length && [...roots].every(root => pages.has(root));
+    const suggestion: Suggestion = {
       code: 'repeated-shape',
       elementIds: fresh,
       saves: siblings ? (fresh.length - 1) * size : (fresh.length - 1) * size - fresh.length,
@@ -527,9 +536,66 @@ export const suggestRepeats = (
           'what it reads from the page is a prop the instance binds (`component(id, { bind: [{ to: prop, source }] })`).' +
           ownSources +
           counted
-    });
+    };
+    if (onePerPage) {
+      perPage.push({ suggestion, pages: roots });
+    } else {
+      suggestions.push(suggestion);
+    }
+
     fresh.forEach(cover);
   }
 
+  suggestions.push(...samePages(perPage, schema.pages));
+
   return suggestions;
+};
+
+/** Two sets of pages that are mostly the same pages: half of the smaller at least. */
+const overlap = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
+  [...a].filter(page => b.has(page)).length * 2 >= Math.min(a.size, b.size);
+
+/**
+ * Shapes each copied once a page, on mostly the same pages, said as one: those pages are one kind of page, written
+ * again for each — a page of one record (`detail-page`), or a `pageFamily` an author writes in their own words. A
+ * shape on pages of its own is said by itself, as before.
+ */
+const samePages = (
+  groups: readonly { suggestion: Suggestion; pages: Set<string> }[],
+  order: readonly string[]
+): Suggestion[] => {
+  const clusters: { suggestions: Suggestion[]; pages: Set<string> }[] = [];
+  for (const group of groups) {
+    const joining = clusters.filter(cluster => overlap(cluster.pages, group.pages));
+    const merged = {
+      suggestions: [...joining.flatMap(cluster => cluster.suggestions), group.suggestion],
+      pages: new Set([...joining.flatMap(cluster => [...cluster.pages]), ...group.pages])
+    };
+    joining.forEach(cluster => clusters.splice(clusters.indexOf(cluster), 1));
+    clusters.push(merged);
+  }
+
+  return clusters.flatMap(({ suggestions, pages }): Suggestion[] => {
+    if (suggestions.length < 2 || pages.size < MIN_RECORD_PAGES) {
+      return suggestions;
+    }
+
+    const pageIds = order.filter(page => pages.has(page));
+    const sections = suggestions.map(suggestion => suggestion.elementIds[0]);
+
+    return [
+      {
+        code: 'repeated-shape',
+        elementIds: suggestions.flatMap(suggestion => suggestion.elementIds),
+        saves: suggestions.reduce((total, suggestion) => total + suggestion.saves, 0),
+        message:
+          `${String(pageIds.length)} pages (${named(pageIds)}) carry the same ${String(sections.length)} sections, ` +
+          `each written again with the page's own words — ${named(sections)} and their copies. They are one kind of ` +
+          "page: one page reading its record from a data file draws them all (the authoring skill's `detail-page` " +
+          'recipe — a new one is a row of data); pages an author writes each in their own words are one `pageFamily` ' +
+          'in code, the sections written once. A section only some of them carry is a component placed on those. ' +
+          "Alike on purpose: `quiet: ['repeated-shape']` on them, with why."
+      }
+    ];
+  });
 };
