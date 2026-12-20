@@ -37,6 +37,11 @@
   told to load before everything. It is now looked for in the block the page opens with (past the wrappers around the
   page); with none there, it says nothing, and every picture of the page is one to load lazily.
 
+- **An empty `alt` on a copy is said as a copy**: a marquee's second run of logos, written `alt: ''` to be skipped,
+  was told it had "no `alt`" — seventeen times. An unnamed picture that shows the same `src` as a named one on its page
+  is now said to be its copy, and its fix makes it `decorative: true`; any other is told that HTML's `alt=""` is
+  `decorative: true` here.
+
 ## MCP
 
 - **What a batch breaks elsewhere is refused**: a section's anchor renamed or removed, a page deleted — a link the

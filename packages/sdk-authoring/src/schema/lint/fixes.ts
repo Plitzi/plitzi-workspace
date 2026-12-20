@@ -5,6 +5,7 @@ import { asColorVariable } from '@plitzi/sdk-shared/style';
 
 import { boundAttribute } from '../bindings';
 import { closest } from '../suggest';
+import { namedCopyOf } from './accessibility';
 import { anchorsOfPage, elementsByRoot, linkedPage, meantAnchor } from './anchors';
 import { meantAttribute } from './attributeNames';
 import { LintContext } from './context';
@@ -216,6 +217,21 @@ const FIXERS: Record<string, Fixer> = {
       ctx.defaultsFor(element),
       meantAttribute
     );
+  },
+
+  // A second copy of a picture already named — a marquee's loop: decorative, as its message says. One with no named
+  // copy is left: only the author knows what it shows.
+  'image-without-alt': (element, ctx, report) => {
+    const copy = namedCopyOf(ctx, element);
+    if (copy && element.attributes.decorative !== true) {
+      element.attributes.decorative = true;
+      report(`It is a second copy of "${copy.id}", which says what it shows: it is now decorative.`, {
+        on: 'attribute',
+        op: 'set',
+        key: 'decorative',
+        value: true
+      });
+    }
   },
 
   'anchor-invalid': (element, ctx, report) => {

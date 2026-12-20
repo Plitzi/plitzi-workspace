@@ -219,14 +219,37 @@ const warnUnnamedControl = (ctx: LintContext, element: Element, where: string): 
   );
 };
 
+/**
+ * The picture an unnamed image is a second copy of: the same `src`, on the same page or layout, named by its `alt` — the
+ * second run of logos a marquee draws to loop. Said once is enough: the copy is decorative, and its fix makes it so.
+ */
+export const namedCopyOf = (ctx: LintContext, element: Element): Element | undefined => {
+  const src = textOf(element.attributes.src);
+  if (element.definition.type !== 'image' || src === '') {
+    return undefined;
+  }
+
+  return Object.values(ctx.flat).find(
+    other =>
+      other.id !== element.id &&
+      other.definition.type === 'image' &&
+      other.definition.rootId === element.definition.rootId &&
+      textOf(other.attributes.src) === src &&
+      textOf(other.attributes.alt).trim() !== ''
+  );
+};
+
 const warnImageWithoutAlt = (ctx: LintContext, element: Element, where: string): void => {
   if (element.definition.type !== 'image' || isDecorative(element) || says(ctx, element, 'alt')) {
     return;
   }
 
+  const copy = namedCopyOf(ctx, element);
   ctx.warn(
     'image-without-alt',
-    `${where} has no \`alt\`, so to a screen reader and a browser agent it is a file with no meaning. Say what it shows, for this page — \`alt: 'Maya presenting the roadmap'\` — or, if it only decorates, \`decorative: true\`.`,
+    copy
+      ? `${where} shows the same picture as ${ctx.describe(copy.id)}, which a screen reader already says ("${textOf(copy.attributes.alt)}"). A second copy — as a marquee draws to loop — is said once: give this one \`decorative: true\`.`
+      : `${where} has no \`alt\`, so to a screen reader and a browser agent it is a file with no meaning. Say what it shows, for this page — \`alt: 'Maya presenting the roadmap'\` — or, if it only decorates, \`decorative: true\` (an empty \`alt\` does not say so: HTML's \`alt=""\` is \`decorative: true\` here).`,
     element.id
   );
 };

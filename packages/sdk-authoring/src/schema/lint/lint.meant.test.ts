@@ -12,7 +12,8 @@ const messages = (documents: Documents, code: string): string[] =>
 
 /**
  * What an agent wrote meaning something the space reads under another name — an anchor among the attributes, an HTML
- * attribute's name, a heading's number in a link — said with what it meant, and fixed to it rather than dropped.
+ * attribute's name, a heading's number in a link, an empty `alt` — said with what it meant, and fixed to it rather than
+ * dropped.
  */
 describe('an anchor written as an attribute', () => {
   const written = () =>
@@ -98,5 +99,20 @@ describe('a link to a heading written with its number', () => {
       schema.flat['to-about'].attributes.hash = '1-the-plan';
     });
     expect(fixSpace(nowhere).schema.flat['to-about'].attributes.hash).toBe('1-the-plan');
+  });
+});
+
+describe('an empty alt', () => {
+  // A marquee's second run of logos, written `alt: ''` to be skipped: said as a copy of the one that names it.
+  it('on a second copy of a named picture is said as one, and fixed to decorative', () => {
+    const documents = withChange(({ schema }) => {
+      addElement(schema, { id: 'logo-a', type: 'image', attributes: { src: '/acme.png', alt: 'Acme' } });
+      addElement(schema, { id: 'logo-b', type: 'image', attributes: { src: '/acme.png', alt: '' } });
+    });
+    const [issue] = lintSpace(documents).warnings.filter(each => each.code === 'image-without-alt');
+
+    expect(issue.elementId).toBe('logo-b');
+    expect(issue.message).toContain('shows the same picture as');
+    expect(fixSpace(documents).schema.flat['logo-b'].attributes.decorative).toBe(true);
   });
 });

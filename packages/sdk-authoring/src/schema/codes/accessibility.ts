@@ -14,8 +14,8 @@ export const ACCESSIBILITY_CODES = {
   },
   'image-without-alt': {
     kind: 'warned',
-    means: 'an image that is not `decorative` and has no `alt`',
-    fix: 'say what it shows, or `decorative: true`'
+    means: 'an image that is not `decorative` and has no `alt` (an empty `alt` included)',
+    fix: 'say what it shows, or `decorative: true` — HTML\'s `alt=""`; a second copy of a named picture (a marquee\'s loop) is made decorative by its fix'
   },
   'click-on-static-element': {
     kind: 'warned',

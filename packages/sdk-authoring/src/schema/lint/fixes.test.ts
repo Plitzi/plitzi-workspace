@@ -42,6 +42,11 @@ const broken: Record<string, () => Documents> = {
       schema.flat['about-text'].definition.anchor = 'about-us';
       schema.flat['to-about'].attributes.hash = '1-about-us';
     }),
+  'image-without-alt': () =>
+    withChange(({ schema }) => {
+      addElement(schema, { id: 'logo-a', type: 'image', attributes: { src: '/acme.png', alt: 'Acme' } });
+      addElement(schema, { id: 'logo-b', type: 'image', attributes: { src: '/acme.png', alt: '' } });
+    }),
   'attribute-kind': () =>
     withChange(({ schema }) => {
       schema.flat.go.attributes.disabled = 'true';
