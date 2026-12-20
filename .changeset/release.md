@@ -8,6 +8,14 @@
   page), pressing in it, or opening another page took the canvas from under the follow, which pulled it back the moment
   whom it followed moved. Each of these now stops the following, as Escape and the bar's Stop do.
 
+- **A plan's notice keeps its distance from the panel's edges**: in Connectors and Functions it sat flush against
+  them, and in Connectors it took the section's height, pushing the list down. It is now inset as the panels' other
+  notices are, and Connectors holds it above its page.
+- **No catalog of Google fonts is no error**: the Fonts panel asked `/fonts/catalog` on every open and keystroke, and a
+  deployment with no Google key answered 503 — a red line in the console each time. The server now answers that it has
+  no catalog, and why (`no-api-key`, or `upstream-failed` for a key Google refuses); the panel says which, and asks no
+  more while it is open.
+
 ## Elements
 
 - **A `text` is a `<span>`, with a `subType` for what its words are**: it was a `<div>` styled inline, so a sentence

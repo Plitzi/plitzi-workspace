@@ -192,6 +192,21 @@ const idOf = (element: Record<string, unknown>): string => (typeof element.id ==
 const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string, unknown>) => unknown) | undefined> = {
   InitQuery: initQuery,
   SpaceConnectorsQuery: () => ({ data: { SpaceConnectors: emptyConnection('SpaceConnectorListType') } }),
+  /** The Server view's functions and data, as a space with none answers: the fallback acknowledgement gave each a `true`,
+   *  which the client's cache refused field by field into the console of any spec that opened the view. */
+  SpaceFunctionsQuery: () => ({
+    data: {
+      SpaceFunctions: {
+        __typename: 'SpaceFunctions',
+        files: {},
+        version: 'e2e',
+        manifest: null,
+        offer: null,
+        sizes: ['small', 'medium', 'large']
+      }
+    }
+  }),
+  SpaceDataQuery: () => ({ data: { SpaceData: { __typename: 'SpaceData', files: {}, version: 'e2e' } } }),
   /** A space with no server actions still has to ANSWER: the builder reads `.edges` off whatever comes back, and
    *  the fallback acknowledgement gives it `true`. That crashed the panel's provider on boot — which took the
    *  whole app down, since it mounts above the canvas. */

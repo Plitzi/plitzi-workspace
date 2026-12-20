@@ -419,7 +419,11 @@ const Functions = () => {
 
   return (
     <div className="flex min-h-0 grow basis-0 flex-col">
-      <PlanNotice capability="functions" meanwhile="Functions can be written and saved; they do not run until then." />
+      <PlanNotice
+        atPanelEdge
+        capability="functions"
+        meanwhile="Functions can be written and saved; they do not run until then."
+      />
       {/* Saving, discarding and the files' state mean nothing before there is code: the welcome is the page. */}
       {hasFiles && (
         <FunctionsHeader

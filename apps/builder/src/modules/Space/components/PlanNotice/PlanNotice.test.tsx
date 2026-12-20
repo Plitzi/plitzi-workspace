@@ -28,6 +28,17 @@ describe('PlanNotice', () => {
     );
   });
 
+  // Connectors and Functions said it flush against the panel's edges: at a panel's top it is inset as their notices are.
+  it('is held in from the edges at the top of a panel, and left to the page that holds it otherwise', () => {
+    locked.mockReturnValue({ included: false, label: 'Connectors', requires: 'Site' });
+
+    const atEdge = render(<PlanNotice atPanelEdge capability="connectors" />);
+    expect(atEdge.getByRole('status').className).toContain('px-6');
+    atEdge.unmount();
+
+    expect(render(<PlanNotice capability="connectors" />).getByRole('status').className).toBe('');
+  });
+
   it('says nothing when the plan includes it', () => {
     locked.mockReturnValue(undefined);
 

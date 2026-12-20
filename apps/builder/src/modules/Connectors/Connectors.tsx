@@ -67,8 +67,9 @@ const Connectors = () => {
   );
 
   return (
-    <>
-      <PlanNotice capability="connectors" meanwhile="The connectors the space has stay editable." />
+    // One child for the section's one grid row: the notice and the page beside it, as Functions holds them.
+    <div className="flex min-h-0 grow basis-0 flex-col">
+      <PlanNotice atPanelEdge capability="connectors" meanwhile="The connectors the space has stay editable." />
       {isLoading && <ViewPage title="Connectors" description="Loading connectors…" />}
       {!isLoading && error && (
         <ViewPage title="Connectors">
@@ -86,7 +87,7 @@ const Connectors = () => {
           onCancel={handleCancel}
         />
       )}
-    </>
+    </div>
   );
 };
 

@@ -70,11 +70,20 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
     [onAdd, selectedWeights, withItalic]
   );
 
-  if (unavailable) {
+  if (unavailable === 'no-api-key') {
     return (
       <Notice tone="caution" className="self-start">
         This server has no Google Fonts API key, so it cannot list what families exist. Add one with
         <b> GOOGLE_FONTS_API_KEY</b>, or declare a family by hand under <b>External</b>.
+      </Notice>
+    );
+  }
+
+  if (unavailable === 'upstream-failed') {
+    return (
+      <Notice tone="caution" className="self-start">
+        Google Fonts did not answer this server — its <b>GOOGLE_FONTS_API_KEY</b> may have expired — so it cannot list
+        what families exist. Declare a family by hand under <b>External</b>.
       </Notice>
     );
   }
