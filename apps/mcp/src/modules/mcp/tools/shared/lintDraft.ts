@@ -11,16 +11,23 @@ import { findElementByRef, findPageByRef, pluginTypesOf } from '../../helpers';
 
 import type { Space } from '../../helpers';
 import type { ValidationError, ValidationResult } from '../../types';
-import type { Operation } from '../operations';
+import type { ElementInput, Operation } from '../operations';
 import type { LintCatalogs, LintIssue } from '@plitzi/sdk-authoring';
 
-/** The elements a batch touches, by the ref each op names — what the lint of the result is held to. */
+/** An element an op writes, and every one written inside it as its `children`, however deep. */
+const refsIn = (element: ElementInput): string[] => [element.ref, ...(element.children ?? []).flatMap(refsIn)];
+
+/**
+ * The elements a batch touches, by the ref each op names — what the lint of the result is held to. An element written
+ * with its `children` names each of them: held to its root alone, a page's sixty elements written under one
+ * `upsertElement` were saved with 47 problems the Space check showed after.
+ */
 const touchedRefs = (ops: Operation[]): Set<string> => {
   const refs = new Set<string>();
   for (const op of ops) {
     switch (op.type) {
       case 'upsertElement':
-        refs.add(op.element.ref);
+        refsIn(op.element).forEach(ref => refs.add(ref));
         break;
       case 'upsertPage':
       case 'patchElement':
@@ -40,6 +47,13 @@ const touchedRefs = (ops: Operation[]): Set<string> => {
 
   return refs;
 };
+
+/**
+ * The elements the batch made, whatever op made them — a repeat's rows, a spec's tree, a component placed: new, none of
+ * what they hold can be the space's from before, so all of it is the batch's.
+ */
+const createdIds = (before: Space, draft: Space): string[] =>
+  Object.keys(draft.schema.flat).filter(id => !Object.hasOwn(before.schema.flat, id));
 
 /** Those refs as the ids they name in `space` — a ref for an element the batch creates names nothing yet. */
 const touchedIds = (space: Space, ops: Operation[]): Set<string> =>
@@ -140,8 +154,9 @@ const preExistingIn = (before: LintIssue[], draft: LintIssue[]): ((issue: LintIs
  *
  * - A structural error the batch introduced blocks it wherever it landed: a delete can orphan an element the batch
  *   never named, and a broken tree is never left for later.
- * - Everything found in an element the batch touches blocks it, structural or not. One already there is labelled
- *   pre-existing, so the agent never takes it for its own change — and fixes it in the same batch.
+ * - Everything found in an element the batch touches blocks it, structural or not — one an op names, and every one it
+ *   made, a tree of `children` whole (`createdIds`). One already there is labelled pre-existing, so the
+ *   agent never takes it for its own change — and fixes it in the same batch.
  * - Elements the batch never touches are not held against it.
  * - A warning about no element — a class (a tablet rule a phone never gets), a token, a colour — is the space's: said
  *   when the batch brought it, as the builder's problems panel says it. One the space already had is not the batch's.
@@ -150,7 +165,7 @@ const preExistingIn = (before: LintIssue[], draft: LintIssue[]): ((issue: LintIs
  * the one thing that reading is for, and most batches leave nothing to tell.
  */
 export const lintDraft = (draft: Space, ops: Operation[], before?: Space): ValidationResult => {
-  const touched = touchedIds(draft, ops);
+  const touched = new Set([...touchedIds(draft, ops), ...(before ? createdIds(before, draft) : [])]);
   const { structure, meaning, all } = readingOf(draft);
   const onTouched = (issue: LintIssue): boolean => issue.elementId !== undefined && touched.has(issue.elementId);
 

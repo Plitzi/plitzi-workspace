@@ -77,6 +77,40 @@ describe('draftBatch — old issues fixed, new ones refused', () => {
   });
 });
 
+// A page written as one element's `children` — sections, a table of contents, its links — was held to its root alone:
+// the sections' anchors written as props and the links to them were saved, and the Space check found 47 problems.
+describe('draftBatch — a tree written whole', () => {
+  it('refuses what is wrong anywhere in the tree it writes', async () => {
+    const result = await apply(
+      {
+        operations: [
+          {
+            type: 'upsertElement',
+            pageRef: 'home',
+            element: {
+              ref: 'pp-body',
+              type: 'container',
+              children: [
+                { ref: 'pp-t1', type: 'link', props: { content: 'One', hash: 'policy-1' } },
+                { ref: 'pp-s1', type: 'container', props: { anchor: 'policy-1' } },
+                { ref: 'pr-lg1', type: 'image', props: { src: '/a.webp', alt: 'A', loading: 'lazy' } }
+              ]
+            }
+          }
+        ],
+        dryRun: true
+      },
+      buildSpace()
+    );
+    const said = (result.errors ?? []).map(error => `${error.path} ${error.message}`).join('\n');
+
+    expect(result.applied).toBe(false);
+    expect(said).toContain('element "pp-s1" [unknown-attribute]');
+    expect(said).toContain('element "pr-lg1" [unknown-attribute]');
+    expect(said).toContain('element "pp-t1" [anchor-missing]');
+  });
+});
+
 // A shorter way to the same page is said once, when the batch opens it up — never a refusal, and never again on the
 // next batch that leaves it as it was.
 describe('draftBatch — suggestions', () => {

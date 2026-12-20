@@ -317,10 +317,11 @@ describe('MCP repeatElement (list from a template + rows)', () => {
             type: 'repeatElement',
             pageRef: 'home',
             ref: 'cards',
+            // Attributes an image reads: a repeat's rows are held to the same check as any element a batch makes.
             template: {
               ref: 'card',
-              type: 'container',
-              props: { count: '{{item.count}}', url: '{{apiUrl}}/x', label: 'Nº {{item.count}}' }
+              type: 'image',
+              props: { width: '{{item.count}}', src: '{{apiUrl}}/x.webp', alt: 'Nº {{item.count}}' }
             },
             items: [{ count: 3 }]
           }
@@ -330,11 +331,12 @@ describe('MCP repeatElement (list from a template + rows)', () => {
       cap.persisters
     );
 
+    expect(res.errors ?? []).toEqual([]);
     expect(res.applied).toBe(true);
     const card = Object.values(cap.saved().schema.flat).find(el => el.id === 'card-1');
-    expect(card?.attributes.count).toBe(3);
-    expect(card?.attributes.url).toBe('{{apiUrl}}/x');
-    expect(card?.attributes.label).toBe('Nº 3');
+    expect(card?.attributes.width).toBe(3);
+    expect(card?.attributes.src).toBe('{{apiUrl}}/x.webp');
+    expect(card?.attributes.alt).toBe('Nº 3');
   });
 
   it('refuses a row that lacks a field the template reads, naming the row and what it carries', async () => {

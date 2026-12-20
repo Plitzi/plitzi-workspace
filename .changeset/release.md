@@ -20,6 +20,13 @@
 
 ## MCP
 
+- **A tree written whole is checked whole**: `plitzi_apply` held a batch to what its ops named, and an element written
+  with its `children` named only its root — a page of sixty elements written under one `upsertElement` was saved with
+  47 problems (anchors as props, links to anchors that were not there) the Space check found after. Every ref an op
+  writes, however deep in `children`, and every element the batch makes — a repeat's rows, a spec's tree — is now held
+  to the linter, and refused as any other. An element the batch changes without naming it is still not held to its
+  old problems. The guide asks for `plitzi://issues` again before saying the work is done.
+
 - **Suggestions are the agent's call, and a reshape is asked first**: `plitzi_apply` answers `suggestionsNote` beside its
   `suggestions` — none is what the person asked; one that only tidies what the batch wrote is taken on the way, one that
   reshapes their space (pages into one page with data, blocks into a component or a layout, anything removed) is said,

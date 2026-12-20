@@ -89,6 +89,56 @@ describe('lintDraft', () => {
     expect(error.hint).toContain('NOT caused by your change');
   });
 
+  // A whole tree written as one element's `children`: the ops name its root alone, and the rest was saved unchecked.
+  it('blocks what the batch got wrong in an element it made inside another, whatever the ops named', () => {
+    const before = space();
+    const draft = drafted(before, next => {
+      next.schema.flat.section = {
+        id: 'section',
+        attributes: { anchor: 'policy-1' },
+        definition: {
+          rootId: 'home',
+          parentId: 'c1',
+          label: 'Container',
+          type: 'container',
+          items: [],
+          styleSelectors: { base: '' }
+        }
+      };
+      next.schema.flat.c1.definition.items = [...(next.schema.flat.c1.definition.items ?? []), 'section'];
+    });
+
+    const result = lintDraft(draft, [patch('c1')], before);
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.map(error => error.path)).toContain('element "section"');
+    expect(result.errors.find(error => error.path === 'element "section"')?.message).toContain('"anchor"');
+  });
+
+  // A child put under a parent is no change to what the parent says: an old problem of the parent's is not the batch's.
+  it('does not hold a parent’s old problem against a batch that only put a child under it', () => {
+    const broken = drafted(space(), next => {
+      next.schema.flat.c1.attributes.caption = 'Not read';
+    });
+    const draft = drafted(broken, next => {
+      next.schema.flat.kid = {
+        id: 'kid',
+        attributes: { content: 'Fine' },
+        definition: {
+          rootId: 'home',
+          parentId: 'c1',
+          label: 'Text',
+          type: 'text',
+          items: [],
+          styleSelectors: { base: '' }
+        }
+      };
+      next.schema.flat.c1.definition.items = [...(next.schema.flat.c1.definition.items ?? []), 'kid'];
+    });
+
+    expect(lintDraft(draft, [patch('kid')], broken).valid).toBe(true);
+  });
+
   it('does not hold an element it never touched against it', () => {
     const broken = drafted(space(), next => {
       next.schema.flat.label.attributes.caption = 'Not read';

@@ -94,6 +94,7 @@ per-element read. (3) \`plitzi_apply\` with \`dryRun:true\` to preview. (4) \`pl
 concurrent edit be lost. Use \`patchElement\`/\`patchDefinition\` to change only some props/CSS (upsert replaces all).
 Joining a space, read \`plitzi://issues/{env}\` first: what it already has wrong. A page is built a section per
 batch — its classes with it — so each answer's warnings are that section's, and a person watching sees it grow.
+Before you say it is done, read \`plitzi://issues/{env}\` again: its \`errors\` are none of yours, or you are not done.
 
 **Names & wiring:** an element has ONE name and it is its id (letters, numbers, hyphens and underscores,
 **starting with a letter — no dots**). It is also the runtime wiring key: a provider's source is
