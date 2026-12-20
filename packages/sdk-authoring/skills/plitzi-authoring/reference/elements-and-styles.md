@@ -55,7 +55,10 @@ scrolls there: `scrollBehavior: 'smooth'` (`auto`, at once, when not said) and `
 **Some types hold no children.** A `heading`, `text`, `paragraph`, `image`, `formControl`… renders its own attributes
 and nothing nested in it — `authorSpace` refuses children there. A heading made of parts (a word in another colour, an
 icon, a badge) is a `container` with the heading's tag: `container({ subType: 'h1', class: title, children: [text('Space
-'), text('Gamer', { class: accent })] })` — give the texts `display: inline` in their class.
+'), text('Gamer', { class: accent })] })`. A `text` is a `<span>`, so it flows in the line; its `subType` says what its
+words are when they are something — `strong`, `em`, `code`, `kbd`, `abbr` (with a `title`), `del`/`ins`, `sub`/`sup`,
+`small`, `mark`, `cite`, `q`. A sentence with a link in it is a `p` of them: `container({ subType: 'p', children:
+[text('Read the '), link({ href: 'guide', content: 'guide' }), text(' first.')] })`.
 A piece that sits in a line of text without breaking it — a dot before a title, a badge — is
 `container({ subType: 'span', … })`: inline by default. It holds words and inline pieces, never a heading or a
 paragraph (`span-holds-block`).

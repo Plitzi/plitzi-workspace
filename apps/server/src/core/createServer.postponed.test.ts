@@ -132,7 +132,7 @@ describe('a page whose server provider is drawn on each visit', () => {
     // The branch, drawn by this visit and put where the shell left room for it — never streamed after the page for a
     // script to move: the page's own scripts hydrated first, and the moved copy was left beside the one they drew.
     expect(second.html).toContain(
-      'Today’s menu</div><div class="plitzi-component__text plitzi__text" data-plitzi-el="dish">A dish</div>'
+      'Today’s menu</span><span class="plitzi-component__text plitzi__text" data-plitzi-el="dish">A dish</span>'
     );
     // No boundary reaches the browser: it hydrated the provider's content after the rest of the page.
     expect(second.html).not.toContain('<!--$');

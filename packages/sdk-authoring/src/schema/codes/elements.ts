@@ -73,7 +73,7 @@ export const ELEMENT_CODES = {
   'span-holds-block': {
     kind: 'warned',
     means:
-      "a `container` with `subType: 'span'` holding a block, or with `'p'` holding anything that renders a `<div>` (a `text`, a plain `container`) — which the browser closes the paragraph before",
+      "a `container` with `subType: 'span'` holding a block, or with `'p'` holding anything that renders a `<div>` (a plain `container`, a `formControl`) — which the browser closes the paragraph before",
     fix: 'a `div` (leave `subType` out), or words and inline elements: `paragraph(…)`, a `span` container, a `link`'
   },
   'part-missing': {

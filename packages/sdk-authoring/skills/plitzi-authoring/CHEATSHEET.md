@@ -29,7 +29,7 @@ Every factory takes the element's attributes and these fields: `id`, `class`, `c
 `visible`, `flows`, `anchor`, `flag`, `runtime`, `loadStrategy`, `children`.
 
 ```ts
-text('Words', { class })  // also text({ content }); a <div> — `display: inline` to flow
+text('Words', { class })  // also text({ content }); a <span> — subType: 'strong' | 'em' | 'code' | 'abbr'… for what the words are
 heading('Title', { subType: 'h2' })  // h1–h6; holds no children
 paragraph('A paragraph.')
 container([children], { subType: 'section' })  // div, section, nav, header, footer, main, article, li, h1–h6, span…

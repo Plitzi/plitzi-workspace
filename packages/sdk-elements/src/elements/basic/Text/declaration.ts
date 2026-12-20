@@ -1,15 +1,40 @@
 /** Static declaration for Text: type, default attributes and builder metadata. Data only, no React. */
-import { elementDeclaration } from '@plitzi/sdk-shared/authoring';
+import { elementDeclaration, valuesOf } from '@plitzi/sdk-shared/authoring';
 
-import type { TextProps } from './Text';
+import type { TextProps, TextTag } from './Text';
 import type { AuthorableAttributes } from '@plitzi/sdk-shared/authoring';
 
 /** What this element can be authored with — its component's own props, minus what the runtime supplies. */
 export type TextAttributes = AuthorableAttributes<TextProps>;
 
+/** Every tag a text may be drawn as, `span` first: what its settings offer and authoring accepts. */
+export const TEXT_TAGS = valuesOf<TextTag>()([
+  'span',
+  'strong',
+  'em',
+  'b',
+  'i',
+  'small',
+  'mark',
+  'code',
+  'kbd',
+  'samp',
+  'abbr',
+  'cite',
+  'q',
+  'dfn',
+  'del',
+  'ins',
+  's',
+  'u',
+  'sub',
+  'sup'
+]);
+
 const declaration = elementDeclaration<TextAttributes>()({
   type: 'text',
   contentAttributes: ['content'],
+  attributeValues: { subType: TEXT_TAGS },
   content: {
     placeholders: ['content'],
     attributes: {
@@ -17,7 +42,8 @@ const declaration = elementDeclaration<TextAttributes>()({
     },
     definition: {
       label: 'Text',
-      description: 'Inline plain-text content. Use for short runs of copy; bind its content to data for dynamic text.'
+      description:
+        'Inline plain-text content (a <span>, or the tag its `subType` names: strong, em, code…). Use for short runs of copy — inside a sentence beside a link too; bind its content to data for dynamic text.'
     },
     market: {
       category: 'basic',

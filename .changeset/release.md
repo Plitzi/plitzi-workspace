@@ -8,6 +8,14 @@
   page), pressing in it, or opening another page took the canvas from under the follow, which pulled it back the moment
   whom it followed moved. Each of these now stops the following, as Escape and the bar's Stop do.
 
+## Elements
+
+- **A `text` is a `<span>`, with a `subType` for what its words are**: it was a `<div>` styled inline, so a sentence
+  written the natural way — a `p` of a text, a link and a text — was closed out of its paragraph by the browser, and
+  the page failed to hydrate. It is now a `span`, or the phrase tag its `subType` names: `strong`, `em`, `b`, `i`,
+  `small`, `mark`, `code`, `kbd`, `samp`, `abbr`, `cite`, `q`, `dfn`, `del`, `ins`, `s`, `u`, `sub`, `sup` — offered in
+  its settings as **Tag**. It looks the same; a stylesheet that targets `div.plitzi-component__text` no longer matches.
+
 ## Authoring
 
 - **`pages-of-one-shape`: records written as pages**: three pages or more of one folder with one structure, only their

@@ -497,7 +497,7 @@ export const elementAttributeNames = {
   tabContainerItem: ['hash'],
   table: ['caption', 'itemKey', 'items'],
   tableColumn: ['header', 'rowHeader'],
-  text: ['content', 'decorative', 'title'],
+  text: ['content', 'decorative', 'subType', 'title'],
   themeToggle: ['darkLabel', 'lightLabel', 'showSystem', 'subType', 'systemLabel'],
   timeWindow: ['endsAt', 'startsAt'],
   variantItem: ['weight', 'when'],

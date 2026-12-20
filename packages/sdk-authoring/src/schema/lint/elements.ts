@@ -197,12 +197,13 @@ const checkChildren = (ctx: LintContext, element: Element, where: string): void 
 
 /**
  * What is a block by what it means, not by its styles: a heading, a paragraph, a list, a form, or prose that renders
- * paragraphs of its own. A `text` or a `container` renders a `div` too, but one styled inline is what a span holds.
+ * paragraphs of its own. A `container` renders a `div` too, but one styled inline is what a span holds; a `text` is
+ * a `span` (or the phrase tag its `subType` names), never a block.
  */
 const BLOCK_TYPES = new Set(['heading', 'paragraph', 'list', 'form', 'markdown', 'richText']);
 
 /** What renders a `<div>` whatever it means: a block to the HTML parser inside a `<p>`, however it is styled. */
-const DIV_TYPES = new Set(['text', 'formControl']);
+const DIV_TYPES = new Set(['formControl']);
 
 /**
  * A `span` container is for a run of text — a dot before a title, a word dressed apart — and a `p` one for a sentence
@@ -215,7 +216,7 @@ const warnSpanHoldsBlock = (ctx: LintContext, element: Element, where: string): 
     return;
   }
 
-  // A `<p>` is closed by the HTML parser before ANY `<div>`, whatever it is styled: a `text`, a plain `container`,
+  // A `<p>` is closed by the HTML parser before ANY `<div>`, whatever it is styled: a plain `container`,
   // a form's control — the page the server sent and the one the browser builds then differ, and hydration fails. A
   // span only breaks its line, which an inline style keeps whole: there, only what is a block by meaning counts.
   const isBlock = (child: Element): boolean =>
@@ -240,7 +241,7 @@ const warnSpanHoldsBlock = (ctx: LintContext, element: Element, where: string): 
 
   ctx.warn(
     'span-holds-block',
-    `${where} is a \`${tag}\` but holds ${blocks.map(child => ctx.describe(child.id)).join(', ')}, which ${blocks.length === 1 ? 'is a block' : 'are blocks'}: ${tag === 'p' ? 'a browser closes a `<p>` before a `<div>` — a `text` and a plain `container` render one — so the page it builds is not the one the server sent, and hydration fails' : 'a span sits in a line of text, and a block breaks it in two'}. Make it a \`div\` (leave \`subType\` out)${tag === 'p' ? ', or write its words inline: `paragraph(…)` for the sentence, a `span` container or a `link` for its parts' : ', or put words there instead — a `text`, a `link`, inline'}.`,
+    `${where} is a \`${tag}\` but holds ${blocks.map(child => ctx.describe(child.id)).join(', ')}, which ${blocks.length === 1 ? 'is a block' : 'are blocks'}: ${tag === 'p' ? 'a browser closes a `<p>` before a `<div>` — a plain `container` renders one — so the page it builds is not the one the server sent, and hydration fails' : 'a span sits in a line of text, and a block breaks it in two'}. Make it a \`div\` (leave \`subType\` out)${tag === 'p' ? ', or write its words inline: `paragraph(…)` for the sentence, a `span` container or a `link` for its parts' : ', or put words there instead — a `text`, a `link`, inline'}.`,
     element.id
   );
 };
