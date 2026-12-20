@@ -132,7 +132,8 @@ export const categories: Category[] = [
     subcategories: [
       { name: 'parity', what: 'The same space through both render paths, agreeing' },
       { name: 'agent', what: 'An agent edit reaching a page: MCP, preview and the renderer in one line' },
-      { name: 'auth', what: 'Access levels decided the same way with a server and without one' }
+      { name: 'auth', what: 'Access levels decided the same way with a server and without one' },
+      { name: 'import', what: 'A page measured to be written again (plitzi page import): the rules its classes draw' }
     ]
   },
   {

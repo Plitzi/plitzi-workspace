@@ -188,8 +188,11 @@ export interface BrowserPage {
   };
   /** The viewport changed in place: a page of a shared context sized as its reader asks. */
   setViewportSize(size: { width: number; height: number }): Promise<void>;
-  /** The media a page answers to, set on the page alone: its colour scheme and motion in a shared context. */
-  emulateMedia(media: { colorScheme: Scheme; reducedMotion: 'reduce' | 'no-preference' }): Promise<void>;
+  /**
+   * The media a page answers to, set on the page alone: its colour scheme and motion in a shared context — the motion
+   * alone, or the scheme alone, on a page that keeps the other.
+   */
+  emulateMedia(media: { colorScheme?: Scheme; reducedMotion?: 'reduce' | 'no-preference' }): Promise<void>;
   /** Requests made as the page would make them, sharing its context's cookies: a sign-in here signs the page in. */
   request: {
     post(

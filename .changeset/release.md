@@ -74,6 +74,18 @@
   the same pages are now one suggestion naming the pages and the sections: one kind of page, written once with its
   records as data (`detail-page`) or as a `pageFamily`.
 
+## CLI
+
+- **`page import` reads a file, and the rules a page's classes draw**: `plitzi page import ./landing.html` measures an
+  `.html` of this machine — markup an agent was handed, saved — served from its folder on 127.0.0.1 while it is
+  measured. Every import writes `styles.json` beside the outline: each set of classes the markup writes
+  (`a.btn.btn-primary`; an element with none under the nearest that has some), with the rules the browser computed for
+  it — a framework's or a reset's, whatever they came from — as `styles(name, rules)` takes them: the widest width
+  whole, the narrower ones as what they change, the states its stylesheets give it with their `var()`s resolved, and
+  what every element is drawn with once (`everywhere`). Sizes read as written (`50%`, `auto`), never the pixels they
+  came to; a stylesheet of another origin is said as unread. What an agent writing a Bootstrap or Webflow page again
+  wrote from memory before.
+
 ## MCP
 
 - **What a batch breaks elsewhere is refused**: a section's anchor renamed or removed, a page deleted — a link the

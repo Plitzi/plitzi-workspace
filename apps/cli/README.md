@@ -1003,6 +1003,7 @@ project|run|<file>`, then `run resolve <run>`, no file, goes on).
 ```bash
 plitzi page import https://example.com/pricing                 # into src/imported
 plitzi page import https://example.com/ --out src/home --width 1440,390
+plitzi page import ./landing.html --out src/landing            # a file: served from its folder while it is measured
 ```
 
 A page you own or may reuse, measured in the project's own Playwright as a place to start writing from — never a copy
@@ -1015,11 +1016,18 @@ What lands in `--out`:
 - `outline.ts` — `container()`s for its landmarks and blocks, each with its layout per breakpoint written as what the
   narrower widths change, colours as tokens, and a block hidden at a width as `display: 'none'` there. A repeated block
   is written once, and its rows go to `data/<name>.json`.
-- `assets.json`, `screens/<width>.png`, and `IMPORT.md`: what was not carried over (the text, states, scripts, fonts
-  not on Google) and what to do next.
+- `styles.json` — every set of classes the page's markup writes (`a.btn.btn-primary`; an element with none under the
+  nearest that has some, `.card h3`), with the rules the browser computed for it — whatever framework or reset they
+  came from — as `styles(name, rules)` takes them: the widest width whole, the others as what they change, and the
+  states (`hover`, `focus-visible`…) its stylesheets give it, their `var()`s resolved. Sizes are read as written
+  (`50%`, `auto`), never as the pixels they came to. `varies` counts the elements of a set drawn otherwise: their place
+  decides. A stylesheet of another origin keeps its rules from the page: its states are said as unread.
+- `assets.json`, `screens/<width>.png`, and `IMPORT.md`: what was not carried over (the text, scripts, fonts not on
+  Google) and what to do next.
 
-It reads only a site that is yours: one served from this machine (a host that resolves to loopback), with nothing asked
-of anybody; or, with `--account`, one a verified domain of one of your spaces covers — the `_plitzi` TXT record a custom
+It reads only a site that is yours: an `.html` file of this machine — served from its folder on 127.0.0.1 while it is
+measured, nothing above that folder; a fragment is measured as it is, so link its stylesheets — or one served from
+this machine (a host that resolves to loopback), with nothing asked of anybody; or, with `--account`, one a verified domain of one of your spaces covers — the `_plitzi` TXT record a custom
 domain is verified by, under **Domains** in the dashboard, asked of your Plitzi account (`--api`), signing in when you
 are not. Without `--account` it never reaches the platform: a site not served from this machine is refused, saying so.
 Anything else is refused before a page is opened.

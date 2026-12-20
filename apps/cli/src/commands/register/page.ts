@@ -103,9 +103,9 @@ export const registerPage = (pageGroup: Command): void => {
 
   pageGroup
     .command('import')
-    .argument('<url>', 'The page to start from: https://example.com/pricing')
+    .argument('<page>', 'The page to start from: https://example.com/pricing, or an .html file here (./landing.html)')
     .description(
-      'A page of a site you verified, as a place to start writing from: its tokens, the outline of its blocks per breakpoint, its lists as JSON — never its words'
+      'A page of yours — a site you verified, one served from this machine, an .html file — as a place to start writing from: its tokens, the outline of its blocks per breakpoint, the rules its classes draw, its lists as JSON — never its words'
     )
     .option('-o, --out <dir>', 'Where it is written, inside the project', 'src/imported')
     .addOption(
@@ -119,7 +119,7 @@ export const registerPage = (pageGroup: Command): void => {
     .option('--json', 'One object, for a tool or an agent')
     .option(...API_OPTION)
     .option(...DRY_RUN_OPTION)
-    .action((url: string, options: ImportOptions) => importPage(url, options));
+    .action((page: string, options: ImportOptions) => importPage(page, options));
 
   const measureCommand = pageGroup
     .command('measure')

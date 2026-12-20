@@ -1,7 +1,11 @@
 import { isValidElementId } from '@plitzi/sdk-schema';
 
+import { widestIn } from './ranges';
+import { importedStyles } from './stylesFile';
+
 import type { ImportProbe, ImportNode } from './probe';
-import type { DisplayMode, GoogleFont } from '@plitzi/sdk-shared';
+import type { ImportStyles } from './styles';
+import type { GoogleFont } from '@plitzi/sdk-shared';
 
 /** The colours the page shows in the dark scheme, by the light colour each one replaces. */
 export interface ImportedDark {
@@ -13,6 +17,8 @@ export interface ImportedDark {
 export interface ImportedPage {
   probes: ImportProbe[];
   dark?: ImportedDark;
+  /** The rules of the page's classes, read at each width: `styles.json`. */
+  styles?: ImportStyles[];
 }
 
 /**
@@ -47,6 +53,8 @@ export interface ImportSummary {
   blocks: number;
   lists: { file: string; rows: number }[];
   pictures: number;
+  /** The sets of classes `styles.json` holds, and the stylesheets whose states could not be read. */
+  styles?: { classes: number; unread: number };
 }
 
 export interface Imported {
@@ -59,12 +67,6 @@ export interface ImportedFile {
   path: string;
   content: string;
 }
-
-/** A block of `outline.ts` per breakpoint, by the probe it was read from. */
-const RANGES: { mode: Exclude<DisplayMode, 'desktop'>; below: number; from: number }[] = [
-  { mode: 'tablet', from: 768, below: 1024 },
-  { mode: 'mobile', from: 0, below: 768 }
-];
 
 /** What a key's absence means: a rule the desktop has and a narrower width does not is set back to this. */
 const PLAIN: Partial<Record<string, string>> = {
@@ -270,19 +272,17 @@ const indexByPath = (nodes: ImportNode[], into = new Map<string, ImportNode>()):
  * The files an import is written as: tokens, the outline, one JSON per repeated list, the pictures it found and a
  * page saying what was not carried over. Pure — the CLI measures, takes the screenshots and writes them to disk.
  */
-export const importedFiles = ({ probes, dark }: ImportedPage): Imported => {
+export const importedFiles = ({ probes, dark, styles }: ImportedPage): Imported => {
+  const styled = styles && styles.length > 0 ? importedStyles(styles) : undefined;
   const ordered = probes.toSorted((a, b) => b.width - a.width);
   const desktop = ordered.at(0);
   if (!desktop) {
     throw new Error('importedFiles: no page was measured.');
   }
 
+  // A block of `outline.ts` per breakpoint, by the probe it was read from.
   const narrower = new Map(
-    RANGES.flatMap(range => {
-      const probe = ordered.find(candidate => candidate.width >= range.from && candidate.width < range.below);
-
-      return probe && probe !== desktop ? [[range.mode, indexByPath(probe.outline)] as const] : [];
-    })
+    [...widestIn(ordered, desktop)].map(([mode, probe]) => [mode, indexByPath(probe.outline)] as const)
   );
 
   const { colours, custom, skipped } = paletteOf(desktop, dark);
@@ -434,12 +434,21 @@ export const importedFiles = ({ probes, dark }: ImportedPage): Imported => {
       ? [`- \`data/\` — the repeated lists found (${dataFiles.map(file => file.path.slice(5)).join(', ')}), as rows.`]
       : []),
     '- `assets.json` — the pictures the page shows, with their size and alt text.',
+    ...(styled
+      ? [
+          `- \`styles.json\` — the rules each set of classes of the page draws (${String(styled.classes)}), as the browser computed`,
+          '  them: `rules` is what `styles(name, rules)` takes, per breakpoint, with the states its stylesheets give it.',
+          '  An entry with `varies` is drawn otherwise somewhere: its place decides — check it against `screens/`.'
+        ]
+      : []),
     '- `screens/` — the page at each width, to compare against.',
     '',
     '## Not carried over',
     '',
     '- Text, links and pictures: write them into the blocks, with ids for what something else refers to.',
-    '- Hover and focus states, animations, forms, menus that open, and every script.',
+    styled
+      ? `- Animations, forms, menus that open, and every script${styled.unread > 0 ? `; the states of ${String(styled.unread)} stylesheet${styled.unread === 1 ? '' : 's'} of another origin, which the browser does not let a page read` : ''}.`
+      : '- Hover and focus states, animations, forms, menus that open, and every script.',
     ...(dark
       ? []
       : ["- A dark scheme: the page has none, so each colour's `dark` value repeats `light`. Choose them."]),
@@ -469,6 +478,7 @@ export const importedFiles = ({ probes, dark }: ImportedPage): Imported => {
       { path: 'outline.ts', content: outlineFile },
       ...dataFiles,
       { path: 'assets.json', content: `${JSON.stringify(desktop.assets, null, 2)}\n` },
+      ...(styled ? [styled.file] : []),
       { path: 'IMPORT.md', content: notes }
     ],
     summary: {
@@ -484,7 +494,8 @@ export const importedFiles = ({ probes, dark }: ImportedPage): Imported => {
         file: `data/${listFiles.get(list.path) ?? list.name}.json`,
         rows: list.items.length
       })),
-      pictures: desktop.assets.length
+      pictures: desktop.assets.length,
+      ...(styled ? { styles: { classes: styled.classes, unread: styled.unread } } : {})
     }
   };
 };

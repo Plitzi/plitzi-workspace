@@ -3,8 +3,9 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
-import { darkScheme, importedFiles, importProbe } from '@plitzi/sdk-authoring';
+import { darkScheme, importedFiles, importProbe, importStylesInput, importStylesProbe } from '@plitzi/sdk-authoring';
 
+import { localPageFile, serveLocalPage } from './localPage';
 import { siteOwnership } from './siteOwnership';
 import { launchBrowser, openOtherPage } from '../../browser';
 import { projectHere } from '../project/existingProject';
@@ -16,7 +17,7 @@ import { fail } from '../shared/terminal';
 import type { OwnershipOptions } from './siteOwnership';
 import type { Browser, BrowserPage, Scheme } from '../../browser';
 import type { DryRunOptions } from '../shared/dryRun';
-import type { ImportColourSample, ImportProbe, ImportSummary } from '@plitzi/sdk-authoring';
+import type { ImportColourSample, ImportProbe, ImportStyles, ImportSummary } from '@plitzi/sdk-authoring';
 
 /**
  * `plitzi page import <url>`: a page someone already has, measured in a browser and written into the project as a place to
@@ -24,9 +25,12 @@ import type { ImportColourSample, ImportProbe, ImportSummary } from '@plitzi/sdk
  * layout per breakpoint, the lists it repeats as JSON rows, the pictures it shows, and a screenshot per width. Never
  * its words: the structure is what takes longest to work out by hand, and the content is the owner's.
  *
- * Only a site that is the person's: one served from this machine, or — asked of their Plitzi account, with `--account`
- * — one a verified domain of one of their spaces covers (`siteOwnership`).
+ * Only a site that is the person's: one served from this machine, a file of it — an `.html` an agent was handed, served
+ * from its folder — or, asked of their Plitzi account with `--account`, one a verified domain of one of their spaces
+ * covers (`siteOwnership`). Beside the outline, `styles.json` holds the rules each set of the page's classes draws, as
+ * the browser computed them: a framework's, written out.
  *
+ *   plitzi page import ./landing.html --out src/landing
  *   plitzi page import http://localhost:3000/pricing --out src/pricing
  *   plitzi page import https://example.com/pricing --account
  */
@@ -55,13 +59,25 @@ const revealLazyContent = async (page: BrowserPage): Promise<void> => {
   await page.waitForTimeout(300);
 };
 
+/**
+ * The rules of the page's classes as a visitor who asked for no less motion gets them: a page measured with reduced
+ * motion (for screens that hold still) takes its transitions off, and they are the page's own.
+ */
+const stylesWithMotion = async (page: BrowserPage): Promise<ImportStyles> => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const styles = await page.evaluate(importStylesProbe, importStylesInput());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  return styles;
+};
+
 const measure = async (
   browser: Browser,
   url: string,
   width: number,
   scheme: Scheme,
   read: ImportColourSample[] = []
-): Promise<{ probe: ImportProbe; screen: Uint8Array } | { problem: string }> => {
+): Promise<{ probe: ImportProbe; styles: ImportStyles; screen: Uint8Array } | { problem: string }> => {
   const page = await openOtherPage(browser, {
     viewport: { width, height: 900 },
     colorScheme: scheme,
@@ -76,6 +92,7 @@ const measure = async (
 
   return {
     probe: await page.evaluate(importProbe, { depth: OUTLINE_DEPTH, read }),
+    styles: await stylesWithMotion(page),
     screen: await page.screenshot({ fullPage: true })
   };
 };
@@ -92,6 +109,11 @@ const summaryText = (summary: ImportSummary, out: string, stale: string[]): stri
       ? [`  lists    ${summary.lists.map(list => `${list.file} (${count(list.rows, 'row')})`).join(', ')}`]
       : []),
     `  pictures ${String(summary.pictures)} in assets.json`,
+    ...(summary.styles
+      ? [
+          `  styles   ${count(summary.styles.classes, 'set')} of classes in styles.json${summary.styles.unread > 0 ? chalk.yellow(` — the states of ${count(summary.styles.unread, 'stylesheet')} of another origin unread`) : ''}`
+        ]
+      : []),
     ...(stale.length > 0
       ? [
           chalk.yellow(
@@ -102,21 +124,42 @@ const summaryText = (summary: ImportSummary, out: string, stale: string[]): stri
     `  next     ${path.join(out, 'IMPORT.md')} says what was not carried over`
   ].join('\n');
 
-export const importPage = async (address: string, options: ImportOptions): Promise<void> => {
+/** The page an import was given: an address, or a file of this machine served from its folder. */
+const pageAsked = async (address: string): Promise<{ url: URL; file?: string } | undefined> => {
+  const file = await localPageFile(address);
+  if (file) {
+    return { url: new URL(`file://${file}`), file };
+  }
+
   let url: URL;
   try {
     url = new URL(address);
   } catch {
-    fail('bad-value', `${address} is not a URL: give the whole address, https://example.com/page.`);
+    fail(
+      'bad-value',
+      `${address} is neither a URL nor an .html file here: give the whole address (https://example.com/page) or the file's path (./landing.html).`
+    );
 
-    return;
+    return undefined;
   }
 
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    fail('bad-value', `${address} is not a web page: only http and https addresses are imported.`);
+    fail('bad-value', `${address} is not a web page: only http and https addresses, and .html files, are imported.`);
 
+    return undefined;
+  }
+
+  return { url };
+};
+
+export const importPage = async (address: string, options: ImportOptions): Promise<void> => {
+  const asked = await pageAsked(address);
+  if (!asked) {
     return;
   }
+
+  const { url, file: localFile } = asked;
+  const named = localFile ? path.relative(process.cwd(), localFile) || localFile : url.hostname;
 
   const project = await projectHere('to import into');
   if (!project) {
@@ -140,7 +183,9 @@ export const importPage = async (address: string, options: ImportOptions): Promi
 
   const widths = options.width ?? [1440, 768, 390];
 
-  const ownership = await siteOwnership(url, options);
+  const ownership = localFile
+    ? { ok: true as const, said: 'a file of this machine' }
+    : await siteOwnership(url, options);
   if (!ownership.ok) {
     if (ownership.problem) {
       fail('not-allowed', ownership.problem);
@@ -150,10 +195,11 @@ export const importPage = async (address: string, options: ImportOptions): Promi
   }
 
   if (options.dryRun) {
-    sayDryRun(`plitzi page import ${url.href}`, [
-      `${url.hostname} is yours: ${ownership.said}`,
+    sayDryRun(`plitzi page import ${localFile ? named : url.href}`, [
+      `${named} is yours: ${ownership.said}`,
+      ...(localFile ? [`serve its folder on 127.0.0.1 for the CLI's browser, while it is measured`] : []),
       `measure it at ${widths.join(', ')} px, light and dark, in the CLI's browser`,
-      `${existing.length > 0 ? '~' : '+'} ${out}/ — tokens.ts, outline.ts, data/*.json, assets.json, screens/, IMPORT.md`,
+      `${existing.length > 0 ? '~' : '+'} ${out}/ — tokens.ts, outline.ts, styles.json, data/*.json, assets.json, screens/, IMPORT.md`,
       ...(existing.length > 0 ? [`  over ${String(existing.length)} files an earlier import left (--force)`] : [])
     ]);
 
@@ -161,7 +207,7 @@ export const importPage = async (address: string, options: ImportOptions): Promi
   }
 
   if (!options.json) {
-    console.log(chalk.dim(`${url.hostname} is yours: ${ownership.said}.`));
+    console.log(chalk.dim(`${named} is yours: ${ownership.said}.`));
   }
 
   const browser = await launchBrowser(project.root);
@@ -171,10 +217,12 @@ export const importPage = async (address: string, options: ImportOptions): Promi
     return;
   }
 
+  const served = localFile ? await serveLocalPage(localFile) : undefined;
+  const href = served?.url ?? url.href;
   try {
-    const measured: { probe: ImportProbe; screen: Uint8Array }[] = [];
+    const measured: { probe: ImportProbe; styles: ImportStyles; screen: Uint8Array }[] = [];
     for (const width of widths) {
-      const result = await measure(browser, url.href, width, 'light');
+      const result = await measure(browser, href, width, 'light');
       if ('problem' in result) {
         fail('failed', result.problem);
 
@@ -186,10 +234,16 @@ export const importPage = async (address: string, options: ImportOptions): Promi
 
     // The widest page again in the dark, reading each colour where the light one was seen.
     const widest = measured.reduce((wide, next) => (next.probe.width > wide.probe.width ? next : wide)).probe;
-    const darkResult = await measure(browser, url.href, widest.width, 'dark', Object.values(widest.colors.samples));
+    const darkResult = await measure(browser, href, widest.width, 'dark', Object.values(widest.colors.samples));
     const dark = 'probe' in darkResult ? darkScheme(widest, darkResult.probe) : undefined;
 
-    const { files, summary } = importedFiles({ probes: measured.map(({ probe }) => probe), ...(dark ? { dark } : {}) });
+    // A file is said by its path: the address it was served at lasted as long as the import.
+    const source = localFile ? named : undefined;
+    const { files, summary } = importedFiles({
+      probes: measured.map(({ probe }) => (source ? { ...probe, url: source } : probe)),
+      styles: measured.map(({ styles }) => (source ? { ...styles, url: source } : styles)),
+      ...(dark ? { dark } : {})
+    });
     const format = await projectFormatter(project.root);
     await mkdir(path.join(target, 'screens'), { recursive: true });
     for (const file of files) {
@@ -212,5 +266,6 @@ export const importPage = async (address: string, options: ImportOptions): Promi
     );
   } finally {
     await browser.close();
+    await served?.close();
   }
 };
