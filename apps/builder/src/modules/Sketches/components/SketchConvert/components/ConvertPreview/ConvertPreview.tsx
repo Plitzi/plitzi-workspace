@@ -1,10 +1,14 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
-import TransformPreview from '@pmodules/Transformers/TransformPreview';
+import { loggerMiddleware as loggerMw } from '@plitzi/nexus';
+import { StoreProvider } from '@plitzi/nexus/react';
+import { createStoreDevToolsLogger } from '@plitzi/sdk-shared/devTools';
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview';
 
 import useMeasuredWidth from '../../../../hooks/useMeasuredWidth';
 
-import type { Schema, Style } from '@plitzi/sdk-shared';
+import type { BuilderState, Schema, Style } from '@plitzi/sdk-shared';
 
 export type ConvertPreviewProps = {
   preview: { schema: Schema; style: Style; definition: { rootId: string } };
@@ -25,6 +29,13 @@ const ConvertPreview = ({ preview, width, height }: ConvertPreviewProps) => {
   const roomRef = useRef<HTMLDivElement>(null);
   const room = useMeasuredWidth(roomRef);
   const scale = room > 0 ? Math.min(1, room / width) : 1;
+  // The space's pages, as the store it is drawn from holds them: a link reads its page's path off them, and without
+  // them every link of the preview broke ("Something broke!").
+  const [[pageDefinitions]] = useBuilderStore(['pageDefinitions']);
+  const storeValue = useMemo(
+    () => ({ schema: preview.schema, style: preview.style, pageDefinitions }),
+    [pageDefinitions, preview.schema, preview.style]
+  );
 
   return (
     <div ref={roomRef} className="bg-ui-backdrop flex min-h-0 grow justify-center overflow-auto p-4">
@@ -32,7 +43,14 @@ const ConvertPreview = ({ preview, width, height }: ConvertPreviewProps) => {
         className="border-ui-line bg-ui-panel flex shrink-0 origin-top overflow-hidden rounded border shadow-sm"
         style={{ width, height, transform: `scale(${String(scale)})` }}
       >
-        <TransformPreview preview={preview} />
+        <div className="flex w-full grow overflow-y-auto">
+          <StoreProvider
+            value={storeValue}
+            middlewares={[loggerMw(createStoreDevToolsLogger<BuilderState>('sketch-convert-preview'))]}
+          >
+            <BuilderAreaPreview id={preview.definition.rootId} previewMode className="min-h-full w-full" />
+          </StoreProvider>
+        </div>
       </div>
     </div>
   );

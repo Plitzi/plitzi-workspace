@@ -16,7 +16,6 @@ import AppContext from '@pmodules/App/AppContext';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
-import Transform from '@pmodules/Transformers/Transform';
 
 import CanvasPlace from './CanvasPlace';
 import PreviewVisitor from './PreviewVisitor';
@@ -46,7 +45,7 @@ const BuilderAreaHeader = ({
     'elementSelected',
     'setSelected'
   ]);
-  const { existsPopup, addPopup, popupManager } = usePopup();
+  const { popupManager } = usePopup();
   const { reloadPage, newVisitor } = use(AppContext);
   const { multiPagesMode, setMultiPagesMode, hasMultiPages, builderSetBaseContext, baseElementIdOriginal, mode } =
     use(BuilderContext);
@@ -66,21 +65,6 @@ const BuilderAreaHeader = ({
    * `BuilderAreaPreview` too. It is not the editor's own theme, and it goes back to following it when that moves.
    */
   const { theme: themeArea, toggleTheme: handleClickTheme } = useTheme(SPACE_THEME_AREA);
-
-  const handleClickTransform = useCallback(() => {
-    if (!existsPopup('transform')) {
-      addPopup('transform', <Transform />, {
-        icon: <i className="fa-brands fa-nfc-symbol text-base" />,
-        title: 'Transform And Import',
-        height: 400,
-        width: 800,
-        allowLeftSide: true,
-        allowRightSide: true,
-        placement: 'floating',
-        resizeHandles: ['se']
-      });
-    }
-  }, [addPopup, existsPopup]);
 
   const handleClickMultipage = useCallback(() => {
     if (elementSelected) {
@@ -214,14 +198,6 @@ const BuilderAreaHeader = ({
         >
           <div className="mr-4 w-full truncate">{pageTitle}</div>
         </Flex>
-        {!previewMode && (
-          <Icon
-            icon="fa-brands fa-nfc-symbol"
-            className="cursor-pointer @max-[640px]/canvasbar:hidden"
-            title="Transform And Import"
-            onClick={handleClickTransform}
-          />
-        )}
         <PreviewVisitor />
         <div title="Theme" className="flex cursor-pointer" onClick={handleClickTheme}>
           {themeArea === 'system' && <Icon icon="fa-solid fa-desktop" />}

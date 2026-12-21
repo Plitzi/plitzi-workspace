@@ -4,6 +4,10 @@
 
 ## Builder
 
+- **Transform And Import is retired**: the canvas header's button and its panel (`modules/Transformers`), and the
+  server's `POST /utils/import` behind it, are gone. A page from elsewhere comes in through an agent: `page import` (an
+  `.html` and the rules its classes draw), `tw()`, the `markdown` element, the Webflow MCP — the skill's
+  `from-elsewhere.md`. Sketches draws its preview itself.
 - **Following stops when the person moves on their own**: scrolling the canvas (a wheel, a finger, a key that moves the
   page), pressing in it, or opening another page took the canvas from under the follow, which pulled it back the moment
   whom it followed moved. Each of these now stops the following, as Escape and the bar's Stop do.
