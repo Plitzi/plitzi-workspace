@@ -138,6 +138,10 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
   \`{ "mode": "page", "href": "home", "hash": "plans" }\` goes to \`/#plans\` and scrolls there, from any page; with no
   \`href\`, to that section of the page it is on (\`#plans\`) —
   \`scrollBehavior: "smooth"\` (at once when not said), \`scrollBlock\`: start|center|end|nearest, where it lands.
+  Links to the sections of the page shown — an "On this page", a one-page menu — follow the reader: each is current
+  while its section is the one being read (the last whose top has passed a quarter of the window, or its
+  \`scroll-margin-top\`; the last on screen at the page's foot), among two or more sections, announced as
+  \`aria-current="location"\` and dressed by the same \`current\` state — nothing to bind.
 
 Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, name, slug, parentId? }\`; its \`ref\`
 **is its id**, and that id is what a page and a nested folder reference.

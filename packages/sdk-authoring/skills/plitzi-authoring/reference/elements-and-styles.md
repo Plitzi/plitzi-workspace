@@ -18,7 +18,7 @@ container([hero, grid])             // an array is the children
 | `id` | the ONE name it answers to — its key, a binding's source, a step's target. Unique across the WHOLE space |
 | `class` | a shared class: a `styles()` declaration or a name from the space's `classes`; a list for several. Exclusive with `css` |
 | `css` | rules of this element's own: one set, or one per breakpoint (`{ desktop, tablet, mobile }`) |
-| `states` | all there are: `hover`, `focus`, `focus-visible`, `focus-within`, `active` (the press), `disabled`, `checked`, `visited`, `current` (the chosen link, the open tab), `expanded`, `hidden`, `first`/`last`/`odd`/`even` |
+| `states` | all there are: `hover`, `focus`, `focus-visible`, `focus-within`, `active` (the press), `disabled`, `checked`, `visited`, `current` (the chosen link — its page, or the section being read —, the open tab), `expanded`, `hidden`, `first`/`last`/`odd`/`even` |
 | `variant` | a variant of the class it wears (when the class declares it) or of its type |
 | `slots` | a class for one of its OTHER selectors — a form control's `input` |
 | `bind` | where a value comes from |
@@ -41,7 +41,9 @@ another link — make the card the link, or the button, not both.
 'Pricing', icon: 'fa-solid fa-arrow-right', iconPlacement: 'after' })`, its class on the `icon` slot) — never a
 `text` or `fontAwesome` inside. The
 link to the page being shown is `aria-current="page"`; its class's `current` state styles it, so one header in a
-layout lights the right item everywhere.
+layout lights the right item everywhere. A link to a section of the page shown (`hash`) is `aria-current="location"`
+while its section is the one being read — an "On this page" follows the reader with the same state
+([layouts.md](layouts.md)).
 
 **An element's `id` is not its HTML id.** It reaches the DOM as `data-plitzi-el`. For a section a URL can land on, give it
 an `anchor` (`anchor: 'plans'` → `id="plans"`: lowercase, digits, `-`) and link to it with `hash`:

@@ -112,7 +112,7 @@ its `noindex`.
 `public/`, an address, or a template — `'{{ apiContainer_room.cover }}'`), about 1200×630, with `seoImageAlt`; its
 `seoType` is what it is (`'article'`, `'music.playlist'`; `'website'` left out). The space says who it is once, in
 `settings`: `siteName` and `language` (`<html lang>`) — authoring warns while either is missing — then `favicon`
-(Plitzi's when left out), `shareImage` (for a page with no picture of its own; left out, the server's, and a
+(Plitzi's mark, served by the page's own server, when left out), `shareImage` (for a page with no picture of its own; left out, the server's, and a
 suggestion) and `themeColor` (`'#ff6a3d'` or `{ light, dark }`). The server writes the card, the page's address and the
 icon itself.
 

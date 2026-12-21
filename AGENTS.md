@@ -540,6 +540,11 @@ After finishing any set of code changes, always run:
   is the space's `customCss` (`css-property-unknown` says so). A list no person can edit back is kept up by hand.
 - **StyleInspector** (`packages/sdk-style`) is where users spend their time: a redesign changes presentation, never the
   surface — inventory every control per category before, and walk the inventory after.
+- **Plitzi's mark is one drawing** (`plitziMark.ts`, `@plitzi/sdk-shared/schema`: its three pieces, their tones,
+  `plitziMarkSvg`/`plitziGlyphSvg`), and every surface draws it from there: the favicon of a space that names none
+  (`DEFAULT_FAVICON`, whose address carries the drawing's fingerprint, `PLITZI_MARK_VERSION`, so no cache keeps an old
+  one), the builder's bar, a static deploy, and plitzi-sdk-server's spaces (its `plitzi-mark` component) and mail. Never
+  copy a path of it into another file; a new drawing is redone in the mail's raster there (`scripts/email-mark.ts`).
 - The builder loads **Font Awesome 7** (FA6 names render empty). A builder notice is `Notice`
   (`modules/App/components`: one size, soft, `info`/`caution`/`danger`/`success`, announced) — never plitzi-ui's
   `Alert` directly, and red only for what broke.

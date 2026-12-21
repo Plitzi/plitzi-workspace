@@ -117,7 +117,12 @@ journal and its articles — is `current: 'section'` on the link: current on eve
 boundary (`/runs` holds `/runs/42`, not `/runsx`), and announced there as `aria-current="true"` rather than `"page"`,
 because ARIA's `page` says the link leads to the page itself; the `current` style state selects both. The pages of an
 entry that are not under its path are `activeOn(navLink, ['spaces', 'space-record'])`, which binds the class's
-`active` variant to `navigation.currentPageId` for those pages and `idle` for every other. The entries themselves are data —
+`active` variant to `navigation.currentPageId` for those pages and `idle` for every other. A link to a section of the
+page shown — an "On this page", a one-page menu (`hash: 'pricing'`) — follows the reader: it is current while its
+section is the one being read (the last whose top has passed a quarter of the window, or its `scroll-margin-top`; at the
+page's foot, the last on screen), among two or more sections — a section holding the others, the main content a skip
+link lands on, is never one of them — announced as `aria-current="location"`, the same `current` state dressing it. Until
+the browser has measured the page (the server's HTML), the address's own section says it. The entries themselves are data —
 one list of pages (id, slug, title, summary, order) that the menu, the page titles, the meta descriptions and the
 "previous / next" links all read — and the pages that share a shape come from one function that takes that entry
 and the page's content. This site's own docs are built that way: sixteen pages that used to carry the whole sidebar
@@ -313,7 +318,7 @@ own `css`, and are refused next to a shared `class` for the same reason `css` is
 `input` — so every element of the type is dressed at once.
 
 `current` is the chosen one of a set: a link to the page being shown (`aria-current="page"`, from the address the page
-was rendered at), a pressed toggle (`aria-pressed="true"` — a theme toggle's option, a button with `ariaPressed`) or a
+was rendered at), a link to the section of it being read (`aria-current="location"`), a pressed toggle (`aria-pressed="true"` — a theme toggle's option, a button with `ariaPressed`) or a
 selected tab (`aria-selected="true"`). The element marks itself, which a screen reader announces too, so a header
 written once in a layout dresses the right navigation item on every page — no class chosen per page, no copy of the
 header per page. A tab panel on show is `current` too (`[role="tabpanel"]:not([hidden])` — the others carry `hidden`),
