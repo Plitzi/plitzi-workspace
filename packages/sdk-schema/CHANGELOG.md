@@ -1,5 +1,15 @@
 # @plitzi/sdk-schema
 
+## 0.40.15
+
+### Patch Changes
+
+- 59c8e7d: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [59c8e7d]
+  - @plitzi/sdk-shared@0.40.15
+  - @plitzi/sdk-style@0.40.15
+
 ## 0.40.14
 
 ### Patch Changes
