@@ -124,7 +124,7 @@ Every tool that only reads is marked `readOnlyHint` (from its `access`), so a ho
 before the ones that change something — `plitzi_apply`, the intent tools and `plitzi_try_function`.
 
 The resources (`plitzi://…`) are the catalog the agent browses: pages, layouts and components, element types, style classes,
-tokens, fonts, variables, [feature flags](./feature-flags.md) (`plitzi://flags/{env}`, written with `upsertFlag` /
+tokens, fonts, keyframes, variables, [feature flags](./feature-flags.md) (`plitzi://flags/{env}`, written with `upsertFlag` /
 `deleteFlag` and gated with `flag` on an element or a page), settings, the interaction and data-source vocabularies,
 connectors, server actions, the space's functions (written with the `upsertFunctionFile` / `deleteFunctionFile`
 operations of `plitzi_apply`) and its data (`plitzi://data/{env}`: the JSON its server providers read as
@@ -144,8 +144,10 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
 - **Concurrent edits are not lost.** Every read hands back a version; a batch that names the versions it read is
   refused if someone — a person in the builder, or another agent — changed those resources in between.
 - **An agent is held to the same rules as the builder.** A save runs the same linter every writer of a space runs.
-  Anything an edit would break is refused, and so is a problem already present in an element the batch touches, so an
-  agent cannot build on top of it. It fixes the problem in the same batch; the refusal says exactly what to change.
+  Anything an edit would break is refused — wherever it lands: a link on an element the batch never named, left
+  pointing at an anchor it renamed, is said as the batch's (`lintDraft`) — and so is a problem already present in an
+  element the batch touches (every element it writes, a tree's children however deep: `createdIds`), so an agent
+  cannot build on top of it. It fixes the problem in the same batch; the refusal says exactly what to change.
 - **Every refusal has a code and a step.** Each error of a refused batch carries a `code` of the list the CLI's
   commands share ([refusals](./refusals.md)), its `path` and a `hint` that names what to do — never an empty one or a
   "nothing to delete": a delete of what is not there is refused as `missing`, so a mistyped name is never read as
@@ -174,7 +176,9 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   with it: scrolled to what its cursor goes to, to the page it changed, into a sketch and out of it, and into or out of
   a branch or environment, without reloading (`CollaboratorPlacesProvider`, `useWorkingPlace`) — as it joins, when it
   works for the person (its `user.id` is theirs), unless they follow someone already or turned "Follow yours when it
-  joins" off. Another member's agent is followed only when the person chooses it.
+  joins" off. Another member's agent is followed only when the person chooses it. The person moving on their own — a
+  wheel, a finger, a press or a key that moves the canvas, a page the follow did not open — stops following, as Esc
+  does (`onOwnMove`, `Collaboration/helpers/ownMoves.ts`).
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.
   Renaming one repoints every binding and interaction that referred to it.
 

@@ -101,7 +101,7 @@ the same one: the separators are read as `&`, not refused. The builder canvas an
 
 | Variable | What it decides |
 |---|---|
-| `GOOGLE_FONTS_API_KEY` | The Google **catalog** search in the panel. Serving Google fonts never needs a key; without one the panel says so and the other three tabs work |
+| `GOOGLE_FONTS_API_KEY` | The Google **catalog** search in the panel. Serving Google fonts never needs a key; without one — or with one Google refuses — `/fonts/catalog` answers `available: false` and why (`no-api-key`, `upstream-failed`, asked of Google again after five minutes), the panel says which and the other three tabs work |
 | `FONTS_DIR` | Keep uploaded faces on this machine, served by the page server at `/fonts/*`. The self-hosting answer: no bucket, no credentials, works offline |
 | `FONTS_BUCKET_S3` | Keep them in object storage instead |
 | `FONTS_BASE_URL` | Where a browser addresses them — the CDN in front of that bucket. Defaults to the page server's own `/fonts` |

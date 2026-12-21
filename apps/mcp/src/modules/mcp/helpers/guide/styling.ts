@@ -6,7 +6,8 @@ export const stylingGuide = `## Styling (crosses both schemas)
   block/flex layout on such an element, set \`display\` explicitly in your definition rather than relying on a default.
 - **Images: preserve aspect ratio.** Setting only \`width\` and \`height\` (or forcing both) distorts an image. Change
   one dimension and let the other be \`auto\`, or set \`aspect-ratio\` with \`object-fit: cover\`/\`contain\`, so the
-  image scales without stretching.
+  image scales without stretching. An image no class gives a \`width\` is drawn 140px wide whatever its \`width\`
+  attribute (the picture's ratio) says — \`width: 100%\` in its class to fill where it sits (\`image-default-width\`).
 - **Font size and line height move together.** When you change \`font-size\`, set \`line-height\` in the same edit
   (prefer a unitless ratio like \`1.5\`, which tracks the font size). Changing one without the other leaves cramped or
   loosely-spaced text — they are a joint change, not two separate ones.
@@ -106,7 +107,8 @@ it on the class that sets the property (a \`playing\` speed on \`petal\` loses t
 ## Variables, design tokens and fonts
 - **Schema variables** are space-wide values a prop reads as \`{{name}}\`: \`upsertVariable { name, variableType,
   value, category?, subValues? }\` (\`variableType\` is the runtime type — \`text\`, \`number\`, … — not the op's
-  \`type\`), \`deleteVariable { name }\`.
+  \`type\`), \`deleteVariable { name }\`. The value and each sub-value hold what the type does: a number for \`number\`
+  (\`5\`, never \`"5"\`), a boolean for \`switch\`/\`checkbox\`, text for the rest — anything else is refused.
 - **Design tokens** are CSS values a definition reads as \`var(--name)\`: \`upsertStyleVariable { category, name,
   value }\` with \`category\` one of \`color\`, \`spacing\`, \`shadow\`, \`custom\` and \`name\` without the \`--\`. A
   colour's \`value\` is ALWAYS an object of its schemes — \`{ default: "#3e6a39", light: "#3e6a39", dark: "#9bd18f" }\`,

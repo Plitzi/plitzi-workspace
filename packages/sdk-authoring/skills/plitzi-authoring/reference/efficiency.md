@@ -16,8 +16,9 @@ const { warnings, suggestions } = authorSpace(space);
 ```
 
 `npm run author` prints them under the warnings (`[suggest]`), and `npm run author -- --json` carries them. A warning
-is a bug to fix; a suggestion is a shorter way to the same page — take it unless you have a reason not to, and the
-reason is usually that the copies are about to diverge. `npx @plitzi/cli explain repeated-on-pages` explains any code.
+is a bug to fix; a suggestion is a shorter way to the same page, and your call: take one that tidies what you just
+wrote; ask before one that reshapes the person's space; leave one whose copies are about to diverge.
+`npx @plitzi/cli explain repeated-on-pages` explains any code.
 
 Left on purpose, say so where it is written — `quiet` on an element it is about (a component's instance too:
 `component(id, { quiet })`; a page for `heavy-page`, an app's page heavy for how many elements it has; the one element
@@ -37,6 +38,7 @@ Only a suggestion's code: a problem is never quieted (`quiet-unknown`).
 | --- | --- | --- |
 | The same header, footer or sidebar in every page | A **layout** holding it once; each page names it (`layout: { id, slot }`) — [layouts](layouts.md) | `repeated-on-pages` |
 | A header copied per page so one link can be styled "active" | The link marks its own page: `states: { current: { … } }` on its class; `current: 'section'` for an entry lit on the pages under it | `repeated-on-pages` |
+| Pages of one folder, one a record (`posts/first`, `posts/second`…), alike but for their words | One page at `posts/:slug` reading its record from data — the [detail-page recipe](../recipes/detail-page.ts) | `pages-of-one-shape` |
 | The same card, row or tile written again with other words | A **component** with props, placed with `component(id, { props })` — [components](components.md) | `repeated-shape` |
 | Rows of data written one by one, side by side | One `list` over the rows — `items: [ … ]` fixed, or bound to a source — with its row written once — [lists](lists.md). Data is the test: three cards a person rewords on the canvas read better as three cards. Copies that read different sources or write different state keys are controls written alike, and not offered | `repeated-shape` |
 | `button({ children: [text('Save')] })`, `link({ children: [text('Docs'), fontAwesome({ icon })] })` | `button({ content: 'Save' })`, `link({ href, content: 'Docs', icon, iconPlacement: 'after' })` — the icon's class on the `icon` slot; what the text's class adds (`whiteSpace: 'nowrap'`) moves to the box's class — never the class itself, whose `inherit` would then point past the box and whose `pointerEvents: 'none'` would switch the box off | `content-attribute` |

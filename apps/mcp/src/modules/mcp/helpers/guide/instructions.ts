@@ -181,7 +181,9 @@ provider or an action that checks who is asking.
 the save on any \`Pre-existing malformation in element …\` error (a broken transformer, a malformed step, an attribute
 it never reads) — even parts you did not touch. These are NOT from your change (the message says so); fix them in the
 SAME batch and re-apply (the check runs on the result, so the fix unblocks it). \`Pre-existing issue\` warnings advise
-but do not block. A broken tree your batch leaves ANYWHERE (an element orphaned by a delete) blocks it too. Each
+but do not block. What your batch breaks ANYWHERE blocks it too — an element orphaned by a delete, a link elsewhere
+left pointing at an anchor you renamed (\`Your change breaks element …\`) — and every element it writes is checked,
+a tree's children however deep. Each
 problem leads with its \`[code]\`, and its hint says what to write instead.
 
 Read \`plitzi://guide\` before anything above is unclear.

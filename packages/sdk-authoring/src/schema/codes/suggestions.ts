@@ -20,13 +20,13 @@ export const SUGGESTION_CODES = {
   'first-image-not-prioritized': {
     kind: 'suggested',
     means:
-      "the first picture a page draws of its own — likely the largest a visitor sees first (Lighthouse's Largest Contentful Paint) — with nothing on the page asked for first (`fetchPriority: 'high'`), or waiting for the layout (`loadMode: 'lazy'`): the browser fetches it after the stylesheets and scripts (Lighthouse: \"fetchpriority=high should be applied\", \"Largest Contentful Paint image was lazily loaded\"). An avatar, an icon, a vector and a picture in a list's rows are never the one",
+      "the first picture a page draws of its own in the block it opens with (its first child past the wrappers that hold everything: the hero) — likely the largest a visitor sees first (Lighthouse's Largest Contentful Paint) — with nothing on the page asked for first (`fetchPriority: 'high'`), or waiting for the layout (`loadMode: 'lazy'`): the browser fetches it after the stylesheets and scripts (Lighthouse: \"fetchpriority=high should be applied\", \"Largest Contentful Paint image was lazily loaded\"). An avatar, an icon, a vector and a picture in a list's rows are never the one",
     fix: "`fetchPriority: 'high'` (and `loadMode: 'eager'`) on the picture above the fold — once a page"
   },
   'images-not-lazy': {
     kind: 'suggested',
     means:
-      'the pictures a page draws after its first, fetched as it opens all the same (`loadMode` left `auto`): they compete with what the visitor sees first (Lighthouse: "Defer offscreen images")',
+      'the pictures a page draws after its first — every one, when the block it opens with has none — fetched as it opens all the same (`loadMode` left `auto`): they compete with what the visitor sees first (Lighthouse: "Defer offscreen images")',
     fix: "`loadMode: 'lazy'` on each — `'eager'`, said, on one that shows above the fold"
   },
   'image-without-size': {
@@ -86,7 +86,7 @@ export const SUGGESTION_CODES = {
     kind: 'suggested',
     means:
       'the same structure written again and again with different words — cards, rows, tiles. Copies that read their data in a form of their own (their template) or render on the server are no repeats, and neither are copies side by side wired to different sources or state keys — controls written alike; copies apart that read different sources are one component, each instance handed its own',
-    fix: "a component with props (`components`, `component(id, { props })`) — a source a copy reads handed in as a bound `json` prop (`component(id, { bind: [{ to: 'items', source }] })`, read inside as `props.items`) — or one `list` when they are rows of data side by side; a few cards a person rewords on the canvas can stay cards"
+    fix: "a component with props (`components`, `component(id, { props })`) — a source a copy reads handed in as a bound `json` prop (`component(id, { bind: [{ to: 'items', source }] })`, read inside as `props.items`) — or one `list` when they are rows of data side by side; a few cards a person rewords on the canvas can stay cards. The same sections on mostly the same pages are said once: the pages are one kind of page — one reading its record from data (the `detail-page` recipe), or a `pageFamily`"
   },
   'element-color-inherited': {
     kind: 'suggested',

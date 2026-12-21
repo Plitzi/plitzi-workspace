@@ -93,7 +93,7 @@ and a publish is not blocked.
 | Code | What it finds | The fix it gives |
 |---|---|---|
 | `control-without-name` | A button or link with no words: only an icon, a picture without `alt`, or nothing. Also a field with no `label` (or, for a typed field, no `placeholder`) | `title` on the button, `label` on the link, `label` + `hideLabel` on the field |
-| `image-without-alt` | An image with no `alt` that is not `decorative` | Say what it shows, or `decorative: true` |
+| `image-without-alt` | An image with no `alt` that is not `decorative`, or a picture a `markdown` draws with its brackets empty | Say what it shows, or `decorative: true`; a second copy of a named picture (a marquee's loop) is made decorative by its fix |
 | `click-on-static-element` | A click flow on a `container`, `text`, `heading`, `paragraph`, `image`, icon or list item that holds something. An empty backdrop that closes a panel is left alone | Move the flow to a `button` (it holds children) or a `link` |
 | `label-ignored` | A `label` on a container whose tag takes its name from what it holds (`li`, the headings) | Put the words inside, or use a landmark tag |
 | `dropdown-without-control` | A dropdown opened from a box or an icon: nothing a keyboard reaches opens it | Make what opens it a `button` |

@@ -45,6 +45,8 @@ text('福', { decorative: true })                                     // a seal 
 list({ label: 'Kinds of capsule', … })                               // a group of options is named, as a group
 ```
 
+A picture a `markdown` draws says it between its square brackets: one left empty (`![]`) is warned the same.
+
 ## Clicks go on controls
 
 A `button` holds children, so a clickable card is a button with the card's class:

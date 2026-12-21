@@ -90,11 +90,11 @@ a text, a button, an image or a field dragged straight onto a page (or clicked, 
 empty ground makes a page there. **Another take** (the page's floating tools or its inspector, `helpers/variations.ts`)
 makes a copy beside it to compare, named after the page and numbered: its main colour token tried in another hue (the
 copy's `tries`, so the space is untouched), its layout mirrored (free members from the other side, rows turned round),
-or its tablet and phone versions (`helpers/responsive.ts`): copies at each narrower width laid out again by `reflowed` —
-its rows and, in each, its columns (a hero's words beside its picture) kept side by side while each has room, else
-wrapped as words wrap, cards of one width sharing a line; words as tall as they come out, pictures their shape, headings
-smaller on a phone; every layer written free. A copy keeps its width, note and tries. **Light or dark** is the
-builder's: every page is drawn in the canvas's theme (its header's switch) by the same canvas the space's pages are
+or its tablet and phone versions (`helpers/responsive.ts`): copies at each narrower width laid out again by
+`sketchReflowed` (sdk-authoring) — its rows and, in each, its columns (a hero's words beside its picture) kept side by
+side while each has room, else wrapped as words wrap, cards of one width sharing a line; words as tall as they come
+out, pictures their shape, headings smaller on a phone; every layer written free. A copy keeps its width, note and
+tries. **Light or dark** is the builder's: every page is drawn in the canvas's theme (its header's switch) by the same canvas the space's pages are
 (`PageCanvas` is the builder's `BuilderArea`) — a page has no scheme of its own, so a sketch never says one thing while
 showing another. **Ask
 an agent** (the toolbar) writes the request a person pastes in their agent — the space, the sketch and the page in hand

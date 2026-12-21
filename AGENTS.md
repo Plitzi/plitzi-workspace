@@ -494,7 +494,9 @@ After finishing any set of code changes, always run:
   default written with it and checked only in dark is checked half: `colorScheme.test.ts` (apps/sdk) holds the base.
 - **Runtime contexts use `sharedContext(name, default)`** (`@plitzi/sdk-shared/react`), never
   `createContext`: the builder bundles its own runtime while remote plugins import `@plitzi/plitzi-sdk` through the
-  import map, and only a shared registry lets both see the same context.
+  import map, and only a shared registry lets both see the same context. Shared by name, a context the builder's host
+  page provides reaches the canvas too: the builder's providers set each one the canvas must not read from its host —
+  `PluginsContextProvider` sets the `ElementRegistry` absent, or Preview drew none of the space's plugins.
 - **`previewMode` is on for every published page** — off only while the builder edits. Whether a page is the builder's
   canvas is `render.builder`; whether it owns the browser's address, also `enclosed`, the render mode and an embed
   (`ownsAddress` in the SDK's `NavigationProvider`). Read as "the builder", `!previewMode` held nothing on a live page.
@@ -568,7 +570,11 @@ After finishing any set of code changes, always run:
 - **plitzi-ui's `useStorage` keeps a value in an effect after the render**: one set by a component that leaves in the
   same render — a section switched for another, a modal closing — is never stored. Where one part of the builder tells
   another where to open, the always-mounted part keeps it (`SidebarPanelOpener`, `openPanel('settings', { section,
-  domain })`); a Settings link from Security opened Domains on its list for that.
+  domain })`); a Settings link from Security opened Domains on its list for that. And `localStorage` is every tab's:
+  `useStorage` follows it across tabs, so what is one tab's own — its open panels — is kept in `sessionStorage` under
+  `builder-tab` (`App/helpers/activeView.ts`); another tab opening a panel took this one's sketch back to the canvas.
+- **Controls side by side are one height, on plitzi-ui's scale** (26 / 32 / 38px at `xs` / `sm` / `md`; the
+  header's are 32px, `sm`): a pill or badge beside buttons takes the buttons' size, never a height of its own.
 - **The builder's modals are drawn inside its providers** (a `ModalProvider` in `AppContainer`): one opened from the
   outer `AppProvider`'s read none of them — Publish's links opened nothing and its review actions never showed.
 - **The builder sets its own type size and leading** (`assets/index.scss`, `1rem`/`1.5`), as it sets its colour: mounted

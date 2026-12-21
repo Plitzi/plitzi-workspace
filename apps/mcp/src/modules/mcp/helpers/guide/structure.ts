@@ -169,7 +169,8 @@ Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, n
 Space-level configuration lives in \`plitzi://settings/{env}\` and is edited with a single **\`patchSettings\`** op
 (merge — only the fields you pass change):
 - \`customCss\` — **raw global CSS** injected for the whole space. Use it only for genuinely site-wide rules
-  (\`@font-face\`, resets). To style an element, write a **definition** and attach it — never customCss. Keyframes are
+  (\`@font-face\`, resets) and standard CSS outside the style vocabulary, under its class (\`.my-class { … }\`). To
+  style an element, write a **definition** and attach it — never customCss. Keyframes are
   not written here: \`upsertKeyframes\` declares them in the style (\`plitzi://keyframes/{env}\`).
 - \`notifications\` — how the toasts an \`addNotification\` step shows look: colours (\`background\`, \`text\`,
   \`success\`, \`danger\`, \`warning\`, \`info\`), shape (\`radius\`, \`font\`, \`fontSize\`, \`fontWeight\`, \`lineHeight\`,

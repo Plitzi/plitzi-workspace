@@ -44,7 +44,8 @@ tree names nothing is invisible to both, however it looks. So build every page t
   A \`formControl\` is named by its \`label\` — keep it and set \`hideLabel: true\` when the design shows what the field
   is (a swatch, a search box); a \`placeholder\` names only a field typed into, and only until something is typed.
 - **Every picture says what it shows** (\`alt\`), or is marked \`decorative: true\` when the words beside it already say
-  it. A \`fontAwesome\` icon is decoration (hidden) unless its \`label\` gives it a meaning of its own.
+  it; a picture a \`markdown\` draws says it between its square brackets. A \`fontAwesome\` icon is decoration
+  (hidden) unless its \`label\` gives it a meaning of its own.
 - **Only controls are clicked.** A click flow belongs on a \`button\` (it holds children — a whole card can be one) or
   a \`link\` when it goes somewhere — never on a \`container\`, \`text\` or \`image\`: a keyboard cannot reach those and
   no agent finds them. An empty backdrop that closes a panel is the exception (the panel's close button and Escape

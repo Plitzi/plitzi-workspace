@@ -32,7 +32,7 @@ copy of the router once lived in the CLI's `pageFor` and was replaced by it, the
 | Look | `plitzi page shot` | A picture of each page named (in `tmp/shots/`, named by page, clip, width and scheme) — `--compare <url>` against another site: each section where it is there, and the texts both have with what each does differently, measured; `--frames` for what moves; a full page has its lazy pictures loaded and its arrivals shown as they end, a sheet pinned over it whole, and in parts too when it is taller than three screens; `--scale` up close |
 | Measure | `plitzi page measure`, `page play`, `page outline` | Computed styles in numbers (what an element says of itself — four sides alike as one line, a layer drawn again as `×n`; `--all` the rest, `--only` some; a `::before`/`::after`'s x and y read off Chromium's layout, `DOM.getBoxModel`, as the page has no box of one), an interaction step by step (where each step took the page, what changed), what a page is made of (`--find <word>` for an element by a word) |
 | Explain | `plitzi explain <name>` | What an element (and what it writes on its node), a step, a problem code, a style state, a setting or a helper (`bindTemplate`, `motion`…) means, from the catalogues the checks read; any other export of a `@plitzi` package installed, from its published types; a name none of them, what its words describe |
-| Start from | `plitzi page import <url>` | A page the user already has, measured as tokens, an outline and lists to write from |
+| Start from | `plitzi page import <url or file.html>` | A page the user already has, measured as tokens, an outline, the rules its classes draw (`styles.json`) and lists to write from |
 
 Text first, pictures second. A screenshot costs thousands of tokens and still has to be looked at; `page check` says what is
 wrong in a few hundred, and a picture is for when it has said something is.
@@ -79,14 +79,16 @@ children — its words and an icon, written as plain `text(…)` and `fontAwesom
 child with an id, options or a class of the space's own stays, said.
 
 **`plitzi page import` reads only a site that is the user's.** Its risk is reuse of somebody else's site, so it carries no
-words — tokens, the outline of the blocks with their layout per breakpoint, the repeated lists as JSON rows to replace,
-screenshots, and `IMPORT.md` saying what was not carried over — and it opens a page only when the user has shown the
-site is theirs: a host that resolves to this machine, asking nobody; or, with `--account`, a verified domain of one of
-their spaces that covers the host (the `_plitzi` TXT record, asked of the platform with `GET /account/domains/covering`,
-signed in). The account is reached only when that flag asks for it — a local project otherwise reaches none — and the
-skill tells an agent to run `page import` only when the user asks, and to ask before `--account`. A domain of the platform's own
-(`*.plitzi.app`) proves nothing and is never proof. The dark values of the colours are read where each light colour
-was seen, not paired by rank.
+words — tokens, the outline of the blocks with their layout per breakpoint, the rules each set of classes draws
+(`styles.json`), the repeated lists as JSON rows to replace, screenshots, and `IMPORT.md` saying what was not carried
+over — and it opens a page only when the user has shown the site is theirs: an `.html` file of this machine (served
+from its folder on 127.0.0.1 while measured, nothing above it) or a host that resolves to this machine, asking
+nobody; or, with `--account`, a verified domain of one of their spaces that covers the host (the `_plitzi` TXT
+record, asked of the platform with `GET /account/domains/covering`, signed in). The account is reached only when that
+flag asks for it — a local project otherwise reaches none — and the skill tells an agent to run `page import` only
+when the user asks, and to ask before `--account`. A domain of the platform's own (`*.plitzi.app`) proves
+nothing and is never proof. The dark values of the colours are read where each light colour was seen, not paired by
+rank.
 
 **`shot --compare` says why, not only how much.** A percentage alone sent an agent measuring both pages by hand with
 scripts of its own. So the comparison loads every lazy picture on both sides before taking them (`loadImages`: eager,
@@ -234,4 +236,5 @@ between runs, what is free to measure — a listing's size, a skill's budget, a 
   tools let do the work, and which tool the next one is.
 - **The intention tools' catalogue** grows or shrinks by what those models fail at, not in advance.
 - `plitzi page import` measures one page. A site of many pages is many imports, each into its own `--out`.
-- What `page import` cannot read stays in `IMPORT.md` for the author: text, states, scripts, fonts not on Google Fonts.
+- What `page import` cannot read stays in `IMPORT.md` for the author: text, scripts, fonts not on Google Fonts, the states
+  of a stylesheet of another origin.

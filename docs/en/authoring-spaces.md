@@ -924,7 +924,8 @@ const { suggestions } = authorSpace(space);
 | Code | Written the long way | The short way |
 | --- | --- | --- |
 | `repeated-on-pages` | One block at the edge of several pages, the same or styled per page | A layout holding it once; a link marks its own page with the `current` state |
-| `repeated-shape` | One structure written again with other words | A component with props, or one `list` when the copies are sibling rows of data — never for siblings that read different sources or write different state keys, which are controls written alike |
+| `pages-of-one-shape` | Three or more pages of one folder with one structure, only their words, pictures and links different | One page at `posts/:slug` reading its record from one data file (the `detail-page` recipe), or a `pageFamily`; nothing under them is said again as a component |
+| `repeated-shape` | One structure written again with other words | A component with props, or one `list` when the copies are sibling rows of data — never for siblings that read different sources or write different state keys, which are controls written alike. The same sections on mostly the same pages are one suggestion: the pages are one kind of page |
 | `content-attribute` | A `button` or `link` whose only child is a `text` | The element's own `content` |
 | `custom-css-class` | `customCss` rules a class's `states` and `ancestors` say | Those, on the class |
 | `custom-css-sdk-default` | A reduced-motion reset, or the theme toggle's icons, in `customCss` | Nothing: the SDK does both |
@@ -933,10 +934,15 @@ const { suggestions } = authorSpace(space);
 | `unused-class`, `unused-token`, `unused-component` | A class, token or component nothing wears, reads or places | Removed — or used where it was meant to go |
 | `literal-colour` | A class painted from the palette typing out a token's light value | `var(--token)` to follow the scheme; a token of one value when it must stay the same in both |
 | `heading-level-skipped` | A heading more than one level below the one before it, read as the page is drawn — inside its layouts, with the headings a `markdown` writes — or skipping only while a heading that starts hidden is away (Lighthouse: "not in a sequentially-descending order") | The next level down, sized with its class; see [Accessibility](./accessibility.md) |
-| `first-image-not-prioritized`, `images-not-lazy`, `image-without-size` | A page's first picture fetched with everything else or lazily; the ones after it fetched as the page opens; a picture keeping no room before it arrives (Lighthouse's LCP and CLS) | `fetchPriority: 'high'` on the first, `loadMode: 'lazy'` on the rest, its own `width`/`height` |
+| `first-image-not-prioritized`, `images-not-lazy`, `image-without-size` | The first picture of the block a page opens with (its hero) fetched with everything else or lazily; the ones after it — all of them, when that block has none — fetched as the page opens; a picture keeping no room before it arrives (Lighthouse's LCP and CLS) | `fetchPriority: 'high'` on the first, `loadMode: 'lazy'` on the rest, its own `width`/`height` |
+| `image-default-width` | A picture no class gives a `width`: drawn at an image's own 140px, whatever its `width` attribute (its ratio) says | The width in its class — `width: '100%'` to fill where it sits |
 | `class-overrides-class` | One class's shorthand (`padding`) erasing a longhand another class on the element writes out — or the same property (`gap`) set over the class listed after it — because the stylesheet writes it later — first met, or a breakpoint's — whatever the class list says | The longhands it means. Read while authoring only: the document keeps longhands, so the builder and the MCP cannot tell |
 
-A suggestion never blocks: it is advice, not the publish gate, and copies about to diverge are a reason to leave it.
+A suggestion never blocks: it is advice, not the publish gate, and not what the person asked for. Which to take is the
+agent's call (`SUGGESTIONS_NOTE`, beside `suggestSpace`, said by the MCP's apply, `npm run author` and `plitzi space
+lint` alike): one that only tidies what it just wrote is taken on the way; one that reshapes the person's space — pages
+into one page with data, blocks into a component or a layout — is said and asked about once the task is done. A
+`plitzi run`, with nobody to ask, takes them. Copies about to diverge are a reason to leave one.
 Left on purpose, it is quieted where it is written — `quiet: ['repeated-shape']` on an element it is about, a
 component's instance included (`component(id, { quiet })`), or once on the element every one of them sits in (copies
 side by side: a row of plan cards) — so it stops burying the ones that matter. It is kept in the

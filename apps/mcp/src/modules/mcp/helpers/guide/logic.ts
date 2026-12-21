@@ -4,8 +4,9 @@ import { GLOBALS, OTHER_TRANSFORMERS } from './values';
 export const logicGuide = `## Data bindings
 Connect a data **source** to an element field. A binding is \`{ to, source, transformers?, when?, enabled? }\` grouped
 by **category**: \`attributes\` (a prop), \`style\` (one inline CSS property: \`to\` is \`'background-color'\` or
-\`'--who'\`), \`initialState\` (\`visibility\`, \`styleVariant\`, or the class of a slot at \`styleSelectors.base\` — what
-\`styleSelector\` switches).
+\`'--who'\`), \`initialState\` (\`visibility\`, \`styleVariant\`, or the class of a slot at \`styleSelectors.base\`): the
+\`styleSelector\` transformer lands only at \`styleSelectors.<key>\`, \`styleVariant\` only at \`styleVariant\` —
+anywhere else it is refused.
 - \`upsertBinding\` adds one, or replaces the binding already feeding the same \`to\` (or \`id\`).
 - \`patchBinding\` edits an existing one (matched by \`to\`/\`id\`); \`deleteBinding\` removes it.
 Discover valid source paths **and the transformer catalog** in \`plitzi://data-sources/{env}\`. Example — feed a
