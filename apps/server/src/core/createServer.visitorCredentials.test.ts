@@ -51,9 +51,20 @@ const schema: Schema = {
       ...node('ws', 'apiContainer', [], 'home'),
       attributes: { query: `${API}/workspaces/{{ state.workspace.id }}`, credentials: 'include' },
       definition: { ...node('ws', 'apiContainer', [], 'home').definition, runtime: 'server' }
+    },
+    catalogue: {
+      ...node('catalogue', 'page', ['shelf']),
+      attributes: { name: 'Catalogue', slug: 'catalogue', folder: '' }
+    },
+    // Asked as nobody: the same API, reached on this network all the same — its public address may be one this server
+    // cannot reach.
+    shelf: {
+      ...node('shelf', 'apiContainer', [], 'catalogue'),
+      attributes: { query: `${API}/catalogue` },
+      definition: { ...node('shelf', 'apiContainer', [], 'catalogue').definition, runtime: 'server' }
     }
   },
-  pages: ['home'],
+  pages: ['home', 'catalogue'],
   settings: { ...EMPTY_SCHEMA.schema.settings, keepState: true, paintedState: ['workspace'] },
   rsc: { enabled: true }
 };
@@ -72,7 +83,7 @@ beforeAll(async () => {
     });
     const session = /session=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ name: session ? `ana-${session}` : 'stranger' }));
+    res.end(JSON.stringify({ name: session ? `ana-${session}` : 'stranger', path: req.url }));
   });
   await new Promise<void>(resolve => api.listen(API_PORT, '127.0.0.1', resolve));
 
@@ -131,5 +142,21 @@ describe('a server provider asking as the visitor', () => {
     expect(first.headers.get('x-cache')).toBe('MISS');
     expect(again.headers.get('x-cache')).toBe('MISS');
     expect(await other.text()).toContain('ana-s3');
+  });
+});
+
+describe('a server provider asking as nobody', () => {
+  it('reaches the API where the server does, with no cookie, and the page is kept', async () => {
+    asked.length = 0;
+    const first = await fetch(`${BASE}/catalogue`, { headers: { cookie: 'session=s5' } });
+    const again = await fetch(`${BASE}/catalogue`, { headers: { cookie: 'session=s6' } });
+
+    expect(first.status).toBe(200);
+    expect(await first.text()).toContain('/catalogue');
+    // However often it is read again behind the kept page, never with the visitor's session.
+    expect(new Set(asked.map(one => JSON.stringify(one)))).toEqual(
+      new Set([JSON.stringify({ url: '/catalogue', host: 'api.example.test', proto: 'https' })])
+    );
+    expect(again.headers.get('x-cache')).toBe('HIT');
   });
 });

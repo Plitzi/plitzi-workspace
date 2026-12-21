@@ -199,6 +199,8 @@ export type SSRVisitorCredentialsConfig = {
   /**
    * Where this server reaches each of those origins on its own network — `{ 'https://api.example.com':
    * 'http://api.internal:8888' }` — rather than through the public edge. One not named is asked at its own address.
+   * A trusted space's provider that asks one as nobody goes there too, without cookies: its public address may be one
+   * this server cannot reach.
    */
   via?: Record<string, string>;
   /** The cookies carried, by name — the session's. Without it, every cookie the page request came with. */

@@ -220,6 +220,21 @@ describe('externalQueryReader / as the visitor', () => {
     expect(asked).toEqual([]);
   });
 
+  // Asked as nobody, the hop over the server's own network is for the spaces it trusts with it; any other asks the
+  // public address, as it would any site's. The trusted hop itself: `createServer.visitorCredentials.test.ts`.
+  it('asks an API it reaches on its network at its public address for a space it does not trust', async () => {
+    const { asked, base } = answering('{}');
+    const config = { ...api, via: { 'https://api.example.com': 'http://127.0.0.1:1' }, spaces: () => false };
+    await externalQueryReader({ base, outbound: { lookup: publicLookup }, visitor: visitorCredentialsOf(config) })(
+      urlOf({ query: 'https://api.example.com/catalogue' }),
+      new AbortController().signal,
+      { req: visitWith('session=s1'), spaceId: 2, environment: 'production' }
+    );
+
+    expect(asked.map(({ url }) => url)).toEqual(['https://api.example.com/catalogue']);
+    expect(asked[0]?.init.headers).not.toHaveProperty('Cookie');
+  });
+
   it('drops the cookies on a redirect away from the API', async () => {
     const asked: Asked[] = [];
     const base = (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {

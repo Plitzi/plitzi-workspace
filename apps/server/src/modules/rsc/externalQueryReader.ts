@@ -173,7 +173,8 @@ export class ExternalAnswerError extends Error {
  * it (`visitor`): an API it names, from a space it trusts, reached where it says — and the response is marked as read
  * so (`ctx.readAsVisitor`), which keeps it from every cache. A redirect away from that origin drops the cookies, as
  * the Fetch standard drops them. Anywhere else it is refused with what to change, never asked as a stranger: the
- * answer a stranger gets is not the one the page was written for.
+ * answer a stranger gets is not the one the page was written for. One of those APIs asked as nobody, from a trusted
+ * space, is reached where the deployment says too — without cookies, and kept as any answer is.
  */
 export const externalQueryReader = ({
   base = fetch,
@@ -186,10 +187,27 @@ export const externalQueryReader = ({
   outbound?: OutboundOptions;
   visitor?: VisitorCredentials;
 } = {}): ExternalQueryReader => {
-  const asVisitor = async (
-    query: Extract<ServerQuery, { kind: 'url' }>,
-    { req, spaceId, environment }: ExternalQueryAsker
-  ) => {
+  /**
+   * Where this server reaches an API it names (`via`), as one request: the address on its own network, the hop made as
+   * the public edge delivers it, and that origin opened to this request alone. Never for a space not trusted with it.
+   */
+  const hopOf = (query: Extract<ServerQuery, { kind: 'url' }>, req: SSRRequest) => {
+    const through = visitor?.via.get(query.url.origin);
+    if (!through) {
+      return undefined;
+    }
+
+    return {
+      url: new URL(`${query.url.pathname}${query.url.search}`, through),
+      base: throughFetch(query.url, req.ip),
+      outbound: { ...outbound, privateOrigins: [...(outbound?.privateOrigins ?? []), through.origin] }
+    };
+  };
+
+  const trusts = async ({ spaceId, environment }: ExternalQueryAsker) =>
+    !visitor?.spaces || (await visitor.spaces({ spaceId, environment }));
+
+  const asVisitor = async (query: Extract<ServerQuery, { kind: 'url' }>, asker: ExternalQueryAsker) => {
     const origin = query.url.origin;
     if (!visitor?.origins.has(origin)) {
       throw new Error(
@@ -198,28 +216,29 @@ export const externalQueryReader = ({
       );
     }
 
-    if (visitor.spaces && !(await visitor.spaces({ spaceId, environment }))) {
+    if (!(await trusts(asker))) {
       throw new Error(
         `this space may not ask ${origin} as the visitor (credentials: 'include') — the server does not trust it to ` +
           "(rsc.visitorCredentials.spaces); ask it from the browser (runtime: 'client')"
       );
     }
 
-    const through = visitor.via.get(origin);
-    const url = through ? new URL(`${query.url.pathname}${query.url.search}`, through) : query.url;
-    const cookie = cookieOf(req.headers.cookie, visitor.cookies);
+    const cookie = cookieOf(asker.req.headers.cookie, visitor.cookies);
     // Read as the visitor whether or not they have a session: what a stranger is answered is theirs alone too.
-    req.ctx.readAsVisitor = true;
+    asker.req.ctx.readAsVisitor = true;
 
-    return {
-      url,
-      base: through ? throughFetch(query.url, req.ip) : base,
-      headers: { ...(cookie ? { Cookie: cookie } : {}) },
-      // The deployment named where it reaches its own API: that origin is open to this request alone.
-      outbound: through
-        ? { ...outbound, privateOrigins: [...(outbound?.privateOrigins ?? []), through.origin] }
-        : outbound
-    };
+    return { ...hopOf(query, asker.req), headers: { ...(cookie ? { Cookie: cookie } : {}) } };
+  };
+
+  /**
+   * A query asked as nobody of an API the deployment reaches on its own network goes there too, from a space trusted
+   * with it: its public address may be one this server cannot reach — a laptop's, which names itself — and the answer
+   * is the one the edge gives. A space not trusted asks it at its public address, as any other site's.
+   */
+  const asNobody = async (query: Extract<ServerQuery, { kind: 'url' }>, asker: ExternalQueryAsker) => {
+    const hop = visitor?.via.has(query.url.origin) && (await trusts(asker)) ? hopOf(query, asker.req) : undefined;
+
+    return hop && { ...hop, headers: {} };
   };
 
   const read = async (
@@ -227,7 +246,7 @@ export const externalQueryReader = ({
     signal: AbortSignal,
     asker: ExternalQueryAsker
   ): Promise<ExternalAnswer> => {
-    const visit = query.asVisitor ? await asVisitor(query, asker) : undefined;
+    const visit = query.asVisitor ? await asVisitor(query, asker) : await asNobody(query, asker);
     const response = await fetchOutbound(
       visit?.base ?? base,
       visit?.url ?? query.url,

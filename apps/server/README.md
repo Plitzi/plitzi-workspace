@@ -1370,6 +1370,10 @@ whose answer is not the one the page was written for. A redirect away from the o
 standard does. A page or a `/_rsc` refresh read so is kept by no cache — not even the same visitor's next visit, which
 would show what a write a moment ago made untrue (`req.ctx.readAsVisitor`, `Cache-Control: no-store`).
 
+A provider of a trusted space that asks one of those APIs as nobody — no `credentials: 'include'` — goes `via` too,
+without cookies, and its page is kept as any other: the API's public address may be one the server cannot reach (a
+laptop's names itself, resolving to the server's own loopback). A space not trusted asks it at its public address.
+
 ### `/_rsc` endpoint
 
 The server automatically registers `GET /_rsc` when `adapters.space.rscData` is provided. The endpoint:

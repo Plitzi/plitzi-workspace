@@ -288,6 +288,7 @@ modes**, chosen in Settings with **Data source** (`definition.runtime`):
    ask (`spaces` — on a server that serves its customers' spaces too, its own alone). Anywhere else it is the
    provider's error, naming that setting; never asked as a stranger. A redirect away from the origin drops the
    cookies, and a page or a `/_rsc` refresh read that way is kept by no cache (`ctx.readAsVisitor`).
+   A trusted space's provider asking one of those origins as nobody is reached `via` too, without cookies, and kept.
 4. **Only a page's tree and its layouts are resolved.** `collectServerElements` never walks into a component's tree,
    so authoring refuses a `runtime: 'server'` element inside one (`server-provider-in-component`). Server data is on
    unless the schema says `rsc: { enabled: false }` — the page render and `connectorRscData` read it the same way, so a
