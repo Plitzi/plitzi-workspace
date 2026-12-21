@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
+import { useCommonStoreSync } from '@plitzi/sdk-shared/store';
 import { withNotificationsCss } from '@plitzi/sdk-shared/style';
 
 import StyleAdvanceEditor from './StyleAdvanceEditor';
@@ -37,7 +38,21 @@ vi.mock('@plitzi/sdk-shared/hooks', async () => ({
 
 const NOTIFICATIONS = { background: '#111' };
 
+/** The editor on a space, and the space's CSS changed as anybody changes it. */
 const editor = (customCss: string) => {
+  let put: (css: string) => void = () => undefined;
+  const Space = () => {
+    const [css, setCss] = useState(customCss);
+    put = setCss;
+    useCommonStoreSync('schema.settings.customCss', css);
+
+    return null;
+  };
+  const change = (css: string) =>
+    act(async () => {
+      put(css);
+      await Promise.resolve();
+    });
   const schemaUpdateSettings = vi.fn();
   render(
     <StoreProvider
@@ -46,13 +61,14 @@ const editor = (customCss: string) => {
         style: { variables: { color: { brand: '#05f' }, spacing: { gap: '8px' } } }
       }}
     >
+      <Space />
       <SchemaContext value={{ schemaUpdateSettings }}>
         <StyleAdvanceEditor />
       </SchemaContext>
     </StoreProvider>
   );
 
-  return { schemaUpdateSettings, field: screen.getByLabelText<HTMLTextAreaElement>('Custom CSS') };
+  return { change, schemaUpdateSettings, field: screen.getByLabelText<HTMLTextAreaElement>('Custom CSS') };
 };
 
 beforeEach(() => {
@@ -91,6 +107,39 @@ describe('StyleAdvanceEditor', () => {
       withNotificationsCss('.hero{color:blue}', NOTIFICATIONS),
       'customCss'
     );
+  });
+
+  // The editor kept the text it opened with: the next key saved it whole over what somebody else had written.
+  it('shows the CSS somebody else changed, and saves an edit on top of it', async () => {
+    const { change, field, schemaUpdateSettings } = editor('.a{}');
+
+    await change('.a{} .theirs{}');
+    expect(field.value).toBe('.a{} .theirs{}');
+    expect(schemaUpdateSettings).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: `${field.value} .mine{}` } });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(schemaUpdateSettings).toHaveBeenCalledWith('.a{} .theirs{} .mine{}', 'customCss');
+  });
+
+  it('keeps what is being written as another change arrives, and an undo is shown once it is saved', async () => {
+    const { change, field } = editor('.a{}');
+
+    fireEvent.change(field, { target: { value: '.a{} .mine{}' } });
+    await change('.b{}');
+    expect(field.value).toBe('.a{} .mine{}');
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    await change('.a{} .mine{}');
+    expect(field.value).toBe('.a{} .mine{}');
+
+    await change('.a{}');
+    expect(field.value).toBe('.a{}');
   });
 
   it('formats the CSS through the server and saves what changed', async () => {

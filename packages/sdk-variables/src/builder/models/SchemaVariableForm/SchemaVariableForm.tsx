@@ -12,25 +12,31 @@ import VariableValue from './VariableValue';
 import type { Environment, QueryParams, RouteParams, SchemaVariable } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
 
-export const schemaVariableFormSchema = z
-  .object({
-    name: z
-      .string()
-      .min(4)
-      .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_]+)$/i, {
-        message: 'Name only can be letters, numbers and _ -'
-      }),
-    category: z.string(), // .min(4),
-    type: z.enum(SCHEMA_VARIABLE_TYPES),
-    // As the field holds it: a number's as its text, a switch's as its state — made the type's own at submit.
-    value: z.union([z.string(), z.number(), z.boolean()]),
-    subValues: z.array(z.record(z.string(), z.any())).optional()
-  })
-  .superRefine(({ type, value }, ctx) => {
-    if (schemaVariableValueKind(type) === 'number' && !isNumberText(value)) {
-      ctx.addIssue({ code: 'custom', path: ['value'], message: 'A number' });
-    }
-  });
+const newNameSchema = z
+  .string()
+  .min(4)
+  .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_]+)$/i, { message: 'Name only can be letters, numbers and _ -' });
+
+const variableSchema = (name: z.ZodType<string>) =>
+  z
+    .object({
+      name,
+      category: z.string(), // .min(4),
+      type: z.enum(SCHEMA_VARIABLE_TYPES),
+      // As the field holds it: a number's as its text, a switch's as its state — made the type's own at submit.
+      value: z.union([z.string(), z.number(), z.boolean()]),
+      subValues: z.array(z.record(z.string(), z.any())).optional()
+    })
+    .superRefine(({ type, value }, ctx) => {
+      if (schemaVariableValueKind(type) === 'number' && !isNumberText(value)) {
+        ctx.addIssue({ code: 'custom', path: ['value'], message: 'A number' });
+      }
+    });
+
+export const schemaVariableFormSchema = variableSchema(newNameSchema);
+
+/** One the space holds already: its name is not the form's to refuse, in a field that cannot be written in. */
+const keptVariableFormSchema = variableSchema(z.string());
 
 /** What a number's field holds that is a number: `5`, `-2.5` — never empty, never `5px`. */
 const isNumberText = (value: unknown): boolean =>
@@ -99,7 +105,7 @@ const SchemaVariableForm = ({
       type,
       subValues: subValues?.map(each => ({ ...each, value: asFieldValue(type, each.value) }))
     },
-    config: { schema: schemaVariableFormSchema }
+    config: { schema: isNewRecord ? schemaVariableFormSchema : keptVariableFormSchema }
   });
 
   const { fields, append, remove, move } = useFieldArray({

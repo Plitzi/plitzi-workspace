@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import { get, debounce } from '@plitzi/plitzi-ui/helpers';
-import { useCallback, useMemo, useState, use } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react';
 
 import { useNetwork } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
@@ -25,26 +25,40 @@ const StyleAdvanceEditor = () => {
     () => splitNotificationsCss(typeof customCssProp === 'string' ? customCssProp : ''),
     [customCssProp]
   );
-  const [customCss, setCustomCss] = useState(() => stored.customCss);
+  // What is being written, until the space holds it. Without one the editor shows the space's CSS as it changes — by
+  // somebody else, an undo, the Keyframes panel: kept as it opened, the next key saved the old text over theirs.
+  const [draft, setDraft] = useState<{ css: string; savedOver?: string } | undefined>(undefined);
+  if (draft?.savedOver !== undefined && draft.savedOver !== stored.customCss) {
+    setDraft(undefined);
+  }
+
+  const customCss = draft?.css ?? stored.customCss;
+  const storedCss = useRef(stored.customCss);
+  useEffect(() => {
+    storedCss.current = stored.customCss;
+  }, [stored.customCss]);
+
   const schemaUpdateSettingsDebounce = useMemo(
-    () => schemaUpdateSettings && debounce(schemaUpdateSettings, 500),
+    () =>
+      schemaUpdateSettings &&
+      debounce((css: string) => {
+        setDraft(written => written && { ...written, savedOver: storedCss.current });
+        schemaUpdateSettings(css, 'customCss');
+      }, 500),
     [schemaUpdateSettings]
   );
   const { server, webKey } = use(NetworkContext);
   const { networkQuery, networkLoading } = useNetwork({ initLoading: false, server, webKey });
 
   const save = useCallback(
-    (own: string) => schemaUpdateSettingsDebounce?.(withNotificationsCss(own, stored.notifications), 'customCss'),
+    (own: string) => {
+      setDraft({ css: own });
+      schemaUpdateSettingsDebounce?.(withNotificationsCss(own, stored.notifications));
+    },
     [schemaUpdateSettingsDebounce, stored.notifications]
   );
 
-  const handleChange = useCallback(
-    (value: string | number | boolean) => {
-      save(String(value));
-      setCustomCss(String(value));
-    },
-    [save]
-  );
+  const handleChange = useCallback((value: string | number | boolean) => save(String(value)), [save]);
 
   const handleFormat = useCallback(async () => {
     const response = await networkQuery<{ data: string }>(
@@ -58,7 +72,6 @@ const StyleAdvanceEditor = () => {
 
     const customCssPretty = get(response, 'data', customCss);
     if (customCssPretty !== customCss) {
-      setCustomCss(customCssPretty);
       save(customCssPretty);
     }
   }, [networkQuery, customCss, save]);

@@ -1,9 +1,9 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { StyleVariableCategory } from '@plitzi/sdk-shared';
 
-import StyleVariableForm from './StyleVariableForm';
+import StyleVariableForm, { styleVariableFormSchema } from './StyleVariableForm';
 
 /** What a colour's form opens with: its colours, however they were written. */
 describe('StyleVariableForm', () => {
@@ -29,6 +29,15 @@ describe('StyleVariableForm', () => {
     );
 
     expect(valuesOf(container)).toEqual(expect.arrayContaining(['#3e6a39', '#1f3a1c']));
+  });
+
+  // The rule the space is held to: a name with a space in it was taken here, and refused as it was saved.
+  it('takes the names the space does', () => {
+    const takes = (name: string) =>
+      styleVariableFormSchema.safeParse({ name, category: StyleVariableCategory.SPACING, value: '8px' }).success;
+
+    expect(['brand-ink', '2xl', '_gap', 'bg', 'color-background-primary'].every(takes)).toBe(true);
+    expect(['brand color', '--gap', 'a.b.c'].map(takes)).toEqual([false, false, false]);
   });
 
   // A shadow per scheme opened empty as one value, and saving it lost both: it opens per theme, as it is kept.
@@ -61,5 +70,26 @@ describe('StyleVariableForm', () => {
     expect([...container.querySelectorAll('input')].map(input => input.placeholder)).toEqual(
       expect.arrayContaining(['Light (optional)', 'Dark (optional)'])
     );
+  });
+
+  // Its name was checked by the rule of a new one, in a field that cannot be written in: Update did nothing.
+  it('saves one the space holds, whatever its name', async () => {
+    const onSubmit = vi.fn();
+    render(<StyleVariableForm name="a.b" category={StyleVariableCategory.SPACING} value="4px" onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ name: 'a.b', category: StyleVariableCategory.SPACING, value: '4px' })
+    );
+  });
+
+  it('offers a category to a new variable alone: one kept is updated in its own', () => {
+    const kept = render(<StyleVariableForm name="gap" category={StyleVariableCategory.SPACING} value="4px" />);
+    expect((kept.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true);
+    kept.unmount();
+
+    const added = render(<StyleVariableForm name="gap" category={StyleVariableCategory.SPACING} isNewRecord />);
+    expect((added.getByRole('combobox') as HTMLSelectElement).disabled).toBe(false);
   });
 });

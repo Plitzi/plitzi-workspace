@@ -5,15 +5,12 @@ import { useCallback, useState } from 'react';
 import { z } from 'zod';
 
 import { isStyleVariableCategory, StyleVariableCategory } from '@plitzi/sdk-shared';
+import { STYLE_VARIABLE_NAME } from '@plitzi/sdk-shared/style';
 
 import type { StyleThemeValue, StyleVariableValue } from '@plitzi/sdk-shared';
 import type { ChangeEvent, MouseEvent } from 'react';
 
-const nameSchema = z
-  .string()
-  .min(3, 'Too Short')
-  .max(20, 'Too Long')
-  .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_-]+)$/i, 'Invalid Name');
+const nameSchema = z.string().regex(STYLE_VARIABLE_NAME, 'Letters, digits, - and _, without the --');
 
 /** A spacing value a rule can use: 0, auto, a length, or a CSS function of them. */
 const isSpacing = (value: string): boolean =>
@@ -40,24 +37,18 @@ const anyText = z.string().min(1);
  * A colour is always an object of its schemes. Spacing, shadow and custom are one value, or one per scheme — a shadow
  * deeper in the dark, a block shown in one scheme only — as the space keeps them: the form opens each as it is stored.
  */
-export const styleVariableFormSchema = z.discriminatedUnion('category', [
-  z.object({ name: nameSchema, category: z.literal(StyleVariableCategory.COLOR), value: themed(anyText) }),
-  z.object({
-    name: nameSchema,
-    category: z.literal(StyleVariableCategory.SHADOW),
-    value: z.union([anyText, themed(anyText)])
-  }),
-  z.object({
-    name: nameSchema,
-    category: z.literal(StyleVariableCategory.SPACING),
-    value: z.union([spacing, themed(spacing)])
-  }),
-  z.object({
-    name: nameSchema,
-    category: z.literal(StyleVariableCategory.CUSTOM),
-    value: z.union([anyText, themed(anyText)])
-  })
-]);
+const variableSchema = (name: z.ZodType<string>) =>
+  z.discriminatedUnion('category', [
+    z.object({ name, category: z.literal(StyleVariableCategory.COLOR), value: themed(anyText) }),
+    z.object({ name, category: z.literal(StyleVariableCategory.SHADOW), value: z.union([anyText, themed(anyText)]) }),
+    z.object({ name, category: z.literal(StyleVariableCategory.SPACING), value: z.union([spacing, themed(spacing)]) }),
+    z.object({ name, category: z.literal(StyleVariableCategory.CUSTOM), value: z.union([anyText, themed(anyText)]) })
+  ]);
+
+export const styleVariableFormSchema = variableSchema(nameSchema);
+
+/** One the space holds already: its name is not the form's to refuse, in a field that cannot be written in. */
+const keptVariableFormSchema = variableSchema(z.string());
 
 type FormValues = z.infer<typeof styleVariableFormSchema>;
 type ThemedField = { default: string; light: string; dark: string };
@@ -109,7 +100,10 @@ const StyleVariableForm = ({
   onSubmit
 }: StyleVariableFormProps) => {
   const [defaultValues, setDefaultValues] = useState(normalizeValue(category, name, value));
-  const form = useForm({ defaultValues, config: { schema: styleVariableFormSchema } });
+  const form = useForm({
+    defaultValues,
+    config: { schema: isNewRecord ? styleVariableFormSchema : keptVariableFormSchema }
+  });
   const watchCategory = useFormWatch(form.formMethods, 'category');
   const watchValue = useFormWatch(form.formMethods, 'value') as FormValues['value'] | undefined;
   // A colour is always per scheme; the rest, as stored or as the person chooses.
@@ -157,7 +151,8 @@ const StyleVariableForm = ({
     >
       <Form.Body gap={2}>
         <Form.Input name="name" placeholder="Name" size="xs" disabled={!isNewRecord} />
-        <Form.Select name="category" size="xs" onChange={handleChangeValue}>
+        {/* A variable is kept under its category: updated under another, there was none to update and nothing saved. */}
+        <Form.Select name="category" size="xs" disabled={!isNewRecord} onChange={handleChangeValue}>
           <option value={StyleVariableCategory.COLOR}>Colors</option>
           <option value={StyleVariableCategory.SPACING}>Spacing</option>
           <option value={StyleVariableCategory.SHADOW}>Shadow</option>

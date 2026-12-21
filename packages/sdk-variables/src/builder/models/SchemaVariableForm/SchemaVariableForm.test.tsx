@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import SchemaVariableForm, { asVariableValue } from './SchemaVariableForm';
 
@@ -29,5 +29,15 @@ describe('SchemaVariableForm', () => {
     const number = render(<SchemaVariableForm name="age" type="number" value={5} />);
 
     expect([...number.container.querySelectorAll('input')].map(input => input.value)).toContain('5');
+  });
+
+  // Its name was checked by the rule of a new one, in a field that cannot be written in: Update did nothing.
+  it.each(['url', 'site-name'])('saves %s, one the space holds, whatever its name', async name => {
+    const onSubmit = vi.fn();
+    render(<SchemaVariableForm name={name} type="text" value="x" onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name, value: 'x' })));
   });
 });
