@@ -42,6 +42,7 @@ export const buildRaw = () => {
     headersSent: false,
     statusCode: 200,
     setHeader: () => undefined,
+    removeHeader: () => undefined,
     getHeaders: () => ({}),
     writeHead() {
       this.headersSent = true;
@@ -73,6 +74,7 @@ export const buildRes = () => {
     status: 200,
     headers: {},
     setHeader: () => undefined,
+    removeHeader: () => undefined,
     setStatus: code => {
       sent.status = code;
     },

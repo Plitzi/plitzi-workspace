@@ -50,6 +50,8 @@ export type SSRResponseHelpers = {
   /** An array sets the header once per entry, which `Set-Cookie` needs: a response that grants a session writes
    *  several, and collapsing them into one string would produce a single malformed cookie. */
   setHeader: (name: string, value: string | string[]) => void;
+  /** Takes back a header an earlier stage set, whatever the case of its name. Never `delete` on `headers`: that is a copy. */
+  removeHeader: (name: string) => void;
   setStatus: (code: number) => void;
   /**
    * A `Buffer` is sent byte for byte and never compressed: it is how a binary reaches the wire — a font file, an

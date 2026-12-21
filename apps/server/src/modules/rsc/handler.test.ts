@@ -64,6 +64,7 @@ describe('handleRsc', () => {
       setHeader: (name, value) => {
         sent.headers[name] = value;
       },
+      removeHeader: () => undefined,
       setStatus: () => undefined,
       send: body => {
         sent.body = typeof body === 'string' ? body : body.toString('utf-8');

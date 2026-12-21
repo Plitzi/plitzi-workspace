@@ -24,8 +24,11 @@ const DIRECTIVES: Record<ContentSecurityDirective, true> = {
   'base-uri': true
 };
 
-/** What the page's own policy writes itself from what is listed (`pageScriptDirectives`), never as a plain list. */
-const PAGE_OWN: readonly ContentSecurityDirective[] = ['script-src', 'object-src', 'base-uri'];
+/**
+ * What the page's own policy writes itself from what is listed (`pageScriptDirectives`, `pageStyleDirectives`), never as
+ * a plain list.
+ */
+const PAGE_OWN: readonly ContentSecurityDirective[] = ['script-src', 'style-src', 'object-src', 'base-uri'];
 
 // Object.keys says string of any object; these are exactly DIRECTIVES' keys, which the Record holds to the union.
 const DIRECTIVE_LIST = Object.keys(DIRECTIVES) as ContentSecurityDirective[];
@@ -49,9 +52,16 @@ const KEYWORDS: Partial<Record<string, readonly ContentSecurityDirective[] | 'al
   "'wasm-unsafe-eval'": ['script-src']
 };
 
-/** An address: a scheme (https or wss) or none, a host — its first label may be `*` — an optional port and path. */
+/**
+ * An address: a scheme (https or wss) or none, a host — its first label may be `*` — an optional port and path. Its
+ * path never holds a `;` or a `,`: the first ends the directive and the second the policy, so what follows would be a
+ * directive of its own (`https://a.com/x;sandbox`). A source writes them `%3B` and `%2C`.
+ */
 const HOST_SOURCE =
-  /^((https|wss):\/\/)?(\*\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(:(\d{1,5}|\*))?(\/[A-Za-z0-9._~%!$&'()*+,;=:@/-]*)?$/i;
+  /^((https|wss):\/\/)?(\*\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(:(\d{1,5}|\*))?(\/[A-Za-z0-9._~%!$&'()*+=:@/-]*)?$/i;
+
+/** What a header's value cannot carry: Node refuses to send one with it, and every response of the host answered 500. */
+const UNSENDABLE = /[^\t\x20-\x7e\x80-\xff]/u;
 
 /** A header's name, as HTTP writes one (a token). */
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
@@ -94,7 +104,8 @@ const isDirective = (value: string): value is ContentSecurityDirective => Object
 
 /** Why a source is not one `directive` takes, or nothing. */
 const sourceProblem = (directive: ContentSecurityDirective, source: string): string | undefined => {
-  const keyword = KEYWORDS[source.toLowerCase()];
+  const word = source.toLowerCase();
+  const keyword = Object.hasOwn(KEYWORDS, word) ? KEYWORDS[word] : undefined;
   if (keyword !== undefined) {
     return keyword === 'all' || keyword.includes(directive) ? undefined : `${source} is not one ${directive} takes`;
   }
@@ -155,8 +166,10 @@ export const checkContentSecurity = (value: unknown): Checked<ContentSecurity> =
       continue;
     }
 
-    if (key === 'script-src' && sources.includes("'none'")) {
-      problems.push("script-src: 'none' would stop the page's own scripts — list the sources it may load besides them");
+    if ((key === 'script-src' || key === 'style-src') && sources.includes("'none'")) {
+      problems.push(
+        `${key}: 'none' would stop the page's own ${key === 'script-src' ? 'scripts' : 'styles'} — list the sources it may load besides them`
+      );
       continue;
     }
 
@@ -197,7 +210,7 @@ export const checkResponseHeaders = (value: unknown): Checked<ResponseHeaders> =
       continue;
     }
 
-    const owned = OWNED_HEADERS[lower];
+    const owned = Object.hasOwn(OWNED_HEADERS, lower) ? OWNED_HEADERS[lower] : undefined;
     if (owned || lower.startsWith('proxy-')) {
       problems.push(`${name} is not set here: it is ${owned ?? 'a connection’s, never a response’s'}`);
       continue;
@@ -216,6 +229,14 @@ export const checkResponseHeaders = (value: unknown): Checked<ResponseHeaders> =
 
     if (/[\r\n\0]/.test(headerValue) || headerValue.length > MAX_HEADER_VALUE) {
       problems.push(`${name}'s value is one line of ${String(MAX_HEADER_VALUE)} characters at most`);
+      continue;
+    }
+
+    const unsendable = UNSENDABLE.exec(headerValue)?.[0];
+    if (unsendable) {
+      problems.push(
+        `${name}'s value has a ${unsendable} in it, which a header cannot carry: write plain text, with straight quotes`
+      );
       continue;
     }
 
@@ -266,7 +287,24 @@ const directiveOf = (directive: ContentSecurityDirective, sources: readonly stri
 };
 
 /**
- * The policy's directives for the sources listed, but those the page's own policy writes (`pageScriptDirectives`):
+ * What a page's styles are held to once `style-src` lists sources — or `default-src` does, which stands for every kind
+ * not listed: those beside the address itself, `ownOrigins` (a plugin published elsewhere brings its stylesheet) and
+ * `'unsafe-inline'`. The page writes its own styles in it — its fonts' faces, a tenant's colours, the `style` of an
+ * element — and a policy without that word drew it with none of them. Nothing while neither lists any.
+ */
+export const pageStyleDirectives = (security: ContentSecurity, ownOrigins: readonly string[]): string[] => {
+  const listed = security['style-src'] ?? security['default-src'] ?? [];
+  if (listed.length === 0) {
+    return [];
+  }
+
+  const sources = listed.filter(source => source !== "'none'");
+
+  return [`style-src ${[...new Set(["'self'", "'unsafe-inline'", ...ownOrigins, ...sources])].join(' ')}`];
+};
+
+/**
+ * The policy's directives for the sources listed, but those the page's own policy writes (`pageScriptDirectives`, `pageStyleDirectives`):
  * each kind its own, the address itself always among them (`'self'`) unless `'none'` is all it lists. The upgrade of
  * `http:` requests is apart: it refuses nothing, and a report-only policy ignores it.
  */

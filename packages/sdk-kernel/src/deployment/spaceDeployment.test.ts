@@ -1,7 +1,13 @@
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { spaceDeploymentMiddleware } from './spaceDeployment';
+import { buildResponseHelpers } from '../http/buildResponseHelpers';
+import { applySecurityHeaders } from '../http/securityHeaders';
 
+import type { RawResponse } from '../http/buildResponseHelpers';
 import type { SSRPageAdapters, SSRSpaceDeployment } from '../types';
 import type { SSRRequest, SSRResponseHelpers } from '../types';
 
@@ -18,6 +24,12 @@ const run = async (deployment: SSRSpaceDeployment, sent: Record<string, string> 
     headers,
     setHeader: (name: string, value: string) => {
       headers[name] = value;
+    },
+    removeHeader: (name: string) => {
+      const set = Object.keys(headers).find(each => each.toLowerCase() === name.toLowerCase());
+      if (set) {
+        Reflect.deleteProperty(headers, set);
+      }
     },
     setStatus: vi.fn(),
     send: vi.fn(),
@@ -125,5 +137,27 @@ describe('spaceDeploymentMiddleware — a host’s own headers', () => {
     expect(Object.entries(headers).filter(([name]) => name.toLowerCase() === 'referrer-policy')).toEqual([
       ['referrer-policy', 'no-referrer']
     ]);
+  });
+});
+
+/** Over Node's own response: its `getHeaders()` is a copy, so what was "deleted" from it was sent all the same. */
+describe('spaceDeploymentMiddleware — https on a domain', () => {
+  const sentFor = async (hsts: 'off' | 'host' | 'subdomains') => {
+    const raw = new ServerResponse(new IncomingMessage(new Socket()));
+    const res = buildResponseHelpers(raw as RawResponse);
+    const req = { ctx: {}, protocol: 'https', hostname: 'shop.example' } as unknown as SSRRequest;
+    applySecurityHeaders(req, res, {}, 443);
+    const adapters = {
+      space: { resolve: () => Promise.resolve({ spaceId: 42, security: { hsts } }) }
+    } as unknown as SSRPageAdapters;
+    await spaceDeploymentMiddleware(adapters, {})(req, res, () => Promise.resolve());
+
+    return raw.getHeader('strict-transport-security');
+  };
+
+  it('sends what the owner chose, and nothing at all when they turned it off', async () => {
+    expect(await sentFor('subdomains')).toBe('max-age=31536000; includeSubDomains');
+    expect(await sentFor('host')).toBe('max-age=31536000');
+    expect(await sentFor('off')).toBeUndefined();
   });
 });

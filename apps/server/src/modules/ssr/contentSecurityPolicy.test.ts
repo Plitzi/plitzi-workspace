@@ -81,7 +81,7 @@ describe('a page’s policies', () => {
       trustedTypes: false,
       frameAncestors: undefined,
       contentSecurity: { 'script-src': ['https://www.googletagmanager.com'] },
-      ownScriptOrigins: ['https://plugins.example']
+      ownOrigins: ['https://plugins.example']
     });
 
     expect(reportOnly).toBe(

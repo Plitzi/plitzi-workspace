@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createOidcProvider, discoverOidc } from './oidc';
 import { fakeIssuer } from '../../tests/fakeIssuer';
+import { exchangeCodeForToken } from '../client';
 import { createSocialAuth } from '../index';
 
+import type { OAuthFlowState } from '../state';
 import type { OAuthProfile } from '../types';
 import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 
@@ -69,6 +71,48 @@ describe('reading an issuer', () => {
 
     await expect(discoverOidc(idp.issuer)).rejects.toThrow(/is for "https:\/\/other.test"/);
     await expect(discoverOidc('http://idp.example.test')).rejects.toThrow(/https:\/\//);
+  });
+});
+
+/** A customer writes their workspace's issuer: read as it came, it made the server ask its own network for them. */
+describe('an issuer a customer wrote', () => {
+  const lookup = (address: string) => () => Promise.resolve([{ address }]);
+
+  it('is never read off the server’s own network, by address or by what a name resolves to', async () => {
+    const asked = vi.fn();
+    vi.stubGlobal('fetch', asked);
+
+    await expect(discoverOidc('https://169.254.169.254', {})).rejects.toThrow('Could not reach The discovery document');
+    await expect(discoverOidc('http://localhost:6379', {})).rejects.toThrow('Could not reach The discovery document');
+    await expect(discoverOidc('https://redis.acme.test', { lookup: lookup('10.0.0.7') })).rejects.toThrow(
+      'Could not reach The discovery document'
+    );
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('has its token endpoint and its keys held to the same', async () => {
+    const idp = issuerFor();
+    const outbound = { lookup: vi.fn(lookup('93.184.216.34')) };
+    const provider = await createOidcProvider({
+      id: 'sso-1',
+      label: 'Acme',
+      issuer: idp.issuer,
+      clientId: 'plitzi',
+      clientSecret: 'secret',
+      redirectUri: 'https://api.test/auth/sso-1/callback',
+      outbound
+    });
+    outbound.lookup.mockImplementation(lookup('10.0.0.7'));
+    const flow = { nonce: 'state', idNonce: 'n-1', verifier: 'v' } as OAuthFlowState; // What an exchange reads of it.
+
+    await expect(exchangeCodeForToken(provider, 'code', flow)).rejects.toThrow('Request host is not allowed');
+    await expect(
+      provider.fetchProfile({
+        accessToken: 'a',
+        idToken: idp.sign({ sub: 'u', aud: 'plitzi', nonce: 'n-1' }),
+        nonce: 'n-1'
+      })
+    ).rejects.toThrow('Could not reach The key set');
   });
 });
 

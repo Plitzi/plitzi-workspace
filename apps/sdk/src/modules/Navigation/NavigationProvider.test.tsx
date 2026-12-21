@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
@@ -255,5 +255,106 @@ describe('a space under maintenance', () => {
     await act(() => Promise.resolve());
 
     expect(ensure).toHaveBeenCalledWith('sign-in');
+  });
+});
+
+/**
+ * A link to a section of the page on screen that says how it scrolls is the router's, not the browser's: it lands at
+ * once — never after a view transition or the page's server data, neither of which a section brings.
+ */
+describe('a section of the page on screen', () => {
+  const At = ({ at }: { at: { address: string } }) => {
+    const { pathname, hash } = useLocation();
+    at.address = `${pathname}${hash}`;
+
+    return null;
+  };
+
+  const spaceAt = ({ maintenance = false, viewTransitions = false, rsc = false } = {}) =>
+    createStore<Partial<SdkState>>({
+      pageDefinitions: {
+        home: page('home', { slug: '', default: true }),
+        pricing: page('pricing', { slug: 'pricing' }),
+        closed: page('closed', { pageType: 'maintenance' })
+      },
+      schema: { pageFolders: [], variables: {}, flags: {}, settings: { viewTransitions } },
+      render: maintenance ? { maintenance: { since: '2026-12-05T10:00:00.000Z' } } : {},
+      rsc: { enabled: rsc }
+    } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
+
+  const go = (store: ReturnType<typeof spaceAt>, url: string) =>
+    act(() => {
+      (store.get('navigation.navigate') as (url: string, how?: object) => void)(url, {
+        scroll: { behavior: 'smooth', block: 'center' }
+      });
+    });
+
+  const followAt = (from: string, url: string, options: Parameters<typeof spaceAt>[0]) => {
+    const at = { address: '' };
+    const store = spaceAt(options);
+    render(
+      <MemoryRouter initialEntries={[from]}>
+        <StoreProvider store={store}>
+          <NavigationProvider>
+            <At at={at} />
+          </NavigationProvider>
+        </StoreProvider>
+      </MemoryRouter>
+    );
+    go(store, url);
+
+    return { at: at.address, pending: store.get('navigation.pendingLocation') };
+  };
+
+  const startViewTransition = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    Object.assign(document, { startViewTransition });
+    startViewTransition.mockClear();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'startViewTransition');
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['by its fragment', '/pricing', '#plans', '/pricing#plans'],
+    ['by the page’s own address', '/pricing', '/pricing#plans', '/pricing#plans'],
+    ['on the home', '/', '#plans', '/#plans']
+  ])('is landed on at once, named %s', (_name, from, url, at) => {
+    expect(followAt(from, url, { viewTransitions: true, rsc: true })).toEqual({ at, pending: '' });
+    expect(startViewTransition).not.toHaveBeenCalled();
+  });
+
+  it('is landed on under maintenance too, on the page that says so', () => {
+    expect(followAt('/', '#contact', { maintenance: true }).at).toBe('/#contact');
+  });
+
+  it('another page’s section is still a move between pages', () => {
+    followAt('/', '/pricing#plans', { viewTransitions: true });
+
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+  });
+
+  it('is scrolled to in a widget, which has no router', () => {
+    const store = createStore<Partial<SdkState>>({
+      pageDefinitions: { home: page('home', { slug: '', default: true }) },
+      schema: { pageFolders: [], variables: {}, flags: {}, settings: {} },
+      render: { renderMode: 'widget' }
+    } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
+    render(
+      <StoreProvider store={store}>
+        <NavigationProvider>
+          <section id="plans" />
+        </NavigationProvider>
+      </StoreProvider>
+    );
+    const scrollIntoView = vi.fn();
+    Object.assign(document.getElementById('plans') ?? {}, { scrollIntoView });
+    go(store, '#plans');
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   });
 });

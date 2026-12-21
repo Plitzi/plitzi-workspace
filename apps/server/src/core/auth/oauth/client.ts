@@ -1,7 +1,17 @@
+import { fetchOutbound } from '@plitzi/sdk-kernel/outbound';
+
 import { OAuthFailure } from './types';
 
 import type { OAuthFlowState } from './state';
 import type { OAuthProvider, OAuthTokens } from './types';
+import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
+
+/** A request to a provider: judged, each redirect too, where a customer wrote its addresses (`OAuthProvider.outbound`). */
+export const providerFetch = (
+  url: string,
+  init: RequestInit,
+  outbound: OutboundOptions | undefined
+): Promise<Response> => (outbound ? fetchOutbound(fetch, new URL(url), init, outbound) : fetch(url, init));
 
 export function buildAuthorizationUrl(provider: OAuthProvider, state: OAuthFlowState, challenge?: string): string {
   const params = new URLSearchParams({
@@ -44,15 +54,19 @@ export async function exchangeCodeForToken(
     body.set('code_verifier', state.verifier);
   }
 
-  const response = await fetch(provider.tokenUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Accept: 'application/json',
-      ...provider.tokenHeaders
+  const response = await providerFetch(
+    provider.tokenUrl,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+        ...provider.tokenHeaders
+      },
+      body
     },
-    body
-  });
+    provider.outbound
+  );
 
   if (!response.ok) {
     throw new OAuthFailure('exchange_failed', `${provider.id} rejected the authorization code (${response.status})`);

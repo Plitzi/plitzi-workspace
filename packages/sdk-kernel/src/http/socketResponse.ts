@@ -57,6 +57,13 @@ export const socketResponse = (socket: Duplex): RawResponse => {
       headers[name] = value;
     },
     getHeaders: () => ({ ...headers }),
+    removeHeader: name => {
+      for (const set of Object.keys(headers)) {
+        if (set.toLowerCase() === name.toLowerCase()) {
+          Reflect.deleteProperty(headers, set);
+        }
+      }
+    },
     writeHead: (code, extra) => {
       statusCode = code;
       Object.assign(headers, extra);

@@ -1,3 +1,5 @@
+import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
+
 export interface OAuthProviderConfig {
   clientId: string;
   clientSecret: string;
@@ -44,6 +46,12 @@ export interface OAuthProvider {
   authorizationParams?: Record<string, string>;
   /** Extra headers on the token request. GitHub returns form-encoded bodies unless asked for JSON. */
   tokenHeaders?: Record<string, string>;
+  /**
+   * Given where the provider's addresses were written by a customer (a workspace's own identity provider), never by
+   * whoever runs the server: every request to them is held to the public network, like any authored one
+   * (`fetchOutbound`), but for the origins named here.
+   */
+  outbound?: OutboundOptions;
   /** OpenID Connect: send the flow's `nonce` with the authorization request, for the ID token to carry back. */
   sendsNonce?: boolean;
   fetchProfile: (tokens: OAuthTokens) => Promise<OAuthProfile>;

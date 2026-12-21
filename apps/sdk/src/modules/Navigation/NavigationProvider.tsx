@@ -10,6 +10,7 @@ import {
   matchRoutePath,
   getRouteParams,
   notFoundPageFor,
+  scrollToSection,
   useScrollToHash
 } from '@plitzi/sdk-navigation';
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
@@ -55,6 +56,18 @@ const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms
  * from the server instead: a part is one small file, and past this the network is not going to bring it soon.
  */
 const PARTS_TIMEOUT_MS = 10_000;
+
+/** Whether `target` is a section of the page at `here`: the two differ in the target's `#fragment` and nothing else. */
+const isSectionOf = (target: string, here: string): boolean => {
+  const [address, section] = target.split('#', 2);
+  const place = (url: string): string => {
+    const [path, search = ''] = url.split('?', 2);
+
+    return `${path.replace(/\/+$/, '')}?${search}`;
+  };
+
+  return Boolean(section) && place(address) === place(here);
+};
 
 /** A page the document keeps from its visitor: withheld, drawn as a refusal, until the server is asked again. */
 const keptFromVisitor = (page: Element | undefined): boolean => pageWithheldOf(page?.attributes) !== undefined;
@@ -325,6 +338,20 @@ const NavigationCore = ({
 
       const target = resolveTarget(url);
       const ticket = ++latestNavigation.current;
+      // A section of the page on screen: nothing of it is missing, and nothing of it is drawn again. Sent the way a page
+      // is, it waited for the page's server data, or a second for a view transition nothing ended — and under
+      // maintenance, or in a widget, which has no router, it went nowhere.
+      if (isSectionOf(target, hereRef.current)) {
+        store.set('navigation.pendingLocation', '');
+        if (navigateRef.current) {
+          void navigateRef.current(target, { replace, state: sectionScrollState(scroll) });
+        } else {
+          scrollToSection(target.slice(target.indexOf('#')), scroll);
+        }
+
+        return;
+      }
+
       // Under maintenance every address shows the maintenance page, already here, at the home's address: nothing of the
       // page a link names is fetched — its parts, its server data — and the address stays where it is.
       if (store.get('render.maintenance')) {

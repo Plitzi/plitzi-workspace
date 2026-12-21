@@ -38,6 +38,16 @@ const scrollToAnchor = (
   return element !== null;
 };
 
+/** Scrolls this page to the section a fragment names, for whoever has no router to land on it with. */
+export const scrollToSection = (
+  hash: string,
+  { behavior = 'auto', block = 'start' }: { behavior?: ScrollStepBehavior; block?: ScrollStepPosition } = {}
+): boolean => {
+  const view = ownWindow();
+
+  return view ? scrollToAnchor(view, idOf(hash), { behavior, block }) : false;
+};
+
 /**
  * Lands on the element a URL's `#fragment` names, after each navigation that carries one — on arrival too.
  *

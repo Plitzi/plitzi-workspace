@@ -19,6 +19,7 @@ import type { OAuthConfig, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-ke
 export interface OAuthResponse {
   status: (code: number) => OAuthResponse;
   setHeader: (name: string, value: string | string[]) => unknown;
+  removeHeader: (name: string) => unknown;
   send: (body: string) => unknown;
   end: () => unknown;
 }
@@ -44,6 +45,10 @@ const asHelpers = (res: OAuthResponse): SSRResponseHelpers => {
     setHeader: (name, value) => {
       helpers.headers[name] = value;
       res.setHeader(name, value);
+    },
+    removeHeader: name => {
+      Reflect.deleteProperty(helpers.headers, name);
+      res.removeHeader(name);
     },
     setStatus: code => {
       helpers.status = code;

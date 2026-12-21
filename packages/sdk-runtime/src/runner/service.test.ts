@@ -1,3 +1,5 @@
+import http from 'node:http';
+
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 
@@ -136,6 +138,23 @@ describe('who reaches the runner', () => {
     await expect(startFunctionsRunnerService({ secret: 'short', runner: heldEngine().engine })).rejects.toThrow(
       'The functions runner needs a secret of at least 32 characters'
     );
+  });
+
+  // `fetch` writes no such address: a caller by hand does. Thrown out of the listener, it stopped the process.
+  it('refuses an address that is none, and goes on answering', async () => {
+    const address = await serve(heldEngine().engine);
+    const [host, port] = address.split(':');
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      http
+        .get({ host, port, path: '//[' }, res => {
+          res.resume();
+          resolve(res.statusCode);
+        })
+        .once('error', reject);
+    });
+
+    expect(status).toBe(400);
+    expect(await (await fetch(`http://${address}/health`)).text()).toBe('ok');
   });
 
   it('answers its health to anyone, and its stats and its protocol only with the secret', async () => {

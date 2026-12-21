@@ -59,6 +59,7 @@ const buildRaw = () => {
     headersSent: false,
     statusCode: 200,
     setHeader: () => undefined,
+    removeHeader: () => undefined,
     getHeaders: () => ({}),
     writeHead(status: number, headers?: Record<string, string | number | readonly string[]>) {
       this.statusCode = status;
@@ -92,6 +93,7 @@ const buildRes = () => {
     setHeader: (name, value) => {
       sent.headers[name] = value;
     },
+    removeHeader: () => undefined,
     setStatus: code => {
       sent.status = code;
     },

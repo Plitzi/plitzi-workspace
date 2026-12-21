@@ -15,6 +15,7 @@ const rawResponse = () => {
     headersSent: false,
     statusCode: 200,
     setHeader: (name, value) => (headers[name.toLowerCase()] = value),
+    removeHeader: () => undefined,
     getHeaders: () => headers,
     writeHead: status => (state.status = status),
     write: () => undefined,

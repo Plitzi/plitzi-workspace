@@ -1,3 +1,6 @@
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -6,7 +9,8 @@ import {
   contentSecurityDirectives,
   mergeContentSecurity,
   mergeResponseHeaders,
-  pageScriptDirectives
+  pageScriptDirectives,
+  pageStyleDirectives
 } from './responseSecurity';
 
 describe('checkContentSecurity', () => {
@@ -89,6 +93,25 @@ describe('checkResponseHeaders', () => {
     ]);
   });
 
+  // Node throws on one as it is sent, so a value saved with it answered 500 to every request of the domain.
+  it('refuses a character a header cannot carry, naming it', () => {
+    const checked = checkResponseHeaders({
+      'Permissions-Policy': 'geolocation=(“self”)',
+      'X-Made-With': 'Hecho con ❤',
+      'X-Latin': 'Café'
+    });
+
+    expect(checked.ok ? [] : checked.problems).toEqual([
+      "Permissions-Policy's value has a “ in it, which a header cannot carry: write plain text, with straight quotes",
+      "X-Made-With's value has a ❤ in it, which a header cannot carry: write plain text, with straight quotes"
+    ]);
+    expect(() => new ServerResponse(new IncomingMessage(new Socket())).setHeader('X-Latin', 'Café')).not.toThrow();
+  });
+
+  it('reads a header named as a word every object has as the header it is', () => {
+    expect(checkResponseHeaders({ constructor: 'x' })).toEqual({ ok: true, value: { constructor: 'x' } });
+  });
+
   it('refuses one header listed twice in two cases', () => {
     expect(checkResponseHeaders({ 'X-A': '1', 'x-a': '2' })).toEqual({ ok: false, problems: ['x-a is listed twice'] });
   });
@@ -134,6 +157,29 @@ describe('pageScriptDirectives', () => {
       "object-src 'self' https://player.example",
       "base-uri 'self'"
     ]);
+  });
+});
+
+describe('pageStyleDirectives', () => {
+  // The page's template writes styles in the page — its fonts, a tenant's colours — which a bare list refuses.
+  it('keeps the page’s own styles, inline ones too, once styles or everything else are listed', () => {
+    expect(pageStyleDirectives({}, ['https://plugins.example'])).toEqual([]);
+    expect(pageStyleDirectives({ 'style-src': ['https://fonts.googleapis.com'] }, ['https://plugins.example'])).toEqual(
+      ["style-src 'self' 'unsafe-inline' https://plugins.example https://fonts.googleapis.com"]
+    );
+    expect(pageStyleDirectives({ 'default-src': ["'none'"] }, [])).toEqual(["style-src 'self' 'unsafe-inline'"]);
+  });
+});
+
+describe('a source that would write the policy itself', () => {
+  it('refuses a path that ends the directive or the policy, and a word every object has', () => {
+    for (const source of ['https://a.com/x;sandbox', 'https://a.com/x,default-src', 'constructor']) {
+      const checked = checkContentSecurity({ 'img-src': [source] });
+
+      expect(checked.ok ? [] : checked.problems).toEqual([expect.stringContaining(`${source} is not a source`)]);
+    }
+
+    expect(checkContentSecurity({ 'img-src': ['https://a.com/x%3Bsandbox'] }).ok).toBe(true);
   });
 });
 

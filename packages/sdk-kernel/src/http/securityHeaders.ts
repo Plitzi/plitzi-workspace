@@ -120,13 +120,7 @@ export const securityHeadersOf = (security: SSRSecurityConfig | undefined): Reco
  */
 export const setOwnHeaders = (res: SSRResponseHelpers, headers: ResponseHeaders | undefined): void => {
   for (const [name, value] of Object.entries(headers ?? {})) {
-    const lower = name.toLowerCase();
-    for (const set of Object.keys(res.headers)) {
-      if (set.toLowerCase() === lower) {
-        Reflect.deleteProperty(res.headers, set);
-      }
-    }
-
+    res.removeHeader(name);
     res.setHeader(name, value);
   }
 };

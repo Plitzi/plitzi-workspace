@@ -2,9 +2,11 @@ import { createPublicKey } from 'node:crypto';
 
 import { jsonWebTokens } from '@plitzi/sdk-kernel/tokens';
 
+import { providerFetch } from '../client';
 import { OAuthFailure } from '../types';
 
 import type { OAuthProfile, OAuthProvider, OAuthTokens } from '../types';
+import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
 import type { KeyObject, webcrypto } from 'node:crypto';
 
 /** What an issuer publishes at `/.well-known/openid-configuration` that a sign-in needs. */
@@ -24,6 +26,8 @@ export interface OidcProviderOptions {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
+  /** Given where a customer wrote the issuer: what it may reach (`OAuthProvider.outbound`). */
+  outbound?: OutboundOptions;
 }
 
 /** How long a discovery document and a key set are trusted before they are read again. */
@@ -63,13 +67,14 @@ const isSafeEndpoint = (value: unknown): boolean => {
   }
 };
 
-const fetchJson = async (url: string, what: string): Promise<unknown> => {
+const fetchJson = async (url: string, what: string, outbound: OutboundOptions | undefined): Promise<unknown> => {
   let response: Response;
   try {
-    response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-    });
+    response = await providerFetch(
+      url,
+      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+      outbound
+    );
   } catch (error) {
     throw new Error(`Could not reach ${what} at ${url}: ${error instanceof Error ? error.message : String(error)}`, {
       cause: error
@@ -93,8 +98,9 @@ const discoveries = new Map<string, { at: number; discovery: OidcDiscovery }>();
  * Reads an issuer's discovery document, and checks it is the issuer's: its `issuer` is the one asked for, exactly
  * (OpenID Connect Discovery §4.3 — a document that names another issuer is somebody else's), and every endpoint it
  * names is one a sign-in may use. Kept an hour. Throws, saying what is wrong, for whoever set the issuer to read.
+ * `outbound` is given for an issuer a customer wrote: an address on the server's own network is then refused.
  */
-export const discoverOidc = async (issuer: string): Promise<OidcDiscovery> => {
+export const discoverOidc = async (issuer: string, outbound?: OutboundOptions): Promise<OidcDiscovery> => {
   const cached = discoveries.get(issuer);
   if (cached && Date.now() - cached.at < CACHE_MS) {
     return cached.discovery;
@@ -105,7 +111,7 @@ export const discoverOidc = async (issuer: string): Promise<OidcDiscovery> => {
   }
 
   const url = `${issuer.replace(/\/+$/, '')}/.well-known/openid-configuration`;
-  const document = await fetchJson(url, 'The discovery document');
+  const document = await fetchJson(url, 'The discovery document', outbound);
   if (!isRecord(document)) {
     throw new Error(`The discovery document at ${url} is not an object`);
   }
@@ -149,8 +155,11 @@ const publicKeyOf = (key: Record<string, unknown>): webcrypto.JsonWebKey => {
   return jwk;
 };
 
-const readKeys = async (jwksUri: string): Promise<Map<string, webcrypto.JsonWebKey>> => {
-  const document = await fetchJson(jwksUri, 'The key set');
+const readKeys = async (
+  jwksUri: string,
+  outbound: OutboundOptions | undefined
+): Promise<Map<string, webcrypto.JsonWebKey>> => {
+  const document = await fetchJson(jwksUri, 'The key set', outbound);
   const keys = new Map<string, webcrypto.JsonWebKey>();
   const listed = isRecord(document) && Array.isArray(document.keys) ? document.keys : [];
   for (const key of listed) {
@@ -166,11 +175,11 @@ const readKeys = async (jwksUri: string): Promise<Map<string, webcrypto.JsonWebK
 };
 
 /** The issuer's key named `kid`: from the kept set, or the set read again when it is old or lacks it (a rotation). */
-const signingKey = async (jwksUri: string, kid: string): Promise<KeyObject> => {
+const signingKey = async (jwksUri: string, kid: string, outbound: OutboundOptions | undefined): Promise<KeyObject> => {
   const kept = keySets.get(jwksUri);
   let key: webcrypto.JsonWebKey | undefined = kept && Date.now() - kept.at < CACHE_MS ? kept.keys.get(kid) : undefined;
   if (!key && (!kept || Date.now() - kept.at >= KEY_REFRESH_MS)) {
-    key = (await readKeys(jwksUri)).get(kid);
+    key = (await readKeys(jwksUri, outbound)).get(kid);
   }
 
   if (!key) {
@@ -195,14 +204,15 @@ const verifyIdToken = async (
   idToken: string,
   discovery: OidcDiscovery,
   clientId: string,
-  nonce: string
+  nonce: string,
+  outbound: OutboundOptions | undefined
 ): Promise<Record<string, unknown>> => {
   const decoded = jsonWebTokens().decode(idToken, { complete: true });
   if (!decoded || typeof decoded.header.kid !== 'string' || !isSigningAlgorithm(decoded.header.alg)) {
     throw new OAuthFailure('profile_failed', 'The ID token is not signed with a published asymmetric key');
   }
 
-  const key = await signingKey(discovery.jwksUri, decoded.header.kid);
+  const key = await signingKey(discovery.jwksUri, decoded.header.kid, outbound);
   let claims: unknown;
   try {
     claims = jsonWebTokens().verify(idToken, key, {
@@ -243,7 +253,7 @@ const verifyIdToken = async (
  * deployment trusts an issuer to vouch for is the deployment's to decide in `linkAccount`.
  */
 export const createOidcProvider = async (options: OidcProviderOptions): Promise<OAuthProvider> => {
-  const discovery = await discoverOidc(options.issuer);
+  const discovery = await discoverOidc(options.issuer, options.outbound);
 
   return {
     id: options.id,
@@ -254,6 +264,7 @@ export const createOidcProvider = async (options: OidcProviderOptions): Promise<
     scope: 'openid email profile',
     usePkce: true,
     sendsNonce: true,
+    ...(options.outbound ? { outbound: options.outbound } : {}),
 
     async fetchProfile({ idToken, nonce }: OAuthTokens): Promise<OAuthProfile> {
       if (!idToken) {
@@ -263,7 +274,7 @@ export const createOidcProvider = async (options: OidcProviderOptions): Promise<
         );
       }
 
-      const claims = await verifyIdToken(idToken, discovery, options.clientId, nonce);
+      const claims = await verifyIdToken(idToken, discovery, options.clientId, nonce, options.outbound);
       const verified = claims.email_verified;
 
       return {

@@ -631,6 +631,14 @@ export const startFunctionsRunnerService = async ({
       return;
     }
 
+    // An address that is none (`//[`) is refused: thrown out of this listener, it stopped the process and all it ran.
+    if (!URL.canParse(req.url ?? '/', 'http://runner')) {
+      res.writeHead(400, { 'content-type': 'text/plain' });
+      res.end('');
+
+      return;
+    }
+
     const asked = new URL(req.url ?? '/', 'http://runner');
     if (req.method === 'GET' && asked.pathname === STATS_METRICS_PATH) {
       const allowed = bearerMatches(req.headers.authorization, secret);

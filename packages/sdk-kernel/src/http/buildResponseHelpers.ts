@@ -26,6 +26,7 @@ export type RawResponse = {
   statusCode: number;
   setHeader(name: string, value: string | number | readonly string[]): unknown;
   getHeaders(): Record<string, string | number | readonly string[]>;
+  removeHeader(name: string): void;
   writeHead(statusCode: number, headers?: Record<string, string | number | readonly string[]>): unknown;
   write(chunk: string | Buffer): unknown;
   end(chunk?: string | Buffer): unknown;
@@ -138,6 +139,9 @@ export const buildResponseHelpers = (
     },
     setHeader(name, value) {
       raw.setHeader(name, value);
+    },
+    removeHeader(name) {
+      raw.removeHeader(name);
     },
     setStatus(code) {
       statusCode = code;

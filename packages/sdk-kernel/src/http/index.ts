@@ -40,7 +40,8 @@ export {
   contentSecurityDirectives,
   mergeContentSecurity,
   mergeResponseHeaders,
-  pageScriptDirectives
+  pageScriptDirectives,
+  pageStyleDirectives
 } from './responseSecurity';
 export type { Checked } from './responseSecurity';
 export { verifySignature } from './signature';

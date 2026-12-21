@@ -27,6 +27,7 @@ const fakeResponse = (): RawResponse => ({
   headersSent: false,
   statusCode: 200,
   setHeader: () => undefined,
+  removeHeader: () => undefined,
   getHeaders: () => ({}),
   writeHead(status: number) {
     this.statusCode = status;

@@ -49,6 +49,7 @@ const buildRes = () => {
     setHeader: (name, value) => {
       sent.headers[name] = value;
     },
+    removeHeader: () => undefined,
     setStatus: code => {
       sent.status = code;
     },

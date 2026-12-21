@@ -48,8 +48,7 @@ export const spaceDeploymentMiddleware = (
       if (hsts) {
         res.setHeader('Strict-Transport-Security', hsts);
       } else {
-        // Its name as `applySecurityHeaders` wrote it: the headers are kept by the name they were set with.
-        Reflect.deleteProperty(res.headers, 'Strict-Transport-Security');
+        res.removeHeader('Strict-Transport-Security');
       }
     }
 
