@@ -6,9 +6,9 @@ import { deepEqual } from '@plitzi/sdk-shared/helpers';
 import { generateCache } from '@plitzi/sdk-style';
 
 import { changedResources, conflictMessage, detectConflicts, resolvedElements } from './writeResult';
-import { dataFileUri, dataUri, functionFileUri, functionsUri } from '../../helpers';
+import { CodeGrantError, dataFileUri, dataUri, functionFileUri, functionsUri } from '../../helpers';
 import { waitingOn } from '../comments';
-import { operations } from '../operations';
+import { isCodeOp, operations } from '../operations';
 import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
 import { branch, environment } from '../shared/environment';
@@ -137,6 +137,11 @@ export const apply = async (
       changed: [],
       conflict: { message: conflictMessage, conflicts }
     };
+  }
+
+  // Refused before anything is saved, a dry run too: the stores are written one by one, and the code is among them.
+  if (persisters?.codeRefusal !== undefined && input.operations.some(op => isCodeOp(op.type))) {
+    throw new CodeGrantError(persisters.codeRefusal);
   }
 
   // All-or-nothing: the batch runs on a copy, and a refusal at any stage discards it — nothing persists.

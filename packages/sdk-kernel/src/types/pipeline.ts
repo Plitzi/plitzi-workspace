@@ -183,6 +183,11 @@ export type SSRGrant = {
   /** Why `canWrite` is false, in the consumer's words, said to the agent in place of the MCP's own: a role that views
    *  or edits only the content never had the right to change the design — it did not lose it. */
   readOnlyReason?: string;
+  /**
+   * Why it may not write the space's code — functions, actions, connectors — though it may write the design, in the
+   * consumer's words: a designer's agent. None said, whoever may write may write the code too.
+   */
+  codeRefusal?: string;
 };
 
 /** A page of a space's change history, newest first; `nextBefore` reads further back, null at the end. */

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { emptySpace, noSpaceErrorCode, readOnlyGrantErrorCode } from '../helpers';
+import { codeGrantErrorCode, emptySpace, noSpaceErrorCode, readOnlyGrantErrorCode } from '../helpers';
 import { createMcpServer } from '../server';
 
 import type { SSRAdapters, SSRGrant } from '@plitzi/sdk-kernel/types';
@@ -122,4 +122,47 @@ describe('the grant a space is reached by', () => {
     expect(JSON.stringify(answer)).toContain('can edit the content of this space, not its design');
     expect(saveSchema).not.toHaveBeenCalled();
   });
+
+  // A designer's agent changes the design and none of the code, and hears so before anything of the batch is kept.
+  it.each([false, true])(
+    'refuses a batch with code in it, whole (dryRun %s), and saves the design alone',
+    async dryRun => {
+      const save = vi.fn(() => Promise.resolve());
+      const saveFunctions = vi.fn();
+      const client = await connect(
+        {
+          spaceId: 9,
+          scope: 'agent',
+          userId: 4,
+          canWrite: true,
+          codeRefusal: 'the member who authorized it is "Can design" on this space'
+        },
+        {
+          authoring: {
+            ...reading().adapters.authoring,
+            schema: { get: () => Promise.resolve(emptySpace().schema), save },
+            functions: {
+              get: () =>
+                Promise.resolve({ available: true, version: 'v', files: {}, manifest: null, offer: null, sizes: [] }),
+              save: saveFunctions
+            }
+          }
+        }
+      );
+      const page = { type: 'upsertPage', ref: 'home', slug: 'home' };
+      const code = { type: 'upsertFunctionFile', path: 'quote.ts', content: 'export const x = 1;' };
+
+      const refused = await client.callTool({ name: 'plitzi_apply', arguments: { operations: [page, code], dryRun } });
+
+      expect(JSON.stringify(refused)).toContain(codeGrantErrorCode);
+      expect(JSON.stringify(refused)).toContain('Can design');
+      expect(save).not.toHaveBeenCalled();
+      expect(saveFunctions).not.toHaveBeenCalled();
+
+      const kept = await client.callTool({ name: 'plitzi_apply', arguments: { operations: [page] } });
+
+      expect(JSON.stringify(kept)).not.toContain(codeGrantErrorCode);
+      expect(save).toHaveBeenCalledOnce();
+    }
+  );
 });

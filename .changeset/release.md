@@ -62,6 +62,8 @@
   - a picture no class gives a width is drawn 140px wide (`image-default-width`);
   - a Markdown picture names what it shows (`![…]`);
   - suggestions are the agent's call: take one that tidies, ask before one that reshapes.
+- **A grant may write the design and not the code**: `SSRGrant.codeRefusal` says why, and a batch with a function, an
+  action or a connector in it is refused whole, before anything is saved (`CODE_NOT_ALLOWED`).
 - **Authoring codes**: `first-image-not-prioritized` and `images-not-lazy` say they look in the block a page opens
   with; `repeated-shape` says the same sections on mostly the same pages come as one suggestion.
 

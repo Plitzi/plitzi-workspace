@@ -15,6 +15,8 @@ import {
   mcpVersion,
   noSpaceErrorCode,
   NoSpaceError,
+  codeGrantErrorCode,
+  CodeGrantError,
   readOnlyGrantErrorCode,
   ReadOnlyGrantError,
   serverInstructions,
@@ -100,6 +102,16 @@ export const createMcpServer = async ({
     const id = requireSpaceId();
     if (!grant?.canWrite) {
       throw new ReadOnlyGrantError(grant?.readOnlyReason);
+    }
+
+    return id;
+  };
+
+  // The code — functions, actions, connectors — is written by fewer than the design is.
+  const requireCodeSpaceId = (): number => {
+    const id = requireWritableSpaceId();
+    if (grant?.codeRefusal !== undefined) {
+      throw new CodeGrantError(grant.codeRefusal);
     }
 
     return id;
@@ -251,15 +263,14 @@ export const createMcpServer = async ({
   const persistersFor = (write: SSRWriteContext, env: Env): Persisters => ({
     schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), env, schema, write) : undefined,
     style: saveStyle ? style => saveStyle(requireWritableSpaceId(), env, style, write) : undefined,
-    saveConnector: saveConnector ? entry => saveConnector(requireWritableSpaceId(), entry) : undefined,
-    deleteConnector: deleteConnector ? id => deleteConnector(requireWritableSpaceId(), id) : undefined,
-    saveAction: saveAction ? entry => saveAction(requireWritableSpaceId(), entry) : undefined,
-    deleteAction: deleteAction ? id => deleteAction(requireWritableSpaceId(), id) : undefined,
-    saveFunctions: saveFunctions
-      ? (files, base) => saveFunctions(requireWritableSpaceId(), files, base, write)
-      : undefined,
+    saveConnector: saveConnector ? entry => saveConnector(requireCodeSpaceId(), entry) : undefined,
+    deleteConnector: deleteConnector ? id => deleteConnector(requireCodeSpaceId(), id) : undefined,
+    saveAction: saveAction ? entry => saveAction(requireCodeSpaceId(), entry) : undefined,
+    deleteAction: deleteAction ? id => deleteAction(requireCodeSpaceId(), id) : undefined,
+    saveFunctions: saveFunctions ? (files, base) => saveFunctions(requireCodeSpaceId(), files, base, write) : undefined,
     saveData: saveData ? (files, base) => saveData(requireWritableSpaceId(), files, base, write) : undefined,
-    tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), env, schema, write) : undefined
+    tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), env, schema, write) : undefined,
+    ...(grant?.codeRefusal === undefined ? {} : { codeRefusal: grant.codeRefusal })
   });
 
   // Under maintenance an agent writes nothing (`maintenanceFreeze`): asked once per request, before its first write.
@@ -317,9 +328,7 @@ export const createMcpServer = async ({
       preview,
       screenshot,
       proxy: proxyForTool(proxy, tool.name),
-      ...(tryFunction
-        ? { tryFunction: (task, params) => tryFunction(requireWritableSpaceId(), task, params, write) }
-        : {}),
+      ...(tryFunction ? { tryFunction: (task, params) => tryFunction(requireCodeSpaceId(), task, params, write) } : {}),
       ...(runE2eTests ? { runE2eTests: (ids: readonly string[]) => runE2eTests(requireTestableSpaceId(), ids) } : {}),
       ...(getRenderCredential ? { renderCredential: () => getRenderCredential(requireSpaceId()) } : {}),
       // The agent's own writes are recorded as the MCP's, for the member it acts for (see `SSRWriteContext`).
@@ -491,6 +500,10 @@ export const createMcpServer = async ({
         // Same reasoning: a read-only bearer is a state of the connection, not a broken server.
         if (error instanceof ReadOnlyGrantError) {
           return asText({ error: readOnlyGrantErrorCode, message: error.message });
+        }
+
+        if (error instanceof CodeGrantError) {
+          return asText({ error: codeGrantErrorCode, message: error.message });
         }
 
         // An environment the call cannot work on is the agent's to correct, with what it may write instead.

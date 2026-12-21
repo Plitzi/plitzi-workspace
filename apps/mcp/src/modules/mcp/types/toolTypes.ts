@@ -34,6 +34,8 @@ export interface Persisters {
    * not write: a tester's agent.
    */
   tests?: (schema: Schema) => Promise<void>;
+  /** Why this grant may not write the code (`SSRGrant.codeRefusal`): a batch with any of it is refused whole. */
+  codeRefusal?: string;
 }
 
 export interface Conflict {

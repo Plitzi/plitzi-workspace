@@ -96,7 +96,8 @@ the page server too; a dedicated MCP that keeps its weight down writes those fou
 
 Without an `authoring.grant` that resolves, the server still answers its public surface — the handshake, the tool list,
 the guide, the CSS-property catalog — and asks for a space only when a tool or resource needs one. A grant that
-resolves with `canWrite: false` reads the space and is refused at every write tool. Only an `agent` grant attaches a
+resolves with `canWrite: false` reads the space and is refused at every write tool; one with a `codeRefusal` (why, in
+your words) writes the design and is refused the code: functions, actions and connectors. Only an `agent` grant attaches a
 space: a site's credential (`scope: 'render'` or `'host'`) names one too, but the draft, its functions' source, its
 private data and who edits it are not a site's to read — it is answered as a connection with no space.
 

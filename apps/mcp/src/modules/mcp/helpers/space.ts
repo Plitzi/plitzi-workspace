@@ -525,6 +525,8 @@ export const noSpaceErrorCode = 'NO_SPACE_ATTACHED';
 
 export const readOnlyGrantErrorCode = 'READ_ONLY_GRANT';
 
+export const codeGrantErrorCode = 'CODE_NOT_ALLOWED';
+
 /**
  * How a person moves this connection to a space — what the agent tells them, since it cannot do it itself: a
  * connection is one space, chosen on Plitzi's consent screen when it is made, and only the person's client makes it
@@ -590,5 +592,16 @@ export class ReadOnlyGrantError extends Error {
   constructor(reason?: string) {
     super(readOnlyGrantMessage(reason));
     this.name = 'ReadOnlyGrantError';
+  }
+}
+
+/** Raised when a grant that may write the design writes the code (`SSRGrant.codeRefusal`): nothing of the call is kept. */
+export class CodeGrantError extends Error {
+  constructor(reason: string) {
+    super(
+      `This connection may change this space's design but not its code — functions, actions and connectors: ${reason}. ` +
+        'Nothing of this call was saved. Do not retry it: send what is not code on its own, and tell the person.'
+    );
+    this.name = 'CodeGrantError';
   }
 }
