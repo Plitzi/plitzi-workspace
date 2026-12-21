@@ -41,6 +41,7 @@ describe('tw: Tailwind v3', () => {
     expect(tw3('border').css).toMatchObject({ 'border-top-color': '#e5e7eb', 'border-left-color': '#e5e7eb' });
     expect(tw3('border-b').css).toMatchObject({ 'border-bottom-color': '#e5e7eb' });
     expect(tw3('border-b').css).not.toHaveProperty('border-top-color');
+    expect(tw3('border-0')).toEqual(tw('border-0'));
     expect(tw3('border border-red-500')).toEqual(tw('border border-red-500'));
     // A colour at one width is the border's at every width: no gray under it.
     expect(tw3('md:border border-red-500')).toEqual(tw('md:border border-red-500'));

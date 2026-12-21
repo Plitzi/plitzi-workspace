@@ -64,7 +64,7 @@ written all in literals — a sticker's paper and ink, a swatch — is a palette
 And a few the suggestions do not count, because they cost styles rather than elements:
 
 - **A look used twice is a class**, written once with `styles()`; every element of a TYPE dressed the same way is the
-  space's `elements` defaults (`elements: { heading: { color: 'var(--fg)' } }`), not a class on each.
+  space's `elements` defaults (`elements: { heading: { base: { color: 'var(--fg)' } } }`), not a class on each.
 - **A shorthand in a class says every side.** On an element wearing two classes, one's `padding` erases the
   `padding-top` the other writes out wherever the stylesheet writes it later; write the longhands it means
   (`class-overrides-class` — a suggestion, quieted like the rest). A shared class made of repeated CSS meets the same:

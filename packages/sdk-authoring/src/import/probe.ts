@@ -345,7 +345,8 @@ export const importProbe = ({ depth, read = [] }: ImportProbeInput): ImportProbe
         ['justifyContent', style.justifyContent]
       ] as const) {
         if (value !== 'normal' && value !== '0px') {
-          layout[key] = value;
+          // Chromium serialises `flex-start`/`flex-end` as `flow-start`/`flow-end`, which no stylesheet accepts.
+          layout[key] = value.replace(/\bflow-(start|end)\b/g, 'flex-$1');
         }
       }
     }

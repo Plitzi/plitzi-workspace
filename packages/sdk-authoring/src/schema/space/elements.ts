@@ -104,7 +104,9 @@ export const insert = (
   to: string,
   position: DropPosition,
   path = to,
-  tree = author.pagesTree
+  tree = author.pagesTree,
+  /** The line of the author's code that wrote it, when it is known. */
+  written?: string
 ): void => {
   const earlier = author.authoredAt.get(element.id);
   if (earlier !== undefined) {
@@ -113,13 +115,18 @@ export const insert = (
     const root = holder === 'page' ? 'page' : holder === 'layoutContainer' ? 'layout' : undefined;
     // A provider's id is its source's name: `scope()` would rename it, and every template reading it with it.
     const provider = holder === 'apiContainer' && element.definition.type === 'apiContainer';
+    // Written by two lines of the author's code, it is two elements named alike: `scope()` is for one line run twice.
+    const earlierLine = writtenAt(author.specs.get(element.id));
+    const twoNames = written !== undefined && earlierLine !== undefined && earlierLine !== written;
     throw new AuthoringError(
       'id-taken',
       root
         ? `Element "${element.id}" (${element.definition.type}) at ${path} uses the name of the ${root} at ${earlier} — ids are one namespace for the whole space, pages and layouts included. Give the element a name of its own: \`id: '${element.id}-${element.definition.type.toLowerCase()}'\`.`
         : provider
           ? `Provider "${element.id}" at ${path} is declared again — it is at ${earlier} too. Ids are one namespace for the whole space, and a provider's id is the name its source is read by: put it once in the layout those pages share (\`layouts\`, and \`layout: { id, slot }\` on each page), where every page reads it as it does now — a provider in a layout serves every page.`
-          : `Element "${element.id}" (${element.definition.type}) at ${path} uses a name already taken at ${earlier}. Ids are one namespace for the whole space — layouts and every page share it — so wrap the function called more than once in \`scope('<what it is for>', ref => …)\`, which prefixes every id inside it.`
+          : twoNames
+            ? `Element "${element.id}" (${element.definition.type}), written at ${written}, uses the name of the ${String(holder)} written at ${earlierLine} (${earlier}): two elements named alike. Ids are one namespace for the whole space — layouts and every page share it — so give one of them a name of its own.`
+            : `Element "${element.id}" (${element.definition.type}) at ${path} uses a name already taken at ${earlier}${written ? `, by the same line (${written})` : ''}. Ids are one namespace for the whole space — layouts and every page share it — so wrap the function called more than once in \`scope('<what it is for>', ref => …)\`, which prefixes every id inside it${written ? '' : '; two elements named alike: give one of them a name of its own'}.`
     );
   }
 
@@ -401,7 +408,11 @@ const writeElement = (
   // Named by its id, written or given, where its parent placed it by position: an element and everything it holds
   // keep the selectors and binding ids their rules are named after wherever its siblings are moved.
   const identity = `${path.slice(0, path.lastIndexOf('/'))}/#${id}`;
-  author.specs.set(id, spec);
+  // The first element of a name is the one the document keeps: a second is refused (`id-taken`), naming the first's line.
+  if (!author.specs.has(id)) {
+    author.specs.set(id, spec);
+  }
+
   const where = `Element "${spec.type}" (${id}) at ${place}`;
   assertFlowShapes(spec.flows, where);
   if (spec.type === 'reference' && spec.attributes?.referenceType === 'component') {
@@ -477,7 +488,7 @@ const writeElement = (
     }
   };
 
-  insert(author, element, parentId, isRoot ? 'custom' : 'inside', place, tree);
+  insert(author, element, parentId, isRoot ? 'custom' : 'inside', place, tree, writtenAt(spec));
   warnReservedAttributes(author, element, where);
 
   recordHandle(author, {

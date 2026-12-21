@@ -13,6 +13,7 @@ import {
   elementDefaultAttributes,
   elementLeafTypes,
   elementSlots,
+  elementDefaultStyles,
   elementMarks,
   elementPublishes,
   elementSourceTypes,
@@ -72,6 +73,8 @@ export type Explanation =
       publishes?: Record<string, string>;
       /** What it writes on its node that a style or a check reads (`marks`). */
       marks?: Record<string, string>;
+      /** What it is drawn with before any class: its own rules, and each `subType`'s instead. */
+      drawn?: { own: Record<string, string | number>; subTypes: Record<string, Record<string, string | number>> };
       holdsChildren: boolean;
     }
   | {
@@ -265,6 +268,7 @@ const explainElement = (type: string): Explanation | undefined => {
     ...(Object.hasOwn(elementSourceTypes, type) ? { source: elementSourceTypes[type] } : {}),
     ...(Object.hasOwn(elementPublishes, type) ? { publishes: elementPublishes[type] } : {}),
     ...(Object.hasOwn(elementMarks, type) ? { marks: elementMarks[type] } : {}),
+    ...(Object.hasOwn(elementDefaultStyles, type) ? { drawn: elementDefaultStyles[type] } : {}),
     holdsChildren: !elementLeafTypes.includes(type)
   };
 };
@@ -584,6 +588,17 @@ const stepPlace = (type: 'globalCallback' | 'callback' | 'utility', answeredBy: 
   return type === 'utility' ? 'a utility' : 'a global callback';
 };
 
+const rulesText = (rules: Record<string, string | number>): string =>
+  Object.entries(rules)
+    .map(([name, value]) => `${name}: ${String(value)}`)
+    .join('; ');
+
+/** What an element is drawn with before any class — the page has no reset besides — and per sub-type instead. */
+const drawnText = ({ own, subTypes }: NonNullable<Extract<Explanation, { kind: 'element' }>['drawn']>): string[] => [
+  `Drawn with, before any class (no reset besides: write a 0 to take one off): ${Object.keys(own).length > 0 ? rulesText(own) : 'nothing of its own'}`,
+  ...Object.entries(subTypes).map(([subType, rules]) => `  as ${subType}: ${rulesText(rules)}`)
+];
+
 /** One explanation as text, for a person or an agent reading a terminal. */
 export const explanationText = (explanation: Explanation): string => {
   switch (explanation.kind) {
@@ -607,6 +622,7 @@ export const explanationText = (explanation: Explanation): string => {
         ...(explanation.marks
           ? ['On the page:', ...Object.entries(explanation.marks).map(([mark, what]) => `  ${mark} — ${what}`)]
           : []),
+        ...(explanation.drawn ? drawnText(explanation.drawn) : []),
         `Fires: ${explanation.triggers.join(', ')}`,
         `Answers: ${explanation.callbacks.join(', ')}`,
         ...(explanation.slots.length > 0 ? [`Slots: ${explanation.slots.join(', ')}`] : [])

@@ -325,7 +325,8 @@ const drawV3Borders = (bucket: Bucket): void => {
 
     for (const declared of declarations) {
       const width = declared.get(`border-${edge}-width`);
-      if (width) {
+      // `border-0` draws no border: no colour for it either.
+      if (width && !/^0(px)?$/.test(width.value)) {
         declared.set(color, { value: V3_BORDER_COLOR, weight: width.weight, by: width.by });
       }
     }

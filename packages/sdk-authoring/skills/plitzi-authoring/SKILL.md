@@ -65,6 +65,7 @@ Start with [the cheatsheet](CHEATSHEET.md), then only what the task names:
 | A site — landing, catalogue, blog | [elements-and-styles](reference/elements-and-styles.md), [structure](reference/structure.md), [layouts](reference/layouts.md), [standalone-pages](reference/standalone-pages.md), [components](reference/components.md), [lists](reference/lists.md), [colours-and-motion](reference/colours-and-motion.md) |
 | An app with state and actions | [data-and-visibility](reference/data-and-visibility.md), [templates](reference/templates.md), [flows](reference/flows.md) |
 | A component of your own | [plugins](reference/plugins.md) |
+| A page from another tool or site — HTML, Tailwind, Bootstrap, Webflow, Markdown | [from-elsewhere](reference/from-elsewhere.md), [tailwind](reference/tailwind.md) |
 | Data from the person's CMS, SSO, API or database | The space names a connector or a task, never the backend: the server reaches it through adapters — the `plitzi-cli` skill's functions reference |
 | A whole working file to copy | [recipes](reference/recipes.md) |
 | A refusal or a warning | `npx plitzi explain <code>` |

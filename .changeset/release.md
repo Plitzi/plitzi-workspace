@@ -37,6 +37,16 @@
 
 ## Authoring
 
+- **`explain <element>` says what it is drawn with**: before any class of the space — a heading's margins, an `h1`'s
+  size — since a page has no reset besides; read off each declaration's default style.
+- **`id-taken` tells two names from one helper run twice**: two elements written by two lines of the code are two
+  names alike — give one a name of its own, both lines named; one line run twice is still `scope()`. A refused second
+  element no longer takes the first one's place in what fixes read the source by.
+- **A page from elsewhere** (skill reference `from-elsewhere.md`): HTML and its stylesheets through `page import`'s
+  `styles.json`, Tailwind through `tw()`, Markdown as a `markdown` element, Webflow's clipboard and MCP, other tools'
+  breakpoints on Plitzi's three ranges, and no reset. The cheatsheet gains `markdown()` and `settings`; its pointer to
+  the recipes is fixed; `efficiency.md`'s `elements` example takes `base`, as authoring does.
+- **`tw()` v3 draws no border colour for `border-0`**.
 - **`image-default-width`, a suggestion**: a picture no class gives a `width`, at any width, is drawn at an image's
   own — 140px wide, a thumbnail, whatever its `width` attribute says. Said with the fix (`width: '100%'`, a length, or
   `'auto'`). The skill's image examples and a recipe gave none; they now do.
@@ -83,8 +93,9 @@
   it — a framework's or a reset's, whatever they came from — as `styles(name, rules)` takes them: the widest width
   whole, the narrower ones as what they change, the states its stylesheets give it with their `var()`s resolved, and
   what every element is drawn with once (`everywhere`). Sizes read as written (`50%`, `auto`), never the pixels they
-  came to; a stylesheet of another origin is said as unread. What an agent writing a Bootstrap or Webflow page again
-  wrote from memory before.
+  came to; a stylesheet of another origin is said as unread. A reset the page makes (a list's `padding-left: 0`) is said
+  too, being what the browser would not draw by itself. What an agent writing a Bootstrap or Webflow page again wrote
+  from memory before. Chromium's `flow-start`/`flow-end` are written `flex-start`/`flex-end`, in the outline too.
 
 ## MCP
 

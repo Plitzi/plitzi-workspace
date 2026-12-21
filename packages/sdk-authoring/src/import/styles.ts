@@ -159,7 +159,42 @@ export const importStylesProbe = ({
     }
   }
 
-  frame.remove();
+  /**
+   * What the browser draws a tag with before any stylesheet — a list's indent, a heading's margins — read off one of
+   * its own in the blank document: a page that sets a property back to its initial value (`padding-left: 0` on a `ul`)
+   * says something the element it is rewritten as may not say by itself.
+   */
+  const tagDefaults = new Map<string, Record<string, string>>();
+  const defaultsOf = (tag: string): Record<string, string> | undefined => {
+    if (!blankDocument || !blankWindow) {
+      return undefined;
+    }
+
+    const known = tagDefaults.get(tag);
+    if (known) {
+      return known;
+    }
+
+    const own = blankDocument.createElement(tag);
+    blankDocument.body.append(own);
+    const computed = blankWindow.getComputedStyle(own);
+    const defaults: Record<string, string> = {};
+    for (const name of properties) {
+      if (!sizedSet.has(name)) {
+        defaults[name] = computed.getPropertyValue(name);
+      }
+    }
+
+    own.style.setProperty('display', 'none');
+    for (const name of sized) {
+      defaults[name] = computed.getPropertyValue(name);
+    }
+
+    own.remove();
+    tagDefaults.set(tag, defaults);
+
+    return defaults;
+  };
 
   // The rules for a state, in the order the stylesheets give them: later ones win.
   const stateRules: { base: string; state: string; style: CSSStyleDeclaration }[] = [];
@@ -264,17 +299,20 @@ export const importStylesProbe = ({
     const computed = getComputedStyle(element);
     const parent = element.parentElement ? getComputedStyle(element.parentElement) : undefined;
     const color = computed.getPropertyValue('color');
+    const tagDefault = defaultsOf(element.tagName.toLowerCase());
+    /** Not what the property starts as, nor what the browser draws this tag with: the page's own. */
+    const own = (name: string, value: string): boolean =>
+      plain(value) !== plain(initial[name]) || (tagDefault !== undefined && plain(value) !== plain(tagDefault[name]));
     const css: Record<string, string> = {};
     for (const name of properties) {
       if (sizedSet.has(name)) {
         continue;
       }
 
-      const value = computed.getPropertyValue(name);
+      // Chromium serialises `flex-start`/`flex-end` as `flow-start`/`flow-end`, which no stylesheet accepts.
+      const value = computed.getPropertyValue(name).replace(/\bflow-(start|end)\b/g, 'flex-$1');
       const differs =
-        inheritedSet.has(name) && parent
-          ? plain(value) !== plain(parent.getPropertyValue(name))
-          : plain(value) !== plain(initial[name]);
+        inheritedSet.has(name) && parent ? plain(value) !== plain(parent.getPropertyValue(name)) : own(name, value);
       if (differs && !(currentColorSet.has(name) && value === color)) {
         css[name] = value;
       }
@@ -287,7 +325,7 @@ export const importStylesProbe = ({
     display?.setProperty('display', 'none', 'important');
     for (const name of sized) {
       const value = computed.getPropertyValue(name);
-      if (plain(value) !== plain(initial[name])) {
+      if (own(name, value)) {
         css[name] = value;
       }
     }
@@ -364,6 +402,8 @@ export const importStylesProbe = ({
       states: statesOf(element)
     });
   }
+
+  frame.remove();
 
   return {
     url: location.href,

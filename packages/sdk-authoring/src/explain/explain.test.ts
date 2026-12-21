@@ -27,6 +27,17 @@ describe('explain', () => {
     );
   });
 
+  // A page has no reset besides: one rebuilt from elsewhere has to know a heading arrives with margins of its own.
+  it('says what an element is drawn with before any class, and what each sub-type is drawn with instead', () => {
+    const text = explanationText(explain('heading')[0]);
+
+    expect(text).toContain(
+      'Drawn with, before any class (no reset besides: write a 0 to take one off): margin-top: 25px'
+    );
+    expect(text).toMatch(/\n {2}as h1: font-size: 38px/);
+    expect(explanationText(explain('container')[0])).not.toContain('Drawn with');
+  });
+
   it('says a step’s params and the function that writes it', () => {
     const [navigate] = explain('navigate');
 

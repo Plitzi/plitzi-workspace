@@ -46,6 +46,12 @@ type DeclarationShape = {
       items?: readonly unknown[];
     };
     market?: { category?: string };
+    defaultStyle?: {
+      style?: { base?: { default?: Readonly<Record<string, string | number>> } };
+      subTypes?: Readonly<
+        Record<string, { style?: { base?: { default?: Readonly<Record<string, string | number>> } } }>
+      >;
+    };
   };
 };
 
@@ -89,6 +95,33 @@ export const elementPublishes: Record<string, Record<string, string>> = Object.f
   Object.values(declarations).flatMap(declaration =>
     declaration.publishes ? [[declaration.type, declaration.publishes] as const] : []
   )
+);
+
+/**
+ * What each type is drawn with before any class of the space — a heading's margins, a paragraph's — and, per `subType`,
+ * what that one is drawn with instead (an `h1`'s size). A page has no reset besides: an element a page rebuilt from
+ * somewhere else wants with no margin says `margin: 0`.
+ */
+export const elementDefaultStyles: Record<
+  string,
+  { own: Record<string, string | number>; subTypes: Record<string, Record<string, string | number>> }
+> = Object.fromEntries(
+  Object.values(declarations).flatMap(declaration => {
+    const own = { ...declaration.content?.defaultStyle?.style?.base?.default };
+    const subTypes = Object.fromEntries(
+      Object.entries(declaration.content?.defaultStyle?.subTypes ?? {}).flatMap(([subType, { style }]) => {
+        const rules = Object.fromEntries(
+          Object.entries(style?.base?.default ?? {}).filter(([name, value]) => own[name] !== value)
+        );
+
+        return Object.keys(rules).length > 0 ? [[subType, rules] as const] : [];
+      })
+    );
+
+    return Object.keys(own).length > 0 || Object.keys(subTypes).length > 0
+      ? [[declaration.type, { own, subTypes }] as const]
+      : [];
+  })
 );
 
 /** What each type writes on its node that a style or a check reads, as its declaration says it (`marks`). */

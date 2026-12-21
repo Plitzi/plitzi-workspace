@@ -9,6 +9,7 @@ Read one only when the task names its subject.
 | [elements-and-styles.md](elements-and-styles.md) | Any element or CSS: factories, fields, classes, states, variants, tokens, fonts, lists, links |
 | [colours-and-motion.md](colours-and-motion.md) | Colours for both themes, tokens, keyframes, and motion that stays smooth (good practices) |
 | [tailwind.md](tailwind.md) | A design written in Tailwind classes: `tw()`, its breakpoints and states, what it refuses |
+| [from-elsewhere.md](from-elsewhere.md) | A page from another tool or site — HTML and its stylesheets, Bootstrap, Webflow, Markdown: reading its rules, its breakpoints, no reset |
 | [layouts.md](layouts.md) | Anything shown on more than one page; menus; reducing duplication of elements and styles |
 | [standalone-pages.md](standalone-pages.md) | The 404, maintenance and unavailable pages: which a space needs, and how each is written |
 | [efficiency.md](efficiency.md) | The same page with fewer elements: the suggestions `authorSpace` makes, and the short way for each long one |
