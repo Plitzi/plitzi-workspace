@@ -1,3 +1,4 @@
+import { PLITZI_MARK_VERSION } from './plitziMark';
 import { isRecord } from '../helpers/isRecord';
 
 import type { Schema } from '../types';
@@ -142,11 +143,15 @@ const iconType = (href: string): string | undefined => {
   return { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon', webp: 'image/webp' }[extension];
 };
 
+/** Where the page's own server answers Plitzi's icon (sdk-server's `defaultFaviconStage`). */
+export const DEFAULT_FAVICON_PATH = '/_plitzi/favicon.svg';
+
 /**
- * Plitzi's own icon: the tab of a space that names none — on the page's own origin, where its server answers it
- * (sdk-server's `defaultFaviconStage`): asked of another site, the browser sent that site's cookies with it.
+ * Plitzi's own icon: the tab of a space that names none — on the page's own origin, where its server answers it:
+ * asked of another site, the browser sent that site's cookies with it. Its address carries the drawing's fingerprint
+ * (`PLITZI_MARK_VERSION`): a new mark is a new address, which no cache has kept.
  */
-export const DEFAULT_FAVICON = '/_plitzi/favicon.svg';
+export const DEFAULT_FAVICON = `${DEFAULT_FAVICON_PATH}?v=${PLITZI_MARK_VERSION}`;
 
 /**
  * The picture a deployment makes of a space for its shared links, on the page's own origin (sdk-server's

@@ -57,3 +57,19 @@ export const PLITZI_MARK_SVG = plitziMarkSvg({ size: 512 });
 
 /** The mark as an address a page can draw it from without asking any site for it: `<img src>`, a link's icon. */
 export const PLITZI_MARK_DATA_URL = `data:image/svg+xml,${encodeURIComponent(PLITZI_MARK_SVG)}`;
+
+/** FNV-1a over the text, 32 bits, in base 36: short, and the same in a browser and on a server. */
+const fingerprint = (text: string): string => {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at++) {
+    hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193) >>> 0;
+  }
+
+  return hash.toString(36);
+};
+
+/**
+ * The drawing's own fingerprint: it changes when the drawing does. The address of the mark's file carries it
+ * (`DEFAULT_FAVICON`), so a new mark is a new address — no cache, the edge's or a browser's, keeps showing the old one.
+ */
+export const PLITZI_MARK_VERSION = fingerprint(PLITZI_MARK_SVG);

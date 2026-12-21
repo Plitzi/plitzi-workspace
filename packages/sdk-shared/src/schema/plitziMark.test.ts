@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_FAVICON, DEFAULT_FAVICON_PATH } from './pageHead';
 import {
   PLITZI_MARK_DATA_URL,
   PLITZI_MARK_PIECES,
   PLITZI_MARK_SVG,
+  PLITZI_MARK_VERSION,
   PLITZI_VIOLET,
   plitziGlyphSvg,
   plitziMarkSvg
@@ -32,5 +34,10 @@ describe('schema/plitziMark', () => {
   it('draws from its address without asking any site', () => {
     expect(decodeURIComponent(PLITZI_MARK_DATA_URL.replace('data:image/svg+xml,', ''))).toBe(PLITZI_MARK_SVG);
     expect(PLITZI_MARK_DATA_URL).not.toContain('https://cdn.');
+  });
+
+  it('is fingerprinted by its drawing, so a new drawing is a new address', () => {
+    expect(PLITZI_MARK_VERSION).toMatch(/^[0-9a-z]{1,7}$/);
+    expect(DEFAULT_FAVICON).toBe(`${DEFAULT_FAVICON_PATH}?v=${PLITZI_MARK_VERSION}`);
   });
 });

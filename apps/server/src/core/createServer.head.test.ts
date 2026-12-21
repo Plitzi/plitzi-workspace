@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
-import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
+import { DEFAULT_FAVICON, EMPTY_SCHEMA, PLITZI_MARK_SVG, PLITZI_MARK_VERSION } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { createServer } from './createServer';
@@ -124,6 +124,18 @@ describe('the head a link preview reads', () => {
     expect(icon.headers.get('content-type')).toBe('image/svg+xml');
     expect(await icon.text()).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     expect((await fetch(`${BASE}/_plitzi/favicon.svg`, { method: 'POST' })).status).toBe(405);
+  });
+
+  // A new mark kept showing the old one for a day: the edge had cached the icon under the one address it always had.
+  it('names the icon by its drawing, which is kept for good under it, and today’s for a day under any other', async () => {
+    expect(DEFAULT_FAVICON).toBe(`/_plitzi/favicon.svg?v=${PLITZI_MARK_VERSION}`);
+
+    const named = await fetch(`${BASE}${DEFAULT_FAVICON}`);
+    expect(named.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(await named.text()).toBe(PLITZI_MARK_SVG);
+    const old = await fetch(`${BASE}/_plitzi/favicon.svg?v=old`);
+    expect(old.headers.get('cache-control')).toBe('public, max-age=86400, stale-while-revalidate=604800');
+    expect(await old.text()).toBe(PLITZI_MARK_SVG);
   });
 
   // Lighthouse's "Ensure CSP is effective against XSS", reported for now: the template's scripts carry the render's nonce.
