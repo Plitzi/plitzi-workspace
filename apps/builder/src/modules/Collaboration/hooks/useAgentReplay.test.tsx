@@ -27,7 +27,9 @@ const schemaOf = (elements: Element[]): Schema =>
 const before = schemaOf([el('home', ['hero']), el('hero')]);
 const after = schemaOf([el('home', ['hero', 'card']), el('hero'), el('card', ['title']), el('title')]);
 
-const deliver = vi.fn();
+type Delivered = { type: RTEvent; payload: { action: string; rootId: string; anchorId?: string; id?: string } };
+
+const deliver = vi.fn<(message: Delivered) => void>();
 const apply = vi.fn((schema: Schema) => {
   store.state.schema = schema;
 });
@@ -39,9 +41,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 const delivered = () =>
-  deliver.mock.calls.map(([message]) => {
-    const { type, payload } = message as { type: RTEvent; payload: { action: string; anchorId?: string; id?: string } };
-
+  deliver.mock.calls.map(([{ type, payload }]) => {
     return `${type === RTEvent.MOUSE ? 'mouse' : 'element'}:${payload.action}:${payload.anchorId ?? payload.id ?? ''}`;
   });
 
@@ -186,9 +186,6 @@ describe('useAgentReplay', () => {
   });
 
   describe('followed', () => {
-    const navigate = vi.fn((pageId: string) => {
-      store.state['navigation.currentPageId'] = pageId;
-    });
     // The agent worked on the about page alone, while the person has home open.
     const elsewhere = schemaOf([...Object.values(before.flat), el('about', ['line']), el('line')]);
     elsewhere.pages = ['home', 'about'];
@@ -198,9 +195,21 @@ describe('useAgentReplay', () => {
     };
     elsewhere.flat.line = { ...el('line'), definition: { ...el('line').definition, rootId: 'about' } };
 
+    const entered = () =>
+      deliver.mock.calls.flatMap(([{ payload }]) => (payload.action === 'mouseEnter' ? [payload.rootId] : []));
+
     beforeEach(() => {
-      navigate.mockClear();
-      store.state['navigation.navigate'] = navigate;
+      store.state.schema = { ...before, pages: ['home', 'about'] };
+      // The follow goes after the agent's cursor.
+      deliver.mockImplementation(({ payload }) => {
+        if (payload.action === 'mouseEnter') {
+          store.state['navigation.currentPageId'] = payload.rootId;
+        }
+      });
+    });
+
+    afterEach(() => {
+      deliver.mockReset();
     });
 
     it('goes to the page the followed agent changed, and plays its change there', async () => {
@@ -210,7 +219,7 @@ describe('useAgentReplay', () => {
       act(() => result.current.play('agent-4-claude', elsewhere));
       await act(() => vi.runAllTimersAsync());
 
-      expect(navigate).toHaveBeenCalledWith('about');
+      expect(entered()[0]).toBe('about');
       expect(delivered()).toContain('mouse:mouseMove:line');
       expect(JSON.stringify(apply.mock.calls[apply.mock.calls.length - 1][0])).toBe(JSON.stringify(elsewhere));
     });
@@ -222,7 +231,7 @@ describe('useAgentReplay', () => {
 
       act(() => result.current.play('agent-4-claude', elsewhere));
 
-      expect(navigate).not.toHaveBeenCalled();
+      expect(entered()).toEqual([]);
       expect(apply).toHaveBeenCalledWith(elsewhere);
     });
 
@@ -232,7 +241,7 @@ describe('useAgentReplay', () => {
 
       act(() => result.current.play('agent-4-claude', elsewhere));
 
-      expect(navigate).not.toHaveBeenCalled();
+      expect(entered()).toEqual([]);
       expect(apply).toHaveBeenCalledWith(elsewhere);
     });
   });

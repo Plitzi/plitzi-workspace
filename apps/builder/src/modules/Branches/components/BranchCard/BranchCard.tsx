@@ -179,9 +179,13 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const handleKeep = useCallback(() => setRemoving(false), []);
 
   const handleRemove = useCallback(async () => {
-    branchClosed(branch.name);
-    await mutate('SpaceBranchRemove', { name: branch.name }, true);
-    onChanged();
+    const answer = await mutate('SpaceBranchRemove', { name: branch.name }, true);
+    setRemoving(false);
+    setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be removed.') : undefined);
+    if (!answer.error) {
+      branchClosed(branch.name);
+      onChanged();
+    }
   }, [branch.name, mutate, onChanged]);
 
   const changesSaid =

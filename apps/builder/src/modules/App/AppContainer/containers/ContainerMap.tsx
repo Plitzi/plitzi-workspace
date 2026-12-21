@@ -11,6 +11,7 @@ import Notice from '@pmodules/App/components/Notice';
 import SpaceMap, { RESOURCE_SECTIONS } from '@pmodules/App/components/SpaceMap';
 
 import { PAGES_SECTIONS, SECTION_TENANT } from '../../components/AppDirectory/sites';
+import atPlace from '../../helpers/atPlace';
 import useCreatePages from '../../hooks/useCreatePages';
 import useMovePages from '../../hooks/useMovePages';
 
@@ -81,7 +82,7 @@ const ContainerMap = () => {
   // A page is a route in this editor: opening one is going to it, and the canvas comes back to show it.
   const handleOpen = useCallback(
     (pageId: string) => {
-      void navigate(`/${pageId}`);
+      void navigate(atPlace(`/${pageId}`));
       leaveFor('pages');
     },
     [leaveFor, navigate]

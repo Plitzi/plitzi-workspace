@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
+import atPlace from '@pmodules/App/helpers/atPlace';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
@@ -101,7 +102,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
     // The page open is marked by its row, not only its colour: found at a glance in a long list.
     <Flex className={clsx('group rounded-md px-1', active ? 'bg-primary-500/10' : 'hover:bg-ui-hover')}>
       <Link
-        to={id}
+        to={atPlace(id)}
         relative="path"
         className="flex min-w-0 grow basis-0 flex-col"
         onClick={handleClick}

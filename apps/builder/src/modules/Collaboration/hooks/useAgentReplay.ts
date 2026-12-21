@@ -67,7 +67,6 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
   const getSchema = useBuilderStoreGetter('schema');
   const getPageId = useBuilderStoreGetter('navigation.currentPageId');
   const getFollowing = useBuilderStoreGetter('collaboration.following');
-  const getNavigate = useBuilderStoreGetter('navigation.navigate');
   const playing = useRef<Playing | undefined>(undefined);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -194,7 +193,13 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
           ? pageChangedBy(before, after, pageId)
           : undefined;
       if (elsewhere !== undefined) {
-        getNavigate()(elsewhere);
+        // Said as the agent's cursor going there, and the follow goes after it (`CollaboratorPlacesProvider`): opened
+        // from here, the page was taken for one the person opened, which stops following.
+        subscriptionsDeliver({
+          type: RTEvent.MOUSE,
+          payload: { action: 'mouseLeave', rootId: pageId, instanceId }
+        });
+        subscriptionsDeliver({ type: RTEvent.MOUSE, payload: { action: 'mouseEnter', rootId: elsewhere, instanceId } });
         pageId = elsewhere;
         steps = replayStepsOf(before, after, pageId);
       }
@@ -212,7 +217,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
         playing.current.timer = setTimeout(advance, PAGE_OPENS_MS);
       }
     },
-    [acrossPages, advance, apply, getFollowing, getNavigate, getPageId, getSchema, inSketch, stop, watch]
+    [acrossPages, advance, apply, getFollowing, getPageId, getSchema, inSketch, stop, subscriptionsDeliver, watch]
   );
 
   // Leaving the builder mid-play: nothing left to draw, and no timer left behind.

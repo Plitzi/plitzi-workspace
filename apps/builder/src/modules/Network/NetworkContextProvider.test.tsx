@@ -1,0 +1,163 @@
+import { act, render, screen } from '@testing-library/react';
+import { StrictMode, Suspense, use } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
+
+import useBuilderNetwork from './hooks/useBuilderNetwork';
+import useInstanceId from './hooks/useInstanceId';
+import NetworkContextProvider from './NetworkContextProvider';
+
+import type { Server } from '@plitzi/sdk-shared';
+import type { BuilderMutationsMap, BuilderQueriesMap } from '@plitzi/sdk-shared/network';
+import type { BuilderNetworkContextValue } from '@plitzi/sdk-shared/network/react';
+import type { ReactNode } from 'react';
+
+const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+vi.mock('@apollo/client/react', () => ({ useApolloClient: () => client }));
+vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast }) }));
+
+const client = { query, subscribe: vi.fn() };
+const addToast = vi.fn();
+
+const server: Server = {
+  serverUrl: 'http://localhost/graphql',
+  apiServer: 'http://localhost/api',
+  ssrServer: 'http://localhost',
+  websocketServer: 'ws://localhost',
+  subscriptionServer: 'ws://localhost/graphql'
+};
+
+const documentsOf = (name: string) => ({
+  data: {
+    Space: {
+      schema: { flat: [], pages: [], variables: [], pageFolders: [] },
+      definition: { name },
+      plugins: [],
+      style: {}
+    }
+  }
+});
+
+const SpaceName = () => <p>{use(NetworkInternalContext).schema.definition.name}</p>;
+
+const Builder = ({ webId, below }: { webId: number; below?: ReactNode }) => {
+  const instanceId = useInstanceId(webId);
+
+  return (
+    <Suspense fallback="…">
+      <NetworkContextProvider
+        key={`${instanceId}/main#0`}
+        loadKey="main#0"
+        webId={webId}
+        instanceId={instanceId}
+        server={server}
+      >
+        <SpaceName />
+        {below}
+      </NetworkContextProvider>
+    </Suspense>
+  );
+};
+
+/** Drawn, and the read it waits for answered. */
+const settled = (draw: () => void) =>
+  act(async () => {
+    draw();
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+
+const open = async (builder: ReactNode) => {
+  const mounted = render(null);
+  await settled(() => mounted.rerender(builder));
+
+  return mounted;
+};
+
+describe('NetworkContextProvider', () => {
+  beforeEach(() => {
+    query.mockReset();
+  });
+
+  // The module outlives the builder where its page is left without a load: the second space opened was read as the
+  // first one, and edited as it.
+  it('reads the documents of the space opened, one opened before it or not', async () => {
+    query.mockResolvedValueOnce(documentsOf('Cafe')).mockResolvedValueOnce(documentsOf('Bakery'));
+
+    const cafe = await open(<Builder webId={1} />);
+    expect(await screen.findByText('Cafe')).toBeTruthy();
+    cafe.unmount();
+    await open(<Builder webId={2} />);
+
+    expect(await screen.findByText('Bakery')).toBeTruthy();
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a space opened again as it is now', async () => {
+    query.mockResolvedValueOnce(documentsOf('Cafe')).mockResolvedValueOnce(documentsOf('Cafe, renamed'));
+
+    (await open(<Builder webId={1} />)).unmount();
+    await open(<Builder webId={1} />);
+
+    expect(await screen.findByText('Cafe, renamed')).toBeTruthy();
+  });
+
+  it('takes the documents of another space given in its place', async () => {
+    query.mockResolvedValueOnce(documentsOf('Cafe')).mockResolvedValueOnce(documentsOf('Bakery'));
+
+    const mounted = await open(<Builder webId={1} />);
+    await settled(() => mounted.rerender(<Builder webId={2} />));
+
+    expect(await screen.findByText('Bakery')).toBeTruthy();
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads them once for a builder, drawn twice by StrictMode and again as it waits', async () => {
+    query.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(documentsOf('Cafe')), 5)));
+
+    const mounted = await open(
+      <StrictMode>
+        <Builder webId={1} />
+      </StrictMode>
+    );
+    expect(await screen.findByText('Cafe')).toBeTruthy();
+    await settled(() =>
+      mounted.rerender(
+        <StrictMode>
+          <Builder webId={1} />
+        </StrictMode>
+      )
+    );
+
+    expect(await screen.findByText('Cafe')).toBeTruthy();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  // Thrown, it reached nobody: every panel that says a failed read itself stayed loading for good.
+  it('answers a read asked silently with why it failed, and throws one that is not', async () => {
+    query.mockResolvedValueOnce(documentsOf('Cafe'));
+    const network: { query?: BuilderNetworkContextValue<BuilderQueriesMap, BuilderMutationsMap>['query'] } = {};
+    const Probe = () => {
+      network.query = useBuilderNetwork().query;
+
+      return null;
+    };
+    await open(<Builder webId={1} below={<Probe />} />);
+    const down = new Error('Failed to fetch');
+    query.mockRejectedValue(down);
+
+    await expect(network.query?.('SpaceReviews', {}, 'network-only', true)).resolves.toEqual({
+      success: false,
+      error: down
+    });
+    await expect(network.query?.('SpaceReviews', {})).rejects.toBe(down);
+  });
+
+  it('says why the space could not be read', async () => {
+    query.mockRejectedValue(new Error('Failed to fetch'));
+
+    await open(<Builder webId={1} />);
+
+    expect(await screen.findByText('The builder cannot reach Plitzi')).toBeTruthy();
+  });
+});

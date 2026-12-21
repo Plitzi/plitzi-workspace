@@ -199,4 +199,10 @@ describe('pageChangedBy', () => {
     expect(pageChangedBy(before, after, 'about')).toBe('home');
     expect(pageChangedBy(before, before, 'home')).toBeUndefined();
   });
+
+  it('is none when the page is one the change makes: it cannot be opened before it is there', () => {
+    const made = schemaOf([...Object.values(before.flat), el('pricing', 'pricing')], ['home', 'about', 'pricing']);
+
+    expect(pageChangedBy(before, made, 'home')).toBeUndefined();
+  });
 });

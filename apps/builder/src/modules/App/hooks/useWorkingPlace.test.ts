@@ -60,6 +60,35 @@ describe('useWorkingPlace', () => {
     ]);
   });
 
+  // Every page opened since the builder was there again: its documents read anew, its history of changes gone.
+  it('stays as it is drawn as the browser goes back and forward between two pages of one place', () => {
+    window.history.replaceState(null, '', '/spaces/cafe/update/home?branch=spring-menu');
+    const { result } = renderHook(() => useWorkingPlace('main', vi.fn()));
+    const { drawnKey, place } = result.current;
+    const heard = vi.fn();
+    result.current.working.onLeave(heard);
+
+    window.history.replaceState(null, '', '/spaces/cafe/update/about?branch=spring-menu');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(result.current.drawnKey).toBe(drawnKey);
+    expect(result.current.place).toBe(place);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('reads the place where it is, following nobody again who was let go of since', () => {
+    window.history.replaceState(null, '', '/spaces/cafe/update/home');
+    const { result } = renderHook(() => useWorkingPlace('main', vi.fn()));
+
+    act(() => result.current.working.go('/spaces/cafe/update/home?branch=spring-menu', { follow: 'agent-4' }));
+    act(() => result.current.working.reload());
+
+    expect(result.current.working.follow).toBeUndefined();
+    expect(result.current.place).toEqual({ environment: 'main', branch: 'spring-menu' });
+  });
+
   it('draws the builder again where it is when read fresh, and loads another page as a page', () => {
     window.history.replaceState(null, '', '/spaces/cafe/update/home?branch=spring-menu');
     const assign = vi.fn();

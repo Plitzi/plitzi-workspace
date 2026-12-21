@@ -1,11 +1,11 @@
 import { get, debounce } from '@plitzi/plitzi-ui/helpers';
-import { useCallback, useMemo, useEffect, useState } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 
 import { SchemaActions } from '@plitzi/sdk-schema';
 import { delay as delayFunction } from '@plitzi/sdk-shared/helpers';
 import { StyleActions } from '@plitzi/sdk-style';
 
-import { worthRetrying, writeFailed } from '../helpers';
+import { schemaWithout, styleWithout, worthRetrying, writeFailed } from '../helpers';
 
 import type { QueuedChange } from '../QueueContext';
 import type { Element, Schema } from '@plitzi/sdk-shared';
@@ -29,6 +29,8 @@ const useQueueManager = ({
 }: UseQueueManagerProps) => {
   const queue = useMemo<QueuedChange[]>(() => [], []);
   const [processing, setProcessing] = useState(false);
+  // One write at a time, in the order they were made: a second loop beside a slow write sent the next edit before it.
+  const sending = useRef(false);
 
   const processItem = useCallback(
     async (item: QueuedChange) => {
@@ -306,6 +308,10 @@ const useQueueManager = ({
           return mutate('StyleUpdateSettings', { path, value });
         }
 
+        case StyleActions.STYLE_ADD_SNIPPET: {
+          return null; // saved with the snippet's elements, by the write below
+        }
+
         case SchemaActions.SCHEMA_ADD_SNIPPET: {
           const { data, dropPosition, initialItems, to, variables, style } = item.action;
 
@@ -328,48 +334,57 @@ const useQueueManager = ({
 
   // Putting back the state a rejected mutation left behind. `queryFailed` is what keeps this dispatch out of both
   // middlewares (`isUserEdit`): the user did not make this change, so it is not undoable, and re-queueing it would
-  // send the server the very state it just refused.
-  const revertItem = useCallback((item: QueuedChange) => {
-    if (item.kind === 'schema') {
-      item.dispatch({ type: SchemaActions.SCHEMA_UPDATE, schema: item.prevState, queryFailed: true });
+  // send the server the very state it just refused. What was made after it stays: those edits are still to be saved.
+  const revertItem = useCallback(
+    (item: QueuedChange) => {
+      if (item.kind === 'schema') {
+        const schema = schemaWithout(item, queue);
+        item.dispatch({ type: SchemaActions.SCHEMA_UPDATE, schema, queryFailed: true });
 
-      return;
-    }
+        return;
+      }
 
-    item.dispatch({ type: StyleActions.STYLE_UPDATE, style: item.prevState, queryFailed: true });
-  }, []);
+      item.dispatch({ type: StyleActions.STYLE_UPDATE, style: styleWithout(item, queue), queryFailed: true });
+    },
+    [queue]
+  );
 
   const processQueue = useCallback(async () => {
-    if (queue.length === 0) {
+    if (sending.current || queue.length === 0) {
       return;
     }
 
+    sending.current = true;
     setProcessing(true);
-    do {
-      const item = queue.shift();
-      if (item) {
-        let outcome = await processItem(item);
-        for (let attempt = 0; attempt < maxRetries && worthRetrying(outcome); attempt++) {
-          await delayFunction(retryTimeout);
-          outcome = await processItem(item);
-        }
+    try {
+      do {
+        const item = queue.shift();
+        // Somebody else's is the server's already: it waits in the queue only to outlive a refusal before it.
+        if (item && !item.action.fromSubscriptions) {
+          let outcome = await processItem(item);
+          for (let attempt = 0; attempt < maxRetries && worthRetrying(outcome); attempt++) {
+            await delayFunction(retryTimeout);
+            outcome = await processItem(item);
+          }
 
-        // The builder already shows the change; the server not storing it means taking it back, or the two drift apart
-        // and the next save builds on a state the server never had.
-        if (writeFailed(outcome)) {
-          revertItem(item);
+          // The builder already shows the change; the server not storing it means taking it back, or the two drift apart
+          // and the next save builds on a state the server never had.
+          if (writeFailed(outcome)) {
+            revertItem(item);
+          }
         }
-      }
-    } while (queue.length > 0);
-
-    setProcessing(false);
+      } while (queue.length > 0);
+    } finally {
+      sending.current = false;
+      setProcessing(false);
+    }
   }, [queue, processItem, revertItem, maxRetries, retryTimeout]);
 
   const processQueueDebounced = useMemo(() => debounce(processQueue, delay), [processQueue, delay]);
 
   const enqueue = useCallback(
     (item: QueuedChange) => {
-      if (disabled) {
+      if (disabled || (item.action.fromSubscriptions && queue.length === 0 && !sending.current)) {
         return;
       }
 
@@ -381,7 +396,7 @@ const useQueueManager = ({
 
   const handleBeforeUnload = useCallback(
     (e: BeforeUnloadEvent) => {
-      if (queue.length > 0) {
+      if (queue.length > 0 || sending.current) {
         e.preventDefault();
         e.returnValue = 'Some changes still being saved.';
 

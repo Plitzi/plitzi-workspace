@@ -1,7 +1,11 @@
 import { render, waitFor } from '@testing-library/react';
+import { use } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import ReviewsContext from './ReviewsContext';
 import ReviewsProvider from './ReviewsProvider';
+
+import type { ReviewsContextValue } from './ReviewsContext';
 
 const query = vi.fn<(key: string, variables?: Record<string, unknown>) => Promise<{ success: boolean }>>(() =>
   Promise.resolve({ success: true })
@@ -33,5 +37,22 @@ describe('the reviews the builder holds', () => {
     await waitFor(() => expect(query).toHaveBeenCalledWith('SpaceReviews', expect.anything(), 'network-only', true));
     const asked = query.mock.calls.find(([key]) => key === 'SpaceReviews')?.[1];
     expect(asked).toEqual({ environment: null, branch: null });
+  });
+
+  it('says its first read failed instead of loading for good', async () => {
+    query.mockResolvedValueOnce({ success: false });
+    const seen: { value?: ReviewsContextValue } = {};
+    const Probe = () => {
+      seen.value = use(ReviewsContext);
+
+      return null;
+    };
+    render(
+      <ReviewsProvider>
+        <Probe />
+      </ReviewsProvider>
+    );
+
+    await waitFor(() => expect(seen.value).toMatchObject({ loading: false, failed: true }));
   });
 });

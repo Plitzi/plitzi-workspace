@@ -22,12 +22,13 @@ const SinceLastLooked = () => {
   useEffect(() => {
     let live = true;
     void query('SpaceSinceLastLooked', {}, 'network-only', true).then(answer => {
-      if (!live) {
+      // Not read, not looked at: marked so, what changed meanwhile would never be said.
+      if (!live || !answer.result) {
         return;
       }
 
-      const said = answer.result?.SpaceSinceLastLooked;
-      if (said && said.since !== null && said.changes > 0) {
+      const said = answer.result.SpaceSinceLastLooked;
+      if (said.since !== null && said.changes > 0) {
         setSince(said);
       }
 

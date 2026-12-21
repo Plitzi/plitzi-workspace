@@ -1,8 +1,9 @@
-import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, renderHook } from '@testing-library/react';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
+import useWorkingPlace from '@pmodules/App/hooks/useWorkingPlace';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import NavigationProvider from './NavigationProvider';
@@ -27,13 +28,16 @@ const PAGES: Record<string, Element> = {
 
 const BASE = '/spaces/turnero/update';
 
-/** The page the provider told the builder's store it is on. */
-const currentPageId = (): unknown => {
+/** What the provider last told the builder's store under a path. */
+const told = (path: string): unknown => {
   const synced = vi.mocked(useBuilderStoreSync).mock.lastCall;
   const paths = synced?.[0] as string[] | undefined;
 
-  return synced?.[1][paths?.indexOf('navigation.currentPageId') ?? -1];
+  return synced?.[1][paths?.indexOf(path) ?? -1];
 };
+
+/** The page the provider told the builder's store it is on. */
+const currentPageId = (): unknown => told('navigation.currentPageId');
 
 beforeEach(() => {
   vi.mocked(useBuilderStoreSync).mockClear();
@@ -77,5 +81,39 @@ describe("the builder's canvas opens the page its address names", () => {
     );
 
     expect(currentPageId()).toBe('not-found');
+  });
+});
+
+describe('a page opened on a branch', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  // The address of the next page named no branch: Back, or a reload, opened the draft and the edits went there.
+  it('is opened on that branch, and Back stays on it', async () => {
+    window.history.replaceState(null, '', `${BASE}/home?branch=spring-menu`);
+    const { result } = renderHook(() => useWorkingPlace('main', vi.fn()));
+    render(
+      <BrowserRouter basename={BASE}>
+        <NavigationProvider>page</NavigationProvider>
+      </BrowserRouter>
+    );
+    const { drawnKey } = result.current;
+    const open = (pageId: string) => act(() => (told('navigation.navigate') as (url: string) => void)(pageId));
+
+    open('page-2');
+    expect(currentPageId()).toBe('page-2');
+    expect(window.location.search).toBe('?branch=spring-menu');
+    open('home');
+
+    await act(async () => {
+      const back = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+      window.history.back();
+      await back;
+    });
+
+    expect(currentPageId()).toBe('page-2');
+    expect(result.current.place).toEqual({ environment: 'main', branch: 'spring-menu' });
+    expect(result.current.drawnKey).toBe(drawnKey);
   });
 });

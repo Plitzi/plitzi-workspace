@@ -23,6 +23,7 @@ import { branchesShown, branchGraph, branchUrl, DRAFT_CHANGES_SHOWN } from './he
 
 import type { BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { TCollaborationTool, TSpaceActivity } from '@plitzi/sdk-shared/network';
+import type { SubmitEvent } from 'react';
 
 /** The draft's latest changes, and whether it has older ones than these. */
 const draftChangesOf = (response: { SpaceActivity: TSpaceActivity } | undefined) => ({
@@ -111,7 +112,7 @@ const Branches = () => {
 
   const handleName = useCallback((value: string) => setName(value), []);
 
-  const handleCreate = useCallback(async () => {
+  const create = useCallback(async () => {
     const answer = await mutate('SpaceBranchCreate', { name: name.trim() }, true);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be made.') : undefined);
     if (!answer.error) {
@@ -121,6 +122,16 @@ const Branches = () => {
       await refresh();
     }
   }, [mutate, name, refresh]);
+
+  const handleSubmit = useCallback(
+    (event: SubmitEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (name.trim()) {
+        void create();
+      }
+    },
+    [create, name]
+  );
 
   const handleMaking = useCallback(() => setMaking(true), []);
 
@@ -214,21 +225,25 @@ const Branches = () => {
         </div>
       )}
       {making && (
-        <section aria-label="New branch" className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-3">
+        <form
+          aria-label="New branch"
+          className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-3"
+          onSubmit={handleSubmit}
+        >
           <Input size="xs" label="Name it" placeholder="spring-menu" value={name} onChange={handleName} />
           <p className="text-ui-fg-subtle text-[11px]">
             Lowercase words with a dash between them. It starts as the draft is now.
           </p>
           {refused && <Notice tone="caution">{refused}</Notice>}
           <span className="flex justify-end gap-1">
-            <Button size="xs" intent="secondary" onClick={handleCancel}>
+            <Button type="button" size="xs" intent="secondary" onClick={handleCancel}>
               Cancel
             </Button>
-            <Button size="xs" disabled={!name.trim()} onClick={handleCreate}>
+            <Button size="xs" type="submit" disabled={!name.trim()}>
               Make the branch
             </Button>
           </span>
-        </section>
+        </form>
       )}
       {all.length === 0 && !making && (
         <div className="flex flex-col items-center pb-4">

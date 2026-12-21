@@ -192,7 +192,7 @@ export const replayStepsOf = (before: Schema, after: Schema, pageId: string | un
 /**
  * The page, other than the one open, where an agent's change is — for the canvas that follows the agent there: the
  * first of the space's pages, in their order, with an element added or changed. None when it changed none, or only
- * layouts, settings and what it removed.
+ * layouts, settings and what it removed; nor a page the change itself makes, which is not there to open until it lands.
  */
 export const pageChangedBy = (before: Schema, after: Schema, pageId: string | undefined): string | undefined => {
   const roots = new Set<string>();
@@ -202,7 +202,7 @@ export const pageChangedBy = (before: Schema, after: Schema, pageId: string | un
     }
   }
 
-  return after.pages.find(page => page !== pageId && roots.has(page));
+  return before.pages.find(page => page !== pageId && roots.has(page));
 };
 
 /**

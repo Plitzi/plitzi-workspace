@@ -45,7 +45,10 @@ const useWorkingPlace = (
     search: window.location.search,
     drawn: 0
   }));
-  const where = workingOn(environment, place.search);
+  // The same place while its address says the same: read by every request, a new one each render made them all anew.
+  const where = useMemo(() => workingOn(environment, place.search), [environment, place.search]);
+  // The place last asked for, which a move still being read has not drawn yet.
+  const asked = useRef(place.search);
   const leaving = useRef(new Set<(to: Place) => void>());
 
   const onLeave = useCallback((listener: (to: Place) => void) => {
@@ -76,6 +79,7 @@ const useWorkingPlace = (
       }
 
       leave(url.search);
+      asked.current = url.search;
       window.history.pushState(null, '', url.toString());
       // A transition: what the builder shows stays until the place it goes to is read, never a blank screen between.
       startTransition(() =>
@@ -90,19 +94,28 @@ const useWorkingPlace = (
   );
 
   const reload = useCallback(
-    () => startTransition(() => setPlace(previous => ({ ...previous, drawn: previous.drawn + 1 }))),
+    () => startTransition(() => setPlace(({ search, drawn }) => ({ search, drawn: drawn + 1 }))),
     []
   );
 
   useEffect(() => {
+    // Back and forward between two pages of one place is the router's: drawn again, the builder read its documents anew
+    // and lost its history of changes.
     const moved = () => {
-      leave(window.location.search);
-      startTransition(() => setPlace(previous => ({ search: window.location.search, drawn: previous.drawn + 1 })));
+      const { search } = window.location;
+      const stays = placeKey(workingOn(environment, search)) === placeKey(workingOn(environment, asked.current));
+      asked.current = search;
+      if (stays) {
+        return;
+      }
+
+      leave(search);
+      startTransition(() => setPlace(previous => ({ search, drawn: previous.drawn + 1 })));
     };
     window.addEventListener('popstate', moved);
 
     return () => window.removeEventListener('popstate', moved);
-  }, [leave]);
+  }, [environment, leave]);
 
   const working = useMemo(
     () => ({ go, reload, onLeave, ...(place.follow === undefined ? {} : { follow: place.follow }) }),

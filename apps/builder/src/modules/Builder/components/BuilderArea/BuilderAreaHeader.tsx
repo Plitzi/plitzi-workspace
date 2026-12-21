@@ -13,6 +13,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
+import atPlace from '@pmodules/App/helpers/atPlace';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -214,7 +215,7 @@ const BuilderAreaHeader = ({
                   </Icon>
                 )}
                 {multiPagesMode && (
-                  <Link to={basePath ? `${basePath}/${baseElementId}` : baseElementId}>
+                  <Link to={atPlace(basePath ? `${basePath}/${baseElementId}` : baseElementId)}>
                     <Icon title="Zoom in on this page">
                       <PageOverviewZoom className="h-4 w-4" />
                     </Icon>

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
+import atPlace from '@pmodules/App/helpers/atPlace';
 
 import { chainOf } from '../helpers/elementChain';
 
@@ -78,7 +79,7 @@ const useRevealElement = () => {
       // other — the directory makes the same split, for the same reason.
       const rootType = get(flat, `${rootId}.definition.type`, '');
       if (rootType !== 'layoutContainer' && rootId !== currentPageId) {
-        void navigate(`/${rootId}`);
+        void navigate(atPlace(`/${rootId}`));
       } else {
         void eventBridge.emit('builder', 'builderSetBaseContext', rootId);
       }

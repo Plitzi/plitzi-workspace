@@ -49,7 +49,9 @@ type InitOutcome =
 
 /**
  * Each drawing's read, kept by its key: `use` reads it again on every render while it is pending — the same one, never
- * a second request. Only the latest few are kept: a key is never read again once its drawing is gone.
+ * a second request. Only the latest few are kept: a key is never read again once its drawing is gone. The key names the
+ * builder too (`instanceId`): this module outlives it where its page is left without a load, and the next space opened
+ * there was given the documents of the one before.
  */
 const loads = new Map<string, Promise<InitOutcome>>();
 const KEPT_LOADS = 4;
@@ -137,6 +139,12 @@ const NetworkContextProvider = ({
           });
         }
 
+        // Asked silently, the caller says it itself, and reads it off the answer — as `mutate`'s is: thrown, it went to
+        // nobody, and the panel that asked stayed loading for good.
+        if (silentError) {
+          return { success: false, error: e instanceof Error ? e : String(e) };
+        }
+
         throw e;
       }
 
@@ -210,8 +218,8 @@ const NetworkContextProvider = ({
   // says why — never the refusal of a space that is not there, when only the branch is gone.
   const leaveBranch = useCallback(
     async (name: string) => {
-      const answer = await query('SpaceBranches', {}, 'network-only', true).catch(() => undefined);
-      const merged = answer?.result?.SpaceBranches.branches.find(each => each.name === name)?.merged;
+      const answer = await query('SpaceBranches', {}, 'network-only', true);
+      const merged = answer.result?.SpaceBranches.branches.find(each => each.name === name)?.merged;
       window.location.assign(
         draftUrlAfter(window.location.href, merged ? { name, how: 'merged', by: merged.by } : { name, how: 'gone' })
       );
@@ -222,10 +230,14 @@ const NetworkContextProvider = ({
   // The place's documents, read once for this drawing: a branch gone since the address was made goes back to the draft,
   // which says why — never the refusal of a space that is not there, when only the branch is gone.
   const outcome = use(
-    loadOnce(`${loadKey ?? own}#${String(retries)}`, async (): Promise<InitOutcome> => {
+    loadOnce(`${instanceId}/${loadKey ?? own}#${String(retries)}`, async (): Promise<InitOutcome> => {
       try {
         const response = await query('Init', {}, 'network-only', true);
-        const space = response.success ? response.result?.Space : undefined;
+        if (!response.success) {
+          return { kind: 'refused', error: refusalOf(response.error) };
+        }
+
+        const space = response.result?.Space;
         if (!space) {
           return place.branch !== undefined
             ? { kind: 'gone', branch: place.branch }

@@ -1,13 +1,18 @@
 import { CombinedGraphQLErrors } from '@apollo/client/core';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SchemaActions } from '@plitzi/sdk-schema';
+import { StyleVariableCategory } from '@plitzi/sdk-shared';
+import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
+import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
+import { StyleActions, StyleReducer } from '@plitzi/sdk-style';
 
 import useQueueManager from './useQueueManager';
 
 import type { UseQueueManagerProps } from './useQueueManager';
-import type { Element, Schema } from '@plitzi/sdk-shared';
+import type { Element, Schema, Style } from '@plitzi/sdk-shared';
+import type { StyleReducerActions } from '@plitzi/sdk-style';
 
 type Mutate = UseQueueManagerProps['mutate'];
 
@@ -16,7 +21,9 @@ const page: Element = {
   attributes: { name: 'Home' },
   definition: { label: 'Home', type: 'page', rootId: 'home', styleSelectors: { base: '' } }
 };
-const prevState = { flat: { home: page }, pages: ['home'] } as unknown as Schema;
+const prevState: Schema = { ...EMPTY_SCHEMA.schema, flat: { home: page }, pages: ['home'] };
+
+const COLORS = StyleVariableCategory.COLOR;
 
 /** One edit as the schema middleware queues it: what it did, the state before it, and the way to put that back. */
 const edit = () => {
@@ -107,5 +114,128 @@ describe('useQueueManager', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
 
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  describe('with edits made while another is being saved', () => {
+    const write = (name: string, value: string, before: Style, origin: { fromSubscriptions?: boolean }) => {
+      const action = { type: StyleActions.STYLE_ADD_VARIABLE, category: COLORS, name, value, ...origin };
+
+      return { action, state: StyleReducer(before, structuredClone(action)) };
+    };
+
+    /** A server that answers when told, and what the canvas shows: the last thing dispatched on it. */
+    const saving = () => {
+      const answers: ((answer: { success: boolean }) => void)[] = [];
+      const mutate = vi.fn(() => new Promise(resolve => answers.push(resolve)));
+      const { result } = run(mutate as unknown as Mutate, { maxRetries: 0 });
+      let canvas: Style = EMPTY_STYLE_SCHEMA;
+      const dispatch = (action: StyleReducerActions) => {
+        canvas = StyleReducer(canvas, action);
+      };
+      const make = (value: string, name: string, origin: { fromSubscriptions?: boolean } = {}) => {
+        const { action, state } = write(name, value, canvas, origin);
+        result.current.enqueue({ kind: 'style', action, prevState: canvas, state, dispatch });
+        canvas = state;
+      };
+      const answer = async (index: number, success: boolean) => {
+        await waitFor(() => expect(answers.length).toBeGreaterThan(index));
+        await act(async () => {
+          answers[index]({ success });
+          await Promise.resolve();
+        });
+      };
+
+      return { mutate, make, answer, shown: () => Object.keys(canvas.variables[COLORS] ?? {}) };
+    };
+
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    // A second loop started beside a slow write, and the server stored the older of two edits last.
+    it('sends the next one only once the first is answered', async () => {
+      const { mutate, make, answer } = saving();
+
+      make('#111', 'one');
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+      make('#222', 'two');
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+      expect(mutate).toHaveBeenCalledTimes(1);
+
+      await answer(0, true);
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      await answer(1, true);
+    });
+
+    // Out of the queue as it is sent, the page closed over it without a word.
+    it('holds the page while one is on its way', async () => {
+      const { mutate, make, answer } = saving();
+
+      make('#111', 'one');
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+      expect(leaving()).toBe(true);
+
+      await answer(0, true);
+      await waitFor(() => expect(leaving()).toBe(false));
+    });
+
+    it('takes back only the refused one, and later the next refused on top of what is left', async () => {
+      const { make, answer, shown } = saving();
+
+      make('#111', 'one');
+      await waitFor(() => expect(leaving()).toBe(true));
+      make('#222', 'two');
+      make('#333', 'theirs', { fromSubscriptions: true });
+      make('#444', 'four');
+
+      await answer(0, false);
+      await waitFor(() => expect(shown()).toEqual(['two', 'theirs', 'four']));
+
+      await answer(1, false);
+      await waitFor(() => expect(shown()).toEqual(['theirs', 'four']));
+      await answer(2, true);
+    });
+
+    it('never sends what somebody else changed', async () => {
+      const { mutate, make, answer } = saving();
+
+      make('#333', 'theirs', { fromSubscriptions: true });
+      make('#111', 'one');
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+      make('#444', 'theirs', { fromSubscriptions: true });
+      await answer(0, true);
+      await waitFor(() => expect(leaving()).toBe(false));
+
+      expect(mutate).toHaveBeenCalledTimes(1);
+      expect(mutate).toHaveBeenCalledWith('StyleAddVariable', { category: COLORS, name: 'one', value: '#111' });
+    });
+
+    it('takes back an element the server refused and the edit made on it since', async () => {
+      const mutate = vi.fn(() => Promise.resolve(refusal())) as unknown as Mutate;
+      const { result } = run(mutate);
+      const dispatch = vi.fn();
+      const text: Element = {
+        id: 'text',
+        attributes: { content: 'a' },
+        definition: { label: 'Text', type: 'text', rootId: 'home', parentId: 'home', styleSelectors: { base: '' } }
+      };
+      const add = {
+        type: SchemaActions.SCHEMA_ADD_ELEMENT,
+        to: 'home',
+        data: text,
+        dropPosition: 'inside' as const,
+        initialItems: {}
+      };
+      const update = { type: SchemaActions.SCHEMA_UPDATE_ELEMENT, element: { ...text, attributes: { content: 'b' } } };
+
+      result.current.enqueue({ kind: 'schema', action: add, prevState, state: prevState, dispatch });
+      result.current.enqueue({ kind: 'schema', action: update, prevState, state: prevState, dispatch });
+
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(dispatch).toHaveBeenLastCalledWith(reverted));
+    });
   });
 });

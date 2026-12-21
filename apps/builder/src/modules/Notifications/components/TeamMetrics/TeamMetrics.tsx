@@ -20,12 +20,14 @@ const TeamMetrics = () => {
   const { query } = useBuilderNetwork();
   const [flat] = useBuilderStore('schema.flat');
   const [metrics, setMetrics] = useState<Metrics | undefined>();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
     void query('SpaceTeamMetrics', {}, 'network-only', true).then(answer => {
-      if (live && answer.result) {
-        setMetrics(answer.result.SpaceTeamMetrics);
+      if (live) {
+        setMetrics(answer.result?.SpaceTeamMetrics);
+        setFailed(!answer.result);
       }
     });
 
@@ -33,6 +35,10 @@ const TeamMetrics = () => {
       live = false;
     };
   }, [query]);
+
+  if (failed) {
+    return <p className="text-ui-fg-subtle p-3 text-xs">The team’s numbers could not be read. Open them again.</p>;
+  }
 
   if (!metrics) {
     return <p className="text-ui-fg-subtle p-3 text-xs">Reading the team’s numbers…</p>;

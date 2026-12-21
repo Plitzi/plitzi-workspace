@@ -1,0 +1,217 @@
+import { act, render, waitFor } from '@testing-library/react';
+import { use } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { StoreProvider } from '@plitzi/nexus/react';
+import { EventBridgeContext, EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
+import { NetworkContext, NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
+import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
+import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
+import QueueContextProvider from '@pmodules/Queue/QueueContextProvider';
+import StyleContextProvider from '@pmodules/Style/StyleContextProvider';
+import UndoableContext from '@pmodules/Undoable/UndoableContext';
+import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
+
+import SchemaContextProvider from './SchemaContextProvider';
+
+import type { EventBridge } from '@plitzi/sdk-event-bridge';
+import type { Element, PageFolder, Schema, SnippetStyle, Style } from '@plitzi/sdk-shared';
+import type { UndoableContextValue } from '@pmodules/Undoable/UndoableContext';
+import type { ComponentProps } from 'react';
+
+vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast: () => undefined }) }));
+vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({
+  useSpaceAccess: () => ({ may: () => true, access: undefined })
+}));
+vi.mock('./hooks/useReplayedDispatch', () => ({
+  default: (dispatchSchema: unknown) => ({ dispatchSchema, playAgentChange: () => undefined })
+}));
+
+type Listener = (data: unknown) => void;
+type Write = { by: string; mutation: string };
+
+/** The platform: it stores what each builder sends, names what it adds, and tells every OTHER builder of it. */
+const platform = () => {
+  const listeners = new Map<string, Map<string, Listener>>();
+  const writes: Write[] = [];
+  const tell = (from: string, event: string, data: unknown) =>
+    [...listeners].filter(([builder]) => builder !== from).forEach(([, heard]) => heard.get(event)?.(data));
+
+  const mutate = (by: string) => (mutation: string, variables: { name?: string; slug?: string } | Element) => {
+    writes.push({ by, mutation });
+    const id = `added-${String(writes.length)}`;
+    if (mutation === 'SpaceAddPageFolder' && 'slug' in variables) {
+      const pageFolder: PageFolder = { id, name: variables.name ?? '', slug: variables.slug ?? '' };
+      queueMicrotask(() => tell(by, 'SPACE_ADD_PAGE_FOLDER', { pageFolder }));
+
+      return Promise.resolve({ success: true, result: pageFolder });
+    }
+
+    if (mutation === 'SpaceAddPage') {
+      const page = pageOf(id);
+      queueMicrotask(() => tell(by, 'SPACE_ADD_PAGE', { page }));
+
+      return Promise.resolve({ success: true, result: page });
+    }
+
+    return Promise.resolve({ success: true });
+  };
+
+  return { listeners, writes, mutate };
+};
+
+const pageOf = (id: string): Element => ({
+  id,
+  attributes: { name: id, slug: id },
+  definition: { type: 'page', label: id, rootId: id, items: [], styleSelectors: { base: '' } }
+});
+
+const schema: Schema = { ...EMPTY_SCHEMA.schema, flat: { home: pageOf('home') }, pages: ['home'] };
+
+type Builder = {
+  emit: (event: Parameters<EventBridge['emit']>[1], ...data: unknown[]) => Promise<void>;
+  schema: () => Schema;
+  style: () => Style;
+  history: () => UndoableContextValue;
+};
+
+const openBuilder = (name: string, { listeners, mutate }: ReturnType<typeof platform>): Builder => {
+  const heard = new Map<string, Listener>();
+  listeners.set(name, heard);
+  const seen: { bridge?: EventBridge; history?: UndoableContextValue; schema?: () => Schema; style?: () => Style } = {};
+  const Probe = () => {
+    seen.bridge = use(EventBridgeContext).eventBridge;
+    seen.history = use(UndoableContext);
+    [seen.schema, seen.style] = useBuilderStoreGetter(['schema', 'style']);
+
+    return null;
+  };
+  const network = {
+    mutate: mutate(name),
+    query: vi.fn(),
+    subscriptionManager: {
+      subscribe: (event: string, listener: Listener) => heard.set(event, listener),
+      unsubscribe: () => undefined
+    }
+  } as unknown as ComponentProps<typeof NetworkContext>['value'];
+  render(
+    <StoreProvider value={{}}>
+      <NetworkContext value={network}>
+        <NetworkInternalContext value={{ schema, style: EMPTY_STYLE_SCHEMA, plugins: {} }}>
+          <QueueContextProvider>
+            <UndoableContextProducer>
+              <EventBridgeContextProvider debugMode={false}>
+                <SchemaContextProvider>
+                  <StyleContextProvider>
+                    <Probe />
+                  </StyleContextProvider>
+                </SchemaContextProvider>
+              </EventBridgeContextProvider>
+            </UndoableContextProducer>
+          </QueueContextProvider>
+        </NetworkInternalContext>
+      </NetworkContext>
+    </StoreProvider>
+  );
+  const ready = <T,>(value: T | undefined): T => {
+    if (value === undefined) {
+      throw new Error('The builder has not been drawn');
+    }
+
+    return value;
+  };
+
+  return {
+    emit: (event, ...data) =>
+      act(async () => {
+        await ready(seen.bridge).emit('main', event, ...data);
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }),
+    schema: () => ready(seen.schema)(),
+    style: () => ready(seen.style)(),
+    history: () => ready(seen.history)
+  };
+};
+
+let space = platform();
+
+beforeEach(() => {
+  space = platform();
+});
+
+describe('two builders on one space', () => {
+  // Each asked the server for the folder it had just heard of: a new one every time, told to the other, without end.
+  it('adds a folder once, in both', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+
+    await ana.emit('schemaAddPageFolder', { name: 'Blog', slug: 'blog' });
+
+    expect(space.writes).toEqual([{ by: 'ana', mutation: 'SpaceAddPageFolder' }]);
+    expect(luis.schema().pageFolders).toEqual([{ id: 'added-1', name: 'Blog', slug: 'blog' }]);
+    expect(ana.schema().pageFolders).toEqual(luis.schema().pageFolders);
+  });
+
+  // The other builder's request was refused — a page's event carries no `name` of its own — and it never listed it.
+  it('adds a page once, in both', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+
+    await ana.emit('schemaAddPage', { name: 'About', slug: 'about' });
+
+    expect(space.writes).toEqual([{ by: 'ana', mutation: 'SpaceAddPage' }]);
+    expect(luis.schema().pages).toEqual(['home', 'added-1']);
+    expect(luis.schema().flat['added-1']).toEqual(ana.schema().flat['added-1']);
+  });
+});
+
+describe('a snippet with a style of its own', () => {
+  const style: SnippetStyle = {
+    platform: {
+      desktop: {
+        card: {
+          name: 'card',
+          type: 'class',
+          attributes: { base: { default: { color: 'red' } } },
+          cache: '.card{color:red;}'
+        }
+      },
+      tablet: {},
+      mobile: {}
+    }
+  };
+  const card: Element = {
+    id: 'card',
+    attributes: {},
+    definition: { type: 'container', label: 'Card', rootId: 'home', items: [], styleSelectors: { base: 'card' } }
+  };
+
+  // Its classes were put on as another person's change, which ended the history: neither it nor anything before it
+  // could be undone.
+  it('is undone, its elements first and then its classes, with what was before it kept', async () => {
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaAddVariable', { name: 'tone', type: 'text', value: 'warm' });
+
+    await ana.emit('schemaAddSnippet', 'home', card, 'inside', {}, style);
+    expect(ana.schema().flat).toHaveProperty('card');
+    expect(ana.style().platform.desktop).toHaveProperty('card');
+
+    act(() => ana.history().undoableUndo());
+    expect(ana.schema().flat).not.toHaveProperty('card');
+    expect(ana.style().platform.desktop).toHaveProperty('card');
+
+    act(() => ana.history().undoableUndo());
+    expect(ana.style().platform.desktop).not.toHaveProperty('card');
+
+    act(() => ana.history().undoableUndo());
+    expect(ana.schema().variables).toEqual([]);
+    expect(ana.history().canUndo).toBe(false);
+  });
+
+  it('is saved in one write, its classes with it', async () => {
+    const ana = openBuilder('ana', space);
+
+    await ana.emit('schemaAddSnippet', 'home', card, 'inside', {}, style);
+
+    await waitFor(() => expect(space.writes).toEqual([{ by: 'ana', mutation: 'SpaceAddSnippet' }]));
+  });
+});

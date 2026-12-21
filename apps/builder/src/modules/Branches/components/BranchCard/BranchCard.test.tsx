@@ -7,7 +7,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { ReviewsContext } from '@pmodules/Reviews';
 
 import BranchCard from './BranchCard';
-import { branchClosed } from '../../closedBranches';
+import { branchClosed, isBranchClosed } from '../../closedBranches';
 
 import type { BranchComparison, BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
@@ -126,6 +126,35 @@ describe('a branch’s card at its merge', () => {
     });
 
     expect(query).not.toHaveBeenCalled();
+  });
+
+  // Taken for closed before the answer, one whose removal was refused left the panel for the tab's life, saying nothing.
+  it('stays, saying why, when its removal is refused, and is known closed once it is removed', async () => {
+    const onChanged = vi.fn();
+    render(
+      <ReviewsContext value={{ reviews: [] } as unknown as ReviewsContextValue}>
+        <BranchCard branch={{ ...branch, name: 'kept' }} tone="sky" current={false} onChanged={onChanged} />
+      </ReviewsContext>
+    );
+    const remove = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'More for kept' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Remove the branch/ }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Remove the branch' }));
+        await Promise.resolve();
+      });
+    };
+    mutate.mockResolvedValueOnce({ success: false, error: new Error('Network down') } as never);
+
+    await remove();
+    expect(screen.getByText('The branch could not be removed.')).toBeTruthy();
+    expect(isBranchClosed('kept')).toBe(false);
+    expect(onChanged).not.toHaveBeenCalled();
+
+    await remove();
+    expect(screen.queryByText('The branch could not be removed.')).toBeNull();
+    expect(isBranchClosed('kept')).toBe(true);
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   // Nine controls at once, three of them to look at the same branch: one next step stands out, two ways to look at

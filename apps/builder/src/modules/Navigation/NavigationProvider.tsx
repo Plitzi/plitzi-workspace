@@ -9,6 +9,7 @@ import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
+import atPlace from '@pmodules/App/helpers/atPlace';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { pathWithinBase } from './pathWithinBase';
@@ -115,7 +116,7 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
         return;
       }
 
-      void navigate(navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url), {
+      void navigate(atPlace(navigationTarget(pageDefinitionsRef.current, pageFoldersRef.current, url)), {
         replace,
         state: sectionScrollState(scroll)
       });
@@ -183,7 +184,7 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
 
   return (
     <>
-      {redirectTo && <Navigate to={redirectTo} replace />}
+      {redirectTo && <Navigate to={atPlace(redirectTo)} replace />}
       {children}
     </>
   );

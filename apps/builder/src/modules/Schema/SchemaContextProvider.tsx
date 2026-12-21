@@ -6,13 +6,13 @@ import { useMemo, useCallback, use, useEffect } from 'react';
 
 import { EventBridgeContext, useEventBridge } from '@plitzi/sdk-event-bridge';
 import { flatMapOf, fitSnippet, SchemaReducer, SchemaActions } from '@plitzi/sdk-schema';
-import { isUserEdit } from '@plitzi/sdk-shared/helpers';
 import { schemaFromWire } from '@plitzi/sdk-shared/network';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import { queueHears } from '@pmodules/Queue/helpers';
 import QueueContext from '@pmodules/Queue/QueueContext';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
@@ -54,12 +54,12 @@ const SchemaContextProvider = ({
   const { enqueueSchema } = use(QueueContext);
   const { undoableSchema } = use(UndoableContext);
   // The history middleware is deliberately unfiltered: it has to SEE another session's edit to know its snapshots
-  // are stale (it drops them). The queue must not, or it would send the server back the change it just received.
+  // are stale (it drops them). The queue hears it too, and never sends it: a refused edit is taken out from under it.
   const [schema, dispatchToReducer] = useReducerWithMiddleware(SchemaReducer, schemaPropMemo, [
     { middleware: undoableSchema },
     {
       middleware: enqueueSchema,
-      filterCallback: isUserEdit
+      filterCallback: queueHears
     }
   ]);
   // An agent's change played on the canvas, and every other change put on once that play is ended.
@@ -207,9 +207,16 @@ const SchemaContextProvider = ({
 
   const schemaAddPage = useCallback(
     async (page: Element, fromSubscriptions = false) => {
+      // Added by somebody else, and kept already: asked for again, the server would refuse it or add another.
+      if (fromSubscriptions) {
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page, fromSubscriptions });
+
+        return;
+      }
+
       const response = await mutate('SpaceAddPage', page);
       if (response.result) {
-        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page: response.result, fromSubscriptions });
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page: response.result });
       }
     },
     [dispatchSchema, mutate]
@@ -237,9 +244,16 @@ const SchemaContextProvider = ({
 
   const schemaAddPageFolder = useCallback(
     async (pageFolder: PageFolder, fromSubscriptions = false) => {
+      // Its id is the server's, given once: asked for again, two builders added folders to each other without end.
+      if (fromSubscriptions) {
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE_FOLDER, pageFolder, fromSubscriptions });
+
+        return;
+      }
+
       const response = await mutate('SpaceAddPageFolder', pageFolder);
       if (response.result) {
-        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE_FOLDER, pageFolder: response.result, fromSubscriptions });
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE_FOLDER, pageFolder: response.result });
       }
     },
     [dispatchSchema, mutate]
@@ -309,6 +323,11 @@ const SchemaContextProvider = ({
       const fitted = fromSubscriptions
         ? { data, initialItems, style }
         : fitSnippet({ schema: getSchema(), style: getStyle() }, { data, initialItems, style });
+      // Before the elements, so an undo takes them out first and their classes after, never leaving them unstyled.
+      if (fitted.style) {
+        void eventBridge.emit('main', 'styleAddSnippet', fitted.style, fromSubscriptions);
+      }
+
       dispatchSchema({
         type: SchemaActions.SCHEMA_ADD_SNIPPET,
         to,
@@ -319,10 +338,6 @@ const SchemaContextProvider = ({
         style: fitted.style,
         fromSubscriptions
       });
-
-      if (fitted.style) {
-        void eventBridge.emit('main', 'styleAddSnippet', fitted.style, true);
-      }
     },
     [dispatchSchema, eventBridge, getSchema, getStyle]
   );

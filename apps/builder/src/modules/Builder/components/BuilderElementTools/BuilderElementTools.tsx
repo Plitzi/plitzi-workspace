@@ -1,8 +1,7 @@
 import { get } from '@plitzi/plitzi-ui/helpers';
-import useStateDebounce from '@plitzi/plitzi-ui/hooks/useStateDebounce';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import clsx from 'clsx';
-import { use, useMemo, useCallback, useRef } from 'react';
+import { use, useMemo, useCallback } from 'react';
 
 import { elementIdConflict } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
@@ -21,19 +20,10 @@ import ElementDefinitionSettings from './ElementDefinitionSettings';
 import ElementMotion from './ElementMotion';
 import ElementSettings from './ElementSettings';
 import NothingSelected from './NothingSelected';
+import useElementEdits from '../../hooks/useElementEdits';
 
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
 import type { ViewTab } from '@pmodules/App/components/ViewTabs';
-
-/** `undefined` removes the key rather than storing it: an absent field is how an instance defers to its type. */
-const withKey = <T extends object>(state: T, key: string, value: unknown): T => {
-  const next = { ...state, [key]: value };
-  if (value === undefined) {
-    Reflect.deleteProperty(next, key);
-  }
-
-  return next;
-};
 
 /** What an element's tools are, in the order the panel lists them. */
 const ELEMENT_TOOLS: ViewTab<string>[] = [
@@ -62,10 +52,8 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   const getSchemaFlat = useBuilderStoreGetter('schema.flat');
   const [declaredFlags] = useBuilderStore('schema.flags');
   const flagNames = useMemo(() => Object.keys(declaredFlags ?? {}), [declaredFlags]);
-  const attributes = useMemo(() => get(element, 'attributes', {} as Element['attributes']), [element]);
-  const definition = useMemo(() => get(element, 'definition', {} as Element['definition']), [element]);
-  const elementRef = useRef(element);
-  elementRef.current = element;
+  const elementId = element?.id;
+  const { attributes, definition, edit, save } = useElementEdits(element);
 
   const styleSelectorsAvailables = useMemo(
     () => Object.keys(get(componentDefinitions.current, `${element?.definition.type}.definition.styleSelectors`, {})),
@@ -73,41 +61,10 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   );
 
   // The registry's type promises a definition for every key; a remote plugin that has not loaded yet has none.
-  const registered = componentDefinitions.current[definition.type] as ComponentDefinition | undefined;
+  const registered = componentDefinitions.current[element?.definition.type ?? ''] as ComponentDefinition | undefined;
   const declared = registered?.definition;
 
   const handleClickListItems = useCallback((item: string) => setSelected(item), [setSelected]);
-
-  const [tempAttributes, setTempAttributes] = useStateDebounce(
-    attributes,
-    useCallback(
-      (state: Element['attributes']) =>
-        builderHandler('schemaUpdateElement', { ...elementRef.current, attributes: state }),
-      [builderHandler]
-    ),
-    500
-  );
-
-  const [tempDefinition, setTempDefinition] = useStateDebounce(
-    definition,
-    useCallback(
-      (state: Element['definition']) =>
-        builderHandler('schemaUpdateElement', { ...elementRef.current, definition: state }),
-      [builderHandler]
-    ),
-    500
-  );
-
-  const handleChange = useCallback(
-    (key: string, value: string | boolean | number | object | undefined, isDefinition = false) => {
-      if (isDefinition) {
-        setTempDefinition((state: Element['definition']) => withKey(state, key, value));
-      } else {
-        setTempAttributes((state: Element['attributes']) => withKey(state, key, value));
-      }
-    },
-    [setTempAttributes, setTempDefinition]
-  );
 
   const getNameConflict = useCallback(
     (id: string) => elementIdConflict(getSchemaFlat(), id, elementSelected),
@@ -115,38 +72,35 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   );
 
   const handleRename = useCallback(
-    (id: string) => builderHandler('schemaRenameElement', elementRef.current?.id, id),
-    [builderHandler]
+    (id: string) => {
+      if (elementId === undefined) {
+        return;
+      }
+
+      // What waits is saved under the name it was typed under: after the rename no element answers to it.
+      save();
+      builderHandler('schemaRenameElement', elementId, id);
+    },
+    [builderHandler, elementId, save]
   );
 
   const handleChangeBinding = useCallback(
     (bindings: Element['definition']['bindings']) => {
-      if (!element) {
-        return;
-      }
-
-      const { definition } = element;
-      builderHandler('schemaUpdateElement', { ...element, definition: { ...definition, bindings } });
+      edit('bindings', bindings, true);
+      save();
     },
-    [builderHandler, element]
+    [edit, save]
   );
 
   const handleChangeInteractions = useCallback(
     (interactions: Element['definition']['interactions']) => {
-      if (!element) {
-        return;
-      }
-
-      const { definition } = element;
-      builderHandler('schemaUpdateElement', {
-        ...element,
-        definition: { ...definition, interactions }
-      });
+      edit('interactions', interactions, true);
+      save();
     },
-    [builderHandler, element]
+    [edit, save]
   );
 
-  if (!element) {
+  if (!element || !definition) {
     return <NothingSelected />;
   }
 
@@ -160,10 +114,10 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
             key={elementSelected}
             type={element.definition.type}
             registered={registered}
-            attributes={tempAttributes}
+            attributes={attributes}
             readOnly={!may('spaceContent')}
             underReview={holding !== undefined}
-            onChange={handleChange}
+            onChange={edit}
           />
         </div>
       </div>
@@ -196,7 +150,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
             mode="element"
             element={element}
             componentType={element.definition.type}
-            styleSelectors={tempDefinition.styleSelectors}
+            styleSelectors={definition.styleSelectors}
             styleSelectorsAvailables={styleSelectorsAvailables}
             onChange={setSelector}
           />
@@ -205,21 +159,21 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
           <div className="flex grow basis-0 flex-col gap-2 px-2">
             <ElementDefinitionSettings
               key={elementSelected}
-              definition={tempDefinition}
+              definition={definition}
               canHoldItems={Array.isArray(declared?.items)}
               declaredLoadStrategy={declared?.loadStrategy}
               flagNames={flagNames}
               id={element.id}
               getNameConflict={getNameConflict}
-              onUpdate={handleChange}
+              onUpdate={edit}
               onRename={handleRename}
             />
             <ElementSettings
-              attributes={tempAttributes}
+              attributes={attributes}
               id={elementSelected}
               type={type}
-              runtime={tempDefinition.runtime}
-              handleChange={handleChange}
+              runtime={definition.runtime}
+              handleChange={edit}
             />
           </div>
         )}
@@ -234,10 +188,10 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
         {selected === 'motion' && (
           <ElementMotion
             key={elementSelected}
-            motion={tempDefinition.motion}
+            motion={definition.motion}
             canHoldItems={Array.isArray(declared?.items)}
             isPage={type === 'page'}
-            onUpdate={handleChange}
+            onUpdate={edit}
           />
         )}
         {selected === 'interactions' && (

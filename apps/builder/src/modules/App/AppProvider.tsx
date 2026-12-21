@@ -7,6 +7,7 @@ import ActionsContextProvider from '@pmodules/Actions/ActionsContextProvider';
 import BranchWatch from '@pmodules/Branches/components/BranchWatch';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
 import NavigationProvider from '@pmodules/Navigation/NavigationProvider';
+import MissedChanges from '@pmodules/Network/components/MissedChanges';
 import NetworkContextProvider from '@pmodules/Network/NetworkContextProvider';
 import NetworkSubscriptionsContextProvider from '@pmodules/Network/NetworkSubscriptionsContextProvider';
 import PluginsContextProvider from '@pmodules/Plugins/PluginsContextProvider';
@@ -57,8 +58,9 @@ const AppProvider = ({
       {/* The first load shows nothing, as before; a move to another place keeps what is shown until it is read. */}
       <Suspense fallback={null}>
         <NetworkContextProvider
-          // Drawn again for each place: everything below works on one place's documents, subscriptions and room.
-          key={drawnKey}
+          // Drawn again for each space (`instanceId`) and place: everything below works on one place's documents,
+          // subscriptions and room.
+          key={`${instanceId}/${drawnKey}`}
           loadKey={drawnKey}
           instanceId={instanceId}
           webKey={webKey}
@@ -83,6 +85,8 @@ const AppProvider = ({
                               <AuthContextProvider server={server}>
                                 {/* Off a branch that is merged or removed: back on the draft, saying why. */}
                                 <BranchWatch />
+                                {/* What the others changed while the subscriptions were down. */}
+                                <MissedChanges />
                                 {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
                                 <TenantFollowsPage />
                                 {/* The tenant the canvas is tried as: everything below reads it as the server's. */}

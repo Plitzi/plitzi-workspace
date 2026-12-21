@@ -144,7 +144,16 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
 
           const index = draft[category].findIndex(b => b.id === id);
           if (index !== -1) {
-            draft[category][index] = { id, source, transformers, when, to };
+            // Whether it is on is not the form's to say: left out, a binding turned off came back on.
+            const { enabled } = draft[category][index];
+            draft[category][index] = {
+              id,
+              source,
+              transformers,
+              when,
+              to,
+              ...(enabled === undefined ? {} : { enabled })
+            };
 
             return;
           }
@@ -232,6 +241,8 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
                     })}
                   >
                     <BindingForm
+                      // Another binding opened while this one is: a form of its own, never this one's values under it.
+                      key={bindingFormValues[fkey].id}
                       element={element}
                       value={bindingFormValues[fkey]}
                       category={fkey}

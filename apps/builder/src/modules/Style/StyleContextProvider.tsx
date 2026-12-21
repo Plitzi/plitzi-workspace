@@ -1,8 +1,8 @@
 import { use, useMemo } from 'react';
 
-import { isUserEdit } from '@plitzi/sdk-shared/helpers';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { BuilderStyleContextProvider } from '@plitzi/sdk-style/builder';
+import { queueHears } from '@pmodules/Queue/helpers';
 import QueueContext from '@pmodules/Queue/QueueContext';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
 
@@ -19,13 +19,13 @@ const StyleContextProvider = ({ children, includeSubscriptions = true }: StyleCo
   const { undoableStyle } = use(UndoableContext);
 
   // The history middleware is deliberately unfiltered: it has to SEE another session's edit to know its snapshots are
-  // stale (it drops them). The queue must not, or it would send the server back the change it just received.
+  // stale (it drops them). The queue hears it too, and never sends it: a refused edit is taken out from under it.
   const middlewares = useMemo<BuilderStyleMiddleware[]>(
     () => [
       { middleware: undoableStyle },
       {
         middleware: enqueueStyle,
-        filterCallback: isUserEdit
+        filterCallback: queueHears
       }
     ],
     [enqueueStyle, undoableStyle]
