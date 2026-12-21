@@ -60,7 +60,7 @@ const ZoomButtons = () => {
           {Math.floor(width / zoom)} PX
         </div>
       )}
-      <Select size="xs" className="w-20" value={value} onChange={handleChange}>
+      <Select size="sm" className="w-20" value={value} onChange={handleChange}>
         {fit && <option value={FIT_VALUE}>Show all</option>}
         {options.map(option => (
           <option key={option.value} value={option.value}>

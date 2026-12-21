@@ -43,7 +43,7 @@ const IssuesButton = () => {
       type="button"
       title={title}
       className={clsx(
-        'flex h-7 cursor-pointer items-center gap-1.5 rounded px-2 text-xs transition-colors select-none',
+        'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors select-none',
         'hover:bg-ui-hover',
         tone,
         // Clean, it says nothing a narrow header (below 1280 px) has room for: it comes back with something to say.
