@@ -1,18 +1,18 @@
 import Flex from '@plitzi/plitzi-ui/Flex';
 import { get } from '@plitzi/plitzi-ui/helpers';
-import Icon from '@plitzi/plitzi-ui/Icon';
 import PageOverview from '@plitzi/plitzi-ui/icons/PageOverview';
 import PageOverviewZoom from '@plitzi/plitzi-ui/icons/PageOverviewZoom';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import clsx from 'clsx';
 import { useCallback, use, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
+import { ToolButton } from '@pmodules/App/components/ToolGroup';
 import atPlace from '@pmodules/App/helpers/atPlace';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
@@ -65,7 +65,9 @@ const BuilderAreaHeader = ({
    * This control owns how the SPACE is painted, everywhere it is painted — the canvas under this header and every
    * `BuilderAreaPreview` too. It is not the editor's own theme, and it goes back to following it when that moves.
    */
-  const { theme: themeArea, toggleTheme: handleClickTheme } = useTheme(SPACE_THEME_AREA);
+  const { theme: themeArea, resolvedTheme, toggleTheme: handleClickTheme } = useTheme(SPACE_THEME_AREA);
+  // The computer's while the space follows the system; else the look a press goes to.
+  const themeIcon = { system: 'fa-solid fa-desktop', dark: 'fa-solid fa-sun', light: 'fa-solid fa-moon' }[themeArea];
 
   const handleClickMultipage = useCallback(() => {
     if (elementSelected) {
@@ -74,6 +76,12 @@ const BuilderAreaHeader = ({
 
     setMultiPagesMode(!multiPagesMode);
   }, [elementSelected, multiPagesMode, setMultiPagesMode, setSelected]);
+
+  const navigate = useNavigate();
+  const handleClickZoomIn = useCallback(() => {
+    handleClickMultipage();
+    void navigate(atPlace(basePath ? `${basePath}/${baseElementId}` : baseElementId));
+  }, [baseElementId, basePath, handleClickMultipage, navigate]);
 
   const handleClickSettings = useCallback(() => {
     setSelected(baseElementId);
@@ -164,32 +172,25 @@ const BuilderAreaHeader = ({
           />
         </Flex>
         <CanvasPlace {...(inside ? { inside } : {})} />
-        <div
-          title="Default page"
-          className={clsx({ 'text-primary-ui': defaultPage, 'text-ui-fg-subtle': !defaultPage })}
-        >
-          <Icon icon="fas fa-home" />
-        </div>
+        {defaultPage && (
+          <span role="img" title="The home page" aria-label="The home page" className="text-primary-ui">
+            <i className="fa-solid fa-house" aria-hidden />
+          </span>
+        )}
         {previewMode && (
           <>
-            <button
-              type="button"
-              title="Reload — as a browser's F5: what the page set for this visit is emptied, what it keeps stays, and it loads again"
-              aria-label="Reload the page"
-              className="text-ui-fg-subtle hover:text-ui-fg flex"
+            <ToolButton
+              title="Reload the page"
+              hint="as a browser's F5: what it set for this visit is emptied, what it keeps stays"
+              icon="fa-solid fa-rotate-right"
               onClick={reloadPage}
-            >
-              <Icon icon="fa-solid fa-rotate-right" />
-            </button>
-            <button
-              type="button"
-              title="New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares"
-              aria-label="Show the page to a new visitor"
-              className="text-ui-fg-subtle hover:text-ui-fg flex"
+            />
+            <ToolButton
+              title="Show the page to a new visitor"
+              hint="nothing kept, and every test not picked by hand drawn again by its shares"
+              icon="fa-solid fa-user-plus"
               onClick={newVisitor}
-            >
-              <Icon icon="fa-solid fa-user-plus" />
-            </button>
+            />
           </>
         )}
         <Flex
@@ -200,43 +201,40 @@ const BuilderAreaHeader = ({
           <div className="mr-4 w-full truncate">{pageTitle}</div>
         </Flex>
         <PreviewVisitor />
-        <div title="Theme" className="flex cursor-pointer" onClick={handleClickTheme}>
-          {themeArea === 'system' && <Icon icon="fa-solid fa-desktop" />}
-          {themeArea === 'dark' && <Icon icon="fa-solid fa-sun" />}
-          {themeArea === 'light' && <Icon icon="fa-solid fa-moon" />}
-        </div>
-        {!previewMode && (
-          <Flex items="center" gap={3} className="@max-[640px]/canvasbar:gap-2">
-            {hasMultiPages && (
-              <div className="cursor-pointer" onClick={handleClickMultipage}>
-                {!multiPagesMode && (
-                  <Icon title="Zoom into page overview">
-                    <PageOverview className="h-4 w-4" />
-                  </Icon>
-                )}
-                {multiPagesMode && (
-                  <Link to={atPlace(basePath ? `${basePath}/${baseElementId}` : baseElementId)}>
-                    <Icon title="Zoom in on this page">
-                      <PageOverviewZoom className="h-4 w-4" />
-                    </Icon>
-                  </Link>
-                )}
-              </div>
-            )}
-            <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain settings" onClick={handleClickSettings} />
-            {mode === 'normal' && (
-              <a
-                href={domain}
-                target="_blank"
-                rel="noreferrer"
-                title="Go to your space"
-                aria-label="Go to your space, in a new tab"
-              >
-                <Icon icon="fa-solid fa-arrow-up-right-from-square" />
-              </a>
-            )}
-          </Flex>
-        )}
+        <Flex items="center" gap={1}>
+          <ToolButton
+            title={`Show the space in ${resolvedTheme === 'dark' ? 'light' : 'dark'}`}
+            icon={themeIcon}
+            onClick={handleClickTheme}
+          />
+          {!previewMode && (
+            <>
+              {hasMultiPages && !multiPagesMode && (
+                <ToolButton title="Zoom out to every page" onClick={handleClickMultipage}>
+                  <PageOverview className="h-4 w-4" />
+                </ToolButton>
+              )}
+              {hasMultiPages && multiPagesMode && (
+                <ToolButton title="Zoom in on this page" onClick={handleClickZoomIn}>
+                  <PageOverviewZoom className="h-4 w-4" />
+                </ToolButton>
+              )}
+              <ToolButton title="Page settings" icon="fa-solid fa-gear" onClick={handleClickSettings} />
+              {mode === 'normal' && (
+                <a
+                  href={domain}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Go to your space"
+                  aria-label="Go to your space, in a new tab"
+                  className="hover:bg-ui-active focus-visible:ring-primary-500 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+                >
+                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
+                </a>
+              )}
+            </>
+          )}
+        </Flex>
       </Flex>
     </div>
   );

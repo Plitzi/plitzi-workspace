@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 export type ToolButtonProps = {
   /** What a press does: its name to a reader, and on hover. */
   title: string;
+  /** What hovering says after the name: what the press does to what is on screen. */
+  hint?: string;
   /** A Font Awesome class. */
   icon?: string;
   /** Drawn instead of `icon`: an SVG, or an icon with a count on it. */
@@ -19,10 +21,10 @@ export type ToolButtonProps = {
  * An icon that acts, 28 px square: the whole square is pressed and lights up under the pointer. An icon with a click on
  * it was 16 px to aim at, and one drawn as an SVG was no button to a keyboard.
  */
-const ToolButton = ({ title, icon, children, active, disabled = false, onClick }: ToolButtonProps) => (
+const ToolButton = ({ title, hint, icon, children, active, disabled = false, onClick }: ToolButtonProps) => (
   <button
     type="button"
-    title={title}
+    title={hint ? `${title} — ${hint}` : title}
     aria-label={title}
     aria-pressed={active}
     disabled={disabled}

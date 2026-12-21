@@ -118,6 +118,9 @@
 - **The header's buttons are 28 px squares**, not 16 px icons: easier to press, lit under the pointer, reached by a
   keyboard (the element outlines and the page's name were not). The motion's is a film strip — the agent's wand was
   drawn twice — and Activity is opened from the right rail alone, where it already was.
+- **The page bar's controls are buttons too** — the space's theme, every page at once, the page's settings — which a
+  keyboard did not reach. Its cog says "Page settings", what it opens, not "Domain settings"; the house is drawn on the
+  home page alone, where it stood on every page.
 - **A toast follows the theme and covers no control**: under the header and beside the right rail, where it hid Publish.
   Needs the plitzi-ui release that draws it with the UI's tokens.
 - **The element's tabs show their whole names** (Style, Settings, Bindings, Motion, Interactions): half a pixel short,
