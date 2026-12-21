@@ -9,10 +9,46 @@
   (`PLITZI_MARK_VERSION`). A new mark is a new address: after the mark was drawn again, a CDN's edge and the browsers
   kept showing the old one for a day under the address it always had. `DEFAULT_FAVICON_PATH` is the address alone.
 
+## SDK
+
+- **A link to a section of the page on screen lands at once**, however it says to scroll (smooth, centred): with view
+  transitions on it waited a second for a transition nothing ended, with server data it asked for the page again, and
+  under maintenance or in a widget it went nowhere.
+
 ## Server
+
+- **A header a response cannot carry is refused as it is saved**, naming the character (`“`, `❤`): kept, it answered
+  500 to every request of that domain. A Content-Security-Policy source with a `;` or a `,` is refused too — it would
+  write a directive of its own.
+- **`https` turned off on a domain sends no HSTS**: the server's own header went out all the same. A stage takes a
+  header back with `res.removeHeader(name)`, new on `SSRResponseHelpers` and `RawResponse` — a response of your own
+  needs it, and so does what is handed to the OAuth routes (Express has it).
+- **Listing `style-src`, or `default-src` alone, keeps the page's own styles** — its fonts, a tenant's colours, an
+  element's `style`, a plugin's stylesheet: enforced, the page was drawn without them. `'none'` is refused for
+  `style-src`, as it is for `script-src`.
+- **`createOidcProvider` and `discoverOidc` take `outbound`**, for an issuer a customer writes: its requests keep to
+  the public network, but for the origins named.
+- **A malformed address (`//[`) is answered 400 by a functions runner and a space's runtime**, instead of stopping the
+  process.
 
 - **The icon under its fingerprint is kept for good** (`Cache-Control: public, max-age=31536000, immutable`); asked
   without it, or by an older one — a page cached from before — it is today's drawing, kept for a day as before.
+
+- **`plitzi page` keeps serving after an address that does not decode** (`100%.png`): it answers 400 instead of ending
+  the command.
+
+## Authoring
+
+- **A link's `href: '#plans'` is held to a section of its page**, as `hash` already was (`anchor-missing`,
+  `anchor-invalid`): such a link went nowhere and nothing said so. A space with one says it in its problems and is not
+  published until the section has that `anchor`; what a page draws out of sight (a plugin, raw markup, data) is never
+  refused.
+- **A style variable's name may start with a digit** (`2xl`, `3xl`): every place that takes one now reads the same rule
+  and suggests a name it accepts. The MCP deletes a token kept under a name it would refuse.
+- **`tw()` in Tailwind v3 draws the reset's border colour per breakpoint**: a colour at one width left the others the
+  text's, and a wider border on hover went grey over the element's own colour.
+- **`@keyframes` inside a CSS comment are no animation**, and a comment between frames no longer keeps one from the
+  motion editor.
 
 ## Agents (MCP guide, skills)
 
@@ -31,4 +67,23 @@
 
 ## Builder
 
+- **An edit is saved on the element it was made on**: typed and followed at once by a click on another element, it was
+  written over that one. Only what was changed is saved, so what somebody else changed of the element stays.
+- **A page or a folder somebody else adds is put in place, never added again**: two builders open on one space added
+  folders to each other without end.
+- **A change the server refuses is taken out alone**, and every later one stays: the whole canvas went back to before it.
+  Writes go one at a time, in order, and leaving the page warns while one is on its way.
+- **What others changed while the connection was down is read once it is back**, before an undo or a save writes over it.
+- **The branch and the environment stay in the address** from page to page: a reload or Back opened the draft, and
+  edits meant for a branch were made there. Back between two pages no longer reads the space again.
+- **A second space opened without a reload shows its own documents**, not the first's.
+- **Following an agent goes on across pages**; it stopped at the first one the agent changed.
+- **The custom CSS editor shows what changes under it** (an undo, somebody else, the Keyframes panel) and keeps what is
+  being written.
+- **A binding turned off stays off when it is edited**, and opening another shows that one's values.
+- **Style variables take any name the space does** (`2xl`, `ink`), and one already kept opens and saves whatever its name.
+  Its category is no longer offered to change: it saved nothing.
+- **A snippet dropped can be undone whole**: its elements, then its classes.
+- **A panel whose read fails says so** instead of loading for ever; a branch that could not be removed says why. Enter
+  makes the branch its form names.
 - The motion summary names the header's wand as what holds the motion still, not a pause glyph.
