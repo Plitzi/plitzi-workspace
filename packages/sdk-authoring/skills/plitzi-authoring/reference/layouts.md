@@ -120,6 +120,11 @@ An entry lit for a SECTION — a journal and its articles, `/automations/runs` w
 link({ href: 'runs', class: navLink, current: 'section' });
 ```
 
+A link to a section of the page shown — an "On this page", a one-page menu (`hash: 'pricing'`) — is current while its
+section is the one being read: the last whose top has passed a quarter of the window (or its `scroll-margin-top`), among
+two or more sections, announced as the reader's place (`aria-current="location"`). The same `current` state dresses it:
+the menu follows the reader with nothing more written.
+
 `activeOn(class, pageIds, { variant?, slot? })` is for an entry lit on pages NOT under its path — `['spaces',
 'space-record']` when a record lives at `/s/:id`: it binds the class's variant to `navigation.currentPageId`, the
 `active` variant on those pages and `idle` everywhere else. Do not write the binding by hand with a `when` rule per

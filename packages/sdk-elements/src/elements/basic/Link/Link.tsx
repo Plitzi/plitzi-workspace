@@ -9,6 +9,7 @@ import { useRenderSettings, useSdkStore } from '@plitzi/sdk-shared/store';
 
 import { ariaCurrent } from './ariaCurrent';
 import usePrefetchInView from './usePrefetchInView';
+import useSectionRead from './useSectionRead';
 import ElementWords from '../../../Element/ElementWords';
 import withElement from '../../../Element/hocs/withElement';
 import useElement from '../../../Element/hooks/useElement';
@@ -27,7 +28,8 @@ export type LinkProps = {
   mode?: 'page' | 'internal' | 'external';
   /**
    * A section of the page it goes to: the `anchor` of an element there, without the `#`. `/pricing` and `hash: 'plans'`
-   * land on `/pricing#plans`, scrolled to that element. Read in `page` and `internal` modes.
+   * land on `/pricing#plans`, scrolled to that element. Read in `page` and `internal` modes. On the page shown, the link
+   * is current while its section is the one being read (`useSectionRead`).
    */
   hash?: string;
   /**
@@ -152,9 +154,16 @@ const Link = ({
     routeParams
   ]);
   const url = !external && !sameDocument && section ? `${path}#${section}` : path;
+  // A section of the page being shown — an "On this page" entry, a one-page menu's — is current while it is the one
+  // read (`useSectionRead`), announced as the reader's place on the page (`aria-current="location"`).
+  const ofShownPage = section !== '' && (sameDocument || (!external && ariaCurrent(path, location, 'page') === 'page'));
+  const read = useSectionRead(ref, section, previewMode === true && ofShownPage);
   // The page being shown, said by the link that leads to it — or by its section's: what a screen reader announces, and
-  // what the `current` style state selects. From the address the server rendered, so the first paint already marks it.
-  const currentAs = external || sameDocument ? undefined : ariaCurrent(url, location, current);
+  // what the `current` style state selects. From the address the server rendered, so the first paint already marks it;
+  // a section's, from where the page is read once the browser has measured it.
+  const byAddress = external || sameDocument ? undefined : ariaCurrent(url, location, current);
+  const byReading: 'location' | undefined = read ? 'location' : undefined;
+  const currentAs = read === undefined ? byAddress : byReading;
 
   usePrefetchInView(ref, url, prefetch, previewMode === true && !external && !sameDocument && target === 'self');
 
