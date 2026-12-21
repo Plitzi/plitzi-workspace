@@ -1,5 +1,15 @@
 # @plitzi/sdk-auth
 
+## 0.40.14
+
+### Patch Changes
+
+- e64c75c: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [e64c75c]
+  - @plitzi/sdk-navigation@0.40.14
+  - @plitzi/sdk-shared@0.40.14
+
 ## 0.40.13
 
 ### Patch Changes
