@@ -7,7 +7,7 @@ import type { Style } from '@plitzi/sdk-shared';
 // A {{name}} binding: only a bare identifier/path between the braces — never the multiline JS/JSX object
 // literals that live in code-bearing element props (those never match a lone identifier).
 const VAR_REF = /\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}/g;
-const CSS_VAR = /var\(\s*--([A-Za-z_][\w-]*)\s*\)/g;
+const CSS_VAR = /var\(\s*--([\w-]+)\s*\)/g;
 
 // Types whose props carry raw JSX/HTML/JS, where `{{ ... }}` is code (e.g. JSX object shorthand), not a Plitzi
 // variable reference. Their props are skipped by the {{name}} check to avoid false positives.

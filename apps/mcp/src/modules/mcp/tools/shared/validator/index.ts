@@ -1,5 +1,6 @@
 import { closest } from '@plitzi/sdk-authoring';
 import { treeOf, isValidElementId } from '@plitzi/sdk-schema';
+import { meantStyleVariableName, STYLE_VARIABLE_NAME } from '@plitzi/sdk-shared/style';
 
 import {
   batchDeclaredElements,
@@ -49,8 +50,6 @@ import type { ComponentCatalog } from '@plitzi/sdk-kernel/types';
 // consumer needs is validateOperations — importers reference the folder (./shared/validator), which resolves here.
 
 const STYLE_CATEGORIES = ['color', 'spacing', 'shadow', 'custom'];
-
-const TOKEN_NAME = /^[A-Za-z0-9_-]+$/;
 
 /** The element type that reads through a connector. Only this one carries the connector attributes, so only it is
  *  worth cross-checking against the connector store. */
@@ -434,16 +433,6 @@ export const validateOperations = (
         break;
       case 'upsertStyleVariable':
       case 'deleteStyleVariable':
-        // A token is written as `--<name>`: a name with a space or a dot is no custom property a rule can read.
-        if (!TOKEN_NAME.test(op.name)) {
-          ctx.errors.push({
-            code: 'bad-value',
-            path: `${base}.name`,
-            message: `"${op.name}" is not a token name: it is written as --${op.name}, which no var() can read`,
-            hint: 'Letters, digits, "-" and "_", without the -- prefix: "brand-primary"'
-          });
-        }
-
         if (!STYLE_CATEGORIES.includes(op.category)) {
           ctx.errors.push({
             code: 'bad-value',
@@ -451,6 +440,17 @@ export const validateOperations = (
             message: `Unknown style-variable category "${op.category}"`,
             hint: 'Use one of the valid categories',
             validValues: STYLE_CATEGORIES
+          });
+        }
+
+        // A token is written as `--<name>`: a name with a space or a dot is no custom property a rule can read. Only
+        // where one is written: a token the space already keeps under such a name has to be removable by it.
+        if (op.type === 'upsertStyleVariable' && !STYLE_VARIABLE_NAME.test(op.name)) {
+          ctx.errors.push({
+            code: 'bad-value',
+            path: `${base}.name`,
+            message: `"${op.name}" is not a token name: it is written as --${op.name}, which no var() can read`,
+            hint: `Letters, digits, "-" and "_", without the -- prefix: "${meantStyleVariableName(op.name) ?? 'brand-ink'}"`
           });
         }
 

@@ -46,9 +46,19 @@ export const keyframesCss = (keyframes: SpaceKeyframes | undefined): string =>
 
 const KEYFRAMES_AT_RULE = /@(?:-webkit-)?keyframes\s+(["']?)(-?[_a-zA-Z][\w-]*)\1\s*\{/g;
 
+/** What a comment may not start in — a quoted string, an unquoted `url(…)` — or a comment, to its end or the CSS's. */
+const COMMENT_OR_QUOTED = /"(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*'|url\(\s*[^"'\s)][^)]*\)|\/\*[^]*?(?:\*\/|$)/gi;
+
+/**
+ * The CSS with its comments blanked, each by as many spaces: a rule commented out declares nothing, and an apostrophe in
+ * a comment opens no string — while every other character stays where it was, so a place found here is one in the CSS.
+ */
+const withoutComments = (css: string): string =>
+  css.replace(COMMENT_OR_QUOTED, found => (found.startsWith('/*') ? ' '.repeat(found.length) : found));
+
 /** Every keyframes name a stylesheet declares, hand-written or not. */
 export const keyframesNamesIn = (stylesheet: string): string[] =>
-  Array.from(stylesheet.matchAll(KEYFRAMES_AT_RULE), match => match[2]);
+  Array.from(withoutComments(stylesheet).matchAll(KEYFRAMES_AT_RULE), match => match[2]);
 
 /** The names an `animation-name` value plays: each of its comma-separated layers but `none` and what a `var()` hides. */
 export const animationNamesIn = (value: string): string[] =>
@@ -154,17 +164,18 @@ export type HandWrittenKeyframes = {
  * each read as its frames where it can be: what moves into its style's `keyframes`, where the editor keeps them.
  */
 export const handWrittenKeyframes = (customCss: string): HandWrittenKeyframes[] => {
+  const css = withoutComments(customCss);
   const found: HandWrittenKeyframes[] = [];
-  for (const match of customCss.matchAll(KEYFRAMES_AT_RULE)) {
+  for (const match of css.matchAll(KEYFRAMES_AT_RULE)) {
     const open = match.index + match[0].length - 1;
-    const close = blockEnd(customCss, open);
+    const close = blockEnd(css, open);
     if (close === -1) {
       continue;
     }
 
     found.push({
       name: match[2],
-      frames: framesOf(customCss.slice(open + 1, close)),
+      frames: framesOf(css.slice(open + 1, close)),
       start: match.index,
       end: close + 1
     });

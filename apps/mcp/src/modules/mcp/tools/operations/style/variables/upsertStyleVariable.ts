@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { STYLE_VARIABLE_NAME, styleVariableValueProblem } from '@plitzi/sdk-shared/style';
+import { meantStyleVariableName, STYLE_VARIABLE_NAME, styleVariableValueProblem } from '@plitzi/sdk-shared/style';
 
 import { empty, fail } from '../../../../helpers';
 import { styleCategory, themeValue } from '../shared';
@@ -27,7 +27,7 @@ export const upsertStyleVariable = (space: Space, env: Env, op: UpsertStyleVaria
       'bad-value',
       'name',
       `"${op.name}" is no custom property's name, so var(--…) would never read it.`,
-      `Write it as "${op.name.replace(/^-+/, '').replace(/[^A-Za-z0-9_-]+/g, '-')}": letters, digits, - and _, without the --.`
+      `Write it as "${meantStyleVariableName(op.name) ?? 'brand-ink'}": letters, digits, - and _, without the --.`
     );
   }
 

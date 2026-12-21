@@ -304,33 +304,45 @@ const responsive = (ranges: Record<Range, CssProps>): ResponsiveCss | CssProps =
   };
 };
 
-const rangesOf = (bucket: Bucket, own?: Record<Range, Declarations>): Record<Range, CssProps> => {
-  const layer = byRange(bucket);
+/** A target's declarations in each range as the CSS they are — on top of the element's own, for a state or an ancestor. */
+const composedRanges = (
+  layer: Record<Range, Declarations>,
+  own?: Record<Range, Declarations>
+): Record<Range, CssProps> => ({
+  mobile: composed(own ? onTopOf(own.mobile, layer.mobile) : layer.mobile),
+  tablet: composed(own ? onTopOf(own.tablet, layer.tablet) : layer.tablet),
+  desktop: composed(own ? onTopOf(own.desktop, layer.desktop) : layer.desktop)
+});
 
-  return {
-    mobile: composed(own ? onTopOf(own.mobile, layer.mobile) : layer.mobile),
-    tablet: composed(own ? onTopOf(own.tablet, layer.tablet) : layer.tablet),
-    desktop: composed(own ? onTopOf(own.desktop, layer.desktop) : layer.desktop)
-  };
-};
-
-/** v3's reset drew every border `gray-200`: an edge a v3 class list gives a width and no colour keeps that colour. */
-const drawV3Borders = (bucket: Bucket): void => {
-  const declarations = Object.values(bucket);
-  for (const edge of ['top', 'right', 'bottom', 'left']) {
-    const color = `border-${edge}-color`;
-    if (declarations.some(declared => declared.has(color))) {
-      continue;
-    }
-
-    for (const declared of declarations) {
-      const width = declared.get(`border-${edge}-width`);
+/**
+ * v3's reset drew every border `gray-200`: an edge given a width and no colour in a range keeps that colour there. A
+ * state's or an ancestor's edge (`own` is the element's) has the colour the element gives it in that range before the
+ * reset's: `border border-indigo-500 hover:border-2` stays indigo.
+ */
+const withV3Borders = (
+  layer: Record<Range, Declarations>,
+  own?: Record<Range, Declarations>
+): Record<Range, Declarations> => {
+  const drawn = (declarations: Declarations, under: Declarations = {}): Declarations => {
+    const coloured: Declarations = { ...declarations };
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+      const width = at(declarations, `border-${edge}-width`);
+      const color = `border-${edge}-color`;
       // `border-0` draws no border: no colour for it either.
-      if (width && !/^0(px)?$/.test(width.value)) {
-        declared.set(color, { value: V3_BORDER_COLOR, weight: width.weight, by: width.by });
+      const drawsOne = width !== undefined && !/^0(px)?$/.test(width);
+      if (drawsOne && (at(declarations, color) ?? at(under, color)) === undefined) {
+        coloured[color] = V3_BORDER_COLOR;
       }
     }
-  }
+
+    return coloured;
+  };
+
+  return {
+    mobile: drawn(layer.mobile, own?.mobile),
+    tablet: drawn(layer.tablet, own?.tablet),
+    desktop: drawn(layer.desktop, own?.desktop)
+  };
 };
 
 export interface TwOptions {
@@ -408,21 +420,16 @@ export const createTw =
       }
     }
 
-    if (version === 3) {
-      for (const { bucket } of buckets.values()) {
-        drawV3Borders(bucket);
-      }
-    }
-
-    const own = buckets.get('|')?.bucket ?? {};
-    const ownRanges = byRange(own);
-    const rules: RuleSetSpec = { css: responsive(rangesOf(own)) };
+    const ownRanges = byRange(buckets.get('|')?.bucket ?? {});
+    const own = version === 3 ? withV3Borders(ownRanges) : ownRanges;
+    const rules: RuleSetSpec = { css: responsive(composedRanges(own)) };
     for (const [key, { target, bucket }] of buckets) {
       if (key === '|') {
         continue;
       }
 
-      const css = responsive(rangesOf(bucket, ownRanges));
+      const layer = byRange(bucket);
+      const css = responsive(composedRanges(version === 3 ? withV3Borders(layer, own) : layer, own));
       if (target.state) {
         rules.states = { ...rules.states, [target.state]: css };
       } else if (target.ancestor) {

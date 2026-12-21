@@ -1,7 +1,24 @@
 import { isStyleVariableCategory, StyleVariableCategory, STYLE_VARIABLE_CATEGORIES } from '../types/StyleTypes';
 
-/** A style variable's name: a custom property's without its `--` — what `var(--name)` reads. */
-export const STYLE_VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+/**
+ * A style variable's name: a custom property's without its `--` — what `var(--name)` reads. A digit may lead it, as in
+ * a scale's `2xl`: the `--` before it is what makes the property's name one.
+ */
+export const STYLE_VARIABLE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
+
+/**
+ * The name a refused one was meant as — `--gap` is `gap`, `brand color` `brand-color`, `tamaño` `tamano` — or none when
+ * nothing of it is a name (`--`). Always one {@link STYLE_VARIABLE_NAME} takes, so never the refused name itself.
+ */
+export const meantStyleVariableName = (name: string): string | undefined => {
+  const meant = name
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[^A-Za-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  return STYLE_VARIABLE_NAME.test(meant) ? meant : undefined;
+};
 
 const SCHEMES: ReadonlySet<string> = new Set(['default', 'light', 'dark']);
 
@@ -69,7 +86,7 @@ export const styleVariableProblems = (variables: unknown, owner = 'the space'): 
           code: 'style-variable-name',
           category,
           name,
-          message: `The ${category} variable "${name}" of ${owner} has no custom property's name, so \`var(--…)\` never reads it: write it as "${name.replace(/^-+/, '').replace(/[^A-Za-z0-9_-]+/g, '-')}".`
+          message: `The ${category} variable "${name}" of ${owner} has no custom property's name, so \`var(--…)\` never reads it: write it in letters, digits, \`-\` and \`_\`, without the \`--\` — "${meantStyleVariableName(name) ?? 'brand-ink'}".`
         });
       }
 

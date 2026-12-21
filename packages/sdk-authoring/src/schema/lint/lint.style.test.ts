@@ -71,6 +71,7 @@ describe('lintSpace', () => {
       const documents = withChange(({ style }) => {
         style.variables.shadow = { lift: { default: '0 1px 2px #ccc', dark: '0 1px 2px #000' } };
         style.variables.custom = { display: 'block' };
+        style.variables.spacing = { ...style.variables.spacing, '2xl': '48px' };
       });
       const codes = errorsOf(documents);
 

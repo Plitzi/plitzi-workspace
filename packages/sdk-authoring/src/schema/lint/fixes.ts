@@ -6,7 +6,7 @@ import { asColorVariable } from '@plitzi/sdk-shared/style';
 import { boundAttribute } from '../bindings';
 import { closest } from '../suggest';
 import { namedCopyOf } from './accessibility';
-import { anchorsOfPage, elementsByRoot, linkedPage, meantAnchor } from './anchors';
+import { elementsByRoot, linkedSection, meantAnchor, sectionsOf, sectionsOfPage } from './anchors';
 import { meantAttribute } from './attributeNames';
 import { LintContext } from './context';
 import { STATE_PATH_PARAMS } from './flows';
@@ -235,20 +235,23 @@ const FIXERS: Record<string, Fixer> = {
   },
 
   'anchor-invalid': (element, ctx, report) => {
-    const hash: unknown = element.attributes.hash;
-    if (element.definition.type !== 'link' || typeof hash !== 'string' || hash === '' || ANCHOR_PATTERN.test(hash)) {
+    const linked = element.definition.type === 'link' ? linkedSection(ctx, element) : undefined;
+    if (!linked || ANCHOR_PATTERN.test(linked.section)) {
       return;
     }
 
-    const pageId = linkedPage(ctx, element);
-    const meant = pageId ? meantAnchor(hash, anchorsOfPage(ctx, elementsByRoot(ctx), pageId)) : undefined;
+    const { section, attribute, pages, layout } = linked;
+    const byRoot = elementsByRoot(ctx);
+    const { anchors } = sectionsOf(pages.map(pageId => sectionsOfPage(ctx, byRoot, pageId)));
+    const meant = meantAnchor(section, anchors);
     if (meant) {
-      element.attributes.hash = meant;
-      report(`The link goes to "${meant}", the anchor "${pageId ?? ''}" carries, not "${hash}".`, {
+      const value = attribute === 'href' ? `#${meant}` : meant;
+      element.attributes[attribute] = value;
+      report(`The link goes to "${meant}", the anchor "${layout ?? pages[0]}" carries, not "${section}".`, {
         on: 'attribute',
         op: 'set',
-        key: 'hash',
-        value: meant
+        key: attribute,
+        value
       });
     }
   },

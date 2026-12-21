@@ -73,7 +73,7 @@ variables: {
 - **Every value is text, or text per scheme.** A colour is always `{ default, light?, dark? }` — a bare `'#3e6a39'` is
   warned `color-variable-not-object` and fixed as its default. `spacing`, `shadow` and `custom` take one value
   (`'8px'`, never `8`) or one per scheme (a shadow deeper in the dark: `{ default, dark }`). The categories are
-  `color`, `spacing`, `shadow` and `custom`, and a name is a custom property's without its `--` (`brand-ink`): anything
+  `color`, `spacing`, `shadow` and `custom`, and a name is a custom property's without its `--` (`brand-ink`, `2xl`): anything
   else is refused — `style-variable-category`, `style-variable-name`, `style-variable-value` — since the page would never
   read it. A space variable (`schema.variables`) holds what its type does: `number` a number, `switch`/`checkbox` a
   boolean, the rest text, its sub-values too (`VARIABLE_VALUE_TYPE`).

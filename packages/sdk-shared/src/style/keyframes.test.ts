@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { handWrittenKeyframes, withoutHandWrittenKeyframes } from './keyframes';
+import { handWrittenKeyframes, keyframesNamesIn, withoutHandWrittenKeyframes } from './keyframes';
 
 // A space whose keyframes were written as CSS — the demo's twenty-one — had none of them in the editor nor in a class's
 // animations to pick.
@@ -31,6 +31,27 @@ describe('keyframes written by hand in a space’s CSS', () => {
     const [spot] = handWrittenKeyframes('@keyframes lp-spot { 0% { --lpSpotX: 18%; OPACITY: 0 } }');
 
     expect(spot.frames).toEqual({ '0%': { '--lpSpotX': '18%', opacity: '0' } });
+  });
+
+  // One commented out was offered to play, and one with an apostrophe in a comment was never found.
+  it('are read past the comments, a commented-out one being none', () => {
+    const commented = [
+      "/* don't */",
+      '/* @keyframes old { to { left: 0 } } */',
+      "@keyframes spin { /* it's a turn */ to { transform: rotate(360deg) } /* } */ }",
+      `.x { background: url(//cdn.example.com/*.png); content: "/*" }`,
+      '@keyframes fade { to { opacity: 0 } }',
+      '/* never closed @keyframes lost { to { left: 0 } }'
+    ].join('\n');
+
+    expect(keyframesNamesIn(commented)).toEqual(['spin', 'fade']);
+    expect(handWrittenKeyframes(commented).map(({ name, frames }) => [name, frames])).toEqual([
+      ['spin', { to: { transform: 'rotate(360deg)' } }],
+      ['fade', { to: { opacity: '0' } }]
+    ]);
+    const [spin] = handWrittenKeyframes(commented);
+    expect(commented.slice(spin.start, spin.end)).toMatch(/^@keyframes spin \{[^]*\/\* \} \*\/ \}$/);
+    expect(withoutHandWrittenKeyframes(commented, 'spin')).toContain('/* @keyframes old { to { left: 0 } } */');
   });
 
   it('are taken out of it by name, what is around them kept', () => {

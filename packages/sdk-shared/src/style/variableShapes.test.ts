@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { styleVariableProblems, styleVariableValueProblem } from './variableShapes';
+import {
+  meantStyleVariableName,
+  STYLE_VARIABLE_NAME,
+  styleVariableProblems,
+  styleVariableValueProblem
+} from './variableShapes';
 
 /** Style variables kept in a shape the page never reads: declared, then silently not there. */
 describe('styleVariableProblems', () => {
@@ -29,6 +34,35 @@ describe('styleVariableProblems', () => {
         custom: { display: 'block' }
       })
     ).toEqual([]);
+  });
+
+  // `--2xl` is a custom property: a scale's own step was refused, and told to be written as the name it already had.
+  it('takes a name a digit leads', () => {
+    expect(styleVariableProblems({ spacing: { '2xl': '48px', '50': '4px' } })).toEqual([]);
+  });
+
+  it('suggests a name that is taken, never the refused one', () => {
+    const refused = ['--gap', 'brand color', '-gap', 'tamaño', 'a.b', '--2xl', ' ink ', '--', '¿?', ''];
+    for (const name of refused) {
+      const [problem] = styleVariableProblems({ spacing: { [name]: '8px' } });
+      const suggested = /— "([^"]*)"\.$/.exec(problem.message)?.[1] ?? '';
+
+      expect(suggested).toMatch(STYLE_VARIABLE_NAME);
+      expect(suggested).not.toBe(name);
+    }
+
+    expect(refused.map(meantStyleVariableName)).toEqual([
+      'gap',
+      'brand-color',
+      'gap',
+      'tamano',
+      'a-b',
+      '2xl',
+      'ink',
+      undefined,
+      undefined,
+      undefined
+    ]);
   });
 
   it('says why one value is no CSS value', () => {

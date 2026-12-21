@@ -332,8 +332,8 @@ describe('authorSpace / style', () => {
           name: 'Home',
           slug: '',
           body: [
-            { type: 'link', attributes: { href: '#a' }, class: 'btn' },
-            { type: 'link', attributes: { href: '#b' }, class: 'btn' }
+            { type: 'link', attributes: { href: '#' }, class: 'btn' },
+            { type: 'link', attributes: { href: '#' }, class: 'btn' }
           ]
         }
       ]

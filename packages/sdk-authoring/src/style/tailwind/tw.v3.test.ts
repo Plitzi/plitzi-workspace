@@ -48,6 +48,24 @@ describe('tw: Tailwind v3', () => {
     expect(tw('border').css).not.toHaveProperty('border-top-color');
   });
 
+  // Drawn over every breakpoint at once, a colour at one width left the others the text's; drawn in each layer alone, a
+  // wider border on hover went gray over the element's own colour.
+  it('draws it at the widths with no colour, and in a state only where the element has none either', () => {
+    expect(tw3('border-2 md:border-red-500').css).toMatchObject({
+      desktop: tw('border-red-500').css,
+      mobile: { 'border-top-color': '#e5e7eb' }
+    });
+    expect(tw3('border border-indigo-500 hover:border-2')).toEqual(tw('border border-indigo-500 hover:border-2'));
+    expect(tw3('border border-indigo-500 group-hover/card:border-2')).toEqual(
+      tw('border border-indigo-500 group-hover/card:border-2')
+    );
+    expect(tw3('hover:border').states?.hover).toMatchObject({ 'border-top-color': '#e5e7eb' });
+    // Coloured from `md:` up alone, a border drawn on hover has the reset's colour below it.
+    expect(tw3('md:border-indigo-500 hover:border').states?.hover).toMatchObject({
+      mobile: { 'border-top-color': '#e5e7eb' }
+    });
+  });
+
   it('keeps every v4 name it does not rename', () => {
     expect(tw3('flex items-center gap-2 px-5 py-2 rounded-full bg-slate-950/90 hover:scale-105')).toEqual(
       tw('flex items-center gap-2 px-5 py-2 rounded-full bg-slate-950/90 hover:scale-105')

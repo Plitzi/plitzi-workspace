@@ -28,6 +28,41 @@ describe('MCP validator (teaching errors)', () => {
     expect(result.errors[0].validValues).toEqual(['color', 'spacing', 'shadow', 'custom']);
   });
 
+  // One rule for a token's name, the one the space is held to: `2xl` is a scale's own step, `--gap` is `gap`.
+  it('takes a token a digit leads and names the one a refused name was meant as', () => {
+    const named = (name: string) =>
+      checkBatch(
+        { operations: [{ type: 'upsertStyleVariable', category: 'spacing', name, value: '8px' }] },
+        buildSpace()
+      );
+
+    expect(named('2xl').errors).toEqual([]);
+    expect(named('--gap').errors[0].hint).toContain('"gap"');
+    expect(named('brand color').errors[0].hint).toContain('"brand-color"');
+
+    // One the space already keeps under such a name is still removed by it.
+    const space = buildSpace();
+    space.style.variables.spacing = { 'brand color': '8px' };
+    const removal: Operation = { type: 'deleteStyleVariable', category: 'spacing', name: 'brand color' };
+    expect(checkBatch({ operations: [removal] }, space).errors).toEqual([]);
+  });
+
+  it('reads a token a digit leads in a rule as any other', () => {
+    const reads = (name: string) =>
+      checkBatch(
+        {
+          operations: [
+            { type: 'upsertStyleVariable', category: 'spacing', name: '2xl', value: '48px' },
+            { type: 'upsertDefinition', ref: 'btn', desktop: { width: `var(--${name})` } }
+          ]
+        },
+        buildSpace()
+      ).warnings.filter(warning => warning.includes('Unknown style variable'));
+
+    expect(reads('2xl')).toEqual([]);
+    expect(reads('3xl')).toHaveLength(1);
+  });
+
   it('rejects a non-existent pageRef with the list of valid refs', () => {
     const result = checkBatch({ operations: [{ type: 'deleteElement', pageRef: 'ghost', ref: 'c1' }] }, buildSpace());
     expect(result.valid).toBe(false);

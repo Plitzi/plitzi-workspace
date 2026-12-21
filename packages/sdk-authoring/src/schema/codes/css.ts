@@ -11,7 +11,7 @@ export const CSS_CODES = {
     kind: 'refused',
     means:
       'a style variable whose name is no custom property’s — `--brand` or `brand color` — so `var(--…)` never reads it',
-    fix: 'letters, digits, `-` and `_`, starting with a letter or `_`, without the `--`: `brand-ink`'
+    fix: 'letters, digits, `-` and `_`, not starting with a `-`, and without the `--`: `brand-ink`, `2xl`'
   },
   'style-variable-value': {
     kind: 'refused',

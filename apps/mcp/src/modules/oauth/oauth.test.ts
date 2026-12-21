@@ -30,6 +30,7 @@ const capturingResponse = (): SSRResponseHelpers => {
     setHeader: (name, value) => {
       headers[name] = value;
     },
+    removeHeader: () => undefined,
     setStatus: () => undefined,
     send: () => undefined,
     write: () => undefined,

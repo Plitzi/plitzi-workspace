@@ -43,11 +43,27 @@ export const localPageFile = async (address: string): Promise<string | undefined
   return found?.isFile() && /\.html?$/i.test(file) ? file : undefined;
 };
 
+/** The path a request asks for, or none when it does not decode — `100%.png` written with its `%` as it is. */
+const askedPath = (url: string | undefined): string | undefined => {
+  try {
+    return decodeURIComponent(new URL(url ?? '/', 'http://local').pathname);
+  } catch {
+    return undefined;
+  }
+};
+
 /** Serves `file`'s folder — nothing above it — on a port of its own choosing on 127.0.0.1. */
 export const serveLocalPage = async (file: string): Promise<LocalPage> => {
   const root = path.dirname(file);
   const server = http.createServer((request, response) => {
-    const asked = decodeURIComponent(new URL(request.url ?? '/', 'http://local').pathname);
+    const asked = askedPath(request.url);
+    // Thrown out of here it was nobody's to catch, and one wrong address in the page ended the whole command.
+    if (asked === undefined) {
+      response.writeHead(400).end();
+
+      return;
+    }
+
     const target = path.resolve(root, `.${asked}`);
     const relative = path.relative(root, target);
     if (relative.startsWith('..') || path.isAbsolute(relative)) {

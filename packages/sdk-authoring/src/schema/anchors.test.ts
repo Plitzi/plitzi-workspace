@@ -2,7 +2,25 @@ import { describe, expect, it } from 'vitest';
 
 import { compareSpaces } from '../decompile/compareSpaces';
 import { specFromSpace } from '../decompile/specFromSpace';
-import { apiContainer, authorSpace, button, container, heading, link, list, markdown, text } from '../index';
+import {
+  apiContainer,
+  authorSpace,
+  blockHtml,
+  button,
+  component,
+  container,
+  fixSpace,
+  heading,
+  link,
+  lintSpace,
+  list,
+  markdown,
+  tabContainer,
+  tabContainerBody,
+  tabContainerHeader,
+  tabContainerItem,
+  text
+} from '../index';
 
 import type { ComponentSpec, ElementSpec, SpaceSpec } from './types';
 
@@ -119,5 +137,126 @@ describe('anchor', () => {
     expect(() => authorSpace(space([container({ id: 'pricing', anchor: 'pricing' })]))).toThrow(
       /\[anchor-missing\][^]*"home#plans"[^]*"pricing"/
     );
+  });
+});
+
+/**
+ * A link to a section of the page it is on — a `hash` with no `href`, or an `href` of `#plans` — was held to nothing: the
+ * same typo beside a page's `href` was refused.
+ */
+describe('a link to a section of its own page', () => {
+  const to = (attributes: Record<string, unknown>) => link({ id: 'jump', children: [text('Jump')], ...attributes });
+
+  it.each([
+    ['a hash alone', { hash: 'plnas' }],
+    ['a hash beside the `#` a link is declared with', { href: '#', hash: 'plnas' }],
+    ['a hash alone, in internal mode', { mode: 'internal', hash: 'plnas' }],
+    ['an href of the section', { href: '#plnas' }],
+    ['an href of the section, in internal mode', { mode: 'internal', href: '#plnas' }],
+    ['an href of the section, whatever its hash', { href: '#plnas', hash: 'plans' }]
+  ])('is refused when the page does not carry it: %s', (_, attributes) => {
+    expect(() => authorSpace(space([plans, to(attributes)]))).toThrow(
+      /\[anchor-missing\][^]*"home#plnas"[^]*it would go nowhere[^]*"plans"/
+    );
+  });
+
+  it.each([
+    ['a hash alone', { hash: 'plans' }],
+    ['a hash in internal mode', { mode: 'internal', hash: 'plans' }],
+    ['an href', { href: '#plans' }],
+    ['an anchor of the layout around it', { hash: 'top' }],
+    ['the top of the page, called so or not', { href: '#Top' }],
+    ['a path written out, whose page is not known here', { mode: 'internal', href: '/about', hash: 'team' }],
+    ['a link to nowhere yet', { href: '#' }]
+  ])('is taken when it does: %s', (_, attributes) => {
+    expect(() => authorSpace(space([plans, to(attributes)]))).not.toThrow();
+  });
+
+  it('is not held to a page the data names', () => {
+    expect(() => authorSpace(space([plans, to({ hash: 'responses', bind: { href: 'state.path' } })]))).not.toThrow();
+  });
+
+  it('is taken for what the page draws without an anchor: a tab, a block’s markup, a component’s headings', () => {
+    const tabs = tabContainer({
+      id: 'tabs',
+      children: [
+        tabContainerHeader({
+          id: 'tabs-head',
+          children: [tabContainerItem({ id: 'tab-a', hash: 'billing', children: [text('Billing')] })]
+        }),
+        tabContainerBody({
+          id: 'tabs-body',
+          children: [tabContainerItem({ id: 'panel-a', children: [text('Bills')] })]
+        })
+      ]
+    });
+    const notes: ComponentSpec = {
+      id: 'notes',
+      root: container({ id: 'notes-root', children: [markdown('## Terms')] })
+    };
+
+    expect(() => authorSpace(space([plans, tabs, to({ hash: 'billing' })]))).not.toThrow();
+    expect(() =>
+      authorSpace(
+        space([plans, blockHtml({ id: 'raw', content: '<p id="Fine_print">…</p>' }), to({ href: '#Fine_print' })])
+      )
+    ).not.toThrow();
+    expect(() =>
+      authorSpace(space([plans, component('notes', { id: 'n' }), to({ hash: 'terms' })], { components: [notes] }))
+    ).not.toThrow();
+    expect(() =>
+      authorSpace(space([plans, component('notes', { id: 'n' }), to({ hash: 'temrs' })], { components: [notes] }))
+    ).toThrow(/anchor-missing/);
+  });
+
+  describe('in a layout', () => {
+    const withMenu = (hash: string): SpaceSpec =>
+      space([plans], {
+        layouts: [{ ...shell, body: [...shell.body, link({ id: 'jump', hash, children: [text('Jump')] })] }]
+      });
+
+    it('is taken when any page shown in it carries the section', () => {
+      expect(() => authorSpace(withMenu('plans'))).not.toThrow();
+    });
+
+    it('is refused when none does, naming the layout', () => {
+      expect(() => authorSpace(withMenu('plnas'))).toThrow(
+        /\[anchor-missing\][^]*"#plnas"[^]*any page shown in layout "main-layout"[^]*"plans"/
+      );
+    });
+
+    it('is held to nothing when no page is shown in it', () => {
+      const spare = { id: 'spare', label: 'Spare', body: [link({ id: 'far', hash: 'x', children: [text('X')] })] };
+
+      expect(() => authorSpace(space([plans], { layouts: [shell, spare] }))).not.toThrow();
+    });
+  });
+
+  // The refusal and its fix read one link the same way: what the message says to write is what the fix writes.
+  it('written with a heading’s number is pointed at the anchor, in the attribute that names it', () => {
+    const broken = (attributes: Record<string, unknown>) => {
+      const documents = authorSpace(space([plans, to({ hash: 'plans' })]));
+      Object.assign(documents.schema.flat.jump.attributes, attributes);
+
+      return documents;
+    };
+
+    for (const [attributes, fixed] of [
+      [{ hash: '1-plans' }, { hash: 'plans' }],
+      [
+        { href: '#1-plans', hash: '' },
+        { href: '#plans', hash: '' }
+      ]
+    ]) {
+      const documents = broken(attributes);
+      const [issue] = lintSpace(documents).errors;
+      const [[attribute, value]] = Object.entries(fixed);
+
+      expect(issue.code).toBe('anchor-invalid');
+      expect(issue.message).toContain(`\`${attribute}: '${value}'\``);
+      const { schema, style } = fixSpace(documents);
+      expect(schema.flat.jump.attributes).toMatchObject(fixed);
+      expect(lintSpace({ schema, style }).errors).toEqual([]);
+    }
   });
 });

@@ -56,6 +56,7 @@ const recorder = (): { res: SSRResponseHelpers; out: Recorded } => {
     setHeader: (name, value) => {
       out.headers[name] = value;
     },
+    removeHeader: () => undefined,
     setStatus: code => {
       out.status = code;
     },
