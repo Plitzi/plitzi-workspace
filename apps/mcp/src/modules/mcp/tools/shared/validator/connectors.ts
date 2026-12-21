@@ -21,7 +21,7 @@ const checkManifest = (manifest: unknown, base: string, ctx: ValidationCtx): voi
       code: 'bad-value',
       path: issue.path ? `${base}.${issue.path}` : base,
       message: issue.message,
-      hint: issue.hint ?? 'Read plitzi://guide (Connectors) for the manifest shape'
+      hint: issue.hint ?? 'Read plitzi://guide/connectors for the manifest shape'
     });
   }
 

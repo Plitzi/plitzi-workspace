@@ -5,6 +5,8 @@ import { ANSWER_BUDGETS as budgets, HOST_ANSWERS } from '../answerBudgets';
 import {
   defsUri,
   globalsUri,
+  guideTopicUri,
+  guideUri,
   interactionsUri,
   mapItemUri,
   mapUri,
@@ -89,6 +91,9 @@ const rendered = (): unknown => {
 
 const ANSWERS: Record<Exclude<keyof typeof budgets, (typeof HOST_ANSWERS)[number]>, () => unknown> = {
   'plitzi://primer': () => readResource(space, { environment: 'main' }, primerUri({ environment: 'main' })),
+  'plitzi://guide': () => readResource(space, { environment: 'main' }, guideUri),
+  // The longest of them: how a CMS is read and written.
+  'plitzi://guide/{topic}': () => readResource(space, { environment: 'main' }, guideTopicUri('connectors')),
   'plitzi://schema/…/pages/{ref}': () =>
     readResource(space, { environment: 'main' }, pageUri({ environment: 'main' }, 'home-29')),
   'plitzi://schema/…/elements/{ref}': () =>

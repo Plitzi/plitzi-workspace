@@ -6,8 +6,8 @@ import { EXPLAIN_URI_TEMPLATE, explainResource } from './explain';
 import { registerRenderResources } from './renderGuide';
 import { readResource } from './router';
 import { cssProperties, cssShorthands } from '../catalogs';
-import { guideText } from '../helpers/guide';
-import { changesUri, placeSegment } from '../helpers/uris';
+import { guideContents, guideTopics, isGuideTopic } from '../helpers/guide';
+import { changesUri, guideTopicUri, guideUri, placeSegment, typeUri } from '../helpers/uris';
 
 import type { McpLog } from '../helpers';
 import type { Space } from '../helpers';
@@ -60,14 +60,34 @@ export const registerResources = (
     return result;
   };
 
+  const markdownContents = (uri: string, text: string) => ({ contents: [{ uri, mimeType: 'text/markdown', text }] });
+
   server.registerResource(
     'Guide',
-    'plitzi://guide',
-    { description: 'How to read and write this space through this server', mimeType: 'text/markdown' },
-    () =>
-      emitStatic('plitzi://guide', () => ({
-        contents: [{ uri: 'plitzi://guide', mimeType: 'text/markdown', text: guideText }]
-      }))
+    guideUri,
+    {
+      description: 'How to read and write this space through this server: the start, and its topics — each read alone',
+      mimeType: 'text/markdown'
+    },
+    () => emitStatic(guideUri, () => markdownContents(guideUri, guideContents))
+  );
+
+  server.registerResource(
+    'Guide topic',
+    new ResourceTemplate(guideTopicUri('{topic}'), { list: undefined }),
+    { description: `One topic of the guide: ${Object.keys(guideTopics).join(', ')}`, mimeType: 'text/markdown' },
+    (uri: URL) => {
+      const topic = uri.href.slice(guideTopicUri('').length);
+
+      return emitStatic(uri.href, () =>
+        markdownContents(
+          uri.href,
+          isGuideTopic(topic)
+            ? guideTopics[topic]
+            : `No topic "${topic}" in the guide: ${Object.keys(guideTopics).join(', ')}.`
+        )
+      );
+    }
   );
 
   server.registerResource(
@@ -110,9 +130,9 @@ export const registerResources = (
     [
       'Primer',
       `plitzi://primer/${placeSegment(env)}`,
-      'Read this FIRST. Cold-start bundle in one call: the guide’s quickstart, types, css-properties and SUMMARIES of pages, ' +
-        'definitions and variables — summaries only, never full page/element trees, so it stays small even on a ' +
-        'large space. Open a page or element on demand afterwards.'
+      'Read this FIRST. Cold-start bundle in one call: the guide’s quickstart, SUMMARIES of pages, definitions and ' +
+        'variables, and the NAMES of the element types, steps and transformers there are — never full trees or ' +
+        'catalogs, so it stays small even on a large space. Each part says where the rest of it is read.'
     ],
     ['Element types', 'plitzi://types', 'Observed element types with props, slots and subTypes'],
     [
@@ -292,6 +312,7 @@ export const registerResources = (
   }
 
   const templates: Array<[string, string, string]> = [
+    ['Element type', typeUri('{type}'), 'One element type: what it is for, its props, slots and default style'],
     [
       'Page',
       `plitzi://schema/${placeSegment(env)}/pages/{ref}`,

@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { GLOBAL_SOURCES } from '@plitzi/sdk-authoring';
 
-import { guideText } from '../helpers/guide';
-import { registerResources } from '../resources';
+import { emptySpace } from '../helpers';
+import { guideContents, guideQuickstart, guideText, guideTopics, serverInstructions } from '../helpers/guide';
+import { readResource, registerResources } from '../resources';
 import { registerRenderResources } from '../resources/renderGuide';
 import { operation } from '../tools/operations';
 
@@ -57,5 +59,23 @@ describe('plitzi://guide', () => {
     }
 
     expect(guideText).not.toMatch(/`collection`/u);
+  });
+
+  // The whole was 118 KB in one read: an agent that needed how to write a binding paid for tenants and reviews.
+  it('is read by topic: each named in the contents, and none long enough to cost what the whole did', () => {
+    for (const [topic, text] of Object.entries(guideTopics)) {
+      expect(guideContents).toContain(`plitzi://guide/${topic}`);
+      expect(readResource(emptySpace(), ENV, `plitzi://guide/${topic}`)?.data).toBe(text);
+    }
+
+    expect(guideContents.length).toBeLessThan(6_000);
+  });
+
+  it('sends nobody to a topic there is not', () => {
+    const texts = [guideText, guideQuickstart, serverInstructions, JSON.stringify(z.toJSONSchema(operation))];
+    const named = texts.flatMap(text => [...text.matchAll(/plitzi:\/\/guide\/([a-z-]+)/gu)].map(([, topic]) => topic));
+
+    expect(named.length).toBeGreaterThan(10);
+    expect([...new Set(named)].filter(topic => !(topic in guideTopics))).toEqual([]);
   });
 });

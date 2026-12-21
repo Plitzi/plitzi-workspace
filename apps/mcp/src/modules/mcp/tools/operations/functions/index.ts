@@ -11,7 +11,7 @@ export const upsertFunctionFileOp = z
     path: z.string().describe('e.g. "index.ts", "lib/feed.ts"'),
     content: z.string().describe('The whole file')
   })
-  .describe('Write one file of the space’s functions (its own server code), whole. See plitzi://guide.');
+  .describe('Write one file of the space’s functions (its own server code), whole. See plitzi://guide/functions.');
 
 export const deleteFunctionFileOp = z
   .object({ type: z.literal('deleteFunctionFile'), path: z.string() })

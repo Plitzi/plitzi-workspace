@@ -43,7 +43,7 @@ export const upsertComponentOp = z
     fromRef: z.string().optional().describe('New only: the element it is made of'),
     instanceRef: z.string().optional().describe('With fromRef: the instance left in its place')
   })
-  .describe('Declare or update a component; edit inside it with pageRef: "<ref>". See "Components" in plitzi://guide.');
+  .describe('Declare or update a component; edit inside it with pageRef: "<ref>". See plitzi://guide/components.');
 
 export type UpsertComponent = z.infer<typeof upsertComponentOp>;
 

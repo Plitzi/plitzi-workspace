@@ -22,7 +22,7 @@ export const upsertLayoutOp = z
   .describe(
     'Create/update a shared layout shell: the chrome (header, sidebar, footer) several pages render INSIDE. It is ' +
       'a root like a page — fill it with upsertElement using pageRef: "<this ref>", then attach pages with ' +
-      'upsertPage { layout, layoutContainer }. See "Shared layouts" in plitzi://guide.'
+      'upsertPage { layout, layoutContainer }. See plitzi://guide/layouts.'
   );
 
 export type UpsertLayout = z.infer<typeof upsertLayoutOp>;

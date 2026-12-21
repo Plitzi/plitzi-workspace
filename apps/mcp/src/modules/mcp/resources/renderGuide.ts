@@ -4,6 +4,7 @@ import { STYLE_STATES } from '@plitzi/sdk-shared/style';
 
 import { envelope, jsonContents } from './envelope';
 import { elementCatalog } from '../catalogs';
+import { cutTopics } from '../helpers/guide/topics';
 
 import type { McpLog } from '../helpers';
 import type { ResourceEnvelope } from '../types';
@@ -410,7 +411,7 @@ narrow panel \`min-width\` drops the second card under the first on its own.
 ## Data & interactivity (optional)
 
 The widget runs the live SDK, so beyond static layout it can fetch data and respond to events. Both are wired by
-\`ref\`, just like styling. (Full reference: **plitzi://guide** — sections Data bindings and Interactions.)
+\`ref\`, just like styling. (Full reference: **plitzi://guide/bindings** and **plitzi://guide/interactions**.)
 
 ### Fetch data — a provider + a binding
 An \`apiContainer\` fetches at runtime and exposes the result as the source **\`apiContainer_<id>.data\`** (the
@@ -424,7 +425,7 @@ provider itself is the box.
 {
   "operations": [
     { "type": "upsertElement", "pageRef": "render", "element": {
-        "ref": "products", "type": "apiContainer", "props": { "query": "<your data query — see plitzi://guide>" },
+        "ref": "products", "type": "apiContainer", "props": { "query": "<your data query — see plitzi://guide/bindings>" },
         "children": [ { "ref": "title", "type": "heading", "subType": "h3", "props": { "content": "…" } } ]
     } },
     { "type": "upsertBinding", "pageRef": "render", "ref": "title", "category": "attributes", "binding": { "to": "content", "source": "apiContainer_products.data.0.name" } }
@@ -522,33 +523,11 @@ const RENDER_GUIDE_TOPIC_HEADINGS = {
 
 export type RenderGuideTopic = keyof typeof RENDER_GUIDE_TOPIC_HEADINGS;
 
-const [renderGuideIntro, ...renderGuideSections] = renderGuideText.split(/\n(?=## )/);
+const cut = cutTopics('render guide', renderGuideText, RENDER_GUIDE_TOPIC_HEADINGS);
+const renderGuideIntro = cut.intro;
 
-/**
- * The guide's sections, each readable alone (`plitzi://render/guide/<topic>`) — cut from the one text, so the whole guide
- * and its parts cannot say different things. A heading no topic names fails here, at load, not in an agent's reading.
- */
-export const renderGuideTopics: Readonly<Record<RenderGuideTopic, string>> = (() => {
-  const topics: Partial<Record<RenderGuideTopic, string>> = {};
-  for (const section of renderGuideSections) {
-    const heading = section.slice('## '.length, section.indexOf('\n'));
-    const entry = Object.entries(RENDER_GUIDE_TOPIC_HEADINGS).find(([, start]) => heading.startsWith(start));
-    if (!entry) {
-      throw new Error(`[render guide] the section "${heading}" has no topic: name it in RENDER_GUIDE_TOPIC_HEADINGS`);
-    }
-
-    // `Object.entries` widens the key to string; it is one of the record's own keys.
-    topics[entry[0] as RenderGuideTopic] = section.trim();
-  }
-
-  const missing = Object.keys(RENDER_GUIDE_TOPIC_HEADINGS).filter(topic => !(topic in topics));
-  if (missing.length > 0) {
-    throw new Error(`[render guide] no section for the topic(s) ${missing.join(', ')}`);
-  }
-
-  // Every key was checked present just above.
-  return topics as Record<RenderGuideTopic, string>;
-})();
+/** The guide's sections, each readable alone (`plitzi://render/guide/<topic>`). */
+export const renderGuideTopics = cut.topics;
 
 /** Where a topic is read: a resource of its own, and through `plitzi_read`. */
 export const renderGuideTopicUri = (topic: RenderGuideTopic): string => `${RENDER_GUIDE_URI}/${topic}`;
@@ -562,7 +541,7 @@ const CORE_TOPICS: readonly RenderGuideTopic[] = ['one-call', 'theme', 'types', 
  * `renderGuideText` stays the whole guide, and is what a host with room should hand over.
  */
 export const renderGuideCore = [
-  renderGuideIntro.trim(),
+  renderGuideIntro,
   ...CORE_TOPICS.map(topic => renderGuideTopics[topic]),
   [
     '## More, when the widget needs it',

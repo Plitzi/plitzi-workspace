@@ -257,3 +257,37 @@ export const writtenStateKeys = (schema: Schema): Set<string> => {
 
   return keys;
 };
+
+/** A step or a transformer as it is called: its name and the params it takes — `addNotification(content, placement)`. */
+const calledAs = ({ action, params }: { action: string; params: { name: string }[] }): string =>
+  `${action}(${params.map(({ name }) => name).join(', ')})`;
+
+/**
+ * The interaction catalogue as an index: what this space's flows use, and every built-in step by the kind of node it is
+ * — a `globalCallback` under the source it is registered on. What each param means is one read away, step by step.
+ */
+export const interactionIndexOf = ({
+  actions,
+  flowCount,
+  globalCallbacks,
+  elementCallbacks,
+  utilities
+}: InteractionCatalog) => {
+  const bySource: Record<string, string[]> = {};
+  for (const callback of globalCallbacks) {
+    (bySource[callback.source] ??= []).push(calledAs(callback));
+  }
+
+  return {
+    actions,
+    flowCount,
+    steps: { globalCallback: bySource, callback: elementCallbacks.map(calledAs), utility: utilities.map(calledAs) }
+  };
+};
+
+/** The data-source catalogue as an index: the paths and targets this space binds, and the transformers there are. */
+export const dataSourceIndexOf = ({ sources, targets, transformers }: DataSourceCatalog) => ({
+  sources,
+  targets,
+  transformers: transformers.map(calledAs)
+});

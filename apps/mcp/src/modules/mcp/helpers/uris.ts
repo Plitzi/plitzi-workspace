@@ -13,7 +13,13 @@ export const placeSegment = ({ environment, branch }: Env): string =>
 
 // --- Space-independent resources (no env, public) ---
 export const guideUri = 'plitzi://guide';
+/** One section of the guide, by its topic. */
+export const guideTopicUri = (topic: string): string => `${guideUri}/${topic}`;
 export const typesUri = 'plitzi://types';
+/** One element type of the registry, whole. */
+export const typeUri = (type: string): string => `${typesUri}/${type}`;
+/** What a name means when authoring, alone. */
+export const explainUri = (name: string): string => `plitzi://explain/${name}`;
 export const cssPropertiesUri = 'plitzi://css-properties';
 
 // --- Cold-start bundle ---
@@ -96,6 +102,9 @@ export const aliasedRoots = [
 // Every templated item URI (a ref-bearing shape), so a resolver can tell a well-formed-but-unresolved URI from a
 // malformed one. Built from the same builders, with the template placeholder passed as the ref.
 export const itemTemplates = (env: Env): string[] => [
+  typeUri('{type}'),
+  guideTopicUri('{topic}'),
+  explainUri('{name}'),
   pageUri(env, '{ref}'),
   elementUri(env, '{ref}'),
   defUri(env, '{ref}'),

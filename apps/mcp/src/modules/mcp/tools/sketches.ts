@@ -82,7 +82,7 @@ export const sketchesShape = {
       layouts: z.record(z.string(), z.enum(['row', 'column', 'grid', 'positioned'])).optional()
     })
     .optional()
-    .describe('With pageId: the page as an addSpec (guide § Sketches)')
+    .describe('With pageId: the page as an addSpec (plitzi://guide/sketches)')
 };
 
 /** The space's sketches, a sketch, or a page of one — as lines, never JSON: what each is made of, and every id. */
@@ -248,7 +248,7 @@ export const sketchTool = defineTool({
         {
           const read = readSketchOperations(input.operations);
           if (!read.ok) {
-            return { done: false, reason: 'operations not as plitzi://guide § Sketches says', issues: read.issues };
+            return { done: false, reason: 'operations not as plitzi://guide/sketches says', issues: read.issues };
           }
 
           return answered(await ctx.sketches.write(input.sketchId, read.operations));

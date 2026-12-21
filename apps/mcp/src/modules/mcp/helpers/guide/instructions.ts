@@ -5,16 +5,18 @@ import { GLOBALS } from './values';
 export const serverInstructions =
   'Plitzi AI server: read-then-write editing of a Plitzi space. Reads follow a filesystem model — list cheap, ' +
   'read one item in detail on demand; never fetch a whole tree you do not need. Workflow: (1) read ' +
-  'plitzi://primer/{env} once — it bundles a quickstart of the guide, types, css-properties and page/definition/' +
-  'variable summaries in a single call; (2) plitzi_search with include:"detail" to jump to elements — each hit then carries ' +
-  'its uri, stateVersion AND full style/resolvedStyle, so an edit needs no per-element read; open a page skeleton ' +
+  'plitzi://primer/{env} once — a quickstart of the guide, summaries of pages, definitions and variables, and the names ' +
+  'of the types and steps there are; (2) plitzi_search with include:"detail" to jump to elements — each hit then carries ' +
+  'its uri, stateVersion AND full style, so an edit needs no per-element read; open a page skeleton ' +
   'or element only when you need its tree/detail (the skeleton already lists the style classes of each node, and ' +
   'plitzi_read fetches many uris at once); (3) plitzi_apply with dryRun to preview a batch; (4) plitzi_apply to ' +
   'persist, passing ' +
   'expectedResourceVersions to guard against concurrent edits — apply and search both hand back the versions ' +
   'you need for the next edit. Use patchElement / patchDefinition to change only some props / CSS (the upsert ' +
-  'variants replace them all). An element read (and search include:"detail") inlines the CSS of the definitions ' +
-  'it attaches under resolvedStyle, so you rarely need a separate definition read. ' +
+  'variants replace them all). An element read inlines the CSS of the definitions it attaches under resolvedStyle ' +
+  '(search include:"detail", once for all its hits, under resolvedStyles), so you rarely need a separate definition ' +
+  'read. The guide is read by TOPIC — plitzi://guide lists them, plitzi://guide/<topic> is one: read those your task ' +
+  'needs, before you write what they cover. ' +
   'Every element has ONE name and it IS its id ([A-Za-z0-9_-] starting with a letter, unique, chosen by you) — the ' +
   'same name is the runtime wiring key, so a provider source is `<type>_<name>.<field>`, visible to the ' +
   'provider’s DESCENDANTS only ' +
@@ -36,7 +38,7 @@ export const serverInstructions =
   'availableVariants (which variant each of its classes offers). ' +
   'Build pages people can use without sight: screen readers and browser agents (Claude in Chrome) work a page ' +
   'through its accessibility tree, so every control needs words and clicks go on buttons and links — see ' +
-  'Accessibility in plitzi://guide, and plitzi_look (its accessibility outline, the default view) to check. ' +
+  'plitzi://guide/accessibility, and plitzi_look (its accessibility outline, the default view) to check. ' +
   'On a space people edit too, plitzi_activity says — and waits for — what they changed since you last looked. ' +
   'What the person asks to change on this space is changed HERE, on the space as Plitzi keeps it — no project. ' +
   'This connection is ONE space, chosen when the person connected it: asked about another of theirs, call ' +
@@ -49,12 +51,12 @@ export const serverInstructions =
   'are tried apart from it — nothing written there reaches the space, and the space tools (plitzi_apply, ' +
   'plitzi_add_page, plitzi_search…) never read or write a sketch. Work on a sketch only when the person asks for ' +
   'one (a sketch, a mockup, an idea to try out); a page they ask for on their site is the space’s. Making a ' +
-  'sketch’s page the space’s is the person’s choice (plitzi://guide § Sketches). ' +
+  'sketch’s page the space’s is the person’s choice (plitzi://guide/sketches). ' +
   'Separately, to SHOW the user a small self-contained widget (offline, no space or backend) instead of editing ' +
   'the space — a card, hero, pricing table, a visual answer — use plitzi_render; read plitzi://render/guide for it. ' +
   'Plitzi updates this server, between sessions and during one: when a tool, operation or resource the guide names ' +
-  'is not in your lists, or a call says the server changed, list tools and resources again — plitzi://guide ' +
-  '§ When Plitzi is updated.';
+  'is not in your lists, or a call says the server changed, list tools and resources again — ' +
+  'plitzi://guide/updated.';
 
 // The same first thing an agent sees, on a connection that carries NO space (a guest connection, or a
 // widgets-only grant). The editing instructions above would describe a server this connection cannot reach, so it
@@ -76,7 +78,11 @@ export const widgetsOnlyInstructions =
 // cold-start bundle stays cheap. The full reference (every resource, op shape, and worked example) is guideText,
 // served on demand at plitzi://guide; this quickstart links there for anything it does not cover.
 export const guideQuickstart = `# Plitzi AI MCP — quickstart
-This is the condensed guide; read \`plitzi://guide\` for the full reference (every resource, op and example).
+This is the condensed guide. The full reference is read by topic, \`plitzi://guide/<topic>\`, several at once with
+\`plitzi_read\` — the ones your task needs, before you write what they cover: \`styling\`, \`variants\`, \`tokens\`,
+\`motion\` · \`elements\`, \`layouts\`, \`components\`, \`pages\`, \`settings\`, \`flags\` · \`bindings\`, \`interactions\`,
+\`connectors\`, \`actions\`, \`functions\`, \`data\`, \`realtime\`, \`tenants\`, \`secrets\` · \`accessibility\`,
+\`semantics\`, \`tests\` · \`tools\`, \`people\`, \`sketches\`, \`resources\`. \`plitzi://guide\` says what sends you to each.
 
 A space is **two schemas you edit together in one atomic \`plitzi_apply\` batch**: the **element schema** (tree of
 pages/elements) and the **style schema** (definitions = CSS classes, tokens, theme). To style an element: write a
@@ -87,7 +93,11 @@ the space outgrew what one cold-start read can carry. \`read\` is the resource t
 (\`plitzi://definitions/{env}\`, \`plitzi://interactions/{env}\`, …). Read the ones your task needs; nothing is
 missing, it is one round-trip away.
 
-**Workflow:** (1) you already have this primer (guide + types + css + page/style summaries). (2) \`plitzi_search\`
+**What is named here and explained elsewhere:** \`types\`, \`interactions.steps\` and \`dataSources.transformers\` are
+indexes — every name there is, a step with its params. Before you use one you do not know, read it: \`one\` is where
+(\`plitzi://types/list\`, \`plitzi://explain/addNotification\`), \`read\` the whole catalog.
+
+**Workflow:** (1) you already have this primer (this guide, the indexes, page/style summaries). (2) \`plitzi_search\`
 with \`include:"detail"\` to find elements — each hit carries its \`uri\`, \`stateVersion\` and full style, so no
 per-element read. (3) \`plitzi_apply\` with \`dryRun:true\` to preview. (4) \`plitzi_apply\` to persist, passing
 \`expectedResourceVersions\` (uri → the stateVersion you read) for every resource you change — omitting it lets a
@@ -112,7 +122,7 @@ still \`display: flex\` + \`flex-direction\`/\`align-items\`/…, not a \`flex\`
 
 **Motion:** animate only \`opacity\` and \`transform\` — they stay smooth while the page loads; an animated blur,
 shadow, size, \`top\`/\`left\` or \`background-position\` stutters on every visitor's machine. Good practices in
-\`plitzi://guide\` (Motion).
+\`plitzi://guide/motion\`.
 
 **Data bindings** (\`upsertBinding\`, category attributes|style|initialState): connect a \`source\` to a \`to\` field.
 A source \`<type>_<name>\` is scoped to the provider's **DESCENDANTS only** — bind inside the provider's subtree
@@ -142,15 +152,11 @@ Steps read the page as it is when they run; a refiring trigger is ignored unless
 \`"latest"\`: the newest firing stops the running one); keyboard
 shortcuts are the \`onKey\` trigger (\`keys: "shift+f, escape"\`).
 
-**CMS / API integrations** (\`upsertConnector\`): a **connector** is a manifest declaring a provider's base URL,
-endpoints, auth template and filter operators, executed by the **server** — so integrating Strapi, WordPress,
-Contentful or any REST API is configuration, not code. Read \`plitzi://connector-presets\` (working manifests + every
-template token) and \`plitzi://connectors/{env}\` (this space's). **You never create or see credentials** — write the
-manifest with \`{{credential.token}}\` and no \`connection.credential\`; it saves, and the space owner attaches the
-secret in the builder. To consume one, an \`apiContainer\` needs **\`runtime: "server"\`** plus \`connector\`,
-\`resource\`, optional \`endpoint\`/\`filters\`/\`limit\`/\`singleRecord\`/\`pagination\`; it then publishes
-\`apiContainer_<name>.records\` (or \`.record\`) \`.pageInfo .isEmpty .hasError\` to its **descendants**. Full worked
-flow — list page, detail page, paging, writes — in \`plitzi://guide\`.
+**CMS / API integrations** (\`upsertConnector\`): a **connector** is a manifest the **server** runs — base URL,
+endpoints, auth template — so Strapi, WordPress or any REST API is configuration, not code. Read
+\`plitzi://guide/connectors\` and \`plitzi://connector-presets\` first. **You never create or see credentials**: write
+\`{{credential.token}}\`, and the space owner attaches the secret in the builder. The \`apiContainer\` that reads
+through one needs **\`runtime: "server"\`**.
 
 **Pages & navigation:** \`upsertPage\` — always set a **relative** \`slug\` (no leading \`/\`; the runtime and folder
 slugs prepend the path). A \`:name\` segment (\`"posts/:postId"\`) is a route param, readable as \`{{name}}\` and as the
@@ -159,12 +165,8 @@ element** (\`mode\` "page"/"internal"/"external"; its words are its \`content\`,
 a \`navigate\` interaction.
 
 **Feature flags:** what a person switches on (a beta, a rollout) is \`upsertFlag\` plus \`flag: "x"\` / \`"!x"\` on the
-element or page — not \`visible\`. Read anywhere as \`{{ flags.x }}\`. A \`variants\` shows each visitor one of its
-\`variantItem\`s: by chance (an A/B test, 2–5 variants, each \`weight\` its share; each visitor keeps theirs, read as
-\`{{ experiments.<experiment> }}\` — \`'a'\`, \`'b'\`…, its id when unnamed; a \`reachGoal\` step counts a conversion) or, with
-\`chooseBy: 'rules'\`, the first whose \`when\` (a flag's rule fields, plus \`visitor.returning\`/\`language\`/\`device\`/\`country\`)
-matches; end those with one without \`when\`. A \`timeWindow\` shows its children only between \`startsAt\` and \`endsAt\`
-(ISO 8601 with the offset); a \`countdown\` says how long is left until its \`to\`, or its window's end.
+element or page — not \`visible\`. Read anywhere as \`{{ flags.x }}\`. A/B tests (\`variants\`), content for some
+visitors, \`timeWindow\` and \`countdown\`: \`plitzi://guide/flags\`.
 
 **Accessible by default:** screen readers and browser agents (Claude in Chrome) read the accessibility tree, so every
 button/link needs words (an icon-only button a \`title\`), every field a \`label\` (\`hideLabel: true\` hides it), every
@@ -186,5 +188,5 @@ left pointing at an anchor you renamed (\`Your change breaks element …\`) — 
 a tree's children however deep. Each
 problem leads with its \`[code]\`, and its hint says what to write instead.
 
-Read \`plitzi://guide\` before anything above is unclear.
+Anything above unclear: its topic in \`plitzi://guide\`.
 `;

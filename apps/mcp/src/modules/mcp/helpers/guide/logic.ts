@@ -36,7 +36,7 @@ provider, or bind a source that is in scope.
 
 **mockData is builder-only.** An \`apiContainer\`'s \`mockData\` prop feeds sample data **while editing in the
 builder**; the published runtime fetches real data instead. Never rely on mockData as the production source — give
-the provider a real source: a **connector** with \`runtime: "server"\` (see *Connectors*, the right answer whenever
+the provider a real source: a **connector** with \`runtime: "server"\` (see \`plitzi://guide/connectors\`, the right answer whenever
 the API needs a token or the content should be in the HTML), or a browser-side \`query\`/\`method\` for a public URL.
 
 **\`transformers\` — post-process the value before it reaches the field** (\`source → t₁ → t₂ → field\`). An array of
@@ -123,7 +123,7 @@ The value follows the source's type, so a token is valid even where a param expe
 element repoints these tokens to the copies' names automatically, along with the element's bindings.
 
 **Navigating between pages — prefer the \`Link\` element over an interaction.** For a plain "go to page X" the right
-tool is a \`link\` element (a container, see *Pages & folders*), not a \`navigate\` interaction step. Use the
+tool is a \`link\` element (a container, see \`plitzi://guide/pages\`), not a \`navigate\` interaction step. Use the
 \`navigate\` globalCallback only when the navigation is one step of a larger flow (e.g. submit a form, then go).
 
 Tools:

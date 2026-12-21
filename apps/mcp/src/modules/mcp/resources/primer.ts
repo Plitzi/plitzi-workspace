@@ -4,14 +4,16 @@ import {
   buildDataSourceCatalog,
   buildInteractionCatalog,
   buildTypeRegistry,
-  cssProperties,
-  cssShorthands
+  dataSourceIndexOf,
+  interactionIndexOf,
+  typeIndexOf
 } from '../catalogs';
 import {
   componentSummariesToAI,
   componentsUri,
   connectorsUri,
   dataSourcesUri,
+  explainUri,
   defsUri,
   foldersUri,
   fontsUri,
@@ -25,7 +27,8 @@ import {
   schemaVarsUri,
   settingsUri,
   styleVarsUri,
-  typesUri
+  typesUri,
+  typeUri
 } from '../helpers';
 import { guideQuickstart } from '../helpers/guide';
 import {
@@ -45,8 +48,8 @@ import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 /**
  * How much of the cold-start bundle the SPACE may fill, in characters of JSON.
  *
- * Only the space-derived sections are measured against it: the guide and the CSS vocabulary are constants that no
- * schema can grow, so budgeting them would only make a large space evict a fixed cost it did not cause.
+ * Only the space-derived sections are measured against it: the guide is a constant that no schema can grow, so
+ * budgeting it would only make a large space evict a fixed cost it did not cause.
  *
  * The number exists because every section here scales with something — pages with pages, definitions with style
  * classes, interactions with flows — and their sum does not converge. A space big enough made the one read that is
@@ -68,10 +71,9 @@ interface Section {
   key: string;
   value: unknown;
   read: string;
-  /** What the SPACE grows, measured against the budget. The full `value` may also carry constant built-in
-   *  catalogs that no schema can grow — budgeting those would evict them on a space that did not cause them.
-   *  Defaults to `value` for sections that hold nothing but space-derived data. */
-  measured?: unknown;
+  /** What the bundle carries in the whole's place, when the whole is a reference looked things up in: an index of it,
+   *  which says where the whole is and where one of its entries is. */
+  index?: unknown;
 }
 
 const entryCount = (value: unknown): number | undefined => {
@@ -99,16 +101,15 @@ const fit = (sections: Section[], budget: number) => {
   const elided: string[] = [];
   let spent = 0;
 
-  for (const { key, value, measured, read } of sections) {
-    const bytes = JSON.stringify(value).length;
-    const budgeted = measured === undefined ? bytes : JSON.stringify(measured).length;
-    if (spent + budgeted <= budget) {
-      bundle[key] = value;
-      spent += budgeted;
+  for (const { key, value, index = value, read } of sections) {
+    const cost = JSON.stringify(index).length;
+    if (spent + cost <= budget) {
+      bundle[key] = index;
+      spent += cost;
       continue;
     }
 
-    const stub: ElidedSection = { elided: true, bytes, entries: entryCount(value), read };
+    const stub: ElidedSection = { elided: true, bytes: JSON.stringify(value).length, entries: entryCount(value), read };
     bundle[key] = stub;
     elided.push(key);
   }
@@ -119,8 +120,8 @@ const fit = (sections: Section[], budget: number) => {
 /** The cold-start bundle: everything the guide says to read before the first write, in one round-trip.
  *
  *  Summaries only — never full page/element trees (those are opened on demand), so it stays cheap even on a
- *  large space. Carries the condensed `guideQuickstart` (not the full guideText, which the agent reads on demand at
- *  plitzi://guide) to keep the bundle small.
+ *  large space — and of what is reference (the types, the steps, the transformers) an index: names, and where each is
+ *  explained. Carries the condensed `guideQuickstart`; the guide is read by topic at plitzi://guide/<topic>.
  *
  *  Past `SPACE_BUDGET` the summaries themselves stop being cheap, and the tail is replaced by pointers. Nothing is
  *  lost by that: the primer is an aggregate of reads an agent can make one at a time, and every section here names
@@ -189,6 +190,8 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
   const interactionCatalog = buildInteractionCatalog(space.schema);
   const tests = testsOf(space.schema);
   const dataSourceCatalog = buildDataSourceCatalog(space.schema);
+  const types = buildTypeRegistry(space.schema, space.catalog);
+  const layouts = layoutSummariesToAI(space.schema);
 
   const { bundle, elided } = fit(
     [
@@ -197,14 +200,25 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
       { key: 'pages', value: pageSummariesToAI(space.schema), read: pagesUri(env) },
       // The shells those pages render inside. In the cold-start bundle because a space's header and sidebar are in
       // one, and an agent that has only seen the page list has not seen them at all.
-      { key: 'layouts', value: layoutSummariesToAI(space.schema), read: layoutsUri(env) },
+      // Which pages use each is said by the pages' own `layout`, above.
+      {
+        key: 'layouts',
+        value: layouts,
+        index: layouts.map(({ usedBy, ...layout }) => ({ ...layout, pages: usedBy.length })),
+        read: layoutsUri(env)
+      },
       // The space's reusable subtrees: what each takes and how many places render it — so an agent places one
       // rather than writing the same card again.
       { key: 'components', value: componentSummariesToAI(space.schema), read: componentsUri(env) },
       { key: 'folders', value: foldersToAI(space.schema), read: foldersUri(env) },
-      // The vocabulary every write is spelled in. Bounded by the number of element TYPES rather than by the size
-      // of the schema, so it is near its ceiling already on a modest space and rarely the section that grows.
-      { key: 'types', value: buildTypeRegistry(space.schema, space.catalog), read: typesUri },
+      // The names every write is spelled in. What a type takes is looked up one type at a time: whole, with a catalogue,
+      // the registry was 50 KB — over the budget on its own, so an agent got none of it.
+      {
+        key: 'types',
+        value: types,
+        index: { ...typeIndexOf(types), read: typesUri, one: typeUri('{type}') },
+        read: typesUri
+      },
       { key: 'schemaVariables', value: schemaVariablesToAI(space.schema, false), read: schemaVarsUri(env) },
       // Names only: what an element's `flag` and a template's `flags.<name>` may say. The rules are a read away.
       { key: 'flags', value: Object.keys(space.schema.flags ?? {}), read: flagsUri(env) },
@@ -217,21 +231,26 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
       { key: 'keyframes', value: Object.keys(space.style.keyframes ?? {}), read: keyframesUri(env) },
       { key: 'settings', value: settingsToAI(space.schema), read: settingsUri(env) },
       { key: 'definitions', value: definitionRefs(space.style), read: defsUri(env) },
-      // The two catalogs an agent consults once it has something specific to wire, rather than to orient itself.
-      // Last on purpose: they are the sections a space reads least up front. Both embed the constant built-in
-      // callbacks/transformers an agent needs to WRITE flows and bindings — vocabulary no schema can grow — so the
-      // budget measures only what the space observed in them, and a space with no flows cannot evict their own. The
-      // section value stays the full catalog: the pointer, when elided, still resolves to the same projection.
+      // The two catalogues an agent consults once it has something specific to wire: every step and transformer by name
+      // and params, which is what choosing one takes. What each param means is `one` read away, the whole is `read`.
       {
         key: 'interactions',
         value: interactionCatalog,
-        measured: { actions: interactionCatalog.actions, flowCount: interactionCatalog.flowCount },
+        index: {
+          ...interactionIndexOf(interactionCatalog),
+          read: interactionsUri(env),
+          one: explainUri('{step}')
+        },
         read: interactionsUri(env)
       },
       {
         key: 'dataSources',
         value: dataSourceCatalog,
-        measured: { sources: dataSourceCatalog.sources, targets: dataSourceCatalog.targets },
+        index: {
+          ...dataSourceIndexOf(dataSourceCatalog),
+          read: dataSourcesUri(env),
+          one: explainUri('{transformer}')
+        },
         read: dataSourcesUri(env)
       },
       // Summaries only (endpoint/operator NAMES, no manifests): enough to know a space reads a CMS and to wire an
@@ -250,8 +269,6 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
     ...(space.branches ? { branches: branchesOf(space.branches) } : {}),
     ...(space.entitlements ? { plan: planOf(space.entitlements) } : {}),
     ...(tests ? { tests } : {}),
-    cssProperties,
-    cssShorthands,
     ...bundle,
     ...(elided.length > 0
       ? {

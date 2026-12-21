@@ -276,7 +276,7 @@ describe('MCP AI-facing contract', () => {
   it('serves a human guide resource', () => {
     const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://guide');
     expect(typeof res?.data).toBe('string');
-    expect(res?.data as string).toContain('plitzi://types');
+    expect(res?.data as string).toContain('plitzi://guide/styling');
   });
 });
 

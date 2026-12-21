@@ -35,7 +35,8 @@ export interface AIPageSummary {
   ref: string;
   label: string;
   slug: string;
-  default: boolean;
+  /** The page at the space's root. Said only when it is. */
+  default?: true;
   /**
    * What the page is when it is not a page at its own address (`upsertPage`'s `pageType`): the 404, maintenance or
    * unavailable page.
@@ -44,8 +45,8 @@ export interface AIPageSummary {
   /** When the unavailable page is drawn (`upsertPage`'s `unavailableWhen`): that page's alone, every case left out. */
   unavailableWhen?: UnavailableScenario[];
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
-   *  to end users, but stays fully editable here. Defaults to true. */
-  enabled: boolean;
+   *  to end users, but stays fully editable here. Said only when it is not served. */
+  enabled?: false;
   /** The ref of the folder this page lives in (a PageFolder id), or undefined for a root-level page. */
   folder?: string;
   /** The layout shell this page renders inside, if any — read it as a page: `pages/{layout}`. */

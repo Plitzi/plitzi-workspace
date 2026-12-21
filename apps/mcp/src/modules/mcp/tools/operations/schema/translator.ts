@@ -89,10 +89,10 @@ export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
       ref: page.id,
       label: nameOf(page),
       slug: strOr(page.attributes.slug) ?? '',
-      default: page.attributes.default === true,
+      // Said only when they say something: on a site of forty pages, "not the default, enabled" was said forty times.
+      ...(page.attributes.default === true ? { default: true as const } : {}),
       ...specialTypeOf(page.attributes),
-      // Defaults to enabled: only an explicit `false` disables the page.
-      enabled: page.attributes.enabled !== false,
+      ...(page.attributes.enabled === false ? { enabled: false as const } : {}),
       // Stored as '' for a root-level page; surface that as no folder so the agent only ever sees a real folder id.
       folder: strOr(page.attributes.folder) || undefined,
       // What the page does not contain but is rendered inside. Without this a page's own tree is the whole answer,

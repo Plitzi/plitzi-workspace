@@ -14,7 +14,7 @@ import { branch, environment } from './shared/environment';
 import { defineTool } from './shared/tool';
 
 import type { Space } from '../helpers';
-import type { AIDefinition, Env, SearchHit, SearchInput, SearchPageHit, SearchResponse } from '../types';
+import type { AIDefinition, AIGlobalStyle, Env, SearchHit, SearchInput, SearchPageHit, SearchResponse } from '../types';
 import type { Element, Schema } from '@plitzi/sdk-shared';
 
 export const searchShape = {
@@ -28,7 +28,9 @@ export const searchShape = {
   include: z
     .literal('detail')
     .optional()
-    .describe('Set to "detail" to inline each hit\'s full props/style so an edit needs no follow-up read'),
+    .describe(
+      'Set to "detail" to inline each hit\'s full props/style, and the CSS of their classes once, so an edit needs no follow-up read'
+    ),
   limit: z
     .number()
     .int()
@@ -108,8 +110,19 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
   // Resolve the full detail + stateVersion (and breadcrumb) ONLY for the returned window: an unbounded query would
   // otherwise pay a full element projection per match just to discard all but `limit`. stateVersion still matches a
   // direct element read (elementView inlines resolvedStyle), so it stays a valid optimistic-concurrency token.
+  // The CSS is said once for all of them: ten buttons of one class carried its CSS ten times.
+  const withDetail = input.include === 'detail';
+  const resolvedStyles: Record<string, AIDefinition> = {};
+  const globalStyles = new Map<string, AIGlobalStyle>();
   const results: SearchHit[] = matched.slice(offset, offset + limit).map(hit => {
-    const { detail, version } = elementView(space.schema, hit.el, space.style);
+    const { detail: whole, version } = elementView(space.schema, hit.el, space.style);
+    const { resolvedStyle, globalStyles: ofItsType, ...detail } = whole;
+    if (withDetail) {
+      Object.assign(resolvedStyles, resolvedStyle);
+      for (const global of ofItsType ?? []) {
+        globalStyles.set(global.ref, global);
+      }
+    }
 
     return {
       pageRef: hit.pageRef,
@@ -122,7 +135,7 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
       label: hit.el.definition.label,
       type: hit.el.definition.type,
       matches: hit.matches,
-      detail: input.include === 'detail' ? detail : undefined
+      detail: withDetail ? detail : undefined
     };
   });
 
@@ -174,6 +187,8 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
     offset,
     limit,
     nextOffset,
+    ...(Object.keys(resolvedStyles).length > 0 ? { resolvedStyles } : {}),
+    ...(globalStyles.size > 0 ? { globalStyles: [...globalStyles.values()] } : {}),
     definitions: definitions.length > 0 ? definitions : undefined,
     pages: pages.length > 0 ? pages : undefined
   };
@@ -186,7 +201,7 @@ export const searchTool = defineTool({
     'FIND elements when you know what you want but not its ref/uri (e.g. "the hero button"). Matches label, type ' +
     'or attribute value across all pages. Each hit returns the element uri, its ' +
     'stateVersion (edit with optimistic concurrency, no read needed) and its tree path. Pass include: "detail" ' +
-    'to inline the full props/style of each hit plus resolvedStyle (the CSS of its classes). Also returns any ' +
+    'to inline the full props/style of each hit, with the CSS of their classes once under `resolvedStyles`. Also returns any ' +
     'style definitions matching the query (with full CSS) under `definitions`, and matching pages under `pages`. ' +
     'Element hits are paginated: it returns at most `limit` (default 50) starting at `offset`, plus `total` and — ' +
     'while more remain — `nextOffset` to fetch the next page.',

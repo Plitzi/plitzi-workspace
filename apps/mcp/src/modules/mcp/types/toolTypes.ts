@@ -1,4 +1,4 @@
-import type { AIDefinition, AIElementDetail, ValidationError } from './aiSchema';
+import type { AIDefinition, AIElementDetail, AIGlobalStyle, ValidationError } from './aiSchema';
 import type { Operation } from '../tools/operations';
 import type {
   ActionEntry,
@@ -143,7 +143,8 @@ export interface SearchHit {
   label: string;
   type: string;
   matches: string[];
-  detail?: AIElementDetail;
+  /** The element whole, but for the CSS it shares with others: `resolvedStyles` and `globalStyles`, beside the hits. */
+  detail?: Omit<AIElementDetail, 'resolvedStyle' | 'globalStyles'>;
 }
 
 export interface SearchPageHit {
@@ -165,6 +166,10 @@ export interface SearchResponse {
   limit: number;
   /** The offset to pass next to fetch the following page. Present only while more hits remain past this page. */
   nextOffset?: number;
+  /** With `include: 'detail'`: the CSS of every class the hits wear, once each, by its ref (`detail.style`). */
+  resolvedStyles?: Record<string, AIDefinition>;
+  /** With `include: 'detail'`: the global styles that also affect them, by the type each applies to. */
+  globalStyles?: AIGlobalStyle[];
   /** Style definitions whose ref matches the query, with their full CSS — so finding a class by name closes the
    *  loop to its style without a separate read. Present only when at least one definition matches. */
   definitions?: AIDefinition[];

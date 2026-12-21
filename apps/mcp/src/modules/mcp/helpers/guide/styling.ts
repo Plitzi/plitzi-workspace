@@ -1,7 +1,7 @@
 /** Styling: classes and selectors, variants and state, variables, tokens and fonts. */
 export const stylingGuide = `## Styling (crosses both schemas)
 - **Mind the type's intrinsic default style.** A type renders with a base CSS *before* any class is attached — read
-  it from \`defaultStyle\` on the type in \`plitzi://types\` (the primer includes it). Do not assume \`display: block\`:
+  it from \`defaultStyle\` in \`plitzi://types/<type>\`. Do not assume \`display: block\`:
   \`text\`, for one, defaults to \`display: inline\`, so margins/width/vertical padding behave differently. If you need
   block/flex layout on such an element, set \`display\` explicitly in your definition rather than relying on a default.
 - **Images: preserve aspect ratio.** Setting only \`width\` and \`height\` (or forcing both) distorts an image. Change

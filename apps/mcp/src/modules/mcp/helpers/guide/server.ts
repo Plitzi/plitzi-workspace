@@ -287,6 +287,15 @@ still rendered; a flag decides whether it exists at all.
 - **Read** it anywhere a source is read: \`{{ flags.newCheckout }}\` in a binding, a \`when\` of a flow step, a computed
   value — and in a server action's steps, where it is resolved on the server.
 
+**Not only on or off — which visitor, which moment:**
+- **A/B tests**: a \`variants\` shows each visitor one of its \`variantItem\`s, 2–5 of them, each \`weight\` its share.
+  Each visitor keeps theirs, read as \`{{ experiments.<experiment> }}\` — \`'a'\`, \`'b'\`…, its id when unnamed; a
+  \`reachGoal\` step counts a conversion.
+- **Content for some visitors**: the same element with \`chooseBy: 'rules'\` shows the first whose \`when\` matches (a
+  flag's rule fields, plus \`visitor.returning\`/\`language\`/\`device\`/\`country\`); end those with one without \`when\`.
+- **A window of time**: a \`timeWindow\` shows its children only between \`startsAt\` and \`endsAt\` (ISO 8601 with the
+  offset); a \`countdown\` says how long is left until its \`to\`, or its window's end.
+
 A gate or a read naming a flag the space does not declare is an error (\`flag-undeclared\`, \`flag-unknown\`): an
 undeclared flag is off. A declared flag nothing reads is a warning (\`flag-unused\`) — remove it once the feature
 ships. The draft applies flags at once. Flags are not part of a snapshot: each environment has one set, shared by every

@@ -13,7 +13,7 @@ import { CONNECTOR_HTTP_METHODS } from '@plitzi/sdk-shared/connectors';
 // Every string is a Twig template the SERVER renders per request: `{{resource}}` (the collection the element
 // names), `{{limit}}` / `{{offset}}` / `{{page}}` / `{{cursor}}` (the window), `{{routeParams.x}}` and
 // `{{queryParams.x}}` (the visitor's URL), `{{credential.x}}` (the resolved secret), plus `{{id}}` and
-// `{{values}}` on writes. The full vocabulary is in plitzi://guide.
+// `{{values}}` on writes. The full vocabulary is in plitzi://guide/connectors.
 
 const templated = z.record(z.string(), z.string());
 

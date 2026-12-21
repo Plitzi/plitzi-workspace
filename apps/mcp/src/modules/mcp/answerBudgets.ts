@@ -6,11 +6,13 @@
  * table (`HOST_ANSWERS`): Plitzi's in `plitzi-sdk-server`'s e2e.
  */
 export const ANSWER_BUDGETS = {
-  'plitzi://primer': 13400,
+  'plitzi://primer': 4300,
+  'plitzi://guide': 1050,
+  'plitzi://guide/{topic}': 2650,
   'plitzi://schema/…/pages/{ref}': 4000,
   'plitzi://schema/…/elements/{ref}': 100,
   'plitzi://definitions': 540,
-  'plitzi://types': 1560,
+  'plitzi://types': 580,
   'plitzi://global-styles': 50,
   'plitzi://interactions': 5100,
   'plitzi://style-variables': 50,
@@ -19,7 +21,7 @@ export const ANSWER_BUDGETS = {
   'plitzi://map': 10500,
   'plitzi://map/{ref}': 550,
   plitzi_search: 5110,
-  'plitzi_search include detail': 9340,
+  'plitzi_search include detail': 8700,
   plitzi_describe_operation: 230,
   'plitzi_describe_operation upsertElement': 910,
   plitzi_render: 32,

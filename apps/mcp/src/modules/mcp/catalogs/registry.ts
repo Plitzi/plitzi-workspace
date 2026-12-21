@@ -1,4 +1,4 @@
-import { cssProperties, elementCatalog } from '@plitzi/sdk-authoring';
+import { elementCatalog } from '@plitzi/sdk-authoring';
 
 import type { ElementSemantics } from '@plitzi/sdk-authoring';
 import type { ComponentCatalog } from '@plitzi/sdk-kernel/types';
@@ -32,7 +32,6 @@ export interface TypeInfo {
 
 export interface TypeRegistry {
   note: string;
-  cssProperties: string[];
   styleVariableCategories: string[];
   templateSyntax: { schemaVariable: string; styleVariable: string };
   types: Record<string, TypeInfo>;
@@ -105,7 +104,7 @@ const NOTE =
   'element.style.slots). `defaultStyle` (when present) is the intrinsic base CSS of the type BEFORE any class is ' +
   'attached — the real starting point, so account for it and never assume `display: block` (e.g. `text` is ' +
   '`display: inline`; wrap or override it explicitly if you need block/flex layout). CSS in definitions must use ' +
-  'the kebab-case keys in cssProperties. Reference schema variables in props via {{name}} and style variables in ' +
+  'the kebab-case keys of plitzi://css-properties. Reference schema variables in props via {{name}} and style variables in ' +
   'CSS via var(--name).';
 
 export const buildTypeRegistry = (schema: Schema, catalog?: ComponentCatalog): TypeRegistry => {
@@ -164,9 +163,37 @@ export const buildTypeRegistry = (schema: Schema, catalog?: ComponentCatalog): T
 
   return {
     note: NOTE,
-    cssProperties,
     styleVariableCategories: ['color', 'spacing', 'shadow', 'custom'],
     templateSyntax: { schemaVariable: '{{name}}', styleVariable: 'var(--name)' },
     types
   };
+};
+
+/** The registry as an index: which types the space uses and how often, and the rest there is by what it is for. */
+export interface TypeIndex {
+  /** The types on its pages, each by how many. */
+  used: Record<string, number>;
+  /** Its plugins' types, each by what it is for: no catalogue but this space's describes them. */
+  plugins?: Record<string, string>;
+  /** Every other type it may use, by category. */
+  available: Record<string, string[]>;
+}
+
+export const typeIndexOf = ({ types }: TypeRegistry): TypeIndex => {
+  const used: Record<string, number> = {};
+  const plugins: Record<string, string> = {};
+  const available: Record<string, string[]> = {};
+  for (const [type, { count, source, description, label, category }] of Object.entries(types)) {
+    if (source === 'plugin') {
+      plugins[type] = description ?? label ?? '';
+    }
+
+    if (count > 0) {
+      used[type] = count;
+    } else if (source !== 'plugin') {
+      (available[category ?? 'other'] ??= []).push(type);
+    }
+  }
+
+  return { used, ...(Object.keys(plugins).length > 0 ? { plugins } : {}), available };
 };

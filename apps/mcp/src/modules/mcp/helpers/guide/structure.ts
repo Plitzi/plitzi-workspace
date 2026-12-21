@@ -100,8 +100,8 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
     pages read server providers. No server element on it; \`{{ unavailable.reason }}\` says why.
   The linter offers each where it is worth it (\`not-found-page\`, \`maintenance-page\`, \`unavailable-page\`): add it in
   the space's own words — what happened, that nothing is lost, when to come back — or leave it to the person.
-- **A page behind a feature flag**: \`upsertPage { flag: "labs" }\` answers 404 while the flag is off (see **Feature
-  flags**); \`flag: null\` removes it.
+- **A page behind a feature flag**: \`upsertPage { flag: "labs" }\` answers 404 while the flag is off (see
+  \`plitzi://guide/flags\`); \`flag: null\` removes it.
 - **Always set a \`slug\` when creating a page** (\`upsertPage\`) — it is the page's URL path and good practice for a
   clean, stable route (e.g. \`"pricing"\` or \`"posts/:postId"\`). Omit it and the page ref is used as the slug,
   and \`plitzi_apply\` warns so you remember to set a meaningful one.
@@ -201,9 +201,9 @@ Space-level configuration lives in \`plitzi://settings/{env}\` and is edited wit
   \`access: { mode: "role" }\` and a page's \`can()\` ask for. A visitor holds ONLY the permissions of their roles here,
   never their account's. Who holds a role is given by email in the builder's Settings → People & roles — never in the
   space's \`settings\`.
-- \`tenants\` — what each tenant a space serving many may brand, and the roles its people hold (see **Tenants**).
+- \`tenants\` — what each tenant a space serving many may brand, and the roles its people hold (see \`plitzi://guide/tenants\`).
   Replaced whole; \`null\` removes it.
-- \`channels\` — the realtime channels, by topic pattern (see **Realtime channels**). Merged pattern by pattern;
+- \`channels\` — the realtime channels, by topic pattern (see \`plitzi://guide/realtime\`). Merged pattern by pattern;
   \`null\` removes one.
   Example — a site-wide reset: \`{ "type": "patchSettings", "customCss": "html { scroll-padding-top: 64px }" }\`.
 

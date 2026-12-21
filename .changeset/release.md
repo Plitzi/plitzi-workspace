@@ -52,6 +52,15 @@
 
 ## Agents (MCP guide, skills)
 
+- **An agent reads what its task needs, not everything at once.** The first read (`plitzi://primer/{env}`) names the
+  element types, flow steps and transformers there are instead of carrying their catalogues, and each is read alone:
+  - `plitzi://guide/<topic>` is one topic of the guide (`styling`, `bindings`, `connectors`…); `plitzi://guide`, which
+    was the whole 118 KB, is its start and the list of topics;
+  - `plitzi://types/<type>` is one element type;
+  - `plitzi_read` opens `plitzi://explain/<name>` too, beside the resource it already was.
+- **`plitzi_search` with `include: "detail"` says each class's CSS once**, under `resolvedStyles` (and `globalStyles`)
+  beside the hits, instead of inside each hit's `detail`. An element read keeps its own `resolvedStyle`.
+- **A page's summary says `default` and `enabled` only when they say something** (`default: true`, `enabled: false`).
 - **What agents are taught caught up with the last releases**:
   - a link to a section of the page shown is `aria-current="location"` while that section is read;
   - a batch is refused for what it breaks anywhere, and every element it writes is checked, a tree's children however

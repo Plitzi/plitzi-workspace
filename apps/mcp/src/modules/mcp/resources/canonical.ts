@@ -1,6 +1,8 @@
 import { isEnvironmentOfASpace, placeKey } from '@plitzi/sdk-shared/branches';
 
-import { afterPrefix, aliasedRoots, itemTemplates, placeSegment, primerUri } from '../helpers';
+import { EXPLAIN_LISTS, isExplainUri, nothingToExplain } from './explain';
+import { afterPrefix, aliasedRoots, guideTopicUri, itemTemplates, placeSegment, primerUri } from '../helpers';
+import { guideTopics } from '../helpers/guide';
 
 import type { Env } from '../types';
 
@@ -54,6 +56,19 @@ export const resourceErrorMessage = (env: Env, uri: string): string => {
         there.branch === undefined
           ? 'Read it with plitzi_read, `branch` left out: the draft’s.'
           : `Read it with plitzi_read { branch: "${there.branch}", uris: [...] } — every call on a branch names it.`
+    });
+  }
+
+  if (isExplainUri(uri)) {
+    return JSON.stringify({ error: 'missing', message: nothingToExplain(uri), hint: EXPLAIN_LISTS });
+  }
+
+  const topic = afterPrefix(uri, guideTopicUri(''));
+  if (topic !== undefined) {
+    return JSON.stringify({
+      error: 'missing',
+      message: `No topic '${topic}' in the guide.`,
+      hint: `Its topics: ${Object.keys(guideTopics).join(', ')}.`
     });
   }
 

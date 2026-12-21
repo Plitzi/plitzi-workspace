@@ -86,11 +86,12 @@ MCP Inspector (`yarn inspector`) or any client at it. Writes land in `apps/mcp/d
 The server is designed so the agent pays only for what it touches. A 5 000-element space is worked in the same few
 calls as a small one:
 
-1. **`plitzi://primer/{env}`** — one read that carries a quickstart of the guide, the element types, the CSS
-   vocabulary and summaries of pages, styles and variables. On a large space a section may arrive as a pointer to its
-   own resource instead of its contents.
+1. **`plitzi://primer/{env}`** — one read that carries a quickstart of the guide, summaries of pages, styles and
+   variables, and the names of the element types, flow steps and transformers there are. What a name takes is read when
+   it is needed — `plitzi://types/<type>`, `plitzi://explain/<step>`, `plitzi://guide/<topic>` — several at once with
+   `plitzi_read`. On a large space a section may arrive as a pointer to its own resource instead of its contents.
 2. **`plitzi_search`** — finds elements by label, type or attribute, and each hit already carries what an edit needs
-   (its URI, its version, and with `include: "detail"` its props and resolved CSS).
+   (its URI, its version, and with `include: "detail"` its props), the CSS of the classes they wear said once for all.
 3. **`plitzi_apply` with `dryRun`** — checks a batch without saving (and, with `look`, renders the page as it would
    leave it — HTML, an image or the accessibility outline — in the same call), and answers with
    **suggestions**: a shorter way to what the batch wrote — a header copied onto a third page that a layout would
@@ -117,7 +118,7 @@ calls as a small one:
 `include: 'detail'` inlines them for an edit with no follow-up read; `plitzi_read` takes up to 50 URIs a call; the
 primer (`plitzi://primer/{env}`) keeps 24,000 characters of what the space grows (pages, classes, flows) and points to
 its own resource for each section past that. On a space of 30 pages of 100 elements, a page reads in about 3,600 tokens,
-a search in about 4,600 (8,500 with detail) and the primer in about 12,000; each answer is held to a ceiling there
+a search in about 4,600 (8,300 with detail) and the primer in about 4,000, a small space's in about 3,500; each answer is held to a ceiling there
 (`apps/mcp/src/modules/mcp/answerBudgets.ts`), which watches what an agent is handed and never drops a field.
 
 Every tool that only reads is marked `readOnlyHint` (from its `access`), so a host can run it without asking and ask
@@ -129,7 +130,7 @@ tokens, fonts, keyframes, variables, [feature flags](./feature-flags.md) (`plitz
 connectors, server actions, the space's functions (written with the `upsertFunctionFile` / `deleteFunctionFile`
 operations of `plitzi_apply`) and its data (`plitzi://data/{env}`: the JSON its server providers read as
 `/data/<file>`, written with `upsertDataFile` / `deleteDataFile`). The
-full list, with what each one answers, is the agent's manual at `plitzi://guide`.
+full list, with what each one answers, is the agent's manual at `plitzi://guide/resources`.
 
 A look — `plitzi_look`, or `plitzi_apply`'s `look` — needs the deployment's SSR render service (and the screenshot
 service for an image or an outline); where they are missing, it says so instead of failing silently. It opens the page
@@ -188,16 +189,17 @@ Everything an agent knows about Plitzi comes from text this package serves, so t
 
 | Text | Where | When the agent reads it |
 |---|---|---|
-| Server instructions | `helpers/guide.ts` → `serverInstructions` | In the handshake, before anything else |
-| Quickstart | `helpers/guide.ts` → `guideQuickstart` | Inside the primer, on cold start |
-| The guide | `helpers/guide.ts` → `guideText` (`plitzi://guide`) | On demand, the full reference |
+| Server instructions | `helpers/guide/` → `serverInstructions` | In the handshake, before anything else |
+| Quickstart | `helpers/guide/` → `guideQuickstart` | Inside the primer, on cold start |
+| The guide | `helpers/guide/` → `guideTopics` (`plitzi://guide/<topic>`; `plitzi://guide` lists them) | On demand, the topics its task needs |
 | Operation and field descriptions | the `.describe()` on each op's zod schema | In every tool's input schema |
 | Widget guide | `resources/renderGuide.ts` (`plitzi://render/guide`, each section at `plitzi://render/guide/<topic>`; `renderGuideCore` for a host that counts tokens) and `skills/plitzi-render` | Before a `plitzi_render` call |
 
 Whatever can be generated is: the interaction callbacks and their params, the global binding sources and the
 transformer names all come from `@plitzi/sdk-authoring`, the same catalogs the linter checks a save against.
 `tests/guide.test.ts` fails when an operation, a registered resource or a global source is missing from the guide —
-so a new operation or resource is not finished until the guide explains it.
+so a new operation or resource is not finished until the guide explains it. A new `## ` section is a topic: it is named,
+with what sends an agent to it, in `helpers/guide/index.ts`, or the server does not start.
 
 ## 6. Deliberately left open
 
@@ -213,4 +215,4 @@ so a new operation or resource is not finished until the guide explains it.
 - **Evals.** There is no golden corpus of spaces and edits that measures whether an agent's change improves a page
   without regressing it. Tests pin the contract of every tool, not the quality of what an agent does with them.
 - **Built-in types a space has not used yet.** `plitzi://types` describes the types a space already uses plus those
-  its plugins declare. The full built-in catalog is in `plitzi://render/types`.
+  its plugins declare, one at `plitzi://types/<type>`. The full built-in catalog is in `plitzi://render/types`.

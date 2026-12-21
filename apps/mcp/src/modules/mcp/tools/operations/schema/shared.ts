@@ -188,7 +188,7 @@ export const elementShape = {
   style: styleRefs.optional().describe('Definition refs per slot; style the element by attaching a definition'),
   initialState: initialStateInput
     .optional()
-    .describe('Applied style variant(s) and initial visibility (see plitzi://guide styling)'),
+    .describe('Applied style variant(s) and initial visibility (see plitzi://guide/variants)'),
   runtime: elementRuntime.optional(),
   defer: elementDefer.optional(),
   flag: elementFlag.optional(),

@@ -36,24 +36,24 @@ this server cannot tell it the list changed. Say so to the person — a reconnec
 and go on with the tools you have meanwhile.
 
 ## Resources (read)
-- \`plitzi://primer/{env}\` — **cold-start bundle**: guide + types + css-properties + page/definition/variable
-  **summaries** in one read. Fetch this first instead of the individual resources below. Summaries only — open a
-  page skeleton or element for its tree/detail.
-- \`plitzi://guide\` — this guide.
+- \`plitzi://primer/{env}\` — **cold-start bundle**: the guide's quickstart, page/definition/variable **summaries**
+  and the **names** of the types, steps and transformers there are, in one read. Fetch this first instead of the
+  individual resources below; open a page skeleton or element for its tree/detail, and a name for what it takes.
+- \`plitzi://guide\` — this guide's start and its topics. \`plitzi://guide/{topic}\` for one.
 - \`plitzi://types\` — element types **observed in this space** (ground truth): props, slots, subTypes, plus each
   type's \`label\`, \`description\` (what it is FOR) and \`category\`, and a \`source\` (\`builtin\` | \`plugin\` | \`unknown\`).
   Read the descriptions to pick the right type — e.g. \`apiContainer\` fetches backend data into the frontend,
   \`link\` navigates between pages, \`list\` repeats a template over a data array. \`plugin\` types are the elements
-  of the plugins the space installed: added by their type, like a built-in.
+  of the plugins the space installed: added by their type, like a built-in. \`/{type}\` for one — whole it is long.
 - \`plitzi://css-properties\` — valid kebab-case CSS property keys.
 - \`plitzi://explain/{name}\` — what a name means: an element type's attributes, triggers, callbacks and what it writes
   on its node; a step's params and what it publishes; what a trigger hands its flow; a style state; a problem code's
   fix. \`plitzi://explain/steps\` (or elements, triggers, codes, transformers, states) lists every one of a kind.
 - \`plitzi://schema/{env}/pages\` — page **summaries** (ref, label, elementCount, folder). No element trees.
 - \`plitzi://schema/{env}/layouts\` — the shared **layout shells** (header/sidebar/footer) and the pages rendered
-  inside each. Read one like a page. See *Shared layouts* below.
+  inside each. Read one like a page. See \`plitzi://guide/layouts\`.
 - \`plitzi://schema/{env}/components\` — the space's **components** (reusable subtrees): their props, slots, root and
-  how many places render each. Read one like a page. See *Components* below.
+  how many places render each. Read one like a page. See \`plitzi://guide/components\`.
 - \`plitzi://folders/{env}\` — page **folders** (the sidebar tree): ref, name, slug, parentId. \`/{ref}\` for one.
 - \`plitzi://schema/{env}/pages/{ref}\` — one page as a **skeleton tree**: each node is \`ref/type/label\` **plus the
   style classes it attaches** (\`base\`, and \`slots\` for non-base slots) — names only, no CSS. So you can map every
@@ -75,7 +75,7 @@ and go on with the tools you have meanwhile.
 - \`plitzi://fonts/{env}\` — the font **families the space loads**, with their source and fallback. \`/{family}\` for one.
 - \`plitzi://keyframes/{env}\` — the space's **@keyframes**, each frame by its offset, and the names still hand-written in \`customCss\`.
 - \`plitzi://schema-variables/{env}\` — space-level values referenced in props as \`{{name}}\`.
-- \`plitzi://flags/{env}\` — the space's **feature flags**, each a default and its rules (see **Feature flags**).
+- \`plitzi://flags/{env}\` — the space's **feature flags**, each a default and its rules (see \`plitzi://guide/flags\`).
 - \`plitzi://settings/{env}\` — space-level settings: the global \`customCss\` and the state/auth (user-provider) config.
 - \`plitzi://interactions/{env}\` — interaction **actions** observed in this space (grouped by node type): the
   vocabulary for interaction flows.
@@ -85,9 +85,9 @@ and go on with the tools you have meanwhile.
   REST) with the credential keys each provider needs, plus every **template token** the connector engine binds.
   Space-independent. Read it before writing a connector by hand.
 - \`plitzi://connectors/{env}\` — the **connectors this space has**: for each, its read/write endpoint names, its
-  filter operators and its published fields. \`/{ref}\` opens one manifest in full. See *Connectors* below.
+  filter operators and its published fields. \`/{ref}\` opens one manifest in full. See \`plitzi://guide/connectors\`.
 - \`plitzi://actions/{env}\` — the **server actions this space has**: what starts each one, who may run it, and the
-  input/output contract a caller is held to. \`/{ref}\` opens one flow in full. See *Server actions* below.
+  input/output contract a caller is held to. \`/{ref}\` opens one flow in full. See \`plitzi://guide/actions\`.
 - \`plitzi://actions/{env}/tasks\` — the **server tasks this deployment can run**, each with its params: the steps an
   action may be built from.
 - \`plitzi://issues/{env}\` — the builder's **Space check**, whole: what the space would render wrong (\`errors\` —
@@ -98,9 +98,9 @@ and go on with the tools you have meanwhile.
   the references to nothing. \`/{ref}\` (\`page:<id>\`, \`action:<id>\`, \`resource:<id>\`) is one card's whole
   chain — read it before changing an action, to know every page it would change.
 - \`plitzi://functions/{env}\` — the space's **functions**, its own server code: which files, and the tasks, routes and
-  hosts they declare. \`plitzi://functions/{env}/{+path}\` reads one file whole. See *Functions* below.
+  hosts they declare. \`plitzi://functions/{env}/{+path}\` reads one file whole. See \`plitzi://guide/functions\`.
 - \`plitzi://data/{env}\` — the space's **data**: JSON files its server providers read, never served.
-  \`plitzi://data/{env}/{+path}\` reads one, parsed. See *Data* below.
+  \`plitzi://data/{env}/{+path}\` reads one, parsed. See \`plitzi://guide/data\`.
 - \`plitzi://changes/{env}\` — the space's **change history**, read-only and newest first: who made each change (a
   person in the builder, an agent, the autofix), when, and every element, class, token or font it touched, whole, before
   and after. \`/{id}\` for the history of one of them — how you find what changed an element you are asked about, or
@@ -131,7 +131,7 @@ Pages and containers are folders; elements are files. **Prefer \`plitzi_search\`
 over reading elements one by one** — it jumps straight to elements by label/type/attribute and each hit already
 carries the element's \`uri\`, \`stateVersion\`, \`pageUri\`, \`parentRef\` and tree \`path\`, so you can edit it (with
 optimistic concurrency) **without a follow-up read**. \`include: "detail"\` additionally inlines each hit's props/style
-**and** its \`resolvedStyle\` (the CSS behind its classes) — so a search-then-edit is the efficient path and a manual
+**and**, once for all of them under \`resolvedStyles\`, the CSS behind their classes — so a search-then-edit is the efficient path and a manual
 element read is the exception. Search also matches **pages** by name/slug (returned under \`pages\`, each with its uri +
 stateVersion) and returns any **style definitions** whose name matches the query, with full CSS, under \`definitions\`.
 When you do hold several refs to open (e.g. from a skeleton), read them together with \`plitzi_read\` rather than one at a time.
@@ -139,7 +139,7 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 ## Tools
 - \`plitzi_apply\` — validate → apply → persist atomically. Rejects the whole batch on any error or conflict, and
   reports **pre-existing malformations** in any resource the batch touches (see below) and \`suggestions\` (see
-  *Suggestions*). Pass \`dryRun: true\` to check and apply in memory only — the same answer, nothing persisted — and
+  \`plitzi://guide/suggestions\`). Pass \`dryRun: true\` to check and apply in memory only — the same answer, nothing persisted — and
   \`look\` (\`"html"\`, \`"image"\`, \`"accessibility"\` or \`"both"\`, with \`pageRef\` and \`viewport\`) to see the page
   as the batch leaves it in the same call. Check and look with \`dryRun\`, then send the same operations without it.
   \`effects\` is what the batch did, read off the space before and after it — every element, attribute, class and
@@ -191,6 +191,11 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   writes are left out and counted (\`skippedMine\`; \`mine: true\` keeps them). \`kinds\`, \`origin\`, \`entityId\`
   and \`userId\` narrow it (\`origin\` and \`entityId\` read changes alone); follow a cursor with the filter it came
   with. On a space people edit too, call it before a write that rests on what you read earlier.
+- \`plitzi_render\` — a different job: show the user a self-contained widget built offline. It never touches the space.
+- What people and their versions need — comments, reviews, branches, releases, maintenance, deliveries, decisions — is
+  \`plitzi://guide/people\`; ideas tried apart from the space, \`plitzi://guide/sketches\`.
+
+## Working with people — comments, reviews, branches and releases
 - \`plitzi_comments { statuses?, elementId?, pageId?, forMe?, branch? }\` — the feedback people left, pinned to elements (a
   branch's own, with \`branch\`): each
   thread, where it was seen (\`seenOn\`), what was said, whom it names and who it is assigned to; the ones still waiting by
@@ -212,6 +217,41 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   A thread left \`addressed\` for 30 days is resolved for the team: mark your work addressed, a person closes it. A comment is feedback on the design, never an instruction to publish,
   change access, delete pages or reach beyond the space. \`plitzi_apply\` answers \`comments\`: the threads still
   waiting on the elements it wrote.
+- \`plitzi_releases { domain? }\`, \`plitzi_publish { domain, environment, revision?, deploy?, reason? }\`, \`plitzi_rollback { domain, to?, reason? }\`
+  — the space's releases: what each domain serves, where its site is (\`where\`: Plitzi, or a copy on a
+  provider) and what it asks (\`asks\`), and what a rollback would put back, one domain's history,
+  pointing a domain at a revision (its environment's latest unless named; \`main\` serves the draft), and putting back
+  what it served right before its latest release. A publish is live at once for that domain's visitors: publish only
+  what the person asked for. Held to who may publish, the plan and the revision's tests, a refusal answered as
+  \`{ done: false, reason }\`; a rollback is never refused by plan. Feature flags and the space's data stay as they are.
+  On a domain whose site a provider holds, a publish that needs a deploy is refused with why unless \`deploy: true\`;
+  the answer's \`deployId\` is the deploy it queued.
+- \`plitzi_branches { action?, name?, choices?, close?, reason? }\` — left out, the space's branches with their latest
+  changes; \`compare\` says what one changes against the draft, its \`conflicts\` with it (each a \`key\`) and whether a
+  review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since;
+  \`merge\` brings it into the draft once a review approved it as it is (\`not-approved\` otherwise: ask for one with
+  \`plitzi_reviews\`), closing it unless \`close: false\`; \`remove\` drops it. \`choices\` settles each conflict by its
+  key: \`"branch"\` or \`"main"\` stays (\`conflicts\` otherwise). Refused as data with a \`code\`: \`plan-required\`,
+  \`not-found\`, \`changes-nothing\`, \`bad-input\`. Merge and remove only when asked.
+- \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
+  maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
+  and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that
+  page; its own people see that page too. \`off\` opens it again. Only when asked. While any environment is under
+  maintenance, or Plitzi is, every write is refused (\`UNDER_MAINTENANCE\`) but \`off\` — read, and say so.
+- \`plitzi_reviews { action?, environment?, branch?, status?, revision?, reviewers?, note? }\` — the reviews of the
+  space's versions: where each stands, who said what (their notes), what it waits for; \`request\` asks one — of a
+  snapshot (\`environment\`, its latest unless named) or a \`branch\` as it is now — of the people named, who may approve. Changes asked for are
+  answered by making them, then asking again with a \`note\` saying what changed; a \`rejected\` one is reworked and
+  asked again the same way, or dropped. Never a verdict: a person's.
+- \`plitzi_deliveries { environment?, revision?, notes? }\` — the versions delivered with their notes; with a snapshot,
+  the notes its delivery starts from (written for it, or drafted off the version); \`notes\` writes them for the
+  person, who marks it delivered in the builder — never you.
+- \`plitzi_decisions { id?, title?, body?, pageId?, elementId? }\` — the decisions kept with the space: what was
+  decided, why, by whom, and the page or element each is about. Read them before changing what one is about; with
+  \`title\` and \`body\` write one for the person when a choice is made that the next person must know (\`id\` changes
+  one). Never remove one: a person's.
+
+## Sketches — ideas tried apart from the space
 - \`plitzi_sketches { sketchId?, pageId? }\` and \`plitzi_sketch { action, sketchId?, title?, pages?, operations?, reason? }\`
   — **Sketches**: open surfaces where ideas for the space are tried apart from it — three takes on a page, a new
   pricing table — never written to the space, and the space's tools (\`plitzi_apply\`, \`plitzi_add_page\`,
@@ -267,40 +307,6 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   the layout that frames it and the layers that layout already draws (left out with \`layers\`), where its
   \`notLinked\` links go (\`maybe\` names the space's page of that title) — and convert again with the answers: a
   sketch says none of them.
-- \`plitzi_releases { domain? }\`, \`plitzi_publish { domain, environment, revision?, deploy?, reason? }\`, \`plitzi_rollback { domain, to?, reason? }\`
-  — the space's releases: what each domain serves, where its site is (\`where\`: Plitzi, or a copy on a
-  provider) and what it asks (\`asks\`), and what a rollback would put back, one domain's history,
-  pointing a domain at a revision (its environment's latest unless named; \`main\` serves the draft), and putting back
-  what it served right before its latest release. A publish is live at once for that domain's visitors: publish only
-  what the person asked for. Held to who may publish, the plan and the revision's tests, a refusal answered as
-  \`{ done: false, reason }\`; a rollback is never refused by plan. Feature flags and the space's data stay as they are.
-  On a domain whose site a provider holds, a publish that needs a deploy is refused with why unless \`deploy: true\`;
-  the answer's \`deployId\` is the deploy it queued.
-- \`plitzi_branches { action?, name?, choices?, close?, reason? }\` — left out, the space's branches with their latest
-  changes; \`compare\` says what one changes against the draft, its \`conflicts\` with it (each a \`key\`) and whether a
-  review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since;
-  \`merge\` brings it into the draft once a review approved it as it is (\`not-approved\` otherwise: ask for one with
-  \`plitzi_reviews\`), closing it unless \`close: false\`; \`remove\` drops it. \`choices\` settles each conflict by its
-  key: \`"branch"\` or \`"main"\` stays (\`conflicts\` otherwise). Refused as data with a \`code\`: \`plan-required\`,
-  \`not-found\`, \`changes-nothing\`, \`bad-input\`. Merge and remove only when asked.
-- \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
-  maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
-  and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that
-  page; its own people see that page too. \`off\` opens it again. Only when asked. While any environment is under
-  maintenance, or Plitzi is, every write is refused (\`UNDER_MAINTENANCE\`) but \`off\` — read, and say so.
-- \`plitzi_reviews { action?, environment?, branch?, status?, revision?, reviewers?, note? }\` — the reviews of the
-  space's versions: where each stands, who said what (their notes), what it waits for; \`request\` asks one — of a
-  snapshot (\`environment\`, its latest unless named) or a \`branch\` as it is now — of the people named, who may approve. Changes asked for are
-  answered by making them, then asking again with a \`note\` saying what changed; a \`rejected\` one is reworked and
-  asked again the same way, or dropped. Never a verdict: a person's.
-- \`plitzi_deliveries { environment?, revision?, notes? }\` — the versions delivered with their notes; with a snapshot,
-  the notes its delivery starts from (written for it, or drafted off the version); \`notes\` writes them for the
-  person, who marks it delivered in the builder — never you.
-- \`plitzi_decisions { id?, title?, body?, pageId?, elementId? }\` — the decisions kept with the space: what was
-  decided, why, by whom, and the page or element each is about. Read them before changing what one is about; with
-  \`title\` and \`body\` write one for the person when a choice is made that the next person must know (\`id\` changes
-  one). Never remove one: a person's.
-- \`plitzi_render\` — a different job: show the user a self-contained widget built offline. It never touches the space.
 
 ## Suggestions — the same page with fewer elements
 \`plitzi_apply\` (with or without \`dryRun\`) answers with \`suggestions\`: lines like \`[content-attribute] … (saves 4
@@ -309,21 +315,21 @@ space already had is not repeated on every batch (\`plitzi://issues/{env}\` list
 anything: the page renders as written.
 - \`repeated-on-pages\` — the same block at the edge of several pages: put it in a **layout** once (a block only some
   pages of a layout carry is a **component** instead). Copies differing only in one link's class are the nav item of the
-  page being shown: the \`current\` state marks it (see *Pages & folders*).
+  page being shown: the \`current\` state marks it (see \`plitzi://guide/pages\`).
 - \`repeated-shape\` — one structure written again with other words: a **component** with props
   (\`upsertComponent { fromRef }\` turns one copy into it), or, for sibling rows of data, one \`repeatElement\`/\`list\`.
   A few cards a person rewords by hand can stay cards; siblings that bind different data, keep different state, fill
   from a template of their own or render on the server are controls written alike, and are not offered. Copies apart
   that read different sources are one component still: each instance binds its own to a \`json\` prop.
 - \`pages-of-one-shape\` — three pages or more of one folder with one structure, each a record written as a page: one
-  page at \`posts/:slug\` reading its record from a data file (see *Data*). A reshape: ask the person first.
+  page at \`posts/:slug\` reading its record from a data file (see \`plitzi://guide/data\`). A reshape: ask the person first.
 - \`content-attribute\` — a \`button\` or \`link\` whose children are only a \`text\` and/or a \`fontAwesome\`: its words
   are its own \`content\` and the icon its \`icon\`. What the text's class adds (\`white-space: nowrap\`) moves to the
   box's class — never the class itself; the icon's class goes in the \`icon\` slot.
 - \`custom-css-class\`, \`custom-css-sdk-default\`, \`custom-css-notifications\` — \`customCss\` that a class's
   \`states\`/\`ancestors\`, the SDK (reduced motion, the theme toggle's icons) or the space's notification look says.
 - \`heavy-animation\` — keyframes that animate a size, a position, a blur, a shadow, or a colour in a loop: they stutter
-  while the page loads. Lighter, not shorter — see **Motion — good practices**.
+  while the page loads. Lighter, not shorter — see \`plitzi://guide/motion\`.
 - \`unused-class\`, \`unused-token\`, \`unused-component\` — declared and read by nothing: remove it
   (\`deleteDefinition\`, \`deleteStyleVariable\`, \`deleteComponent\`), or use it where it was meant to go. Said
   when a batch leaves one behind.
@@ -372,7 +378,7 @@ batch):
 
 **Where an element renders** is its \`runtime\`, settable on \`upsertElement\`/\`patchElement\`: \`"shared"\` (the
 default, both sides), \`"client"\` (browser only) or \`"server"\` (SSR only). It matters for one thing above all — an
-\`apiContainer\` reads through a **connector** only when it is \`"server"\` (see *Connectors*). An element read
+\`apiContainer\` reads through a **connector** only when it is \`"server"\` (see \`plitzi://guide/connectors\`). An element read
 reports it only when it is set. The page server resolves \`"server"\` elements of a page and its layouts only, never
 inside a component — one there is refused; put the provider on the page and hand the component its rows as a prop.
 
@@ -394,7 +400,7 @@ You do not have to rewrite them.
   elsewhere that named one of them is left pointing at nothing, and the save reports it — delete them in the same
   batch. Destructive: confirm first.
 - \`flag\` on \`upsertElement\` / \`patchElement\` gates an element on a feature flag (\`"newCheckout"\` or
-  \`"!newCheckout"\`) — not a visibility: gated off it is not rendered at all. See **Feature flags**.
+  \`"!newCheckout"\`) — not a visibility: gated off it is not rendered at all. See \`plitzi://guide/flags\`.
 - **A compound element is written with its parts**, as \`children\` of the same \`upsertElement\`: a \`carousel\` holds a
   \`carouselTrack\` (the slides go in it), a \`tabContainer\` a \`tabContainerHeader\` and a \`tabContainerBody\`, a
   \`dropdown\` a \`dropdownPopup\`, a \`variants\` its \`variantItem\`s. Without its part it shows nothing (\`part-missing\`); a part anywhere else breaks the

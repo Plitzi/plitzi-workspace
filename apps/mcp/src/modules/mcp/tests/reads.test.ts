@@ -314,10 +314,12 @@ describe('MCP resolved style inlined in element detail', () => {
     expect(el.globalStyles).toBeUndefined();
   });
 
-  it('search include:"detail" carries resolvedStyle and its version matches a direct element read', () => {
+  it('search include:"detail" says the CSS the hits share once, and each version matches a direct element read', () => {
     const withDetail = search({ query: 'section', include: 'detail' }, buildSpace(), { environment: 'main' });
     const hit = withDetail.results.find(r => r.ref === 'c1');
-    expect(hit?.detail?.resolvedStyle?.box.desktop).toEqual({ display: 'flex' });
+    expect(withDetail.resolvedStyles?.box.desktop).toEqual({ display: 'flex' });
+    expect(hit?.detail?.style.base).toEqual(['box']);
+    expect(hit?.detail).not.toHaveProperty('resolvedStyle');
     const read = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     expect(hit?.stateVersion).toBe(read?.stateVersion);
   });
@@ -407,22 +409,86 @@ describe('the space’s own tests in the primer', () => {
 });
 
 describe('MCP primer bootstrap (R4)', () => {
-  it('bundles guide, types, css and summaries in one read', () => {
+  it('bundles the quickstart, the summaries and the names of what there is in one read', () => {
     const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main');
     const primer = res?.data as {
       guide: string;
-      types: { types: Record<string, unknown> };
-      cssProperties: string[];
+      types: { used: Record<string, number>; one: string };
       pages: AIPageSummary[];
       definitions: string[];
     };
     expect(primer.guide).toContain('quickstart');
     expect(primer.guide).toContain('plitzi://guide');
-    expect(Object.keys(primer.types.types).sort()).toEqual(['container', 'page']);
-    expect(primer.cssProperties.length).toBeGreaterThan(0);
+    expect(primer.types).toMatchObject({ used: { container: 1, page: 1 }, one: 'plitzi://types/{type}' });
     expect(primer.pages[0].ref).toBe('home');
     expect(primer.definitions).toContain('box');
     expect(primer.pages[0]).not.toHaveProperty('tree');
+  });
+});
+
+// What the primer only names, an agent looks up before it writes it: a name with no read behind it is a dead end.
+describe('MCP primer: what it names is one read away', () => {
+  const at = (uri: string) => readResource(buildSpace(), { environment: 'main' }, uri)?.data;
+  const nameOf = (called: string): string => called.slice(0, called.indexOf('('));
+  const primer = () =>
+    at('plitzi://primer/main') as {
+      types: { used: Record<string, number>; available: Record<string, string[]>; one: string; read: string };
+      interactions: {
+        steps: { globalCallback: Record<string, string[]>; callback: string[]; utility: string[] };
+        one: string;
+        read: string;
+      };
+      dataSources: { transformers: string[]; one: string; read: string };
+    };
+
+  it('names every step with its params, and each is explained alone', () => {
+    const { steps, one, read } = primer().interactions;
+    const named = [...Object.values(steps.globalCallback).flat(), ...steps.callback, ...steps.utility];
+
+    expect(steps.globalCallback.space).toContainEqual(expect.stringMatching(/^addNotification\(content, placement/u));
+    expect(steps.globalCallback.state).toContainEqual(expect.stringMatching(/^setState\(key, type, value/u));
+    expect(at(read)).toHaveProperty('globalCallbacks');
+    for (const called of named) {
+      const uri = one.replace('{step}', nameOf(called));
+      expect(at(uri), uri).toHaveProperty('explanations');
+    }
+  });
+
+  it('names every transformer, and each is explained alone', () => {
+    const { transformers, one } = primer().dataSources;
+
+    expect(transformers.length).toBeGreaterThan(0);
+    for (const called of transformers) {
+      expect(at(one.replace('{transformer}', nameOf(called)))).toHaveProperty('explanations');
+    }
+  });
+
+  it('says what there is to ask for when a name or a topic is none', () => {
+    const { results } = read({ uris: ['plitzi://explain/nothing', 'plitzi://guide/nothing'] }, buildSpace(), {
+      environment: 'main'
+    });
+
+    expect(results.map(({ error }) => error)).toEqual(['missing', 'missing']);
+    expect(results[0].hint).toContain('plitzi://explain/steps');
+    expect(results[1].hint).toContain('interactions');
+  });
+
+  it('counts the types a page uses, lists the rest by what they are for, and opens one alone', () => {
+    const catalog = { statCard: { custom: true, description: 'A number' }, video: { category: 'media' } };
+    const space = { ...buildSpace(), catalog } as unknown as Space;
+    const { types } = readResource(space, { environment: 'main' }, 'plitzi://primer/main')?.data as {
+      types: Record<string, unknown>;
+    };
+
+    expect(types).toMatchObject({
+      used: { container: 1, page: 1 },
+      plugins: { statCard: 'A number' },
+      available: { media: ['video'] }
+    });
+    expect(readResource(space, { environment: 'main' }, 'plitzi://types/statCard')?.data).toMatchObject({
+      source: 'plugin'
+    });
+    expect(readResource(space, { environment: 'main' }, 'plitzi://types/nothing')).toBeNull();
   });
 });
 
@@ -453,7 +519,7 @@ describe('MCP primer stays readable on a large space', () => {
     };
 
     expect(primer.pages).toBeInstanceOf(Array);
-    expect(primer.types).toHaveProperty('types');
+    expect(primer.types).toHaveProperty('used');
     expect(primer.elided.sections).toContain('definitions');
     expect(primer.definitions).toMatchObject({ elided: true, read: 'plitzi://definitions/main' });
   });

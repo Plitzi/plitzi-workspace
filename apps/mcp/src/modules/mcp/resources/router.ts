@@ -3,6 +3,7 @@ import { canonicalUri } from './canonical';
 import { readConnectorResource } from './connectors';
 import { readCoreResource } from './core';
 import { readDataResource } from './data';
+import { readExplainResource } from './explain';
 import { readFunctionsResource } from './functions';
 import { readIssuesResource } from './issues';
 import { readMapResource } from './map';
@@ -10,7 +11,7 @@ import { readPrimerResource } from './primer';
 import { readRenderResource } from './renderGuide';
 import { readSchemaResource } from './schema';
 import { readStyleResource } from './style';
-import { emptySpace, typesUri } from '../helpers';
+import { emptySpace, typeUri, typesUri } from '../helpers';
 
 import type { Space } from '../helpers';
 import type { Env, ResourceEnvelope } from '../types';
@@ -21,6 +22,7 @@ import type { Env, ResourceEnvelope } from '../types';
 const resolvers = [
   (space: Space, _env: Env, uri: string) => readCoreResource(space, uri),
   (_space: Space, _env: Env, uri: string) => readRenderResource(uri),
+  (_space: Space, _env: Env, uri: string) => readExplainResource(uri),
   readPrimerResource,
   readSchemaResource,
   readStyleResource,
@@ -52,11 +54,11 @@ export const readPublicResource = (env: Env, rawUri: string): ResourceEnvelope<u
   const uri = canonicalUri(env, rawUri);
   // plitzi://types is projected from the space's own elements, so it is only nominally space-independent — the
   // static built-in catalog such a connection wants is plitzi://render/types.
-  if (uri === typesUri) {
+  if (uri === typesUri || uri.startsWith(typeUri(''))) {
     return undefined;
   }
 
-  return readRenderResource(uri) ?? readCoreResource(emptySpace(), uri);
+  return readRenderResource(uri) ?? readExplainResource(uri) ?? readCoreResource(emptySpace(), uri);
 };
 
 /** Current version of a resource, for optimistic-concurrency checks. Null when the URI is unknown. */
