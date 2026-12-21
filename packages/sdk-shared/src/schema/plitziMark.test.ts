@@ -1,12 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLITZI_MARK_DATA_URL, PLITZI_MARK_SVG } from './plitziMark';
+import {
+  PLITZI_MARK_DATA_URL,
+  PLITZI_MARK_PIECES,
+  PLITZI_MARK_SVG,
+  PLITZI_VIOLET,
+  plitziGlyphSvg,
+  plitziMarkSvg
+} from './plitziMark';
 
 describe('schema/plitziMark', () => {
-  it('is one SVG document, square, with the layers’ licence kept in it', () => {
-    expect(PLITZI_MARK_SVG).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 512 512"/);
+  it('is one SVG document, square, its violet tile and its three pieces', () => {
+    expect(PLITZI_MARK_SVG).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 32 32" width="512"/);
     expect(PLITZI_MARK_SVG.endsWith('</svg>')).toBe(true);
-    expect(PLITZI_MARK_SVG).toContain('CC BY 4.0');
+    expect(PLITZI_MARK_SVG).toContain(`fill="${PLITZI_VIOLET}"`);
+    for (const piece of Object.values(PLITZI_MARK_PIECES)) {
+      expect(PLITZI_MARK_SVG).toContain(piece);
+    }
+  });
+
+  it('draws its tile in whatever colour a page says, and the P alone in one ink', () => {
+    expect(plitziMarkSvg({ tile: 'currentColor' })).toContain(
+      '<rect width="32" height="32" rx="8.5" fill="currentColor"/>'
+    );
+    expect(plitziMarkSvg({ tile: 'currentColor' })).not.toContain('width="512"');
+    expect(plitziGlyphSvg()).not.toContain('<rect');
+    expect(plitziGlyphSvg().match(/fill="currentColor"/g)).toHaveLength(3);
+    expect(plitziGlyphSvg({ ink: '#ffffff' })).toContain('fill="#ffffff"');
   });
 
   it('draws from its address without asking any site', () => {

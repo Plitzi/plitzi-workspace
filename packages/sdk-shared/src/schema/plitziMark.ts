@@ -1,10 +1,59 @@
 /**
- * Plitzi's mark — the stacked layers, the home's, which the spaces draw as Font Awesome's `layer-group` glyph
- * — as a picture: white layers on the brand's violet, in a rounded square that reads at a tab's 16 px. The one drawing
- * every surface shows where it cannot draw the glyph: a tab that names no icon, the builder's bar, a static deploy, a
- * mail (rasterized). The layers are Font Awesome Free's glyph, CC BY 4.0, its attribution kept in the drawing.
+ * Plitzi's mark: a P built from three pieces on a 32-unit grid — the stem, and its bowl in two — for the three ways into
+ * one live document: the code, the builder and the agents. Apart, on a large mark, they read as three; at a tab's 16 px
+ * their seams close and they are one P. White and two lilacs on the brand's violet, in a rounded square.
+ *
+ * The one drawing every surface shows: a tab that names no icon, the builder's bar, a static deploy, a mail (rasterized),
+ * and the brand's own pages, which draw it in `currentColor` to follow their scheme.
  */
-export const PLITZI_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><!-- The layers: Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2026 Fonticons, Inc. --><rect width="512" height="512" rx="112" fill="#5b3df5"/><path fill="#ffffff" transform="translate(102 102) scale(0.6)" d="M232.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L13.9 149.8C5.4 145.8 0 137.3 0 128s5.4-17.9 13.9-21.8L232.5 5.2zM48.1 218.4l164.3 75.9c27.7 12.8 59.6 12.8 87.3 0l164.3-75.9 34.1 15.8c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L13.9 277.8C5.4 273.8 0 265.3 0 256s5.4-17.9 13.9-21.8l34.1-15.8zM13.9 362.2l34.1-15.8 164.3 75.9c27.7 12.8 59.6 12.8 87.3 0l164.3-75.9 34.1 15.8c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L13.9 405.8C5.4 401.8 0 393.3 0 384s5.4-17.9 13.9-21.8z"/></svg>`;
+
+/** The three pieces, on the mark's 32-unit grid. */
+export const PLITZI_MARK_PIECES = {
+  /** The stem: the code, what the rest stands on. */
+  code: 'M11.5 7A2.5 2.5 0 0 1 14 9.5v13a2.5 2.5 0 0 1-5 0v-13A2.5 2.5 0 0 1 11.5 7z',
+  /** The bowl's upper half: the builder. */
+  builder: 'M14.6 7h1.9a6.5 6.5 0 0 1 6.5 6.2h-3a3 3 0 0 0-3-2.7h-2.4z',
+  /** The bowl's lower half: the agents. */
+  agents: 'M23 13.8a6.5 6.5 0 0 1-6.5 6.2h-1.9v-3.5h2.4a3 3 0 0 0 3-2.7z'
+} as const;
+
+/** Each piece's colour on the tile. */
+export const PLITZI_MARK_TONES = { code: '#ffffff', builder: '#e6e0ff', agents: '#b2a4ff' } as const;
+
+/** The pieces' opacities where the P is drawn in one ink: the same steps the tones take. */
+export const PLITZI_MARK_INK_OPACITY = { code: 1, builder: 0.84, agents: 0.6 } as const;
+
+/** The brand's violet, the tile's colour wherever the mark cannot follow a scheme. */
+export const PLITZI_VIOLET = '#5b3df5';
+
+// `Object.keys` types its keys as strings; these are exactly the pieces' own.
+const PIECES = Object.keys(PLITZI_MARK_PIECES) as (keyof typeof PLITZI_MARK_PIECES)[];
+
+/**
+ * The mark — the tile and its pieces — with the tile in `tile`: the violet as a file, `currentColor` where a page's
+ * scheme decides it. `size` writes its width and height, for a file opened on its own.
+ */
+export const plitziMarkSvg = ({ tile = PLITZI_VIOLET, size }: { tile?: string; size?: number } = {}): string =>
+  [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"${size === undefined ? '' : ` width="${String(size)}" height="${String(size)}"`}>`,
+    `  <rect width="32" height="32" rx="8.5" fill="${tile}"/>`,
+    ...PIECES.map(piece => `  <path d="${PLITZI_MARK_PIECES[piece]}" fill="${PLITZI_MARK_TONES[piece]}"/>`),
+    '</svg>'
+  ].join('\n');
+
+/** The P alone, in one ink (`currentColor` by default), for a ground that is already the brand's or a single colour. */
+export const plitziGlyphSvg = ({ ink = 'currentColor' }: { ink?: string } = {}): string =>
+  [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="9 7 14 18">',
+    ...PIECES.map(
+      piece =>
+        `  <path d="${PLITZI_MARK_PIECES[piece]}" fill="${ink}"${PLITZI_MARK_INK_OPACITY[piece] === 1 ? '' : ` fill-opacity="${String(PLITZI_MARK_INK_OPACITY[piece])}"`}/>`
+    ),
+    '</svg>'
+  ].join('\n');
+
+/** The mark as a file: the violet tile, 512 px when opened on its own. */
+export const PLITZI_MARK_SVG = plitziMarkSvg({ size: 512 });
 
 /** The mark as an address a page can draw it from without asking any site for it: `<img src>`, a link's icon. */
 export const PLITZI_MARK_DATA_URL = `data:image/svg+xml,${encodeURIComponent(PLITZI_MARK_SVG)}`;
