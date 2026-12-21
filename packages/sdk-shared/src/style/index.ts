@@ -7,7 +7,6 @@ export * from './displayModes';
 export * from './fontAssets';
 export * from './fontValidation';
 export * from './fonts';
-export * from './fontsFromCss';
 export * from './layoutGrid';
 export * from './runtimeStyle';
 export * from './snippetStyle';
