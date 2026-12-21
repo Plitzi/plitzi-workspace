@@ -3,14 +3,20 @@ import PlitziSdk from '@plitzi/plitzi-sdk';
 import { Component, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 import { readHeldBatch, writeHeldBatch } from './heldBatch';
 import { mergeProgress, streamProgress } from './streamProgress';
 
 import type { StreamProgress } from './streamProgress';
 import type { App, McpUiHostContext } from '@modelcontextprotocol/ext-apps';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
+
+// The payload rides in structuredContent, which the protocol lets be any JSON: plitzi_render answers an object.
+const structuredOf = ({ structuredContent }: CallToolResult): Record<string, unknown> =>
+  isRecord(structuredContent) ? structuredContent : {};
 
 /** The view for plitzi_render: the entry the server bundles (React, the MCP Apps runtime and the Plitzi SDK
  *  included) and inlines in the shared ui:// page shell — which is what lets it run in a sandbox that can fetch
@@ -176,9 +182,9 @@ const RenderApp = () => {
         name: 'plitzi_render',
         arguments: { operations: merged, renderId }
       });
-      const offlineData = rendered.structuredContent?.offlineData;
+      const offlineData = structuredOf(rendered).offlineData;
       if (offlineData) {
-        const applied = (rendered.structuredContent?.operations as unknown[] | undefined) ?? merged;
+        const applied = (structuredOf(rendered).operations as unknown[] | undefined) ?? merged;
         held.current = { renderId, operations: applied };
         writeHeldBatch(renderId, applied);
         showWidget(rendered);
@@ -224,9 +230,10 @@ const RenderApp = () => {
       }
 
       instance.ontoolresult = toolResult => {
-        const renderId = toolResult.structuredContent?.renderId as string | undefined;
-        if (toolResult.structuredContent?.patch === true && renderId) {
-          void applyPatch(renderId, (toolResult.structuredContent.operations as unknown[] | undefined) ?? []);
+        const structured = structuredOf(toolResult);
+        const renderId = structured.renderId as string | undefined;
+        if (structured.patch === true && renderId) {
+          void applyPatch(renderId, (structured.operations as unknown[] | undefined) ?? []);
 
           return;
         }
@@ -234,11 +241,11 @@ const RenderApp = () => {
         // A result carrying no widget is a failed render or a refused patch. The model already reads its reasons
         // as text, so it must not blank a widget that is on screen — nor drop the batch that widget was built
         // from, which is the only copy of it anywhere. With nothing on screen yet, the error IS the view.
-        if (!toolResult.structuredContent?.offlineData && held.current.operations.length > 0) {
+        if (!structured.offlineData && held.current.operations.length > 0) {
           return;
         }
 
-        const operations = (toolResult.structuredContent?.operations as unknown[] | undefined) ?? [];
+        const operations = (structured.operations as unknown[] | undefined) ?? [];
         held.current = { renderId, operations };
         if (renderId && operations.length > 0) {
           writeHeldBatch(renderId, operations);
@@ -278,7 +285,7 @@ const RenderApp = () => {
 
   // The payload rides in structuredContent, which the protocol types as unknown-valued; plitzi_render is the one
   // guaranteeing the shape, and the SDK validates it again when it renders.
-  const offlineData = result.structuredContent?.offlineData as OfflineDataRaw | undefined;
+  const offlineData = structuredOf(result).offlineData as OfflineDataRaw | undefined;
   if (!offlineData) {
     // A failed render answers with its (already compact) reasons as the tool's JSON text summary.
     const text = result.content.find(entry => entry.type === 'text');
@@ -289,7 +296,7 @@ const RenderApp = () => {
   const insets = context?.safeAreaInsets;
   // The icon fonts, ~330 KB of base64 woff2, are not in the page: they arrive with the widgets that draw an icon,
   // so every other widget's iframe has that much less to load before it paints (see ../styles.ts).
-  const iconCss = result.structuredContent?.iconCss as string | undefined;
+  const iconCss = structuredOf(result).iconCss as string | undefined;
 
   return (
     <div

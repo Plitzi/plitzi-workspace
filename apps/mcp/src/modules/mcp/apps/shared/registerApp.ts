@@ -4,7 +4,7 @@ import { page } from './page';
 
 import type { McpApp, McpViewSettings } from '../../types';
 import type { McpUiResourceCsp, McpUiResourceMeta } from '@modelcontextprotocol/ext-apps';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 // The page itself fetches nothing; this covers what a rendered WIDGET reaches at runtime — the images, media and
 // fonts an agent authored, and the endpoints an apiContainer reads.

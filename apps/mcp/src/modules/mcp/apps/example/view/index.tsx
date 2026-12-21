@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { McpUiHostContext } from '@modelcontextprotocol/ext-apps';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 /** The smallest MCP App view there is — copy this folder to start a new one. It shows the whole contract:
  *  connect, receive the tool call and its result, call a tool back, and inherit the host's look. Everything it

@@ -1,4 +1,4 @@
-import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { ResourceTemplate } from '@modelcontextprotocol/server';
 
 import { resourceErrorMessage } from './canonical';
 import { envelope, jsonContents } from './envelope';
@@ -12,7 +12,7 @@ import { changesUri, guideTopicUri, guideUri, placeSegment, typeUri } from '../h
 import type { McpLog } from '../helpers';
 import type { Space } from '../helpers';
 import type { Env } from '../types';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { SSRChangePage, SSRChangeQuery } from '@plitzi/sdk-kernel/types';
 
 /** A page an agent can read in one go: each change carries whole elements before and after. */

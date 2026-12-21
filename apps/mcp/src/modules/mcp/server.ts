@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
@@ -26,6 +27,7 @@ import {
 import { MAINTENANCE_FREEZE_CODE, platformFreeze, writeFreeze } from './maintenanceFreeze';
 import { proxyForTool } from './proxy';
 import { registerResources } from './resources';
+import { skillsFor } from './skills';
 import { tools } from './tools';
 import { maintenanceTool } from './tools/maintenance';
 
@@ -33,7 +35,7 @@ import type { Space } from './helpers';
 import type { ResourceProxy } from './proxy';
 import type { Persisters, ToolContext, ToolDef } from './tools';
 import type { Env, PreviewClient, ScreenshotClient } from './types';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server';
 import type { SSRAdapters, ServerLogger, SSRGrant, SSRWriteContext } from '@plitzi/sdk-kernel/types';
 import type { OpenBranch } from '@plitzi/sdk-shared/branches';
 
@@ -294,7 +296,12 @@ export const createMcpServer = async ({
 
   const server = new McpServer(
     { name: 'plitzi-mcp', version: mcpVersion() },
-    { instructions: hasSpace ? serverInstructions : widgetsOnlyInstructions }
+    {
+      instructions: hasSpace ? serverInstructions : widgetsOnlyInstructions,
+      // Built for one request, it has nobody to tell that a list changed: said, or a client waits on a stream for it.
+      capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+      extensions: [await skillsFor(hasSpace)]
+    }
   );
 
   const getChanges = authoring?.changes;
@@ -471,7 +478,7 @@ export const createMcpServer = async ({
   const operationsCarried = listed.some(({ tool }) => tool.carriesOperations);
 
   for (const { tool, behavior } of listed) {
-    const run = async (args: unknown, { signal }: { signal: AbortSignal }) => {
+    const run = async (args: unknown, { mcpReq: { signal } }: ServerContext) => {
       const start = performance.now();
       try {
         // Ending a space's maintenance is the one write its own maintenance lets through; the deployment's lets none.
@@ -518,7 +525,7 @@ export const createMcpServer = async ({
     const config = {
       title: tool.title,
       description: tool.description,
-      inputSchema: operationsCarried && tool.compactInputShape ? tool.compactInputShape : tool.inputShape,
+      inputSchema: z.object(operationsCarried && tool.compactInputShape ? tool.compactInputShape : tool.inputShape),
       // A host may run a tool that only reads without asking the person first; one that writes, it should ask.
       annotations: { readOnlyHint: tool.access === 'read' }
     };

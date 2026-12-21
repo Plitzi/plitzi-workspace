@@ -19,7 +19,7 @@ export default defineConfig({
     // The functions' isolates: isolated-vm needs Node's startup snapshot off (see sandbox/isolate.ts).
     execArgv: ['--no-node-snapshot'],
     deps: {
-      inline: [/@plitzi\/sdk-.*/, '@modelcontextprotocol/sdk', 'zod']
+      inline: [/@plitzi\/sdk-.*/, 'zod']
     }
   },
   resolve: {

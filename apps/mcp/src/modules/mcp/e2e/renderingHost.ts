@@ -3,8 +3,8 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 
 import { HostBridgeTransport, parentStub } from './postMessageChannel';
 
+import type { Client } from '@modelcontextprotocol/client';
 import type { McpUiHostContext, McpUiToolResultNotification } from '@modelcontextprotocol/ext-apps';
-import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 
 export interface RenderingHostOptions {
   hostContext?: McpUiHostContext;

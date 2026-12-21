@@ -14,6 +14,10 @@ const PACKAGE = require('./package.json') as { version: string };
  */
 const SOURCE_CONDITION = '@plitzi/source';
 
+// Without Vite's `module`, which Node never asks for: a package's build for bundlers alone (`@opentelemetry/api`, the
+// MCP SDK's) does not load in it.
+const CONDITIONS = [SOURCE_CONDITION, ...defaultServerConditions.filter(condition => condition !== 'module')];
+
 export default defineConfig({
   define: {
     VERSION: JSON.stringify(PACKAGE.version)
@@ -25,14 +29,14 @@ export default defineConfig({
     // Vitest's timeouts scaled under the workspace's suite, where every package runs at once.
     setupFiles: ['../../packages/sdk-shared/setupTimeouts.ts'],
     deps: {
-      inline: [/@plitzi\/sdk-.*/, '@modelcontextprotocol/sdk', 'zod']
+      inline: [/@plitzi\/sdk-.*/, 'zod']
     }
   },
   resolve: {
-    conditions: [SOURCE_CONDITION, ...defaultServerConditions],
+    conditions: CONDITIONS,
     extensions: ['.ts', '.tsx', '.mjs', '.js']
   },
   ssr: {
-    resolve: { conditions: [SOURCE_CONDITION, ...defaultServerConditions] }
+    resolve: { conditions: CONDITIONS }
   }
 });

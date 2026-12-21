@@ -1,62 +1,43 @@
 import { GLOBALS } from './values';
 
-// Shown in the MCP initialize result — the first thing an agent sees. Keep it short; the full reference is
-// plitzi://guide.
+/**
+ * What a client keeps of a text it is handed on connecting — the instructions, and each tool's description: Claude Code
+ * cuts both at 4,096 characters, and what is past it was never read by anybody. `guide.test.ts` holds them under it.
+ */
+export const CLIENT_TEXT_LIMIT = 4_096;
+
+// Shown in the MCP initialize result — the first thing an agent sees. The full reference is plitzi://guide.
 export const serverInstructions =
-  'Plitzi AI server: read-then-write editing of a Plitzi space. Reads follow a filesystem model — list cheap, ' +
-  'read one item in detail on demand; never fetch a whole tree you do not need. Workflow: (1) read ' +
-  'plitzi://primer/{env} once — a quickstart of the guide, summaries of pages, definitions and variables, and the names ' +
-  'of the types and steps there are; (2) plitzi_search with include:"detail" to jump to elements — each hit then carries ' +
-  'its uri, stateVersion AND full style, so an edit needs no per-element read; open a page skeleton ' +
-  'or element only when you need its tree/detail (the skeleton already lists the style classes of each node, and ' +
-  'plitzi_read fetches many uris at once); (3) plitzi_apply with dryRun to preview a batch; (4) plitzi_apply to ' +
-  'persist, passing ' +
-  'expectedResourceVersions to guard against concurrent edits — apply and search both hand back the versions ' +
-  'you need for the next edit. Use patchElement / patchDefinition to change only some props / CSS (the upsert ' +
-  'variants replace them all). An element read inlines the CSS of the definitions it attaches under resolvedStyle ' +
-  '(search include:"detail", once for all its hits, under resolvedStyles), so you rarely need a separate definition ' +
-  'read. The guide is read by TOPIC — plitzi://guide lists them, plitzi://guide/<topic> is one: read those your task ' +
-  'needs, before you write what they cover. ' +
-  'Every element has ONE name and it IS its id ([A-Za-z0-9_-] starting with a letter, unique, chosen by you) — the ' +
-  'same name is the runtime wiring key, so a provider source is `<type>_<name>.<field>`, visible to the ' +
-  'provider’s DESCENDANTS only ' +
-  '(bind inside its subtree). CSS is plain kebab-case — write shorthands freely (`border: 1px solid red`, ' +
-  '`padding: 8px 16px`, `font: bold 16px/1.5 Arial`), they are expanded to longhands for you and STORED that way, ' +
-  'so read-back shows the longhands; style vars are var(--name), schema vars are {{name}}. ' +
-  'READERS — do not confuse them: MCP *resources* are the browsable catalog (list them, or open one by URI); ' +
-  'plitzi_search FINDS elements by label/type/attribute and hands you the name to write ops against; ' +
-  'plitzi_read BATCH-fetches URIs you already hold. Reach for ' +
-  'search/read to work; browse resources to discover. ' +
-  'CMS / API integrations (Strapi, WordPress, Contentful, any REST service) go through a CONNECTOR: a manifest ' +
-  'you author declaring the base URL, endpoints and auth template, which the SERVER executes — read ' +
-  'plitzi://connector-presets for working ones and plitzi://connectors/{env} for this space’s. You never see or ' +
-  'create the credential; the space owner attaches it, and the connector saves without one. An apiContainer reads ' +
-  'through it only with runtime:"server". ' +
-  'Elements also carry applied style variants + visibility (initialState), data bindings and interaction flows: ' +
-  'edit them with patchElement (initialState), upsertBinding/patchBinding/deleteBinding, and ' +
-  'upsertInteractionFlow/patchInteractionNode/deleteInteraction. An element read shows all three plus ' +
-  'availableVariants (which variant each of its classes offers). ' +
-  'Build pages people can use without sight: screen readers and browser agents (Claude in Chrome) work a page ' +
-  'through its accessibility tree, so every control needs words and clicks go on buttons and links — see ' +
-  'plitzi://guide/accessibility, and plitzi_look (its accessibility outline, the default view) to check. ' +
-  'On a space people edit too, plitzi_activity says — and waits for — what they changed since you last looked. ' +
-  'What the person asks to change on this space is changed HERE, on the space as Plitzi keeps it — no project. ' +
+  'Plitzi AI server: read-then-write editing of a Plitzi space. Read little, on demand; never a whole tree you do ' +
+  'not need. Workflow: (1) read plitzi://primer/{env} once — a quickstart of the guide, summaries of pages, ' +
+  'definitions and variables, and the names of the types and steps there are; (2) plitzi_search with ' +
+  'include:"detail" to find elements — each hit carries its uri, stateVersion AND full style, so an edit needs no ' +
+  'per-element read; plitzi_read fetches many uris at once; (3) plitzi_apply with dryRun to preview a batch; (4) ' +
+  'plitzi_apply to persist, passing expectedResourceVersions to guard against concurrent edits — apply and search ' +
+  'both hand back the versions the next edit needs. patchElement / patchDefinition change only some props / CSS ' +
+  '(the upsert variants replace them all). The guide is read by TOPIC: plitzi://guide lists them, ' +
+  'plitzi://guide/<topic> is one. Read those your task needs before you write what they cover — or load this ' +
+  'server’s skill for the task, where your client lists its skills: it carries the same topics. Every element has ' +
+  'ONE name and it IS its id ([A-Za-z0-9_-] starting with a letter, unique, chosen by you) and its wiring key: a ' +
+  'provider source is `<type>_<name>.<field>`, visible to the provider’s DESCENDANTS only (bind inside its ' +
+  'subtree). CSS is plain kebab-case, shorthands included — stored, and read back, as longhands; style vars are ' +
+  'var(--name), schema vars are {{name}}. A CMS or an API goes through a CONNECTOR, a manifest you write and the ' +
+  'SERVER runs (plitzi://guide/connectors); you never see or create its credential. Everything the space holds is ' +
+  'public: no key goes in it. Build pages people can use without sight: screen readers and browser agents (Claude ' +
+  'in Chrome) work a page through its accessibility tree, so every control needs words and clicks go on buttons ' +
+  'and links; plitzi_look shows that tree. On a space people edit too, plitzi_activity says — and waits for — what ' +
+  'they changed since you last looked. What the person asks to change on this space is changed HERE — no project. ' +
   'This connection is ONE space, chosen when the person connected it: asked about another of theirs, call ' +
   'plitzi_spaces — which this one is, which others they have, and the steps to tell them (only they can move it). ' +
-  'A project is the Plitzi CLI’s (a self-hosted space in code, or one taken out with plitzi create --from and sent ' +
-  'back with plitzi space push): an edit here while one is out makes that push refuse until it pulls — tell the ' +
-  'person. A job for a team of agents is never several agents on one space here: it is done on a project (plitzi ' +
-  'create --from, then plitzi run start) and pushed once. ' +
-  'SKETCHES are not the space: a sketch (plitzi_sketches, plitzi_sketch) is a surface of mockup pages where ideas ' +
-  'are tried apart from it — nothing written there reaches the space, and the space tools (plitzi_apply, ' +
-  'plitzi_add_page, plitzi_search…) never read or write a sketch. Work on a sketch only when the person asks for ' +
-  'one (a sketch, a mockup, an idea to try out); a page they ask for on their site is the space’s. Making a ' +
-  'sketch’s page the space’s is the person’s choice (plitzi://guide/sketches). ' +
-  'Separately, to SHOW the user a small self-contained widget (offline, no space or backend) instead of editing ' +
-  'the space — a card, hero, pricing table, a visual answer — use plitzi_render; read plitzi://render/guide for it. ' +
-  'Plitzi updates this server, between sessions and during one: when a tool, operation or resource the guide names ' +
-  'is not in your lists, or a call says the server changed, list tools and resources again — ' +
-  'plitzi://guide/updated.';
+  'A project is the Plitzi CLI’s (a space in code, or one taken out with plitzi create --from and sent back with ' +
+  'plitzi space push): an edit here while one is out makes that push refuse until it pulls — tell the person. A ' +
+  'team of agents never works one space here: it works a project (plitzi run start), pushed once. SKETCHES are not ' +
+  'the space: plitzi_sketches and plitzi_sketch hold mockup pages where ideas are tried apart from it, and the ' +
+  'space tools never read or write one. Sketch only when the person asks for a sketch or a mockup; a page they ask ' +
+  'for on their site is the space’s (plitzi://guide/sketches). To SHOW the person a small self-contained widget ' +
+  'instead of editing the space — a card, a table, a visual answer — use plitzi_render. Plitzi updates this ' +
+  'server, between sessions and during one: when a tool, operation or resource named here is not in your lists, or ' +
+  'a call says the server changed, list tools and resources again — plitzi://guide/updated.';
 
 // The same first thing an agent sees, on a connection that carries NO space (a guest connection, or a
 // widgets-only grant). The editing instructions above would describe a server this connection cannot reach, so it

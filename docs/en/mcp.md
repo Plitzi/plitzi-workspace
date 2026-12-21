@@ -62,6 +62,30 @@ is missing everywhere else ("Claude says it has no Plitzi tools"). `claude mcp l
 Sign in from `/mcp` inside Claude Code. It opens the same sign-in and consent screen the Claude app shows. A session
 started before the server was added does not see it; start a new one.
 
+### Skills
+
+The server hands its guide as **skills** too (the MCP
+[Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)): the client shows its agent one line
+for each, and loads one when the task comes up. Nothing is installed.
+
+| Skill | For |
+|---|---|
+| `edit-space` | Pages, elements, layouts, components, settings, feature flags, accessibility, the space's tests |
+| `style-space` | Classes, breakpoints, states, design tokens, light and dark, motion |
+| `connect-data` | Bindings, connectors to a CMS or an API, data files, live updates |
+| `automate-space` | Interaction flows, server actions, the space's own server code |
+| `work-with-people` | Comments, reviews, branches, publishing, sketches |
+| `render-widget` | A widget drawn in the conversation — the only one on a connection with no space |
+
+They load in Claude's chats and in Claude Code (2.1.331 or later, `/plitzi:edit-space`), on the plans and models
+[Claude lists](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers). On a Team or Enterprise plan an
+administrator turns them on, and there are two switches: **Skills over MCP** in the organization's connector settings
+covers Plitzi added as a connector; a server added with `claude mcp add` needs `"disableDirectMcpSkills": false` in the
+organization's managed settings. Claude Code's log (`--debug`) says `Skills not used` and why.
+
+Elsewhere — `claude -p`, the Agent SDK, another client — nothing is lost: each file of a skill is a topic of the guide,
+`plitzi://guide/<topic>`, which every client reads.
+
 ### Claude in Chrome
 
 Claude in Chrome needs no connector. It works the builder, or any published page, as the person who has it open,
@@ -192,14 +216,25 @@ Everything an agent knows about Plitzi comes from text this package serves, so t
 | Server instructions | `helpers/guide/` → `serverInstructions` | In the handshake, before anything else |
 | Quickstart | `helpers/guide/` → `guideQuickstart` | Inside the primer, on cold start |
 | The guide | `helpers/guide/` → `guideTopics` (`plitzi://guide/<topic>`; `plitzi://guide` lists them) | On demand, the topics its task needs |
+| Skills | `skills/index.ts` → the guide's topics by task, and the widget guide | When its client loads one, by the task |
 | Operation and field descriptions | the `.describe()` on each op's zod schema | In every tool's input schema |
 | Widget guide | `resources/renderGuide.ts` (`plitzi://render/guide`, each section at `plitzi://render/guide/<topic>`; `renderGuideCore` for a host that counts tokens) and `skills/plitzi-render` | Before a `plitzi_render` call |
+
+A client may cut what it is handed on connecting: Claude Code keeps 4,096 characters of the server instructions and of
+each tool's description, so both stay under it (`CLIENT_TEXT_LIMIT`, held by `tests/guide.test.ts`).
 
 Whatever can be generated is: the interaction callbacks and their params, the global binding sources and the
 transformer names all come from `@plitzi/sdk-authoring`, the same catalogs the linter checks a save against.
 `tests/guide.test.ts` fails when an operation, a registered resource or a global source is missing from the guide —
 so a new operation or resource is not finished until the guide explains it. A new `## ` section is a topic: it is named,
 with what sends an agent to it, in `helpers/guide/index.ts`, or the server does not start.
+
+### Which revision of the protocol a client speaks
+
+One endpoint serves both (`handler.ts`): a client of the 2025 revisions (`initialize`) and one of `2026-07-28`
+(`server/discover`), the one skills need. Each request builds its own server and gets one JSON answer; there is no
+session and no stream — the server says its lists do not change (`listChanged: false`) and refuses a subscription, so
+no client holds a connection open for nothing.
 
 ## 6. Deliberately left open
 

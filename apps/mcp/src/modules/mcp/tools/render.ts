@@ -9,7 +9,7 @@ import { defineTool } from './shared/tool';
 
 import type { Operation } from './operations';
 import type { RenderResponse, RenderWidgetInput } from './renderWidget';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
 export const renderShape = {
@@ -148,62 +148,39 @@ export const renderTool = defineTool({
   description:
     'Show the user a real, rendered UI widget instead of describing one — cards, hero sections, pricing tables, ' +
     'forms, menus, checklists, profiles, galleries. It runs the Plitzi SDK fully offline: no backend, account, or ' +
-    'setup. Reach for it whenever a visual layout beats prose: the user asks you to design/build/show something, ' +
-    'OR your answer is naturally visual (a recipe → a card, a comparison → a table, steps → a checklist). Prefer ' +
-    'showing over telling.\n\n' +
-    'Author the widget as an ordered list of `operations` that build an element tree under the pre-seeded root ' +
-    'page "render". Three rules:\n' +
-    '1. STRUCTURE — one upsertElement builds the whole tree: set pageRef:"render" and give element a nested ' +
-    '`children` array. Each element is { ref (unique), type, subType?, props?, style?, children? }; children render ' +
-    'in order. (To attach to something you already made, use a top-level parentRef:"<existing ref>" instead.)\n' +
-    '1b. REPEATS — the moment two siblings share a shape and differ only in data (list, steps, cards, table, ' +
-    'timeline), do NOT copy-paste them: use repeatElement { pageRef, ref (wrapper), style, template, items }. The ' +
-    'template is written once with {{item.field}} placeholders and rendered per row; refs come out numbered ' +
-    '("step-1", "step-2"…). A list INSIDE each row (days with their own steps) is the same op: give the wrapping ' +
-    'node repeat:{ items:"{{item.<list>}}", template:… } and put the sub-rows in the row data.\n' +
-    '2. STYLE — declare ALL the classes in ONE upsertDefinitions { definitions: { "<class>": { desktop:{ …CSS in ' +
-    'kebab-case… } }, … } }, then attach via the element style:{ base:["<class ref>"] }. Lay containers out with ' +
-    'flex/grid. Keep the call small: one class per look, not per property.\n' +
-    '2a. GRAPHICS — a logo, a sparkline, a badge, a decorative shape: draw it as an INLINE <svg> in a blockHtml ' +
-    'element (props.content), keeping a viewBox with width/height "100%" so its class sizes it, and fill/stroke ' +
-    '"currentColor" so it follows the host theme. Budget it: a handful of paths, drawn once and reused, never a ' +
-    'data: URI and never a full illustration — a photo-real scene costs more than the whole widget, so use an ' +
-    'https image, a flat colour or a gradient for that. Markup only: scripts and on* handlers are rejected.\n' +
-    '2b. LAYOUT — it renders in a side panel, so width is free and HEIGHT is scarce. Plain containers stack ' +
-    'children vertically, which is the tall half-empty default to avoid: put peers (metrics, plans, options, ' +
-    'image + text) in a wrapping row — display:flex, flex-direction:row, flex-wrap:wrap, children flex-grow:"1" + ' +
-    'flex-basis:"0%" + min-width — or a grid with grid-template-columns:"repeat(auto-fit, minmax(160px, 1fr))". ' +
-    'Keep padding 12-16px and gap 8-12px, and let the outer container fill the panel. Stack only what reads in ' +
-    'order (heading over paragraph, forms, steps, prose). Nothing carries a minimum size, so an element with no ' +
-    'content and no size takes none — give a spacer or a rail its own height/width — while heading/paragraph do ' +
-    'keep the margins the browser gives them (zero them, space with the parent gap).\n' +
-    '2c. THEME — it is embedded in the host UI, which MAY BE DARK, so never hardcode a light palette. Take colours ' +
-    'from the host variables with a light-dark() fallback — background-color:"var(--color-background-secondary, ' +
-    'light-dark(#ffffff, #1f2430))", color:"var(--color-text-primary, light-dark(#0f172a, #e8eaed))", ' +
-    'border-color:"var(--color-border-primary, light-dark(#e2e8f0, #333a48))" — and always set `color` wherever ' +
-    'you set `background-color` (a brand accent states its own text colour too).\n' +
-    '3. CONTENT — visible copy goes in props.content (text, heading, paragraph, button); heading level is the ' +
-    'element subType ("h1".."h6"); image/video take props.src. Write real https URLs: everything the widget loads ' +
-    'from outside (images, media, fonts, an apiContainer endpoint) is fetched for it by the render server, so ' +
-    'redirects and hotlink rules are handled and there is nothing to configure. It must still point at the actual ' +
-    'file — use a URL you have seen work, and when you have none, draw the block with a gradient or an inline SVG ' +
-    'instead of guessing one. An unknown prop comes back as a warning naming the right one.\n\n' +
+    'setup. Reach for it whenever a visual layout beats prose: the user asks you to design/build/show something, OR ' +
+    'your answer is naturally visual (a recipe → a card, a comparison → a table, steps → a checklist).\n' +
+    '\n' +
+    'READ the resource plitzi://render/guide first — the element/prop table, the style model and a full worked ' +
+    'example: following it is the difference between a widget that renders and repeated failed calls. In short, an ' +
+    'ordered list of `operations` builds an element tree under the pre-seeded root page "render":\n' +
+    '1. STRUCTURE — one upsertElement builds the whole tree: pageRef:"render" and an element with a nested ' +
+    '`children` array, each { ref (unique), type, subType?, props?, style?, children? }.\n' +
+    '2. REPEATS — siblings that share a shape and differ only in data (list, steps, cards, table) are one ' +
+    'repeatElement { pageRef, ref (wrapper), style, template, items }: the template once, with {{item.field}} ' +
+    'placeholders. A list INSIDE each row: repeat:{ items:"{{item.<list>}}", template } on the wrapping node.\n' +
+    '3. STYLE — ALL the classes in ONE upsertDefinitions { definitions: { "<class>": { desktop:{ …CSS in kebab-case… ' +
+    '} } } }, attached with style:{ base:["<class>"] }. One class per look, not per property.\n' +
+    '4. LAYOUT — it renders in a side panel: width is free, HEIGHT is scarce. Put peers (metrics, plans, options) in ' +
+    'a wrapping flex row or grid-template-columns:"repeat(auto-fit, minmax(160px, 1fr))"; stack only what reads in ' +
+    'order.\n' +
+    '5. THEME — the host MAY BE DARK: take colours from its variables with a light-dark() fallback — ' +
+    'background-color:"var(--color-background-secondary, light-dark(#ffffff, #1f2430))", ' +
+    'color:"var(--color-text-primary, light-dark(#0f172a, #e8eaed))" — and set `color` wherever you set ' +
+    '`background-color`.\n' +
+    '6. CONTENT — visible copy goes in props.content; a heading\'s level is its subType ("h1".."h6"); image/video ' +
+    'take props.src, a real https URL you have seen work. With none, draw a gradient or a small inline <svg> in a ' +
+    'blockHtml (no scripts).\n' +
+    '\n' +
     'Common types: container, heading, paragraph, text, button, link, image, video, list, listItem, markdown ' +
-    '(plitzi://render/types lists every built-in type with descriptions). Widgets can also be data-driven and ' +
-    'interactive — an apiContainer fetches at runtime, upsertBinding wires data into elements, and ' +
-    'upsertInteractionFlow makes them react to clicks (see the guide).\n' +
-    'READ the resource plitzi://render/guide first — it has the element/prop table, the style model and a full ' +
-    'worked example, and following it is the difference between a widget that renders and repeated failed calls.\n' +
-    'ITERATING — to change a widget you already rendered, do NOT rebuild it: call again with patch:true, the ' +
-    '`renderId` that render answered with, and ONLY the operations that differ (patchDefinition, patchElement, ' +
-    'deleteElement…). The widget merges them and reports back what it applied; address rows by the refs you ' +
-    'already know. Patch ONLY to modify that widget: a different subject or a different kind of widget is a fresh ' +
-    'render, without patch — a patch is merged into the previous batch, so patching a new idea leaves you with ' +
-    'both.\n' +
-    'Returns a compact summary including the renderId (the widget itself is shown to the user), plus — when the ' +
-    'widget has interaction flows — an `interactions` line per flow naming what got wired to what. That reports ' +
-    'the WIRING, not that a click was performed: say what you connected, never that you verified it at runtime. ' +
-    'On failure it returns teachable errors (path + hint) — read them and retry.',
+    '(plitzi://render/types lists every one). Widgets can fetch data (apiContainer), bind it (upsertBinding) and ' +
+    'react to clicks (upsertInteractionFlow): plitzi://render/guide/data.\n' +
+    'ITERATING — to change a widget you already rendered, call again with patch:true, the `renderId` it answered ' +
+    'with, and ONLY the operations that differ. A different subject is a fresh render, without patch: a patch is ' +
+    'merged into the previous batch.\n' +
+    'Returns a compact summary with the renderId (the widget itself is shown to the user) and, when it has flows, an ' +
+    '`interactions` line per flow: the WIRING, not that a click was performed — say what you connected, never that ' +
+    'you verified it. On failure it returns teachable errors (path + hint): read them and retry.',
   inputShape: renderShape,
   compactInputShape: { ...renderShape, operations: compactDocumentOperations },
   access: 'read',

@@ -7,7 +7,7 @@ import { lookTool } from '../tools/look';
 import type { Operation } from '../tools';
 import type { ToolContext } from '../tools/shared/tool';
 import type { PreviewRequestBody, ScreenshotInput } from '../types';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 const ops: Operation[] = [
   {

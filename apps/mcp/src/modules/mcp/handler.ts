@@ -1,10 +1,13 @@
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { NodeStreamableHTTPServerTransport, toNodeHandler, toWebRequest } from '@modelcontextprotocol/node';
+import { createMcpHandler, isLegacyRequest, PROTOCOL_VERSION_META_KEY } from '@modelcontextprotocol/server';
+
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { createMcpServer } from './server';
 
 import type { ResourceProxy } from './proxy';
 import type { PreviewClient, ScreenshotClient } from './types';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { SSRAdapters, SSRRequest, ServerLogger } from '@plitzi/sdk-kernel/types';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -52,7 +55,7 @@ const operationOf = (body: unknown): string | undefined => {
   return undefined;
 };
 
-type JsonRpcMessage = { method?: unknown; id?: unknown };
+type JsonRpcMessage = { method?: unknown; id?: unknown; params?: unknown };
 
 const messagesOf = (body: unknown): JsonRpcMessage[] =>
   (Array.isArray(body) ? body : [body]).filter(
@@ -61,6 +64,10 @@ const messagesOf = (body: unknown): JsonRpcMessage[] =>
 
 const toolCallsIn = (body: unknown): number =>
   messagesOf(body).filter(message => message.method === 'tools/call').length;
+
+// A client of 2026-07-28 says its revision in each message, and reads there whether a result is whole.
+const isModern = ({ params }: JsonRpcMessage): boolean =>
+  isRecord(params) && isRecord(params._meta) && PROTOCOL_VERSION_META_KEY in params._meta;
 
 /**
  * A refused request's answer: every call it made reads the refusal as its result (`isError`), which is what an agent
@@ -73,7 +80,13 @@ const refuseToolCalls = (res: ServerResponse, body: unknown, error: string): voi
       jsonrpc: '2.0',
       id: message.id,
       ...(message.method === 'tools/call'
-        ? { result: { content: [{ type: 'text', text: error }], isError: true } }
+        ? {
+            result: {
+              ...(isModern(message) ? { resultType: 'complete' } : {}),
+              content: [{ type: 'text', text: error }],
+              isError: true
+            }
+          }
         : { error: { code: -32000, message: error } })
     }));
 
@@ -81,13 +94,51 @@ const refuseToolCalls = (res: ServerResponse, body: unknown, error: string): voi
   res.end(JSON.stringify(Array.isArray(body) ? answers : (answers[0] ?? null)));
 };
 
-// Drive one stateless request/response through a pre-built server. Callers that already hold the space
-// (e.g. the gateway, which resolves it from the request JWT) build the server and use this directly. Returns the
-// JSON-RPC method it served, for the caller's access log; the HTTP status is on the response.
+/**
+ * A client of the 2025 revisions, served as it always was: one server and one JSON answer for its request, no session.
+ */
+const serveLegacy = async (
+  raw: IncomingMessage,
+  res: ServerResponse,
+  body: unknown,
+  server: McpServer
+): Promise<void> => {
+  const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  try {
+    await transport.handleRequest(raw, res, body);
+  } finally {
+    await transport.close();
+  }
+};
+
+/**
+ * A client of 2026-07-28, which is who the skills are for: it asks `server/discover` where the others `initialize`. No
+ * subscription is taken — a server that lives one request has nothing to tell afterwards, and an open stream is a
+ * connection held for nothing.
+ */
+const serveModern = async (
+  raw: IncomingMessage,
+  res: ServerResponse,
+  body: unknown,
+  server: () => Promise<McpServer>
+): Promise<void> => {
+  const handler = createMcpHandler(server, { legacy: 'reject', maxSubscriptions: 0 });
+  try {
+    await toNodeHandler(handler)(raw, res, body);
+  } finally {
+    await handler.close();
+  }
+};
+
+// Drive one stateless request/response, whichever revision its client speaks. `createServer` makes the request's own
+// server, and is called once it is known to need one: callers that already hold the space (e.g. the gateway, which
+// resolves it from the request JWT) hand theirs. Returns the JSON-RPC method it served, for the caller's access log;
+// the HTTP status is on the response.
 export const serveMcp = async (
   raw: IncomingMessage,
   res: ServerResponse,
-  server: McpServer,
+  createServer: () => Promise<McpServer>,
   admitToolCalls?: (calls: number) => Promise<{ error: string } | undefined>
 ): Promise<string | undefined> => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -138,36 +189,34 @@ export const serveMcp = async (
     return undefined;
   }
 
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
+  let body: unknown = (raw as { body?: unknown }).body;
+  if (body === undefined) {
+    try {
+      body = await readMcpBody(raw);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Invalid JSON body' }));
 
-  try {
-    let body: unknown = (raw as { body?: unknown }).body;
-    if (body === undefined) {
-      try {
-        body = await readMcpBody(raw);
-      } catch {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON body' }));
-
-        return undefined;
-      }
+      return undefined;
     }
+  }
 
-    const calls = toolCallsIn(body);
-    const refusal = calls > 0 ? await admitToolCalls?.(calls) : undefined;
-    if (refusal) {
-      refuseToolCalls(res, body, refusal.error);
-
-      return operationOf(body);
-    }
-
-    await transport.handleRequest(raw, res, body);
+  const calls = toolCallsIn(body);
+  const refusal = calls > 0 ? await admitToolCalls?.(calls) : undefined;
+  if (refusal) {
+    refuseToolCalls(res, body, refusal.error);
 
     return operationOf(body);
-  } finally {
-    await transport.close();
   }
+
+  // An empty body names no revision: the legacy transport says what is wrong with it.
+  if (body === undefined || (await isLegacyRequest(await toWebRequest(raw, body), body))) {
+    await serveLegacy(raw, res, body, await createServer());
+  } else {
+    await serveModern(raw, res, body, createServer);
+  }
+
+  return operationOf(body);
 };
 
 // The MCP service is stateless: the spaceId comes from the request's verified `Authorization` bearer (the
@@ -187,11 +236,12 @@ export const handleMcp = async (
   serveMcp(
     raw,
     res,
-    await createMcpServer({
-      adapters,
-      getGrant: () => adapters.authoring?.grant?.(req) ?? Promise.resolve(undefined),
-      ...options
-    }),
+    () =>
+      createMcpServer({
+        adapters,
+        getGrant: () => adapters.authoring?.grant?.(req) ?? Promise.resolve(undefined),
+        ...options
+      }),
     adapters.authoring?.admit
       ? calls => adapters.authoring?.admit?.(req, calls) ?? Promise.resolve(undefined)
       : undefined

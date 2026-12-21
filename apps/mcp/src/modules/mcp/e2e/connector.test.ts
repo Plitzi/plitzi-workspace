@@ -377,15 +377,15 @@ describe('MCP connector (Streamable HTTP, no auth)', () => {
       );
 
       expect(listing).toBeLessThan(TOOLS_BUDGET_BYTES);
-      // The op union must arrive as refs into `definitions`, not as N inlined copies of the same element/CSS shapes.
+      // The op union must arrive as refs into `$defs`, not as N inlined copies of the same element/CSS shapes.
       const apply = tools.find(tool => tool.name === 'plitzi_apply')?.inputSchema as {
-        definitions?: Record<string, unknown>;
+        $defs?: Record<string, unknown>;
       };
-      expect(Object.keys(apply.definitions ?? {})).toEqual(expect.arrayContaining(['Element', 'Css', 'RuleGroup']));
+      expect(Object.keys(apply.$defs ?? {})).toEqual(expect.arrayContaining(['Element', 'Css', 'RuleGroup']));
       // …and only there: beside it, plitzi_render names its operations' types and leaves their fields to apply's.
       const render = JSON.stringify(tools.find(tool => tool.name === 'plitzi_render')?.inputSchema);
       expect(render).toContain('repeatElement');
-      expect(render).not.toContain('"definitions"');
+      expect(render).not.toContain('"$defs"');
     } finally {
       await attached.close();
     }

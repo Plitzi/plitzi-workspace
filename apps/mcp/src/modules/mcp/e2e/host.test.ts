@@ -4,7 +4,7 @@ import { RENDER_APP_URI } from '../apps';
 import { memoryStorage, readAppPage, startMcpEndpoint, startRenderingHost } from './index';
 
 import type { McpEndpoint } from './index';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 /** The half a wire test cannot reach: the served ui:// page actually RUNNING, fetched from the live endpoint and
  *  driven through the official AppBridge. If these pass, only the host's own chrome stands between the widget
@@ -13,7 +13,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 const HANDSHAKE_TIMEOUT = 60_000;
 
 const callRender = (endpoint: McpEndpoint, operations: unknown[]): Promise<CallToolResult> =>
-  endpoint.client.callTool({ name: 'plitzi_render', arguments: { operations } }) as Promise<CallToolResult>;
+  endpoint.client.callTool({ name: 'plitzi_render', arguments: { operations } });
 
 const callPatch = (endpoint: McpEndpoint, renderId: string, content: string): Promise<CallToolResult> =>
   endpoint.client.callTool({
@@ -23,7 +23,7 @@ const callPatch = (endpoint: McpEndpoint, renderId: string, content: string): Pr
       renderId,
       operations: [{ type: 'patchElement', pageRef: 'render', ref: 'greeting', props: { content } }]
     }
-  }) as Promise<CallToolResult>;
+  });
 
 const renderIdOf = (result: CallToolResult): string => (result.structuredContent as { renderId: string }).renderId;
 

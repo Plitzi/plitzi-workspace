@@ -7,7 +7,7 @@ import type { ResourceProxy } from '../../proxy';
 import type { PreviewClient, ScreenshotClient, ScreenshotImage } from '../../types';
 import type { Env, Persisters } from '../../types';
 import type { McpUiToolMeta } from '@modelcontextprotocol/ext-apps';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { AgentSpace, SSRCommentQuery } from '@plitzi/sdk-kernel/types';
 import type {
   ActionRunReport,

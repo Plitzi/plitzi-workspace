@@ -199,6 +199,9 @@ This package ships an [Agent Skill](https://agentskills.io/) for `plitzi_render`
 a widget instead of writing prose, the shape of a good call, the layout and theme traps that make a widget look
 wrong in a chat panel, and how to iterate on one it already rendered.
 
+A client that loads skills from MCP servers already has it, as `render-widget`, with the others the server hands
+([Skills](../../docs/en/mcp.md#skills)): this copy is for the rest.
+
 It lives in [`skills/plitzi-render`](./skills/plitzi-render/SKILL.md): a short `SKILL.md` an agent reads every time,
 and a `reference/` it opens when the task names one. It installs by copying that folder into your agent's skills directory (Claude Code, VS Code / Copilot, Codex, Gemini CLI, Cline,
 Goose…):

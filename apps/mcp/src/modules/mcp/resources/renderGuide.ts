@@ -1,4 +1,4 @@
-import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { ResourceTemplate } from '@modelcontextprotocol/server';
 
 import { STYLE_STATES } from '@plitzi/sdk-shared/style';
 
@@ -8,8 +8,7 @@ import { cutTopics } from '../helpers/guide/topics';
 
 import type { McpLog } from '../helpers';
 import type { ResourceEnvelope } from '../types';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-
+import type { McpServer } from '@modelcontextprotocol/server';
 // A public, space-independent authoring guide scoped to plitzi_render — the conversational surface where an agent
 // may hold this ONE tool and none of the space/editing context. The full plitzi://guide is editing-oriented (spaces,
 // navigation, write tools) and would mislead here; this teaches only how to assemble a render widget.
@@ -540,18 +539,34 @@ const CORE_TOPICS: readonly RenderGuideTopic[] = ['one-call', 'theme', 'types', 
  * first widget cannot do without, and every other section by name and address, to read when the widget needs it.
  * `renderGuideText` stays the whole guide, and is what a host with room should hand over.
  */
-export const renderGuideCore = [
-  renderGuideIntro,
-  ...CORE_TOPICS.map(topic => renderGuideTopics[topic]),
+const coreWith = (more: string, addressOf: (topic: string) => string): string =>
   [
-    '## More, when the widget needs it',
-    'Each is a section of the full guide (`plitzi://render/guide`), read on its own with `plitzi_read`:',
-    '',
-    ...Object.entries(RENDER_GUIDE_TOPIC_HEADINGS)
+    renderGuideIntro,
+    ...CORE_TOPICS.map(topic => renderGuideTopics[topic]),
+    [
+      '## More, when the widget needs it',
+      more,
+      '',
+      ...Object.entries(RENDER_GUIDE_TOPIC_HEADINGS)
+        .filter(([topic]) => !CORE_TOPICS.some(core => core === topic))
+        .map(([topic, heading]) => `- ${addressOf(topic)} — ${heading}`)
+    ].join('\n')
+  ].join('\n\n');
+
+export const renderGuideCore = coreWith(
+  'Each is a section of the full guide (`plitzi://render/guide`), read on its own with `plitzi_read`:',
+  topic => `\`${RENDER_GUIDE_URI}/${topic}\``
+);
+
+/** The same as the `render-widget` skill carries it: the core as its `SKILL.md`, each other section a file beside it. */
+export const renderGuideAsSkill = {
+  body: coreWith('Each is a file beside this one:', topic => `[references/${topic}.md](references/${topic}.md)`),
+  files: Object.fromEntries(
+    Object.entries(renderGuideTopics)
       .filter(([topic]) => !CORE_TOPICS.some(core => core === topic))
-      .map(([topic, heading]) => `- \`${RENDER_GUIDE_URI}/${topic}\` — ${heading}`)
-  ].join('\n')
-].join('\n\n');
+      .map(([topic, text]) => [`references/${topic}.md`, `${text}\n`])
+  )
+};
 
 /** The same two documents through the READ path (the router, hence plitzi_read), not only as MCP resources: an
  *  agent that reaches for the batch-read tool — the reflex the guide itself teaches — must not be told its own

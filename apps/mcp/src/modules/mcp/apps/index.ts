@@ -2,7 +2,7 @@ import { renderApp } from './render';
 import { registerApp } from './shared';
 
 import type { McpApp, McpViewSettings } from '../types';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 /** What a view gets when the deployment says nothing: streaming on, because a host that streams no arguments
  *  paints exactly what it painted before. */

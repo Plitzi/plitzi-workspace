@@ -1,18 +1,16 @@
 import { createServer as createHttpProbe } from 'node:http';
 
-import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { UnauthorizedError, Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createServer } from '../../../createServer';
 
-import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import type {
+  OAuthClientProvider,
   OAuthClientInformationFull,
   OAuthClientMetadata,
   OAuthTokens
-} from '@modelcontextprotocol/sdk/shared/auth.js';
+} from '@modelcontextprotocol/client';
 import type { HttpServer } from '@plitzi/sdk-kernel/http';
 import type { OAuthAdapters, OAuthStore, SSRAdapters } from '@plitzi/sdk-kernel/types';
 

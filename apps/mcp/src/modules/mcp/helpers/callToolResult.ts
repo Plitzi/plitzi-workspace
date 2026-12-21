@@ -1,4 +1,4 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 // A tool may return either a plain JSON value or an already-formed CallToolResult carrying its own content blocks
 // (e.g. a look's image blocks), which the server passes through as they are.

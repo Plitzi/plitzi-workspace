@@ -58,6 +58,15 @@
     was the whole 118 KB, is its start and the list of topics;
   - `plitzi://types/<type>` is one element type;
   - `plitzi_read` opens `plitzi://explain/<name>` too, beside the resource it already was.
+- **The MCP server hands its guide as skills** (the MCP Skills extension): `edit-space`, `style-space`, `connect-data`,
+  `automate-space`, `work-with-people` and `render-widget`, loaded by a client that supports them when the task comes up,
+  with nothing to install. They are the guide's own topics, which stay for every other client.
+- **It speaks MCP `2026-07-28`** beside the 2025 revisions, on the MCP SDK's second version (`@modelcontextprotocol/server`
+  in place of `@modelcontextprotocol/sdk`). `serveMcp` takes a function that makes the server, called once the request is
+  known to need one, instead of a server already made. `tools/list` names shared shapes under `$defs`, not `definitions`.
+- **Nothing an agent is told on connecting is cut off**: Claude Code keeps 4,096 characters of the instructions and of
+  each tool's description, and ours ran past — how to patch a widget, and to list the tools again after an update,
+  reached nobody.
 - **`plitzi_search` with `include: "detail"` says each class's CSS once**, under `resolvedStyles` (and `globalStyles`)
   beside the hits, instead of inside each hit's `detail`. An element read keeps its own `resolvedStyle`.
 - **A page's summary says `default` and `enabled` only when they say something** (`default: true`, `enabled: false`).

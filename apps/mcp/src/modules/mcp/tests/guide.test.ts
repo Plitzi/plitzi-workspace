@@ -5,12 +5,14 @@ import { GLOBAL_SOURCES } from '@plitzi/sdk-authoring';
 
 import { emptySpace } from '../helpers';
 import { guideContents, guideQuickstart, guideText, guideTopics, serverInstructions } from '../helpers/guide';
+import { CLIENT_TEXT_LIMIT, widgetsOnlyInstructions } from '../helpers/guide/instructions';
 import { readResource, registerResources } from '../resources';
 import { registerRenderResources } from '../resources/renderGuide';
+import { tools } from '../tools';
 import { operation } from '../tools/operations';
 
 import type { McpLog } from '../helpers/log';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 
 /** The guide is the agent's manual, and nothing but this file ties it to the server it describes. It drifted every way
  *  there is: operations nobody explained, resources nobody could find, globals that no longer exist. */
@@ -77,5 +79,16 @@ describe('plitzi://guide', () => {
 
     expect(named.length).toBeGreaterThan(10);
     expect([...new Set(named)].filter(topic => !(topic in guideTopics))).toEqual([]);
+  });
+
+  // Past the limit a client drops the rest in silence: what the end of the instructions said, no agent ever read.
+  it('says nothing on connecting that a client cuts off', () => {
+    const cut = [
+      ...tools.map(({ name, description }) => ({ name, length: description.length })),
+      { name: 'instructions', length: serverInstructions.length },
+      { name: 'instructions without a space', length: widgetsOnlyInstructions.length }
+    ].filter(({ length }) => length > CLIENT_TEXT_LIMIT);
+
+    expect(cut).toEqual([]);
   });
 });

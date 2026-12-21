@@ -57,6 +57,11 @@ const headings = Object.fromEntries(
 ) as Record<GuideTopic, string>;
 const cut = cutTopics('guide', guideText, headings);
 
+/** What sends an agent to each topic, in a line: in the guide's contents, and in the skill that carries it (`skills/`). */
+export const guideTopicWhen = Object.fromEntries(
+  Object.entries(GUIDE_TOPICS).map(([topic, [, when]]) => [topic, when])
+) as Record<GuideTopic, string>;
+
 /** The guide's sections, each readable alone: `plitzi://guide/<topic>`. */
 export const guideTopics = cut.topics;
 
@@ -72,6 +77,6 @@ export const guideContents = [
     '## Topics',
     'Read the ones your task needs, several at once with `plitzi_read`:',
     '',
-    ...Object.entries(GUIDE_TOPICS).map(([topic, [, when]]) => `- \`plitzi://guide/${topic}\` — ${when}`)
+    ...Object.entries(guideTopicWhen).map(([topic, when]) => `- \`plitzi://guide/${topic}\` — ${when}`)
   ].join('\n')
 ].join('\n\n');

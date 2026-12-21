@@ -21,7 +21,7 @@ import { describeOperation } from '../tools/describeOperation';
 import { renderTool } from '../tools/render';
 
 import type { Operation } from '../tools/operations';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 /**
  * What each answer costs an agent's context, on a space as large as a busy one (30 pages of 100 elements, 200 classes),
