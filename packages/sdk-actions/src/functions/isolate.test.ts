@@ -264,7 +264,9 @@ describe('what an invocation spends', () => {
   it('is reported however it ended, for metering and the budget', async () => {
     const onUsage = vi.fn();
     const space = await spaceWith(
-      sourceOf('await ctx.kv.get("a"); const s = Date.now(); while (Date.now() - s < 20) {} return 1;'),
+      // Spun by the clock and read as CPU: long enough that a busy machine, which gives it a part of that time, still
+      // leaves plenty to see.
+      sourceOf('await ctx.kv.get("a"); const s = Date.now(); while (Date.now() - s < 100) {} return 1;'),
       { onUsage }
     );
     await space.run();

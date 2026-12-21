@@ -363,13 +363,12 @@ describe('resolveRscData', () => {
   });
 
   it('defers a slice past its time budget on the page, and drops it asked by id', async () => {
-    const resolveElement = vi
-      .fn<RscElementResolver>()
-      .mockImplementation(({ element }) =>
-        element.id === 'postApi'
-          ? new Promise(resolve => setTimeout(() => resolve({ late: true }), 50))
-          : Promise.resolve({ ok: true })
-      );
+    const resolveElement = vi.fn<RscElementResolver>().mockImplementation(({ element }) =>
+      element.id === 'postApi'
+        ? // Far past the budget: on a busy machine two timers close together fire in the same turn.
+          new Promise(resolve => setTimeout(() => resolve({ late: true }), 1_000))
+        : Promise.resolve({ ok: true })
+    );
     const options = { ...base, schema: buildSchema(), req: request('/blog/hello'), resolveElement, timeoutMs: 10 };
 
     expect((await resolveRscData(options)).serverData).toEqual({

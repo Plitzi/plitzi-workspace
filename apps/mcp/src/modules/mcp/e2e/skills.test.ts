@@ -1,5 +1,5 @@
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { startMcpEndpoint } from './mcpEndpoint';
 import { guideTopics } from '../helpers/guide';
@@ -51,6 +51,18 @@ describe('the guide as skills', () => {
         expect(await skills.read(skill, file), file).toHaveProperty('text');
       }
     }
+  });
+
+  // The extension answers these reads itself: the log line is the only place that says which skills agents load.
+  it('names the skill read in the access log, and no address a client made up', async () => {
+    const { skill } = await skills.get('skill://style-space/SKILL.md');
+    await skills.read(skill, 'references/motion.md');
+    await endpoint.client.readResource({ uri: 'skill://x\n[MCP] forged.md' }).catch(() => undefined);
+
+    await vi.waitFor(() => {
+      expect(endpoint.operations).toContain('resources/read skill://style-space/references/motion.md');
+      expect(endpoint.operations.at(-1)).toBe('resources/read');
+    });
   });
 
   it('carries every topic of the guide, each in one skill', () => {

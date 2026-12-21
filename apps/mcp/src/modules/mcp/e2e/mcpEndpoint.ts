@@ -11,6 +11,8 @@ import type { IncomingMessage, Server } from 'node:http';
 export interface McpEndpoint {
   url: string;
   client: Client;
+  /** What each request did, as the server's access log names it. */
+  operations: (string | undefined)[];
   /** Raw fetch, for the probes a connector fires outside the JSON-RPC session. */
   request: (init?: RequestInit & { path?: string }) => Promise<Response>;
   close: () => Promise<void>;
@@ -85,8 +87,11 @@ export const startMcpEndpoint = async ({
             ...(refusal === undefined ? {} : { admit: () => Promise.resolve({ error: refusal }) })
           }
         };
+  const operations: (string | undefined)[] = [];
   const server = createServer((raw, res) => {
-    void handleMcp(raw, res, toSsrRequest(raw), adapters, { renderStreaming });
+    void handleMcp(raw, res, toSsrRequest(raw), adapters, { renderStreaming }).then(operation =>
+      operations.push(operation)
+    );
   });
   const port = await listen(server);
   const url = `http://127.0.0.1:${port}/`;
@@ -100,6 +105,7 @@ export const startMcpEndpoint = async ({
   return {
     url,
     client,
+    operations,
     request: ({ path = '/', ...init } = {}) => fetch(new URL(path, url), init),
     close: async () => {
       await client.close();

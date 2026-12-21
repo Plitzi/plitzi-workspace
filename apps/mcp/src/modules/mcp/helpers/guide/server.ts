@@ -36,8 +36,9 @@ inside a write. The op splits it in two, exactly as the engine does:
   none**) and \`write\` (named; **omit for read-only** — an undeclared write can never be executed).
 
 A read endpoint says where things live in *that* provider's response: \`itemsPath\` (the array), \`totalPath\` (the
-count), \`idPath\` (the record's id), \`valuesPath\` (its fields). Strapi's \`data\` + \`meta.pagination.total\` and
-Contentful's \`items\` + \`fields\` are the same manifest with different paths.
+count), \`idPath\` (the record's id), \`valuesPath\` (its fields; left out, the record itself, nested as the
+provider nests it: a WordPress title is \`values.title.rendered\`, already HTML). Strapi's \`data\` +
+\`meta.pagination.total\` and Contentful's \`items\` + \`fields\` are the same manifest with different paths.
 
 Two traps the validator will catch for you, both silent at runtime otherwise:
 - An **operator template must render a whole \`key=value\` entry** (\`"eq": "filters[{{field}}][$eq]={{value}}"\`). A

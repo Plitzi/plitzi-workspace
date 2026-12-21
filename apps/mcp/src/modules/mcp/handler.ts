@@ -42,17 +42,23 @@ export const readMcpBody = (req: IncomingMessage): Promise<unknown> =>
 
 // What the request did, for the server's access log: the JSON-RPC method carries the meaning ('initialize',
 // 'tools/call') where the URL cannot — every call lands on the same path. Undefined when the body names none
-// (a probe, a rejection, a malformed payload), which the path already describes.
+// (a probe, a rejection, a malformed payload), which the path already describes. A skill's file is named with it: the
+// extension answers those reads itself, so no resource event says which skills agents load. Only an address made like
+// one of ours — the client writes it, and this goes into a log line.
+const SKILL_FILE = /^skill:\/\/[a-z0-9-]{1,64}(?:\/[a-z0-9-]{1,64}){0,3}\.md$/iu;
+
 const operationOf = (body: unknown): string | undefined => {
   if (Array.isArray(body)) {
     return `batch(${body.length})`;
   }
 
-  if (typeof body === 'object' && body !== null && 'method' in body && typeof body.method === 'string') {
-    return body.method;
+  if (!isRecord(body) || typeof body.method !== 'string') {
+    return undefined;
   }
 
-  return undefined;
+  const uri = isRecord(body.params) ? body.params.uri : undefined;
+
+  return typeof uri === 'string' && SKILL_FILE.test(uri) ? `${body.method} ${uri}` : body.method;
 };
 
 type JsonRpcMessage = { method?: unknown; id?: unknown; params?: unknown };

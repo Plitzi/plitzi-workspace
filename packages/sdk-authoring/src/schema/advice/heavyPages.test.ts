@@ -167,7 +167,8 @@ describe('many-elements, a suggestion', () => {
     expect(eager[0].message).toContain('Built though they start hidden: "details" (1,300)');
     expect(eager[0].message).toContain("`loadStrategy: 'lazy'` builds each the first time it is shown");
     expect(eager[0].elementIds).toEqual(['home', 'details']);
-  });
+    // Two pages of 1,700 elements authored: past the default on a machine running every package's tests at once.
+  }, 20_000);
 
   // Pizarra's workspace: hidden until its board is read, which the server does for the first paint — lazy saves nothing.
   it('does not name for deferring what a condition shows, which may be on screen at once', () => {
