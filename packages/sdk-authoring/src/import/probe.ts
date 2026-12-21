@@ -42,8 +42,13 @@ export interface ImportProbe {
   title: string;
   /** The viewport width it was measured at. */
   width: number;
-  /** The custom properties `:root` (or `html`) declares, resolved. */
+  /** The custom properties `:root` (or `html`) declares that the page reads, resolved. */
   customProperties: Record<string, string>;
+  /**
+   * Those it declares and no rule applied to the page reads — a framework's whole palette — left out. Empty when a
+   * stylesheet of another origin keeps its rules from the page: what it reads is not known then, and all are kept.
+   */
+  unusedCustomProperties: string[];
   /**
    * The colours that cover most of the page: its background, its text, and the next few — each with where it was seen,
    * so the same place can be read again in the dark scheme.
@@ -127,7 +132,10 @@ export const importProbe = ({ depth, read = [] }: ImportProbeInput): ImportProbe
   };
 
   // --- Tokens -------------------------------------------------------------------------------------------------
-  const customProperties: Record<string, string> = {};
+  const declared: Record<string, string> = {};
+  /** As written, `var()`s and all: what one property reads of another. */
+  const written: Record<string, string> = {};
+  const isRoot = (selector: string): boolean => /(^|,)\s*(:root|html)\s*(,|$)/.test(selector);
   const rootStyle = getComputedStyle(document.documentElement);
   for (const sheet of Array.from(document.styleSheets)) {
     let rules: CSSRuleList;
@@ -139,17 +147,73 @@ export const importProbe = ({ depth, read = [] }: ImportProbeInput): ImportProbe
     }
 
     for (const rule of Array.from(rules)) {
-      if (!(rule instanceof CSSStyleRule) || !/(^|,)\s*(:root|html)\s*(,|$)/.test(rule.selectorText)) {
+      if (!(rule instanceof CSSStyleRule) || !isRoot(rule.selectorText)) {
         continue;
       }
 
       for (const name of Array.from(rule.style)) {
         if (name.startsWith('--')) {
-          customProperties[name.slice(2)] = rootStyle.getPropertyValue(name).trim();
+          declared[name.slice(2)] = rootStyle.getPropertyValue(name).trim();
+          written[name.slice(2)] = rule.style.getPropertyValue(name);
         }
       }
     }
   }
+
+  // What the page reads of them: a `var()` in a rule that applies to one of its elements (its states and parts too),
+  // in an element's own `style`, in what `:root` sets besides them — and what each of those reads in turn.
+  const VARIABLE = /var\(\s*--([\w-]+)/g;
+  const STATE_OR_PART =
+    /::?(hover|focus-visible|focus-within|focus|active|visited|checked|disabled|before|after|marker|placeholder|selection|first-line|first-letter)\b/g;
+  const readNames = new Set<string>();
+  const readIn = (text: string) => {
+    for (const match of text.matchAll(VARIABLE)) {
+      readNames.add(match[1]);
+    }
+  };
+  const applies = (selector: string): boolean => {
+    try {
+      return document.querySelector(selector.replace(STATE_OR_PART, '')) !== null;
+    } catch {
+      return false;
+    }
+  };
+  let unreadable = false;
+  const readRules = (rules: CSSRuleList) => {
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSStyleRule) {
+        if (isRoot(rule.selectorText)) {
+          for (const name of Array.from(rule.style).filter(each => !each.startsWith('--'))) {
+            readIn(rule.style.getPropertyValue(name));
+          }
+        } else if (rule.style.cssText.includes('var(') && applies(rule.selectorText)) {
+          readIn(rule.style.cssText);
+        }
+      } else if (rule instanceof CSSGroupingRule) {
+        readRules(rule.cssRules);
+      }
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      readRules(sheet.cssRules);
+    } catch {
+      unreadable = true;
+    }
+  }
+
+  for (const element of Array.from(document.querySelectorAll('[style*="var("]'))) {
+    readIn(element.getAttribute('style') ?? '');
+  }
+
+  for (const name of readNames) {
+    readIn(written[name] ?? '');
+  }
+
+  const customProperties = unreadable
+    ? declared
+    : Object.fromEntries(Object.entries(declared).filter(([name]) => readNames.has(name)));
+  const unusedCustomProperties = unreadable ? [] : Object.keys(declared).filter(name => !readNames.has(name));
 
   const backgrounds = new Map<string, number>();
   const texts = new Map<string, number>();
@@ -538,6 +602,7 @@ export const importProbe = ({ depth, read = [] }: ImportProbeInput): ImportProbe
     title: document.title,
     width: viewport,
     customProperties,
+    unusedCustomProperties,
     colors: {
       ...(background ? { background } : {}),
       ...(foreground ? { foreground } : {}),

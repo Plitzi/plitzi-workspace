@@ -460,6 +460,11 @@ export const importedFiles = ({ probes, dark, styles }: ImportedPage): Imported 
           `- ${String(skipped.length)} more custom properties of \`:root\`: ${skipped.slice(0, 12).join(', ')}${skipped.length > 12 ? '…' : ''}.`
         ]
       : []),
+    ...(desktop.unusedCustomProperties.length > 0
+      ? [
+          `- ${String(desktop.unusedCustomProperties.length)} custom properties of \`:root\` no rule of the page reads — a framework's whole palette: ${desktop.unusedCustomProperties.slice(0, 12).join(', ')}${desktop.unusedCustomProperties.length > 12 ? '…' : ''}.`
+        ]
+      : []),
     '',
     '## Next',
     '',

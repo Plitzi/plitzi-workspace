@@ -115,4 +115,21 @@ describe('an empty alt', () => {
     expect(issue.message).toContain('shows the same picture as');
     expect(fixSpace(documents).schema.flat['logo-b'].attributes.decorative).toBe(true);
   });
+
+  // A picture a Markdown document draws says its words between the brackets, and was read by no check at all.
+  it('in a markdown is said, with the words it needs', () => {
+    const documents = withChange(({ schema }) => {
+      addElement(schema, {
+        id: 'notes',
+        type: 'markdown',
+        attributes: { content: '# Notes\n\n![](/counter.jpg)\n\n![Beans](/beans.jpg)\n\n```\n![](/in-code.png)\n```' }
+      });
+      addElement(schema, { id: 'named', type: 'markdown', attributes: { content: '![The counter](/counter.jpg)' } });
+    });
+    const issues = lintSpace(documents).warnings.filter(issue => issue.code === 'image-without-alt');
+
+    expect(issues.map(issue => issue.elementId)).toEqual(['notes']);
+    expect(issues[0].message).toContain('draws a picture with no words — `![](/counter.jpg)`');
+    expect(issues[0].message).toContain('`![The counter in the morning](/counter.jpg)`');
+  });
 });

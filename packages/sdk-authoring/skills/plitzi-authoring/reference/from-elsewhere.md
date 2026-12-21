@@ -39,4 +39,5 @@ A Plitzi page has no reset: each element is drawn with rules of its own — a he
 
 ## Done
 
-The page at each width against the source's (`screens/`), no section worse; every word as written.
+The page at each width against the source's, no section worse — `npx plitzi page shot <path> --compare <url> --width
+1440,768,390` in the project, or against `screens/` — and every word as written.

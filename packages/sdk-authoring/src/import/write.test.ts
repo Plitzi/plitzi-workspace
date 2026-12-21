@@ -20,6 +20,7 @@ const probe = (width: number, outline: ImportNode[], overrides: Partial<ImportPr
   title: 'Example',
   width,
   customProperties: {},
+  unusedCustomProperties: [],
   colors: {
     background: '#ffffff',
     foreground: '#111111',
@@ -131,6 +132,18 @@ describe('importedFiles', () => {
     expect(tokens).toContain("'space-lg': '32px'");
     expect(tokens).not.toContain('tw-ring');
     expect(fileOf(files, 'IMPORT.md')).toContain('1 more custom properties of `:root`: easing.');
+  });
+
+  // Bootstrap's :root declares 43 colours, and a landing reads a handful: each was a token nobody used.
+  it('says the custom properties no rule of the page reads, left out', () => {
+    const { files } = importedFiles({
+      probes: [probe(1440, [], { unusedCustomProperties: ['bs-blue', 'bs-indigo'] })]
+    });
+    const notes = files.find(file => file.path === 'IMPORT.md')?.content ?? '';
+
+    expect(notes).toContain(
+      "2 custom properties of `:root` no rule of the page reads — a framework's whole palette: bs-blue, bs-indigo."
+    );
   });
 
   it('writes the outline per breakpoint, the narrower ones as what changes, and colours as tokens', () => {

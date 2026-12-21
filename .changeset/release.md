@@ -46,6 +46,9 @@
 
 ## Authoring
 
+- **`image-without-alt` reads a `markdown`'s pictures**: one written `![](src)` says no words to a screen reader, and no
+  check read the pictures a Markdown document draws. Said with the words it needs between the brackets
+  (`markdownImages`, `@plitzi/sdk-shared/schema`, reads them as the renderer does, outside code).
 - **`page-path-unknown` reads `internal` links**: a path written as one (`/signup`) is authored `mode: 'internal'`,
   which the router follows in place as a page's — the check read page mode alone, and never said a `/path` no page
   answers. The 404 page authoring adds leads home only when a page answers there; the `from-tailwind` recipe linked to
@@ -99,6 +102,10 @@
 
 ## CLI
 
+- **`page import` keeps the custom properties the page reads**: a framework's `:root` declares its whole palette, and
+  every one of them was a token — Bootstrap's landing gave 43 colours, now 11. Those no rule applied to the page reads
+  (its states and parts counted, and what each read property reads in turn) are left out and listed in `IMPORT.md`;
+  with a stylesheet of another origin, whose rules the page cannot read, all are kept.
 - **`page import` reads a file, and the rules a page's classes draw**: `plitzi page import ./landing.html` measures an
   `.html` of this machine — markup an agent was handed, saved — served from its folder on 127.0.0.1 while it is
   measured. Every import writes `styles.json` beside the outline: each set of classes the markup writes

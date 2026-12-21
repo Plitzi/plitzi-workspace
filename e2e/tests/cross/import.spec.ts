@@ -1,4 +1,4 @@
-import { importStylesInput, importStylesProbe } from '@plitzi/sdk-authoring';
+import { importProbe, importStylesInput, importStylesProbe } from '@plitzi/sdk-authoring';
 
 import { expect, test } from '../../fixtures';
 
@@ -77,4 +77,18 @@ test('reads the rules each set of classes draws, per width, with its states, as 
   expect(phoneColumn?.css).toMatchObject({ width: '100%' });
   expect(desktop.classes.every(entry => entry.css['box-sizing'] === 'border-box')).toBe(true);
   expect(desktop.unread).toBe(0);
+});
+
+// A framework's :root declares its whole palette; a page reads a handful. Only those it reads are its tokens.
+test('keeps the custom properties of :root the page reads, through the ones they read', async ({ page }) => {
+  await page.setContent(`<!doctype html><html><head><style>
+    :root { --used: #ff0000; --unused: #00ff00; --chain: var(--deep); --deep: 4px; --stated: #0000ff; --hovered: #111111; }
+    .card { color: var(--used); padding: var(--chain); }
+    .card:hover { background-color: var(--hovered); }
+    .nowhere { color: var(--unused); }
+  </style></head><body><div class="card" style="border-color: var(--stated)">Card</div></body></html>`);
+  const probe = await page.evaluate(importProbe, { depth: 2 });
+
+  expect(Object.keys(probe.customProperties).toSorted()).toEqual(['chain', 'deep', 'hovered', 'stated', 'used']);
+  expect(probe.unusedCustomProperties).toEqual(['unused']);
 });

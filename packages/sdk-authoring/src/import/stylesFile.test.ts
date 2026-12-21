@@ -117,6 +117,7 @@ describe('styles.json', () => {
       title: 'Landing',
       width: 1440,
       customProperties: {},
+      unusedCustomProperties: [],
       colors: { accents: [], samples: {} },
       fonts: { google: [], loaded: [] },
       radii: [],

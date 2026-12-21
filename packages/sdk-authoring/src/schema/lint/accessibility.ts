@@ -1,4 +1,5 @@
 import { NAMEABLE_CONTAINER_TAGS } from '@plitzi/sdk-elements/elements/declarations';
+import { markdownImages } from '@plitzi/sdk-shared/schema';
 
 import { textOf } from './context';
 import { elementAttributeNames } from '../../elements/attributeNames';
@@ -255,6 +256,28 @@ const warnImageWithoutAlt = (ctx: LintContext, element: Element, where: string):
 };
 
 /**
+ * A picture a `markdown` draws says its words between the brackets: `![](src)` says none, and a screen reader is given
+ * a file. Markdown has no way to say a picture only decorates — one that does is an `image` beside it.
+ */
+const warnMarkdownImageWithoutAlt = (ctx: LintContext, element: Element, where: string): void => {
+  if (element.definition.type !== 'markdown') {
+    return;
+  }
+
+  const unnamed = markdownImages(textOf(element.attributes.content)).filter(image => image.alt === '');
+  if (unnamed.length === 0) {
+    return;
+  }
+
+  const first = unnamed[0].src;
+  ctx.warn(
+    'image-without-alt',
+    `${where} draws ${unnamed.length === 1 ? 'a picture' : `${String(unnamed.length)} pictures`} with no words — ${unnamed.map(image => `\`![](${image.src})\``).join(', ')} — so to a screen reader and a browser agent ${unnamed.length === 1 ? 'it is a file' : 'each is a file'} with no meaning. Say what each shows between the brackets: \`![The counter in the morning](${first})\`. One that only decorates is an \`image\` beside the Markdown, \`decorative: true\`.`,
+    element.id
+  );
+};
+
+/**
  * An image with no picture is an empty frame on the page — a sketch's picture left to set when its page was made the
  * space's, or an image dropped and never filled. Written, and held from publishing (`holdsPublishing`) until it has one.
  */
@@ -393,6 +416,7 @@ export const lintAccessibility = (ctx: LintContext): void => {
 
     warnUnnamedControl(ctx, element, where);
     warnImageWithoutAlt(ctx, element, where);
+    warnMarkdownImageWithoutAlt(ctx, element, where);
     warnEmbedWithoutTitle(ctx, element, where);
     warnClickOnStaticElement(ctx, element, where);
     warnIgnoredRegionName(ctx, element, where);
