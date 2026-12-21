@@ -126,7 +126,7 @@ const DATA_SECTIONS: [PanelSection, ...PanelSection[]] = [
   { id: 'variables', label: 'Variables', content: <Variables /> },
   {
     id: 'flags',
-    label: 'Feature Flags',
+    label: 'Feature flags',
     content: (
       <NotOnBranch what="The feature flags">
         <Flags />
@@ -213,7 +213,7 @@ export const getPopups = ({
     fullView('sketches', 3, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
     panel('variables', 4, activeIds, {
       icon: (
-        <Sidebar.Icon className="p-1.5" title="Variables and Feature Flags">
+        <Sidebar.Icon className="p-1.5" title="Variables and Feature flags">
           <BranchMark panel="variables">
             <Variable />
           </BranchMark>

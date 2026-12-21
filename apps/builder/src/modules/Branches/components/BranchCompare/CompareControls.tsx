@@ -1,3 +1,4 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
@@ -26,14 +27,8 @@ const CompareControls = ({ view, onView, stacked = false }: CompareControlsProps
     <div className={clsx('flex gap-2', stacked ? 'flex-col items-start' : 'flex-wrap items-center gap-x-4')}>
       <ViewTabs label="Compare as" size="xs" tabs={COMPARE_MODES} selected={view.mode} onSelect={handleMode} />
       <ViewTabs label="Device" size="xs" tabs={COMPARE_DEVICES} selected={view.device} onSelect={handleDevice} />
-      <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5 text-[11px]">
-        <input type="checkbox" checked={view.together} onChange={handleTogether} />
-        Scroll together
-      </label>
-      <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5 text-[11px]">
-        <input type="checkbox" checked={view.marked} onChange={handleMarked} />
-        Outline what changes
-      </label>
+      <Checkbox size="xs" label="Scroll together" checked={view.together} onChange={handleTogether} />
+      <Checkbox size="xs" label="Outline what changes" checked={view.marked} onChange={handleMarked} />
       {hint && <span className="text-ui-fg-subtle text-[11px]">{hint}</span>}
     </div>
   );

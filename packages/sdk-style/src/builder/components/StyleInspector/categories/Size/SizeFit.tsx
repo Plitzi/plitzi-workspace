@@ -12,7 +12,7 @@ export type SizeFitProps = {
 
 const SizeFit = ({ value, onChange }: SizeFitProps) => {
   return (
-    <CategorySection label="Object Fit" keys={keyValues}>
+    <CategorySection label="Object fit" keys={keyValues}>
       <CategoryOption keys={keyValues} label="" value={value} onChange={onChange?.('object-fit')} type="select">
         <option value="fill">Fill</option>
         <option value="contain">Contain</option>

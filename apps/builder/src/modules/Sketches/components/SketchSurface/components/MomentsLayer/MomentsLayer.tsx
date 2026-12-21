@@ -90,7 +90,7 @@ const MomentsLayer = ({ moments, zoom }: MomentsLayerProps) => {
               className="w-max max-w-64 rounded-2xl rounded-bl-sm px-3 py-1.5 text-sm text-white shadow-md"
               style={{ background: moment.color ?? 'var(--color-primary-500, #6366f1)' }}
             >
-              {moment.name && <span className="block text-[10px] font-semibold opacity-80">{moment.name}</span>}
+              {moment.name && <span className="block text-[11px] font-semibold opacity-80">{moment.name}</span>}
               {moment.text}
             </div>
           </div>

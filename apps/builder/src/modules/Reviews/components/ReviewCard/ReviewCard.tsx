@@ -183,7 +183,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
             <span className="min-w-0 grow truncate font-medium">{title}</span>
             <span
               className={clsx(
-                'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium',
+                'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
                 STATUS_SAID[review.status].tone
               )}
             >

@@ -43,7 +43,7 @@ const AccessPicker = ({
               ? 'To ask for a password, add a Site password in Server → Credentials.'
               : 'Who can see it'
           }
-          className="text-ui-fg max-w-36 cursor-pointer appearance-none bg-transparent py-1 pr-1 text-xs outline-none disabled:opacity-60"
+          className="text-ui-fg max-w-36 cursor-pointer appearance-none border-0 bg-transparent bg-none py-1 pr-1 pl-0 text-xs outline-none focus:ring-0 disabled:opacity-60"
           value={value}
           disabled={disabled}
           onChange={handleChange}

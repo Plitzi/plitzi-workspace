@@ -10,7 +10,7 @@ export type StatePillProps = {
 };
 
 const PILL =
-  'rounded border px-1.5 py-px text-[10px] leading-4 font-semibold tracking-wide whitespace-nowrap uppercase';
+  'rounded border px-1.5 py-px text-[11px] leading-4 font-semibold tracking-wide whitespace-nowrap uppercase';
 
 /** Where a journey stands, as a pill: ready, waiting, playing and how far, passing, failing, or one only the server plays. */
 const StatePill = ({ state, steps, className }: StatePillProps) => {

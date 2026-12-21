@@ -7,7 +7,7 @@ import type { PanelSection } from './PanelSections';
 
 const SECTIONS: [PanelSection, ...PanelSection[]] = [
   { id: 'variables', label: 'Variables', content: <p>the variables</p> },
-  { id: 'flags', label: 'Feature Flags', content: <p>the flags</p> }
+  { id: 'flags', label: 'Feature flags', content: <p>the flags</p> }
 ];
 
 const stored = () => JSON.parse(localStorage.getItem('builder-state') ?? '{}') as Record<string, unknown>;
@@ -25,7 +25,7 @@ describe('PanelSections', () => {
     expect(getByText('the variables')).toBeTruthy();
     expect(queryByText('the flags')).toBeNull();
 
-    fireEvent.click(getByText('Feature Flags'));
+    fireEvent.click(getByText('Feature flags'));
     await settle();
 
     expect(getByText('the flags')).toBeTruthy();
@@ -35,7 +35,7 @@ describe('PanelSections', () => {
   it('remembers the open section under its own name, and comes back to it', async () => {
     const first = render(<PanelSections name="variables" sections={SECTIONS} />);
     await settle();
-    fireEvent.click(first.getByText('Feature Flags'));
+    fireEvent.click(first.getByText('Feature flags'));
     await settle();
     first.unmount();
 

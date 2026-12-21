@@ -1,9 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import clsx from 'clsx';
 import { use, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import { BRANCHES_PANEL_ID, useWorkingBranch } from '@pmodules/Branches';
@@ -127,17 +127,15 @@ const InboxButton = () => {
 
   return (
     <span ref={anchor} className="relative">
-      <IconGroup className="h-8" size="md">
-        <IconGroup.Icon
+      <ToolGroup label="Notices">
+        <ToolButton
           title={[
             counted > 0 ? `Inbox · ${String(counted)} unread` : 'Inbox',
             ...(waiting > 0 ? [`${String(waiting)} waiting on you`] : [])
           ].join(' · ')}
-          cursor="pointer"
           onClick={handleToggle}
         >
-          {/* A box of the icon's own size: inline, it took the builder's leading and sat lower than its neighbours. */}
-          <span className="relative flex size-full items-center justify-center leading-none">
+          <span className="relative flex size-4 items-center justify-center leading-none">
             <i className="fa-regular fa-bell" aria-hidden />
             {counted > 0 && (
               <span className="bg-primary-600 absolute -top-1.5 -right-2 min-w-3.5 rounded-full px-1 text-center text-[9px] leading-3.5 font-semibold text-white">
@@ -145,8 +143,8 @@ const InboxButton = () => {
               </span>
             )}
           </span>
-        </IconGroup.Icon>
-      </IconGroup>
+        </ToolButton>
+      </ToolGroup>
       {open &&
         createPortal(
           <section
@@ -171,7 +169,7 @@ const InboxButton = () => {
               >
                 For you
                 {waiting > 0 && (
-                  <span className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 text-white">
+                  <span className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 text-white">
                     {waiting}
                   </span>
                 )}

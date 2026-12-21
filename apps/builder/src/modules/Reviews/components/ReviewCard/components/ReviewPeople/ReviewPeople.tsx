@@ -48,7 +48,7 @@ const ReviewPeople = ({ review }: ReviewPeopleProps) => {
               <i className={clsx(said.icon, said.tone, 'shrink-0')} aria-hidden />
               <span className="font-medium">{person.name}</span>
               <span className="text-ui-fg-subtle">{said.words}</span>
-              {person.entry && <span className="text-ui-fg-subtle ml-auto text-[10px]">{when(person.entry.at)}</span>}
+              {person.entry && <span className="text-ui-fg-subtle ml-auto text-[11px]">{when(person.entry.at)}</span>}
             </span>
             {person.entry?.note && (
               <span className="text-ui-fg-muted pl-5 whitespace-pre-wrap">{person.entry.note}</span>

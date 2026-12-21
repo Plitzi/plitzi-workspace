@@ -27,7 +27,7 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
               // 4 px a side, and on a narrow row (a 320-px panel) a step still to come drops its circle — done and current
               // keep theirs: the four fit it whole, where they ran past its edge; a longer state ("Changes asked") is
               // cut short rather than past the edge.
-              'flex min-w-0 items-center gap-1 rounded-full px-1 py-0.5 text-[10px] font-medium whitespace-nowrap',
+              'flex min-w-0 items-center gap-1 rounded-full px-1 py-0.5 text-[11px] font-medium whitespace-nowrap',
               {
                 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300': state === 'done',
                 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300': state === 'current',

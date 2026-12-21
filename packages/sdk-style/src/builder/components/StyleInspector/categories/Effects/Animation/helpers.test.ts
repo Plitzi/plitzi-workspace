@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { animationSummary, parseAnimations, serializeAnimations } from './helpers';
 
-// A class's animations were edited in Raw Style only: `animation-name: rl-bloom, rl-spin` and its lists, by hand.
+// A class's animations were edited in Raw style only: `animation-name: rl-bloom, rl-spin` and its lists, by hand.
 describe('a class’s animations', () => {
   const longhands = {
     'animation-name': 'rl-bloom, rl-spin',

@@ -554,8 +554,11 @@ After finishing any set of code changes, always run:
   — and its one primary action, top right: a "+" beside a search, its name alone), `ViewTabs` (every tab row: the
   segmented theme, real tab buttons, room for a needs-a-look mark), `EmptyState` (`size="panel"` in the sidebar),
   `ViewSection`/`ViewPage` in views that take the canvas' place. Labels in sentence case ("New variable"), no action
-  pinned at a panel's foot. `IconGroup` keeps only its direct `IconGroup.Icon` children: a group's icons are drawn
-  where the group is, never in components of their own.
+  pinned at a panel's foot; what else the panel makes is a named icon beside the "+" (`secondary`). Icon buttons that
+  belong together are a `ToolGroup` of `ToolButton`s — 28 px squares a keyboard reaches — never plitzi-ui's `IconGroup`,
+  whose icon is 16 px to aim at and, drawn as an SVG, no button at all. A checkbox is plitzi-ui's `Checkbox`: a bare
+  `<input type="checkbox">` has no border here, and unchecked it is not seen. Words are 11 px or more
+  (`typeScale.test.ts`).
 - Design tokens of Plitzi's own UI live in plitzi-ui's `theme.css`, **never** in `apps/sdk/src/assets/tailwind.css`
   (it ships on every customer page).
   Paint the UI with its semantic tokens, never a shade: grounds `bg-ui-backdrop` / `-panel` / `-raised` / `-hover` /

@@ -162,7 +162,7 @@ const RulesCard = ({ variants, matched }: RulesProps) => {
           >
             <span
               className={clsx(
-                'mt-px inline-flex size-4 shrink-0 items-center justify-center rounded text-[10px] font-bold',
+                'mt-px inline-flex size-4 shrink-0 items-center justify-center rounded text-[11px] font-bold',
                 {
                   'bg-primary-500 text-white': shown,
                   'bg-ui-raised text-ui-fg-subtle': !shown
@@ -175,11 +175,11 @@ const RulesCard = ({ variants, matched }: RulesProps) => {
               <span className={clsx('truncate text-[11px]', shown ? 'text-ui-fg font-medium' : 'text-ui-fg-muted')}>
                 {variant.id}
               </span>
-              <span className="text-ui-fg-subtle truncate text-[10px]">
+              <span className="text-ui-fg-subtle truncate text-[11px]">
                 {ruleSummary(variant.attributes.when, fields) || 'Everyone else'}
               </span>
             </span>
-            {shown && <span className="text-primary-text shrink-0 text-[10px] font-semibold">This visitor</span>}
+            {shown && <span className="text-primary-text shrink-0 text-[11px] font-semibold">This visitor</span>}
           </li>
         );
       })}
@@ -241,7 +241,7 @@ const VariantsPane = () => {
                 )}
               />
               <span className="text-ui-fg min-w-0 grow truncate font-mono text-xs">{element.id}</span>
-              <span className="text-ui-fg-subtle shrink-0 text-[10px]">{byRules ? 'By rules' : 'By chance'}</span>
+              <span className="text-ui-fg-subtle shrink-0 text-[11px]">{byRules ? 'By rules' : 'By chance'}</span>
             </header>
             {byRules ? (
               <RulesCard variants={variants} matched={matched} />

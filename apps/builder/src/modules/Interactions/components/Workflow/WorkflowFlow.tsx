@@ -42,7 +42,7 @@ const WorkflowFlow = ({
 
   return (
     <div className="flex h-full w-full flex-col items-center py-4">
-      <div className="mb-4 flex items-center justify-center rounded-full bg-gray-700 px-4 py-2 text-xs text-white">
+      <div className="bg-ui-active text-ui-fg mb-4 flex items-center justify-center rounded-full px-4 py-2 text-xs font-medium">
         {triggerTitle}
       </div>
       <WorkflowNode
@@ -59,7 +59,7 @@ const WorkflowFlow = ({
         isOpened={nodesOpened[trigger.id]}
         onOpened={handleNodeOpened}
       />
-      <div className="my-4 flex items-center justify-center rounded-full bg-gray-700 px-4 py-2 text-xs text-white">
+      <div className="bg-ui-active text-ui-fg my-4 flex items-center justify-center rounded-full px-4 py-2 text-xs font-medium">
         {callbackTitle}
       </div>
       <div className="flex w-full flex-col">

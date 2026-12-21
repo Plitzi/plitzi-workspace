@@ -43,7 +43,7 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
 
   return (
     <div className="border-ui-line border-b last:border-b-0">
-      <div className={clsx(STATE_COLUMNS, 'relative min-h-9 py-1 pr-2 pl-2')}>
+      <div className={clsx(STATE_COLUMNS, 'relative min-h-8 py-0.5 pr-2 pl-2')}>
         {/* A short glow on the row when the canvas just changed it: what the flow touched, seen as it happens. */}
         {lastChange && (
           <span
@@ -55,8 +55,8 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
         <button
           type="button"
           aria-expanded={open}
-          className="text-ui-fg flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-mono text-xs"
-          title={open ? 'Hide what reads and writes it' : 'Show what reads and writes it'}
+          className="text-ui-fg flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-mono text-[11px]"
+          title={`${key} — ${open ? 'hide' : 'show'} what reads and writes it`}
           onClick={handleToggle}
         >
           <i
@@ -66,10 +66,10 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
             )}
           />
           <span className="truncate">{key}</span>
-          {shape && <span className="text-ui-fg-subtle shrink-0 text-[10px]">{shape}</span>}
+          {shape && <span className="text-ui-fg-subtle shrink-0 text-[11px]">{shape}</span>}
           {subPaths.length > 0 && (
             <span
-              className="text-ui-fg-subtle flex shrink-0 items-center gap-0.5 text-[10px]"
+              className="text-ui-fg-subtle flex shrink-0 items-center gap-0.5 text-[11px]"
               title={`The space names ${String(subPaths.length)} path${subPaths.length === 1 ? '' : 's'} under it: ${subPaths.map(sub => sub.path).join(', ')}`}
             >
               <i className="fa-solid fa-folder-tree text-[9px]" aria-hidden />
@@ -103,7 +103,7 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
             </div>
           )}
           {subPaths.length > 0 && (
-            <span className="text-ui-fg-subtle pt-1 pr-2 pl-7 text-[10px] font-semibold tracking-wider uppercase">
+            <span className="text-ui-fg-subtle pt-1 pr-2 pl-7 text-[11px] font-semibold tracking-wider uppercase">
               Under it, as the space names it
             </span>
           )}
@@ -119,7 +119,7 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
           ))}
           <div className="pr-2 pl-7">
             {subPaths.length > 0 && (
-              <span className="text-ui-fg-subtle block pt-2 text-[10px] font-semibold tracking-wider uppercase">
+              <span className="text-ui-fg-subtle block pt-2 text-[11px] font-semibold tracking-wider uppercase">
                 All of {key}
               </span>
             )}

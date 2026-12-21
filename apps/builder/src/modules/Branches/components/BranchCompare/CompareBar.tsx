@@ -57,9 +57,9 @@ export const PageName = ({
     ) : (
       <span className="text-ui-fg shrink-0 font-medium">{name}</span>
     )}
-    <span className="text-ui-fg-subtle min-w-0 truncate font-mono text-[10px]">{address}</span>
+    <span className="text-ui-fg-subtle min-w-0 truncate font-mono text-[11px]">{address}</span>
     {updated && (
-      <span className="motion-safe:animate-branch-row-in shrink-0 rounded-full bg-emerald-100 px-1.5 text-[10px] text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
+      <span className="motion-safe:animate-branch-row-in shrink-0 rounded-full bg-emerald-100 px-1.5 text-[11px] text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
         Updated
       </span>
     )}

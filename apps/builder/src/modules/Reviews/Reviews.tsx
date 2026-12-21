@@ -16,7 +16,7 @@ import ReviewsContext from './ReviewsContext';
 import type { ReviewsView } from './helpers';
 
 const GROUP_HEADER =
-  'text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-left text-[10px] font-semibold tracking-wide uppercase';
+  'text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-left text-[11px] font-semibold tracking-wide uppercase';
 
 /**
  * The space's version reviews, in the right-hand sidebar, in three tabs: the reviews — asking for one, those still
@@ -63,7 +63,7 @@ const Reviews = () => {
               mark: (
                 <span
                   title={waitingForYou > 0 ? `${String(waitingForYou)} wait on you` : `${String(deciding)} waiting`}
-                  className={clsx('min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold', {
+                  className={clsx('min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-semibold', {
                     'bg-primary-600 text-white': waitingForYou > 0,
                     'bg-ui-active text-ui-fg-muted': waitingForYou === 0
                   })}

@@ -35,4 +35,7 @@ if (typeof window !== 'undefined') {
       dispatchEvent: vi.fn()
     }))
   });
+
+  // jsdom lays nothing out and leaves this one out altogether, where an element's answers zeros.
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
 }

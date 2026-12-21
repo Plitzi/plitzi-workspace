@@ -17,13 +17,13 @@ const BranchesIntro = () => (
       <circle cx="40" cy="30" r="6" className="fill-ui-panel stroke-ui-fg-muted" strokeWidth="2.5" />
       <circle cx="185" cy="30" r="6" className="fill-primary-500" />
       <circle cx="112" cy="70" r="6" className="fill-amber-500" />
-      <text x="10" y="18" className="fill-ui-fg-subtle text-[10px]">
+      <text x="10" y="18" className="fill-ui-fg-subtle text-[11px]">
         Draft
       </text>
-      <text x="112" y="88" textAnchor="middle" className="fill-amber-600 text-[10px] dark:fill-amber-300">
+      <text x="112" y="88" textAnchor="middle" className="fill-amber-600 text-[11px] dark:fill-amber-300">
         your change, apart
       </text>
-      <text x="185" y="18" textAnchor="middle" className="fill-primary-600 dark:fill-primary-300 text-[10px]">
+      <text x="185" y="18" textAnchor="middle" className="fill-primary-600 dark:fill-primary-300 text-[11px]">
         merged
       </text>
     </svg>

@@ -1,4 +1,3 @@
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import BorderBlack from '@plitzi/plitzi-ui/icons/BorderBlack';
 import BorderWhite from '@plitzi/plitzi-ui/icons/BorderWhite';
 import clsx from 'clsx';
@@ -7,6 +6,7 @@ import { use, useCallback } from 'react';
 import AppContext from '@pmodules/App/AppContext';
 
 import HeaderMenu from './HeaderMenu';
+import ToolGroup, { ToolButton } from '../ToolGroup';
 
 const DISPLAY_BORDER = ['black', 'white', 'none'] as const;
 
@@ -20,7 +20,7 @@ const BORDER_TITLES: Record<(typeof DISPLAY_BORDER)[number], string> = {
 /**
  * How the canvas is drawn, in one group as history and the devices are: the elements' outlines (dark, light, none),
  * the layout grid, and the motion — the elements' declared one and the space's own animations — still while editing,
- * played from the start on asking. Drawn as the group's own icons: `IconGroup` keeps only those of its children.
+ * played from the start on asking.
  */
 const ViewButtons = () => {
   const {
@@ -89,7 +89,7 @@ const ViewButtons = () => {
               {
                 id: 'header-view-motion',
                 label: motionPlaying ? 'Motion playing — hold it still' : 'Play the motion',
-                icon: 'fa-solid fa-wand-magic-sparkles',
+                icon: 'fa-solid fa-film',
                 checked: motionPlaying,
                 onSelect: handleMotion
               }
@@ -97,30 +97,26 @@ const ViewButtons = () => {
           }
         ]}
       />
-      <IconGroup className="hidden h-8 min-[1400px]:flex" size="md" gap={4}>
-        <IconGroup.Icon title={BORDER_TITLES[displayBorderComponents]} cursor="pointer" onClick={handleBorder}>
+      <ToolGroup label="How the canvas is drawn" className="hidden min-[1400px]:flex">
+        <ToolButton title={BORDER_TITLES[displayBorderComponents]} onClick={handleBorder}>
           {displayBorderComponents === 'none' && <i className="fas fa-border-none" />}
-          {displayBorderComponents === 'white' && <BorderWhite />}
-          {displayBorderComponents === 'black' && <BorderBlack />}
-        </IconGroup.Icon>
-        <IconGroup.Icon
+          {displayBorderComponents === 'white' && <BorderWhite className="size-4" />}
+          {displayBorderComponents === 'black' && <BorderBlack className="size-4" />}
+        </ToolButton>
+        <ToolButton
           icon="fas fa-table-columns"
           title={displayGrid ? 'Layout grid: shown — click to hide it' : 'Layout grid: hidden — click to show it'}
-          aria-pressed={displayGrid}
           active={displayGrid}
-          cursor="pointer"
           onClick={handleGrid}
         />
-        {/* Its own icon, never play/pause: those are the preview's, and two of them side by side read as one. */}
-        <IconGroup.Icon
-          icon={clsx('fa-solid fa-wand-magic-sparkles', motionPlaying && 'animate-pulse')}
+        {/* Never play/pause, the preview's, nor the agent's wand: two of one side by side read as one. */}
+        <ToolButton
+          icon={clsx('fa-solid fa-film', motionPlaying && 'motion-safe:animate-pulse')}
           title={motionPlaying ? 'Motion: playing — click to hold it still' : 'Motion: still — click to play it'}
-          aria-pressed={motionPlaying}
           active={motionPlaying}
-          cursor="pointer"
           onClick={handleMotion}
         />
-      </IconGroup>
+      </ToolGroup>
     </>
   );
 };

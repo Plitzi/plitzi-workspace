@@ -46,7 +46,7 @@ const TabButton = <T extends string>({ tab, active, size, dense, iconOnly, onSel
   const className = useTheme('ContainerTabs', {
     componentKey: 'tab',
     // 8 px a side at xs, not the theme's 12: three tabs of a 320-px panel (Threads, Review links, Settings) fit whole.
-    className: `min-w-0 basis-auto whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' px-1.5' : size === 'xs' ? ' px-2' : ''}`,
+    className: `min-w-0 basis-auto whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' px-1' : size === 'xs' ? ' px-2' : ''}`,
     variants: { active, size }
   });
   const handleClick = useCallback(() => onSelect(tab.id), [tab.id, onSelect]);

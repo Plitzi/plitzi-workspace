@@ -30,7 +30,7 @@ const shown = (values: Record<string, string>) => {
   return setValue;
 };
 
-// A class's animations were in Raw Style only, their keyframes typed by name with nothing to pick them from.
+// A class's animations were in Raw style only, their keyframes typed by name with nothing to pick them from.
 describe('a class’s animations in the inspector', () => {
   it('are a row each, what they play picked among the space’s keyframes', () => {
     shown({ 'animation-name': 'rl-spin, rl-fall', 'animation-duration': '8s' });

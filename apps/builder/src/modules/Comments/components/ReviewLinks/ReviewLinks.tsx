@@ -119,7 +119,7 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
       )}
       {links.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-ui-fg-subtle text-[10px] font-semibold tracking-wide uppercase">
+          <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">
             Open links · {links.length}
           </span>
           <ul className="border-ui-line divide-ui-line flex flex-col divide-y rounded-lg border">

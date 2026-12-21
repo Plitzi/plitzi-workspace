@@ -61,7 +61,7 @@ const Checklist = ({ id, title, description, steps, onHide }: ChecklistProps) =>
             <span
               aria-hidden="true"
               className={clsx(
-                'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px]',
+                'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]',
                 step.done && 'bg-emerald-500 text-white dark:bg-emerald-400 dark:text-emerald-950',
                 !step.done && step === next && 'border-primary-500 border-2',
                 !step.done && step !== next && 'border-ui-line-strong border-2'

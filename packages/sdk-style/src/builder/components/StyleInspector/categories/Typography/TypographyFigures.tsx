@@ -39,7 +39,7 @@ const TypographyFigures = ({
       </CategoryOption>
       <CategoryOption
         keys={['-webkit-text-fill-color']}
-        label="Text Fill"
+        label="Text fill"
         type="color"
         value={textFillColor}
         onChange={onChange?.('-webkit-text-fill-color')}
@@ -48,7 +48,7 @@ const TypographyFigures = ({
     <CategorySection label="">
       <CategoryOption
         keys={['font-feature-settings']}
-        label="Font Features"
+        label="Font features"
         value={fontFeatureSettings}
         onChange={onChange?.('font-feature-settings')}
         type="input"

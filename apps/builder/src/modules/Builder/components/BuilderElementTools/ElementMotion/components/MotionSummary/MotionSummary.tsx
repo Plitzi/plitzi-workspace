@@ -27,7 +27,7 @@ const MotionSummary = ({ sentence, problems, playing, onPlay }: MotionSummaryPro
     )}
     <span className="text-ui-fg-subtle text-xs">
       {playing
-        ? 'The canvas is playing the motion; the wand in the header holds it still again.'
+        ? 'The canvas is playing the motion; the motion button in the header holds it still again.'
         : 'The canvas holds motion still while you edit.'}{' '}
       Only opacity and position move, and a visitor who asked for less motion sees it already in place.
     </span>

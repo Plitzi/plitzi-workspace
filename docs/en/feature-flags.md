@@ -61,7 +61,7 @@ The places are one more input of `resolveFlags` (`FlagScope.rollout`), given by 
 - a server action reads the cookie of the visitor who started it (`ActionRunRequest.rolloutBuckets`); a job or a
   schedule has no visitor, and a rollout's flag answers its own value there.
 
-In the builder there is no visitor: a rollout's flag answers its own value, and the Feature Flags panel forces the other.
+In the builder there is no visitor: a rollout's flag answers its own value, and the Feature flags panel forces the other.
 A rollout is not access control: a visitor's place is theirs to change, like everything else a flag hides.
 
 ## Who decides
@@ -126,7 +126,7 @@ A self-hosted server on `createCloudAdapters` asks `SpaceLatestRevision` on its 
 
 ## In the builder and the dev tools
 
-- The **Feature Flags** panel declares flags and their rules (`SpaceSetFlag`, `SpaceRemoveFlag`), forces any of them in
+- The **Feature flags** panel declares flags and their rules (`SpaceSetFlag`, `SpaceRemoveFlag`), forces any of them in
   the canvas (the builder store's `qa` layer, never saved) and publishes them.
 - An element's tools set its gate; the tree marks gated elements.
 - The SDK dev tools' **Flags** tab shows each flag's value and the layer (and rule) that decided it, and forces it.

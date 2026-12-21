@@ -16,6 +16,11 @@ const NO_STATE: Record<string, unknown> = {};
 
 type Mode = 'table' | 'json';
 
+/** What the signs in each column say, on its heading: a legend over the list took five lines of a narrow panel. */
+const KEY_MEANS = '{3}: an object of 3 keys · [3]: a list of 3 · a folder: paths under it the space names';
+const KEPT_MEANS =
+  "Kept between visits, as the space's settings say. A check: kept · a server: the server draws it too · a globe: the browser keeps it · a dash: not kept";
+
 const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'table', label: 'Table', hint: 'A row per key; unfolded, the paths under it' },
   { mode: 'json', label: 'JSON', hint: 'The whole state as JSON' }
@@ -113,41 +118,17 @@ const StateTab = () => {
       {mode === 'json' && <StateJson state={state} onApply={setState} />}
       {mode === 'table' && (
         <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto">
-          <p className="text-ui-fg-subtle flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 pb-1.5 text-[10px]">
-            <span>
-              <i className="fa-solid fa-check text-primary-text mr-1" />
-              kept between visits
-            </span>
-            <span>
-              <i className="fa-solid fa-server mr-1" />
-              drawn by the server too
-            </span>
-            <span>
-              <i className="fa-solid fa-globe mr-1" />
-              kept by the browser
-            </span>
-            <span>— not kept · not set</span>
-            <span>
-              <span className="mr-1 font-mono">{'{3}'}</span>
-              an object of 3 keys
-            </span>
-            <span>
-              <span className="mr-1 font-mono">[3]</span>a list of 3
-            </span>
-            <span>
-              <i className="fa-solid fa-folder-tree mr-1" />
-              paths under it the space names
-            </span>
-          </p>
           <div
             className={clsx(
               STATE_COLUMNS,
-              'bg-ui-panel border-ui-line text-ui-fg-subtle sticky top-0 z-1 border-b px-2 py-1.5 text-[10px] font-semibold tracking-wider whitespace-nowrap uppercase'
+              'bg-ui-panel border-ui-line text-ui-fg-subtle sticky top-0 z-1 border-b px-2 py-1.5 text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase'
             )}
           >
-            <span>Key</span>
+            <span className="cursor-help" title={KEY_MEANS}>
+              Key
+            </span>
             <span>Value</span>
-            <span className="text-center" title="Kept between visits, as the space's settings say (keepState)">
+            <span className="cursor-help text-center" title={KEPT_MEANS}>
               Kept
             </span>
             <span className="text-right" title="How many elements read it / write it">
@@ -155,7 +136,7 @@ const StateTab = () => {
             </span>
           </div>
           <section className="flex flex-col">
-            <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[10px] font-semibold tracking-wider uppercase">
+            <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[11px] font-semibold tracking-wider uppercase">
               Used by the space
               <span className="font-normal tabular-nums">{declared.length}</span>
             </h6>
@@ -168,7 +149,7 @@ const StateTab = () => {
           </section>
           {loose.length > 0 && (
             <section className="mt-2 flex flex-col">
-              <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[10px] font-semibold tracking-wider uppercase">
+              <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[11px] font-semibold tracking-wider uppercase">
                 In the state, named by nothing
                 <span className="font-normal tabular-nums">{loose.length}</span>
               </h6>
@@ -176,7 +157,7 @@ const StateTab = () => {
             </section>
           )}
           <section className="border-ui-line mt-3 flex flex-col border-t pt-2">
-            <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[10px] font-semibold tracking-wider uppercase">
+            <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[11px] font-semibold tracking-wider uppercase">
               Last changes
               {changes.length > 0 && (
                 <button

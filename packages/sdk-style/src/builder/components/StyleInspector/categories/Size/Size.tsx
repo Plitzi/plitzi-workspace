@@ -57,7 +57,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
         <CategoryOption keys={['width']} preffix="W" value={width} onChange={handleChange('width')} type="metric" />
         <CategoryOption keys={['height']} preffix="H" value={height} onChange={handleChange('height')} type="metric" />
       </CategorySection>
-      <CategorySection label="Min Size" keys={keyValueSizeMin}>
+      <CategorySection label="Min size" keys={keyValueSizeMin}>
         <CategoryOption
           keys={['min-width']}
           preffix="W"
@@ -73,7 +73,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           type="metric"
         />
       </CategorySection>
-      <CategorySection label="Max Size" keys={keyValueSizeMax}>
+      <CategorySection label="Max size" keys={keyValueSizeMax}>
         <CategoryOption
           keys={['max-width']}
           preffix="W"
@@ -99,7 +99,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           />
           <CategoryOption
             keys={['box-sizing']}
-            label="Box Sizing"
+            label="Box sizing"
             value={boxSizing}
             onChange={handleChange('box-sizing')}
             type="select"

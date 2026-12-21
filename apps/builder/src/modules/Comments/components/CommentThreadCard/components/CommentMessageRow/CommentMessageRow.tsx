@@ -67,7 +67,7 @@ const CommentMessageRow = ({ threadId, message, mine, client }: CommentMessageRo
           <span className="text-ui-fg truncate font-medium">{writerOf(message)}</span>
           {internal && client !== undefined && (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-100 px-1 text-[10px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+              className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-100 px-1 text-[11px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
               title={`Only the team reads it: ${client} does not`}
             >
               <i className="fa-solid fa-lock text-[9px]" aria-hidden />

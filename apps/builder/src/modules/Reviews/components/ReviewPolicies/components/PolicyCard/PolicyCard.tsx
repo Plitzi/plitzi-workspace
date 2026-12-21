@@ -80,13 +80,13 @@ const PolicyCard = ({ environment, policy, editable, last, onChange }: PolicyCar
         {!free && !editing && (
           <span className="flex flex-wrap gap-1">
             {policy.approvals > 0 && (
-              <span className="bg-ui-raised text-ui-fg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="bg-ui-raised text-ui-fg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium">
                 <i className="fa-solid fa-user-check" aria-hidden />
                 Team · {policy.approvals}
               </span>
             )}
             {policy.client && (
-              <span className="bg-ui-raised text-ui-fg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="bg-ui-raised text-ui-fg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium">
                 <i className="fa-solid fa-handshake" aria-hidden />
                 Client
               </span>

@@ -1,3 +1,4 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
@@ -41,22 +42,20 @@ const LayerSwitch = ({
   const handleChange = useCallback(() => onToggle(layer), [layer, onToggle]);
 
   return (
-    <label className="text-ui-fg flex cursor-pointer items-start gap-2 text-xs" title={says}>
-      <input
-        type="checkbox"
-        className="accent-primary-500 mt-0.5 cursor-pointer"
-        checked={on}
-        onChange={handleChange}
-      />
-      <span className="flex flex-col">
-        <span>{label}</span>
-        <span className="text-ui-fg-subtle text-[11px] leading-snug">{says}</span>
-      </span>
-    </label>
+    <Checkbox
+      size="xs"
+      checked={on}
+      label={
+        <span className="ml-1 flex flex-col font-normal">
+          <span>{label}</span>
+          <span className="text-ui-fg-subtle text-[11px] leading-snug">{says}</span>
+        </span>
+      }
+      onChange={handleChange}
+    />
   );
 };
 
-/** What the map shows, switched layer by layer; what each arrow and each stripe means; and the keys that move around. */
 /** One kind of arrow: its stroke as the map draws it, and whether it is drawn. */
 const ArrowSwitch = ({
   arrow,
@@ -70,18 +69,25 @@ const ArrowSwitch = ({
   const handleChange = useCallback(() => onToggle(arrow.id), [arrow.id, onToggle]);
 
   return (
-    <label className="text-ui-fg flex cursor-pointer items-center gap-2 text-xs">
-      <input type="checkbox" className="accent-primary-500 cursor-pointer" checked={on} onChange={handleChange} />
-      <span
-        className={clsx('h-0 w-5 shrink-0', arrow.dashed ? 'border-t-2 border-dashed' : 'h-0.5', arrow.tone, {
-          'opacity-30': !on
-        })}
-      />
-      {arrow.label}
-    </label>
+    <Checkbox
+      size="xs"
+      checked={on}
+      label={
+        <span className="ml-1 flex items-center gap-2 font-normal">
+          <span
+            className={clsx('h-0 w-5 shrink-0', arrow.dashed ? 'border-t-2 border-dashed' : 'h-0.5', arrow.tone, {
+              'opacity-30': !on
+            })}
+          />
+          {arrow.label}
+        </span>
+      }
+      onChange={handleChange}
+    />
   );
 };
 
+/** What the map shows, switched layer by layer; what each arrow and each stripe means; and the keys that move around. */
 const MapLegend = ({
   layers,
   onToggleLayer,
@@ -93,7 +99,7 @@ const MapLegend = ({
   onToggleFolded
 }: MapLegendProps) => (
   <div
-    className="border-ui-line dark:bg-ui-panel/95 absolute top-3 right-3 z-20 flex max-h-[calc(100%-5rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur"
+    className="border-ui-line bg-ui-panel/95 absolute top-3 right-3 z-20 flex max-h-[calc(100%-5rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border px-3 py-2.5 shadow-sm backdrop-blur"
     onPointerDown={keepPress}
   >
     <button
@@ -136,23 +142,21 @@ const MapLegend = ({
         {MAP_ARROWS.map(arrow => (
           <ArrowSwitch key={arrow.id} arrow={arrow} on={!hiddenArrows.has(arrow.id)} onToggle={onToggleArrow} />
         ))}
-        <label
-          className="text-ui-fg border-ui-line mt-1 flex cursor-pointer items-start gap-2 border-t pt-2 text-xs"
-          title="Off, the map draws only the arrows of the card selected, or of the one under the pointer"
-        >
-          <input
-            type="checkbox"
-            className="accent-primary-500 mt-0.5 cursor-pointer"
+        <div className="border-ui-line mt-1 border-t pt-2">
+          <Checkbox
+            size="xs"
             checked={allArrows}
+            label={
+              <span className="ml-1 flex flex-col font-normal">
+                <span>Every arrow at once</span>
+                <span className="text-ui-fg-subtle text-[11px] leading-snug">
+                  Off: only the selected card’s, or the one under the pointer
+                </span>
+              </span>
+            }
             onChange={onToggleAllArrows}
           />
-          <span className="flex flex-col">
-            <span>Every arrow at once</span>
-            <span className="text-ui-fg-subtle text-[11px] leading-snug">
-              Off: only the selected card’s, or the one under the pointer
-            </span>
-          </span>
-        </label>
+        </div>
         <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] font-semibold tracking-wide uppercase">
           Who can open a page
         </span>

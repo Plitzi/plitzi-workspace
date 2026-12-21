@@ -59,8 +59,8 @@ const SnippetForm = ({ name = 'New Snippet', description = '', onSubmit, onClose
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
-        <Form.Input name="name" label="Snippet Name" placeholder="Snippet Name" />
-        <Form.TextArea name="description" label="Snippet Description" placeholder="Snippet Description" />
+        <Form.Input name="name" label="Snippet name" placeholder="Snippet name" />
+        <Form.TextArea name="description" label="Snippet description" placeholder="Snippet description" />
         <Form.Select loading={isLoading} name="target" placeholder="Select a bucket" label="CDN Bucket">
           {targets.map(target => (
             <option key={target.value} value={target.value}>

@@ -41,7 +41,7 @@ const RevisionOption = ({ snapshot, chosen, domain, onPick }: RevisionOptionProp
           </span>
         </span>
         {liveHere && (
-          <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
             live here
           </span>
         )}

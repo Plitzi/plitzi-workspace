@@ -65,7 +65,7 @@ const Resource = ({
 
     void showModal(
       <Modal.Header size="sm" alignItems="center">
-        <h4 className="font-bold">Resource Details</h4>
+        <h4 className="font-bold">Resource details</h4>
       </Modal.Header>,
       <Modal.Body direction="row" gap={4} size="sm">
         <div className="flex">

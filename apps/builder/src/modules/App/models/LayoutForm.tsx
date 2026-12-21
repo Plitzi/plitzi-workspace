@@ -47,8 +47,8 @@ const LayoutForm = ({
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
-        <Form.Input name="name" label="Layout Name" size="sm" />
-        <Form.Select name="pageFolder" label="Page Folder" placeholder="None" size="sm">
+        <Form.Input name="name" label="Layout name" size="sm" />
+        <Form.Select name="pageFolder" label="Page folder" placeholder="None" size="sm">
           {pageFolders &&
             Object.values(pageFolders).map(({ id, name }) => (
               <option key={id} value={id}>

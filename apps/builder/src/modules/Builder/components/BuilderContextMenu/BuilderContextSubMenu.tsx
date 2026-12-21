@@ -36,7 +36,7 @@ const BuilderContextSubMenu = ({ items, width = 150, iframeDOM, onClick }: Build
       onMouseLeave={handleMouseLeave}
       onMouseOver={handleMouseEnter}
     >
-      <div className="flex items-center">Select Parent Element</div>
+      <div className="flex items-center">Select parent element</div>
       <div className="context-sub-menu__arrow text-ui-fg-subtle text-[11px]">
         <i className="fas fa-chevron-right" />
       </div>

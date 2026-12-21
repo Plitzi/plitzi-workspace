@@ -113,7 +113,7 @@ const Comments = () => {
               mark: (
                 <span
                   title={`${String(waitingForYou)} wait on you`}
-                  className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold text-white"
+                  className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-semibold text-white"
                 >
                   {waitingForYou}
                 </span>
@@ -210,7 +210,7 @@ const Comments = () => {
           </div>
           {sections.map(section => (
             <section key={section.pageId} aria-label={section.name} className="border-ui-line border-t">
-              <h3 className="text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[10px] font-semibold tracking-wide uppercase">
+              <h3 className="text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase">
                 <i className="fa-regular fa-file text-[9px]" aria-hidden />
                 {section.name}
               </h3>

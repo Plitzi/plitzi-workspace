@@ -168,7 +168,7 @@ const ResourceDirectory = ({
             <Icon size="sm" icon="fa-solid fa-folder" className="text-ui-fg-subtle" />
             <div className="truncate">{nameFormatted}</div>
             {empty && (
-              <span className="shrink-0 rounded-sm bg-amber-500/10 px-1 text-[10px] leading-4 font-medium text-amber-700 dark:text-amber-300">
+              <span className="shrink-0 rounded-sm bg-amber-500/10 px-1 text-[11px] leading-4 font-medium text-amber-700 dark:text-amber-300">
                 empty
               </span>
             )}

@@ -34,7 +34,7 @@ const SharePreview = ({ siteName, image, icon }: SharePreviewProps) => {
             </span>
           </div>
           <div className="bg-ui-panel flex flex-col gap-2 px-2.5 pt-1.5 pb-3">
-            <span className="bg-ui-raised text-ui-fg-subtle flex h-5 items-center gap-1.5 rounded-full px-2.5 text-[10px]">
+            <span className="bg-ui-raised text-ui-fg-subtle flex h-5 items-center gap-1.5 rounded-full px-2.5 text-[11px]">
               <i className="fa-solid fa-lock text-[8px]" />
             </span>
             <span className="bg-ui-raised h-2 w-2/3 rounded-full" />

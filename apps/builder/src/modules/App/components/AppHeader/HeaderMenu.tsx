@@ -99,7 +99,7 @@ const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sec
                 className={clsx(index > 0 && 'border-ui-line border-t pt-1')}
               >
                 {section.label && (
-                  <span className="text-ui-fg-subtle block px-2 py-1 text-[10px] font-bold tracking-wider uppercase">
+                  <span className="text-ui-fg-subtle block px-2 py-1 text-[11px] font-bold tracking-wider uppercase">
                     {section.label}
                   </span>
                 )}

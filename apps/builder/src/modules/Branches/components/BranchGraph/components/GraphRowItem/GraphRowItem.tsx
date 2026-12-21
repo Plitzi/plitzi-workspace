@@ -110,13 +110,13 @@ const GraphRowItem = ({ row, indent, delay, selected, tone, here, open, onSelect
             </>
           )}
           {branch && branch === here && (row.kind === 'empty' || (row.kind === 'change' && row.head)) && (
-            <span className="text-primary-600 dark:text-primary-300 shrink-0 text-[10px] font-semibold">
+            <span className="text-primary-600 dark:text-primary-300 shrink-0 text-[11px] font-semibold">
               YOU ARE HERE
             </span>
           )}
         </span>
         {row.kind !== 'root' && row.kind !== 'now' && row.kind !== 'gap' && (
-          <span className="text-ui-fg-subtle shrink-0 text-[10px] tabular-nums">
+          <span className="text-ui-fg-subtle shrink-0 text-[11px] tabular-nums">
             {'by' in row ? `@${row.by} · ` : ''}
             {agoShort(row.at)}
           </span>

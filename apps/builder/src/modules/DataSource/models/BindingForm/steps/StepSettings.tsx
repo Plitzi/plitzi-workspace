@@ -33,7 +33,7 @@ const StepSettings = ({ source, fields, attributes }: StepSettingsProps) => {
       {source && (
         <Form.Select2
           name="path"
-          placeholder="Select Path"
+          placeholder="Select path"
           allowCreateOptions
           options={pathOptions}
           size="xs"

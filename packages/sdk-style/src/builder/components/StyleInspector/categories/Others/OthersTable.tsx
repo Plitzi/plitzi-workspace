@@ -26,7 +26,7 @@ const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: O
         </CategoryOption>
         <CategoryOption
           keys={['table-layout']}
-          label="Table Layout"
+          label="Table layout"
           value={tableLayout}
           onChange={onChange?.('table-layout')}
           type="select"
@@ -35,7 +35,7 @@ const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: O
           <option value="fixed">Fixed</option>
         </CategoryOption>
       </CategorySection>
-      <CategorySection label="Cell Spacing" keys={['border-spacing']}>
+      <CategorySection label="Cell spacing" keys={['border-spacing']}>
         <CategoryOption value={borderSpacing} onChange={onChange?.('border-spacing')} type="metric" />
       </CategorySection>
     </>

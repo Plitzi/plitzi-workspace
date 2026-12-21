@@ -22,7 +22,7 @@ const UsedBy = ({ reads, writes }: UsedByProps) => {
   const group = (title: string, ids: string[]) =>
     ids.length > 0 && (
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-ui-fg-subtle w-12 shrink-0 text-[10px] font-semibold tracking-wider uppercase">
+        <span className="text-ui-fg-subtle w-12 shrink-0 text-[11px] font-semibold tracking-wider uppercase">
           {title}
         </span>
         {ids.map(id => (

@@ -53,7 +53,7 @@ const ChoiceCard = <T extends string>({
         <span className="text-ui-fg flex flex-wrap items-center gap-2 text-sm font-semibold">
           {label}
           {recommended && (
-            <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200 rounded-full px-2 py-0.5 text-[10px] font-semibold">
+            <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200 rounded-full px-2 py-0.5 text-[11px] font-semibold">
               Recommended
             </span>
           )}

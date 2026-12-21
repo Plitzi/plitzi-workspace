@@ -34,7 +34,7 @@ const ContentPlugin = ({
     <div className={clsx('group m-2 flex flex-col gap-2 overflow-hidden', className)}>
       <div className="flex items-center gap-3">
         <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gray-500"
+          className="bg-ui-active flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
           style={{ backgroundColor }}
         >
           <div className="bg-ui-panel flex items-center justify-center rounded-sm p-1">

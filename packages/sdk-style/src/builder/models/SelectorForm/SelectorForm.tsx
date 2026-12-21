@@ -85,7 +85,7 @@ const SelectorForm = ({
         </Form.Select>
         {watchMode === 'default' && <Form.Input name="name" label="Name" size="xs" />}
         {watchMode === 'element' && (
-          <Form.Select name="componentType" label="Element Type" size="xs">
+          <Form.Select name="componentType" label="Element type" size="xs">
             {componentOptions}
           </Form.Select>
         )}

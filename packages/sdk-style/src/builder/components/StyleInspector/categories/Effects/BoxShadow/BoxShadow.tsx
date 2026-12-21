@@ -14,7 +14,7 @@ const ADDED = serializeShadow(DEFAULT_SHADOW, { withSpread: true });
 
 const BoxShadow = ({ value, onChange }: BoxShadowProps) => (
   <ShadowList
-    label="Box Shadow"
+    label="Box shadow"
     keys={BOX_SHADOW_KEYS}
     addLabel="Add box shadow"
     withSpread

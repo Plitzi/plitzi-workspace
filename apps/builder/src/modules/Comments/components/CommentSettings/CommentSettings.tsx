@@ -37,7 +37,7 @@ const CommentSettings = () => {
   return (
     <div className="flex flex-col gap-4 p-3">
       <section className="flex flex-col gap-3" aria-label="On your canvas">
-        <h4 className="text-ui-fg-subtle text-[10px] font-semibold tracking-wide uppercase">
+        <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">
           On your canvas · only you
         </h4>
         <div className="flex flex-col gap-1">
@@ -73,7 +73,7 @@ const CommentSettings = () => {
       </section>
       {writable && canModerate && (
         <section className="border-ui-line flex flex-col gap-3 border-t pt-4" aria-label="For everyone on the space">
-          <h4 className="text-ui-fg-subtle text-[10px] font-semibold tracking-wide uppercase">
+          <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">
             For everyone on the space
           </h4>
           <div className="flex flex-col gap-1">

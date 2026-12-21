@@ -33,7 +33,7 @@ const TypographyClamp = ({ value, onChange }: TypographyClampProps) => {
     [onChange]
   );
 
-  return <CategoryOption keys={clampKeys} label="Line Clamp" value={value} onChange={handleChange} />;
+  return <CategoryOption keys={clampKeys} label="Line clamp" value={value} onChange={handleChange} />;
 };
 
 export default TypographyClamp;

@@ -167,7 +167,7 @@ const Directory = ({
       e.preventDefault();
       const response = await showModal<PageFolderFormValues>(
         <Modal.Header>
-          <h4>Update Page Folder</h4>
+          <h4>Edit folder</h4>
         </Modal.Header>,
         ({ onSubmit, onClose }) => (
           <Modal.Body>
@@ -210,7 +210,7 @@ const Directory = ({
           <Text size="xs" weight="semibold" className="text-ui-fg-subtle tracking-wide uppercase">
             {name}
           </Text>
-          <span className="text-ui-fg-subtle bg-ui-raised rounded px-1.5 text-[10px] leading-4 tabular-nums">
+          <span className="text-ui-fg-subtle bg-ui-raised rounded px-1.5 text-[11px] leading-4 tabular-nums">
             {pageCount}
           </span>
         </Flex>

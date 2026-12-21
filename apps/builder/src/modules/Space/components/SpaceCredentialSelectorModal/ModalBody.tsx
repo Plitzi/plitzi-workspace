@@ -27,7 +27,7 @@ const ModalBody = ({
   return (
     <>
       <div className="flex flex-col">
-        <Heading as="h4">My Credentials</Heading>
+        <Heading as="h4">My credentials</Heading>
         <Text size="sm" className="text-ui-fg-subtle">
           Manage your authentication credentials and API keys
         </Text>

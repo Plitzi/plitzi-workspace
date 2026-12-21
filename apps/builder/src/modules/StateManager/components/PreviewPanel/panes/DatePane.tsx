@@ -37,7 +37,7 @@ const DatePane = () => {
     <div className="flex flex-col gap-3">
       <SimulatedTime />
       <section className="flex flex-col gap-1">
-        <h6 className="text-ui-fg-subtle px-1 text-[10px] font-semibold tracking-wider uppercase">
+        <h6 className="text-ui-fg-subtle px-1 text-[11px] font-semibold tracking-wider uppercase">
           Time windows on this page
         </h6>
         {windows.length === 0 && <p className="text-ui-fg-subtle px-1 text-[11px]">This page has none.</p>}
@@ -52,13 +52,13 @@ const DatePane = () => {
               />
               <span className="flex min-w-0 grow flex-col">
                 <span className="text-ui-fg truncate font-mono text-[11px]">{held.id}</span>
-                <span className="text-ui-fg-subtle truncate text-[10px]">
+                <span className="text-ui-fg-subtle truncate text-[11px]">
                   {boundWords(startsAt) || 'Always'} → {boundWords(endsAt) || 'no end'}
                 </span>
               </span>
               <span
                 className={clsx(
-                  'shrink-0 text-[10px] font-semibold',
+                  'shrink-0 text-[11px] font-semibold',
                   open ? 'text-emerald-600 dark:text-emerald-400' : 'text-ui-fg-subtle'
                 )}
               >

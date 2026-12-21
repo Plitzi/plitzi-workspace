@@ -2,24 +2,40 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { RefObject } from 'react';
 
-/** How wide the row would be with every label whole: each tab as wide as its words, its gaps and its padding. */
+const widthOf = (element: Element): number => element.getBoundingClientRect().width;
+
+const sidesOf = (style: CSSStyleDeclaration): number =>
+  [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth].reduce(
+    (sum, side) => sum + (parseFloat(side) || 0),
+    0
+  );
+
+/** How wide a label's words are, cut short or not, to the fraction: `scrollWidth` rounds, and half a pixel cuts them. */
+const wordsWidthOf = (label: HTMLElement): number => {
+  const range = document.createRange();
+  range.selectNodeContents(label);
+
+  return range.getBoundingClientRect().width;
+};
+
+/** A tab as wide as its words and its mark, without the room it was given to grow into. */
+const tabWidthOf = (tab: HTMLElement): number => {
+  const label = tab.querySelector<HTMLElement>('.truncate');
+  const content = tab.firstElementChild;
+  if (!label || !content) {
+    return widthOf(tab);
+  }
+
+  return sidesOf(getComputedStyle(tab)) + widthOf(content) - widthOf(label) + wordsWidthOf(label);
+};
+
+/** How wide the row would be with every label whole: its tabs, its gaps and its frame. */
 const wholeWidthOf = (row: HTMLElement): number => {
   const tabs = [...row.querySelectorAll<HTMLElement>('[role="tab"]')];
-  const words = tabs.reduce((sum, tab) => {
-    const label = tab.querySelector<HTMLElement>('.truncate');
-    const cut = label ? label.scrollWidth - label.clientWidth : 0;
-
-    return sum + tab.getBoundingClientRect().width + cut;
-  }, 0);
   const style = getComputedStyle(row);
   const gaps = (parseFloat(style.columnGap) || 0) * Math.max(0, tabs.length - 1);
-  const frame =
-    parseFloat(style.paddingLeft) +
-    parseFloat(style.paddingRight) +
-    parseFloat(style.borderLeftWidth) +
-    parseFloat(style.borderRightWidth);
 
-  return words + gaps + frame;
+  return tabs.reduce((sum, tab) => sum + tabWidthOf(tab), 0) + gaps + sidesOf(style);
 };
 
 /**
@@ -49,7 +65,7 @@ const useTabsFit = (row: RefObject<HTMLElement | null>, key: string) => {
 
     const check = () => {
       if (whole.current !== undefined) {
-        setFits(whole.current <= drawn.getBoundingClientRect().width + 1);
+        setFits(whole.current <= widthOf(drawn));
       }
     };
     check();

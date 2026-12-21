@@ -29,7 +29,7 @@ const Usages = () => {
         id: option,
         label: CATEGORY_COPY[option].tab,
         icon: CATEGORY_COPY[option].icon,
-        mark: <span className="text-ui-fg-subtle text-[10px] tabular-nums">{index[option].length}</span>
+        mark: <span className="text-ui-fg-subtle text-[11px] tabular-nums">{index[option].length}</span>
       })),
     [index]
   );

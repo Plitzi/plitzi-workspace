@@ -176,7 +176,7 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
         <CategoryAdvanced>
           <Filter
             styleKey="backdrop-filter"
-            label="Backdrop Filters"
+            label="Backdrop filters"
             onChange={handleChange('backdrop-filter')}
             value={backdropFilter}
           />
@@ -208,13 +208,13 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           <CategorySection label="">
             <CategoryOption
               keys={['clip-path']}
-              label="Clip Path"
+              label="Clip path"
               value={clipPath}
               onChange={handleChange('clip-path')}
             />
             <CategoryOption
               keys={['will-change']}
-              label="Will Change"
+              label="Will change"
               value={willChange}
               onChange={handleChange('will-change')}
             />

@@ -91,7 +91,7 @@ const ExperimentVariants = () => {
 
   return (
     <section className="border-ui-line flex flex-col gap-2 border-t pt-2">
-      <h6 className="text-ui-fg-subtle px-1 text-[10px] font-semibold tracking-wider uppercase">
+      <h6 className="text-ui-fg-subtle px-1 text-[11px] font-semibold tracking-wider uppercase">
         For variants by chance
       </h6>
       {names.map(name => (

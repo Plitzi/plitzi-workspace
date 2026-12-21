@@ -7,11 +7,12 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import AppDirectory from './AppDirectory';
 
 import type { DirectoryProps } from './Directory';
+import type { DirectoryHeaderProps } from './DirectoryHeader';
 import type { Element } from '@plitzi/sdk-shared';
 
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ webId: 7 }) }));
-vi.mock('./DirectoryHeader', () => ({ default: () => null }));
+vi.mock('./DirectoryHeader', () => ({ default: ({ children }: DirectoryHeaderProps) => children }));
 vi.mock('@pmodules/App/components/AppHeader/HeaderMenu', () => ({ default: () => null }));
 vi.mock('../../hooks/useCreatePages', () => ({
   default: () => ({ addPage: vi.fn(), addFolder: vi.fn(), addLayout: vi.fn() })

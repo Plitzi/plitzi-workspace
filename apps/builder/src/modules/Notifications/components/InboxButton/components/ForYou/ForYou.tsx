@@ -35,7 +35,7 @@ const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
     <div className="flex flex-col">
       {asked.length > 0 && (
         <section aria-label="Reviews asked of you">
-          <h3 className="text-ui-fg-subtle px-3 pt-2 pb-1 text-[10px] font-semibold tracking-wide uppercase">
+          <h3 className="text-ui-fg-subtle px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">
             Reviews · {asked.length}
           </h3>
           <ul className="divide-ui-line flex flex-col divide-y">
@@ -55,7 +55,7 @@ const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
       )}
       {comments.length > 0 && (
         <section aria-label="Comments for you">
-          <h3 className="text-ui-fg-subtle px-3 pt-2 pb-1 text-[10px] font-semibold tracking-wide uppercase">
+          <h3 className="text-ui-fg-subtle px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">
             Comments · {comments.length}
           </h3>
           <ul className="divide-ui-line flex flex-col divide-y">

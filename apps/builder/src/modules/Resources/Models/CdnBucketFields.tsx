@@ -11,8 +11,8 @@ export type CdnBucketFieldsProps = {
  */
 const CdnBucketFields = ({ provider, visibility }: CdnBucketFieldsProps) => (
   <>
-    <Form.Input name="bucketName" label="Bucket Name" size="xs" />
-    {provider === 's3' && <Form.Input name="region" label="Bucket Region" size="xs" />}
+    <Form.Input name="bucketName" label="Bucket name" size="xs" />
+    {provider === 's3' && <Form.Input name="region" label="Bucket region" size="xs" />}
     <Form.Select name="visibility" label="Visibility" size="xs">
       <option value="public">Public — plugins, images and snippets, served at its domain</option>
       <option value="private">Private — the space’s server code, read only by Plitzi</option>
@@ -23,7 +23,7 @@ const CdnBucketFields = ({ provider, visibility }: CdnBucketFieldsProps) => (
         and runtime there.
       </p>
     )}
-    {visibility !== 'private' && <Form.Input name="domain" label="Bucket Domain" size="xs" />}
+    {visibility !== 'private' && <Form.Input name="domain" label="Bucket domain" size="xs" />}
   </>
 );
 

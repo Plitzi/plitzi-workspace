@@ -23,10 +23,10 @@ const InboxRow = ({ item, here, onOpen }: InboxRowProps) => {
         <span className="flex items-center gap-2">
           {!item.read && <span className="bg-primary-600 size-1.5 shrink-0 rounded-full" aria-label="Unread" />}
           <span className="min-w-0 grow">{item.title}</span>
-          <span className="text-ui-fg-subtle shrink-0 text-[10px]">{agoShort(item.at)}</span>
+          <span className="text-ui-fg-subtle shrink-0 text-[11px]">{agoShort(item.at)}</span>
         </span>
         {item.excerpt && <span className="text-ui-fg-muted truncate">{item.excerpt}</span>}
-        {!here && <span className="text-ui-fg-subtle text-[10px]">{item.spaceName}</span>}
+        {!here && <span className="text-ui-fg-subtle text-[11px]">{item.spaceName}</span>}
       </button>
     </li>
   );

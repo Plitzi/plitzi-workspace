@@ -165,7 +165,7 @@ const BuilderAreaHeader = ({
         </Flex>
         <CanvasPlace {...(inside ? { inside } : {})} />
         <div
-          title="Default Page"
+          title="Default page"
           className={clsx({ 'text-primary-ui': defaultPage, 'text-ui-fg-subtle': !defaultPage })}
         >
           <Icon icon="fas fa-home" />
@@ -223,7 +223,7 @@ const BuilderAreaHeader = ({
                 )}
               </div>
             )}
-            <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain Settings" onClick={handleClickSettings} />
+            <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain settings" onClick={handleClickSettings} />
             {mode === 'normal' && (
               <a
                 href={domain}

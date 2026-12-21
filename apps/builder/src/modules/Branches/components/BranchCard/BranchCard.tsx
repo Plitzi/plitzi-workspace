@@ -271,7 +271,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       <span className="flex min-w-0 items-center gap-2">
         <BranchPill name={branch.name} tone={tone} />
         {current && (
-          <span className="text-primary-600 dark:text-primary-300 shrink-0 text-[10px] font-semibold">
+          <span className="text-primary-600 dark:text-primary-300 shrink-0 text-[11px] font-semibold">
             YOU ARE HERE
           </span>
         )}
@@ -335,7 +335,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               <li key={line} className={clsx({ 'text-ui-fg-subtle': had })}>
                 {line}
                 {had && (
-                  <span className="text-ui-fg-subtle bg-ui-hover ml-1.5 rounded px-1 text-[10px]">
+                  <span className="text-ui-fg-subtle bg-ui-hover ml-1.5 rounded px-1 text-[11px]">
                     already in the draft
                   </span>
                 )}

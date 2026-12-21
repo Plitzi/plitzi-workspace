@@ -47,7 +47,7 @@ export const DISPLAY_KEYS: CategoryKeys = {
 };
 
 export const FLEX_CHILD_KEYS: CategoryKeys = {
-  title: 'Flex Child',
+  title: 'Flex child',
   dot: ['align-self', 'order', 'flex-grow', 'flex-shrink', 'flex-basis'],
   advanced: []
 };
@@ -293,7 +293,7 @@ export const OTHERS_KEYS: CategoryKeys = {
 /** The categories with no properties of their own to search by — found by their title alone. */
 export const VARIABLES_KEYS: CategoryKeys = { title: 'Variables', dot: [], advanced: [] };
 
-export const RAW_STYLE_KEYS: CategoryKeys = { title: 'Raw Style', dot: [], advanced: [] };
+export const RAW_STYLE_KEYS: CategoryKeys = { title: 'Raw style', dot: [], advanced: [] };
 
 /** Every category, by the id its collapsed state is stored under, in the order the inspector draws them. */
 export const CATEGORY_KEYS = {

@@ -31,7 +31,7 @@ export type ConnectorSectionProps = {
 const RAILS = [
   '',
   'border-l-2 border-l-slate-300 pl-1 dark:border-l-ui-line-strong',
-  'border-l-2 border-l-slate-200 pl-1 dark:border-l-ui-line-strong'
+  'border-l-2 border-l-ui-line-strong pl-1'
 ];
 
 /**
@@ -39,11 +39,7 @@ const RAILS = [
  * there. A transparent nested header reads as "this row is not a section", which is the one thing the header has
  * to say.
  */
-const HEADER_TINTS = [
-  'bg-slate-100 dark:bg-ui-active/50',
-  'bg-slate-100/70 dark:bg-ui-active/35',
-  'bg-slate-100/50 dark:bg-ui-active/25'
-];
+const HEADER_TINTS = ['bg-ui-active/50', 'bg-ui-active/35', 'bg-ui-active/25'];
 
 /**
  * Flattens an id into a single storage segment.
@@ -109,7 +105,7 @@ const ConnectorSection = ({
       <ContainerCollapsable.Header
         // The hover shifts shade at every depth rather than only on the outermost one: an open header is still a
         // click target, and a nested one that never reacts reads as a label.
-        className={clsx('dark:hover:bg-ui-hover/60 h-8 px-1 hover:bg-slate-200/70', tint, {
+        className={clsx('hover:bg-ui-hover h-8 px-1', tint, {
           'border-ui-line border-b': isCollapsed
         })}
         title={

@@ -49,7 +49,7 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
             <span className="text-ui-fg-subtle shrink-0">{said ? `${agoShort(said.at)} ago` : ''}</span>
             {onLink && (
               <span
-                className="ml-auto inline-flex min-w-0 items-center gap-1 rounded bg-sky-100 px-1.5 py-px text-[10px] font-medium text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"
+                className="ml-auto inline-flex min-w-0 items-center gap-1 rounded bg-sky-100 px-1.5 py-px text-[11px] font-medium text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"
                 title={`On the review link for ${onLink}: that client sees it`}
               >
                 <i className="fa-solid fa-link text-[9px]" aria-hidden />
@@ -58,7 +58,7 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
             )}
             <span
               className={clsx(
-                'shrink-0 rounded px-1.5 py-px text-[10px] font-medium',
+                'shrink-0 rounded px-1.5 py-px text-[11px] font-medium',
                 { 'ml-auto': !onLink },
                 STATUS_TONE[thread.status]
               )}
@@ -99,7 +99,7 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
               </span>
             )}
             {forYou && (
-              <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300 shrink-0 rounded px-1 text-[10px] font-medium">
+              <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300 shrink-0 rounded px-1 text-[11px] font-medium">
                 For you
               </span>
             )}

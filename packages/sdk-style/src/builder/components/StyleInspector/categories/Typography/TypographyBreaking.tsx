@@ -58,7 +58,7 @@ const TypographyBreaking = ({
         <CategorySection label="">
           <CategoryOption
             keys={['word-break']}
-            label="Word Break"
+            label="Word break"
             value={wordBreak}
             onChange={onChange?.('word-break')}
             type="select"
@@ -70,7 +70,7 @@ const TypographyBreaking = ({
           </CategoryOption>
           <CategoryOption
             keys={['overflow-wrap']}
-            label="Overflow Wrap"
+            label="Overflow wrap"
             value={overflowWrap}
             onChange={onChange?.('overflow-wrap')}
             type="select"
@@ -94,7 +94,7 @@ const TypographyBreaking = ({
           </CategoryOption>
           <CategoryOption
             keys={['vertical-align']}
-            label="Vertical Align"
+            label="Vertical align"
             value={verticalAlign}
             onChange={onChange?.('vertical-align')}
             type="select"

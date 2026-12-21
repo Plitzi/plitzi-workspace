@@ -61,7 +61,7 @@ const StepRow = ({ node, position, selected, issue, onSelect }: StepRowProps) =>
         {kind !== title && <span className="text-ui-fg-subtle truncate text-[11px]">{kind}</span>}
       </span>
       {!node.enabled && (
-        <span className="bg-ui-hover text-ui-fg-subtle shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium">
+        <span className="bg-ui-hover text-ui-fg-subtle shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium">
           Off
         </span>
       )}

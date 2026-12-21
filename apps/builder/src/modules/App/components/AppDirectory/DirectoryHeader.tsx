@@ -1,4 +1,3 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
@@ -6,8 +5,15 @@ import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import useCreatePages from '../../hooks/useCreatePages';
 
 import type { MadeIn } from '../../hooks/useCreatePages';
+import type { ReactNode } from 'react';
 
-const DirectoryHeader = () => {
+export type DirectoryHeaderProps = {
+  /** The panel's search. */
+  children: ReactNode;
+};
+
+/** The top of the Pages panel, one row: what finds a page, then what makes a folder, a layout and — the primary — a page. */
+const DirectoryHeader = ({ children }: DirectoryHeaderProps) => {
   const { servesBusinesses, addPage, addLayout, addFolder } = useCreatePages();
   // Made from the top, a page of a space that serves tenants is of the space's own site until its form says another.
   const madeIn = useMemo<MadeIn>(() => (servesBusinesses ? { tenant: 'none' } : {}), [servesBusinesses]);
@@ -17,31 +23,15 @@ const DirectoryHeader = () => {
   const handleClickAddPageFolder = useCallback(() => void addFolder(madeIn), [addFolder, madeIn]);
 
   return (
-    <div className="border-ui-line-strong flex flex-col gap-2 border-b pb-3">
-      <PanelToolbar action={{ label: 'New page', onClick: handleClickAddPage }} />
-      <div className="flex gap-2">
-        <Button
-          intent="secondary"
-          size="xs"
-          className="grow basis-0"
-          iconPlacement="before"
-          onClick={handleClickAddLayout}
-        >
-          <Button.Icon icon="fa-solid fa-border-all" />
-          New layout
-        </Button>
-        <Button
-          intent="secondary"
-          size="xs"
-          className="grow basis-0"
-          iconPlacement="before"
-          onClick={handleClickAddPageFolder}
-        >
-          <Button.Icon icon="fa-solid fa-folder-plus" />
-          New folder
-        </Button>
-      </div>
-    </div>
+    <PanelToolbar
+      secondary={[
+        { label: 'New folder', icon: 'fa-solid fa-folder-plus', onClick: handleClickAddPageFolder },
+        { label: 'New layout', icon: 'fa-solid fa-border-all', onClick: handleClickAddLayout }
+      ]}
+      action={{ label: 'New page', onClick: handleClickAddPage }}
+    >
+      {children}
+    </PanelToolbar>
   );
 };
 

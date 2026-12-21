@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import { use, useCallback, useState } from 'react';
 
 import CommentsContext from '../../../../CommentsContext';
@@ -97,15 +98,20 @@ const ShareConfirm = ({ thread, linkId, label, onDone }: ShareConfirmProps) => {
         <ul className="border-ui-line bg-ui-panel text-ui-fg flex flex-col gap-1 rounded border p-1.5">
           {team.map(message => (
             <li key={message.id}>
-              <label className="flex cursor-pointer items-start gap-2">
-                <input type="checkbox" value={message.id} checked={shown.has(message.id)} onChange={handlePick} />
-                <span className="min-w-0">
-                  <b>{message.author.name || 'Someone'}:</b>{' '}
-                  <span className="text-ui-fg-muted">
-                    {message.body.length > 80 ? `${message.body.slice(0, 80)}…` : message.body}
+              <Checkbox
+                size="xs"
+                value={message.id}
+                checked={shown.has(message.id)}
+                label={
+                  <span className="ml-1 min-w-0 font-normal">
+                    <b>{message.author.name || 'Someone'}:</b>{' '}
+                    <span className="text-ui-fg-muted">
+                      {message.body.length > 80 ? `${message.body.slice(0, 80)}…` : message.body}
+                    </span>
                   </span>
-                </span>
-              </label>
+                }
+                onChange={handlePick}
+              />
             </li>
           ))}
         </ul>

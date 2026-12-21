@@ -84,7 +84,7 @@ const Swatches = ({ label, icon, colors, value, onPick }: SwatchesProps) => {
             type="button"
             title="None"
             aria-label="None"
-            className="border-ui-line-strong text-ui-fg-subtle flex size-5 cursor-pointer items-center justify-center rounded-full border text-[10px]"
+            className="border-ui-line-strong text-ui-fg-subtle flex size-5 cursor-pointer items-center justify-center rounded-full border text-[11px]"
             onClick={handleNone}
           >
             <i className="fa-solid fa-slash" aria-hidden />

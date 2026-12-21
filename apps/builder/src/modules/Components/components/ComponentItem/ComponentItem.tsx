@@ -157,7 +157,7 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
           </div>
           <div className="text-ui-fg-subtle flex items-center gap-1.5 truncate text-[11px]">
             {open && (
-              <span className="bg-primary-500 rounded-sm px-1 text-[10px] leading-4 font-semibold text-white">
+              <span className="bg-primary-500 rounded-sm px-1 text-[11px] leading-4 font-semibold text-white">
                 Editing
               </span>
             )}

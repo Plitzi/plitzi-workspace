@@ -41,7 +41,7 @@ const ElementFlagGate = ({ gate, flagNames: names, isPage = false, onUpdate }: E
   const offWhile = gate ? `${gate.name} is ${gate.is ? 'off' : 'on'}` : '';
   const effect = isPage
     ? `This page is not found while ${offWhile}.`
-    : `Not rendered at all while ${offWhile} — in the canvas too. Force the flag in Feature Flags to see the other side.`;
+    : `Not rendered at all while ${offWhile} — in the canvas too. Force the flag in Feature flags to see the other side.`;
 
   return (
     <div className="flex flex-col gap-1">

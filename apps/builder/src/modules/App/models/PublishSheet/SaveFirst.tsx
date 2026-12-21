@@ -1,3 +1,4 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import { useCallback } from 'react';
 
 import { ENVIRONMENT_META } from '../../helpers/environments';
@@ -54,23 +55,22 @@ const SaveFirst = ({
   return (
     <div className="bg-ui-raised flex flex-col gap-2 rounded-lg px-3 py-2.5">
       {latest ? (
-        <label className="flex cursor-pointer items-start gap-2.5">
-          <input
-            type="checkbox"
-            className="accent-primary-500 mt-0.5 size-4"
-            checked={checked}
-            onChange={handleChecked}
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-ui-fg text-sm">Keep your current changes as a new {label} version first</span>
-            <span className="text-ui-fg-subtle text-xs">
-              {changes ? `${countOf(changes.total)} since v${String(latest.revision)}. ` : ''}
-              {checked
-                ? 'They go out with this publish.'
-                : `Unchecked, it shows v${String(latest.revision)}; your changes wait in the editor.`}
+        <Checkbox
+          size="xs"
+          checked={checked}
+          label={
+            <span className="ml-1.5 flex flex-col gap-0.5 font-normal">
+              <span className="text-ui-fg text-sm">Keep your current changes as a new {label} version first</span>
+              <span className="text-ui-fg-subtle text-xs">
+                {changes ? `${countOf(changes.total)} since v${String(latest.revision)}. ` : ''}
+                {checked
+                  ? 'They go out with this publish.'
+                  : `Unchecked, it shows v${String(latest.revision)}; your changes wait in the editor.`}
+              </span>
             </span>
-          </span>
-        </label>
+          }
+          onChange={handleChecked}
+        />
       ) : (
         <span className="text-ui-fg text-sm">
           {label} has no versions yet: your current changes are kept as its first.

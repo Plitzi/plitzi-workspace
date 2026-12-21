@@ -47,7 +47,7 @@ const InstanceTools = ({ instanceId, componentId }: InstanceToolsProps) => {
   const handleDetach = useCallback(async () => {
     const confirmed = await showDialog(
       <Modal.Header>
-        <h4>Detach Instance</h4>
+        <h4>Detach instance</h4>
       </Modal.Header>,
       <Modal.Body className="p-4">
         <h4>

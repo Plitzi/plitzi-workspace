@@ -43,7 +43,7 @@ const OthersOutline = ({ outlineWidth, outlineStyle, outlineColor, outlineOffset
       <CategorySection label="">
         <CategoryOption
           keys={['outline-width']}
-          label="Outline Width"
+          label="Outline width"
           value={outlineWidth}
           onChange={onChange?.('outline-width')}
           type="metric"
@@ -51,7 +51,7 @@ const OthersOutline = ({ outlineWidth, outlineStyle, outlineColor, outlineOffset
         />
         <CategoryOption
           keys={['outline-offset']}
-          label="Outline Offset"
+          label="Outline offset"
           value={outlineOffset}
           onChange={onChange?.('outline-offset')}
           type="metric"

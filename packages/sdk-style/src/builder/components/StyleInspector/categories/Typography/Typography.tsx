@@ -116,7 +116,7 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
         />
         <CategoryOption
           keys={['line-height']}
-          label="Line Height"
+          label="Line height"
           value={lineHeight}
           onChange={handleChange('line-height')}
           type="metric"

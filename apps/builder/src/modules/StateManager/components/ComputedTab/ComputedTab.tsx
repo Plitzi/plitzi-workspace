@@ -34,7 +34,7 @@ const ComputedTab = () => {
               {preview(current[name])}
             </span>
           </div>
-          <span className="text-ui-fg-subtle truncate font-mono text-[10px]" title={template}>
+          <span className="text-ui-fg-subtle truncate font-mono text-[11px]" title={template}>
             {template}
           </span>
         </div>

@@ -51,7 +51,7 @@ describe('RawStyle', () => {
   it('says when it is folded or opened, by its name', () => {
     const onCollapse = vi.fn();
     inspected(<RawStyle selectors={[]} isCollapsed onCollapse={onCollapse} />);
-    fireEvent.click(screen.getByText('Raw Style'));
+    fireEvent.click(screen.getByText('Raw style'));
 
     expect(onCollapse).toHaveBeenCalledWith('rawStyle', false);
   });

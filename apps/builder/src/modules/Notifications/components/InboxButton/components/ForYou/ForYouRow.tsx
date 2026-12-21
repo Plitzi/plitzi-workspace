@@ -33,7 +33,7 @@ const ForYouRow = ({ id, icon, title, said, at, onOpen }: ForYouRowProps) => {
           <span className="text-ui-fg truncate font-medium">{title}</span>
           {said && <span className="text-ui-fg-muted line-clamp-2">{said}</span>}
         </span>
-        <span className="text-ui-fg-subtle shrink-0 text-[10px]">{agoShort(at)}</span>
+        <span className="text-ui-fg-subtle shrink-0 text-[11px]">{agoShort(at)}</span>
       </button>
     </li>
   );

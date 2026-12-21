@@ -52,7 +52,7 @@ const Element = ({ component, partOf }: ElementProps) => {
         )}
       </div>
       <span className="text-ui-fg line-clamp-2 w-full text-[11px] leading-tight break-words">{label}</span>
-      {partOf && <span className="text-ui-fg-subtle line-clamp-1 w-full text-[10px] leading-tight">in {partOf}</span>}
+      {partOf && <span className="text-ui-fg-subtle line-clamp-1 w-full text-[11px] leading-tight">in {partOf}</span>}
     </div>
   );
 };

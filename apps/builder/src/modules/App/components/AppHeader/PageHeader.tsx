@@ -15,15 +15,16 @@ const PageHeader = () => {
   const isHome = get(pageDefinitions, `${currentPageId}.attributes.default`, false) as boolean;
 
   return (
-    <div
-      className="flex w-31.5 min-w-16 shrink cursor-pointer items-center gap-1 text-xs select-none"
-      title={pageLabel}
+    <button
+      type="button"
+      className="focus-visible:ring-primary-500 flex h-8 w-31.5 min-w-16 shrink cursor-pointer items-center gap-1 rounded-md text-left text-xs outline-none select-none focus-visible:ring-2"
+      title={`${pageLabel} — open the pages`}
       onClick={handleClick}
     >
       {!isHome && <i className="fa-solid fa-file" />}
       {isHome && <i className="fas fa-home" />}
       <span className="truncate font-bold">{pageLabel}</span>
-    </div>
+    </button>
   );
 };
 

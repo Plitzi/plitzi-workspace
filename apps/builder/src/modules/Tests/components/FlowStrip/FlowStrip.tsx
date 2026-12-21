@@ -139,7 +139,7 @@ const FlowStrip = (props: FlowStripProps) => {
               )}
               {moment.checks.length > 0 && (
                 <ol className="ml-3 flex flex-col gap-1.5 border-l-2 border-emerald-500/40 pl-3">
-                  <li className="text-[10px] font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
+                  <li className="text-[11px] font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
                     Then
                   </li>
                   {moment.checks.map(card)}

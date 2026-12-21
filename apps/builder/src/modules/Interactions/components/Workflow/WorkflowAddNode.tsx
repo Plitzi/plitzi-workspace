@@ -59,7 +59,6 @@ const WorkflowAddNode = ({
             })}
           />
         </div>
-        {/* {concatenateBottom && <div className="bg-gray-700 group-hover:bg-ui-hover w-1 h-4" />} */}
       </div>
     </div>
   );

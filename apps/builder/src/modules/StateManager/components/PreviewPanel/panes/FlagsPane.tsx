@@ -43,7 +43,7 @@ const FlagsPane = () => {
   if (names.length === 0) {
     return (
       <p className="text-ui-fg-subtle px-1 text-[11px]">
-        This space declares no feature flag. Add one in Feature Flags to switch it here.
+        This space declares no feature flag. Add one in Feature flags to switch it here.
       </p>
     );
   }
@@ -62,7 +62,7 @@ const FlagsPane = () => {
             />
             <span className="flex min-w-0 grow flex-col">
               <span className="text-ui-fg truncate font-mono text-xs">{name}</span>
-              <span className="text-ui-fg-subtle text-[10px]">
+              <span className="text-ui-fg-subtle text-[11px]">
                 {on ? 'On' : 'Off'} · {reasonOf(resolution)}
               </span>
             </span>

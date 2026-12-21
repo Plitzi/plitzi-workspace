@@ -107,7 +107,7 @@ const FlowRow = ({
             {journey.tags.map(each => (
               <span
                 key={each}
-                className={clsx('rounded-full border px-1.5 text-[10px] leading-4', {
+                className={clsx('rounded-full border px-1.5 text-[11px] leading-4', {
                   'border-primary-400 text-primary-700 dark:text-primary-200': each === tag,
                   'border-ui-line text-ui-fg-subtle': each !== tag
                 })}
@@ -148,7 +148,7 @@ const FlowRow = ({
             type="button"
             title={onServer.ok ? 'Passed on the server: view the run' : 'Failed on the server: view the run'}
             className={clsx(
-              'hover:bg-ui-hover flex h-5 cursor-pointer items-center gap-1 rounded px-1 text-[10px] font-medium',
+              'hover:bg-ui-hover flex h-5 cursor-pointer items-center gap-1 rounded px-1 text-[11px] font-medium',
               onServer.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
             )}
             onClick={event => {

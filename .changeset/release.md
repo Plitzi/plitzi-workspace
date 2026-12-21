@@ -114,4 +114,15 @@
 - **A snippet dropped can be undone whole**: its elements, then its classes.
 - **A panel whose read fails says so** instead of loading for ever; a branch that could not be removed says why. Enter
   makes the branch its form names.
-- The motion summary names the header's wand as what holds the motion still, not a pause glyph.
+- The motion summary names the header's motion button as what holds the motion still, not a pause glyph.
+- **The header's buttons are 28 px squares**, not 16 px icons: easier to press, lit under the pointer, reached by a
+  keyboard (the element outlines and the page's name were not). The motion's is a film strip — the agent's wand was
+  drawn twice — and Activity is opened from the right rail alone, where it already was.
+- **A toast follows the theme and covers no control**: under the header and beside the right rail, where it hid Publish.
+  Needs the plitzi-ui release that draws it with the UI's tokens.
+- **The element's tabs show their whole names** (Style, Settings, Bindings, Motion, Interactions): half a pixel short,
+  every one was cut.
+- **Unchecked boxes are seen**: the map's legend, Publish, a branch's comparison and sharing a comment drew none.
+- **The Pages panel opens on one row** — find a page, new folder, new layout, new page — and the State Manager gives its
+  room to the names of the keys; what its signs mean is on each column's heading.
+- Labels are in sentence case throughout ("Set as home page", "Line height"), and no words are smaller than 11 px.

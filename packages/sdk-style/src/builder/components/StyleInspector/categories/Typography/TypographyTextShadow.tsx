@@ -14,7 +14,7 @@ const ADDED = serializeShadow({ ...DEFAULT_SHADOW, y: '1px', blur: '2px' }, { wi
 
 const TypographyTextShadow = ({ value, onChange }: TypographyTextShadowProps) => (
   <ShadowList
-    label="Text Shadow"
+    label="Text shadow"
     keys={TEXT_SHADOW_KEYS}
     addLabel="Add text shadow"
     withSpread={false}

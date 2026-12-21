@@ -71,7 +71,7 @@ const ComponentForm = ({ declaration, slotChoices = [], pageFolders = [], onClos
       {/* A component with many props is taller than the screen: the fields scroll, never the buttons below them. */}
       <Form.Body className="max-h-[calc(100dvh-14rem)] overflow-y-auto pr-1">
         <div className="grid grid-cols-2 gap-3">
-          <Form.Input name="label" label="Component Name" size="xs" />
+          <Form.Input name="label" label="Component name" size="xs" />
           <Form.Select name="folder" label="Folder" placeholder="None" size="xs">
             {pageFolders.map(({ id, name }) => (
               <option key={id} value={id}>

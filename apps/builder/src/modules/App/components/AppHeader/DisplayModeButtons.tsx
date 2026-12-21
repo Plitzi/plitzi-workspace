@@ -1,17 +1,17 @@
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import DesktopWithMobile from '@plitzi/plitzi-ui/icons/DesktopWithMobile';
 import { useCallback, use, memo } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 
 import HeaderMenu from './HeaderMenu';
+import ToolGroup, { ToolButton } from '../ToolGroup';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
 
-const DEVICES: readonly { mode: DisplayMode; label: string; icon: string }[] = [
-  { mode: 'desktop', label: 'Desktop', icon: 'fas fa-desktop' },
-  { mode: 'tablet', label: 'Tablet', icon: 'fas fa-tablet-alt' },
-  { mode: 'mobile', label: 'Mobile', icon: 'fas fa-mobile-alt' }
+const DEVICES: readonly { mode: DisplayMode; label: string; title: string; icon: string }[] = [
+  { mode: 'desktop', label: 'Desktop', title: 'Mode: Desktop', icon: 'fas fa-desktop' },
+  { mode: 'tablet', label: 'Tablet', title: 'Mode: Tablet', icon: 'fas fa-tablet-alt' },
+  { mode: 'mobile', label: 'Mobile', title: 'Mode: Mobile', icon: 'fas fa-mobile-alt' }
 ];
 
 /**
@@ -22,12 +22,6 @@ const DisplayModeButtons = () => {
   const { displayMode, setDisplayMode, mobilePreview, setMobilePreview } = use(AppContext);
 
   const handleMobilePreview = useCallback(() => setMobilePreview(state => !state), [setMobilePreview]);
-
-  const handleClickModeDesktop = useCallback(() => setDisplayMode('desktop'), [setDisplayMode]);
-
-  const handleClickModeTablet = useCallback(() => setDisplayMode('tablet'), [setDisplayMode]);
-
-  const handleClickModeMobile = useCallback(() => setDisplayMode('mobile'), [setDisplayMode]);
 
   const current = DEVICES.find(device => device.mode === displayMode) ?? DEVICES[0];
 
@@ -69,38 +63,24 @@ const DisplayModeButtons = () => {
           }
         ]}
       />
-      <IconGroup gap={4} className="hidden min-[1920px]:flex">
-        <IconGroup.Icon
-          className="relative"
-          cursor="pointer"
+      <ToolGroup label="Device" className="hidden min-[1920px]:flex">
+        <ToolButton
           title="Show the mobile layout beside the canvas"
           active={mobilePreview}
           onClick={handleMobilePreview}
         >
           <DesktopWithMobile />
-        </IconGroup.Icon>
-        <IconGroup.Icon
-          icon="fas fa-desktop"
-          title="Mode: Desktop"
-          cursor="pointer"
-          onClick={handleClickModeDesktop}
-          active={displayMode === 'desktop'}
-        />
-        <IconGroup.Icon
-          icon="fas fa-tablet-alt"
-          title="Mode: Tablet"
-          cursor="pointer"
-          onClick={handleClickModeTablet}
-          active={displayMode === 'tablet'}
-        />
-        <IconGroup.Icon
-          icon="fas fa-mobile-alt"
-          title="Mode: Mobile"
-          cursor="pointer"
-          onClick={handleClickModeMobile}
-          active={displayMode === 'mobile'}
-        />
-      </IconGroup>
+        </ToolButton>
+        {DEVICES.map(device => (
+          <ToolButton
+            key={device.mode}
+            icon={device.icon}
+            title={device.title}
+            active={displayMode === device.mode}
+            onClick={() => setDisplayMode(device.mode)}
+          />
+        ))}
+      </ToolGroup>
     </>
   );
 };

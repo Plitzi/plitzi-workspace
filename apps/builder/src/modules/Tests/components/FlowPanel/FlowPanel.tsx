@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
@@ -8,6 +7,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { journeyStartWarnings } from '@plitzi/sdk-authoring';
 import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 
 import {
   elementNameOf,
@@ -236,24 +236,23 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 ))}
               </Select>
             </span>
-            <IconGroup
-              gap={4}
-              className={clsx('h-8', {
-                'rounded-md ring-2 ring-amber-400 ring-offset-1 ring-offset-white dark:ring-offset-zinc-900':
-                  placed?.device.length
+            <ToolGroup
+              label="Device"
+              className={clsx({
+                'ring-2 ring-amber-400 ring-offset-1 ring-offset-white dark:ring-offset-zinc-900': placed?.device.length
               })}
             >
               {DEVICES.map(device => (
-                <IconGroup.Icon
+                <ToolButton
                   key={device.width}
                   icon={device.icon}
                   title={device.title}
-                  cursor={locked ? 'disabled' : 'pointer'}
+                  disabled={locked}
                   active={(flow.width ?? 1440) === device.width}
-                  onClick={locked ? undefined : handleWidth(device.width)}
+                  onClick={handleWidth(device.width)}
                 />
               ))}
-            </IconGroup>
+            </ToolGroup>
             <Select
               size="sm"
               name="as"

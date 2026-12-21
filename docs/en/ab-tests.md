@@ -141,7 +141,7 @@ empty tab is. **In the preview**, the canvas shows the page to a simulated visit
 the facts the audiences read (`visitorSimulation`, laid over the device the canvas is sized as, the editor's language
 and a first visit — `useSimulatedVisitor`, published as the page's `visitor`) and the date the time windows are read
 at (`simulatedAt`, the page's `clock`; the editor's own until chosen). While editing a time window always shows what it
-holds. A rolled-out flag answers its own value there; the Feature Flags panel forces it.
+holds. A rolled-out flag answers its own value there; the Feature flags panel forces it.
 
 ## Authoring and the linter
 

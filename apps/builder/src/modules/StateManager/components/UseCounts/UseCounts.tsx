@@ -13,7 +13,7 @@ const UseCounts = ({ reads, writes, onClick }: UseCountsProps) => {
   const counts = (
     <>
       {reads.length}
-      <span className="text-ui-line-strong mx-0.5">/</span>
+      <span className="mx-0.5">/</span>
       {writes.length}
     </>
   );

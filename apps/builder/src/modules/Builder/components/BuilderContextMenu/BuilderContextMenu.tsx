@@ -296,13 +296,13 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
         <div className="flex w-full flex-col">
           <BuilderContextSubMenu onClick={handleClickParent} iframeDOM={iframeDOM} items={subMenuMemo} />
           <div className="bg-ui-active my-1 h-px" />
-          <BuilderContextMenuItem title="Copy Element" shortcut={withModifier('C')} onClick={handleClickCopy}>
+          <BuilderContextMenuItem title="Copy element" shortcut={withModifier('C')} onClick={handleClickCopy}>
             <i className="fas fa-copy" />
           </BuilderContextMenuItem>
-          <BuilderContextMenuItem title="Duplicate Element" onClick={handleClickDuplicate}>
+          <BuilderContextMenuItem title="Duplicate element" onClick={handleClickDuplicate}>
             <i className="far fa-clone" />
           </BuilderContextMenuItem>
-          <BuilderContextMenuItem title="Open Tools" onClick={handleClickTools}>
+          <BuilderContextMenuItem title="Open tools" onClick={handleClickTools}>
             <i className="fa-solid fa-sliders" />
           </BuilderContextMenuItem>
           {!!items && !!rootPage && (

@@ -47,7 +47,7 @@ const ResourceDirectoryForm = ({
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
-        <Form.Input name="name" label="Directory Name" size="xs" />
+        <Form.Input name="name" label="Directory name" size="xs" />
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm">

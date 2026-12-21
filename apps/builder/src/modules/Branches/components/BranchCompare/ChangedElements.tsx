@@ -17,7 +17,7 @@ const Chip = ({ id, onReveal }: ChipProps) => {
     <button
       type="button"
       title={`Bring “${id}” into view`}
-      className="border-primary-400/50 text-primary-700 hover:bg-primary-50 dark:text-primary-200 dark:hover:bg-primary-400/15 cursor-pointer rounded-full border px-2 font-mono text-[10px]"
+      className="border-primary-400/50 text-primary-700 hover:bg-primary-50 dark:text-primary-200 dark:hover:bg-primary-400/15 cursor-pointer rounded-full border px-2 font-mono text-[11px]"
       onClick={handleClick}
     >
       {id}

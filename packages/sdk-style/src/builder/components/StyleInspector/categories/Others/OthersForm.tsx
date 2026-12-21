@@ -29,7 +29,7 @@ const OthersForm = ({ accentColor, caretColor, colorScheme, onChange }: OthersFo
           onChange={onChange?.('caret-color')}
         />
       </CategorySection>
-      <CategorySection label="Color Scheme" keys={['color-scheme']}>
+      <CategorySection label="Color scheme" keys={['color-scheme']}>
         <CategoryOption value={colorScheme} onChange={onChange?.('color-scheme')} type="select">
           <option value="normal">Normal</option>
           <option value="light">Light</option>

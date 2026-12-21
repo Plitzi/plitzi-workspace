@@ -57,7 +57,7 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
         </span>
         {/* What it opens, said on every link: the draft, or a branch. */}
         <span
-          className="border-ui-line text-ui-fg-muted shrink-0 truncate rounded-full border px-1.5 text-[10px]"
+          className="border-ui-line text-ui-fg-muted shrink-0 truncate rounded-full border px-1.5 text-[11px]"
           title={
             link.branch === undefined
               ? 'Opens the draft'

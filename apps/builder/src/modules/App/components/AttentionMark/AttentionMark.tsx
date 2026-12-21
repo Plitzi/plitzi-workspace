@@ -24,7 +24,7 @@ const AttentionMark = ({ count, tone = 'caution', label }: AttentionMarkProps) =
       aria-label={label}
       title={label}
       className={clsx(
-        'inline-flex min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums',
+        'inline-flex min-w-4.5 items-center justify-center rounded-full px-1.5 text-[11px] leading-4 font-semibold tabular-nums',
         tone === 'danger'
           ? 'bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300'
           : 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'

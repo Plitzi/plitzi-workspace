@@ -70,7 +70,7 @@ const ItemActions = ({
 
       const response = await showDialog(
         <Modal.Header>
-          <h4>Set Home Page</h4>
+          <h4>Set as home page</h4>
         </Modal.Header>,
         <Modal.Body>
           <div className="px-4 py-2">
@@ -244,7 +244,7 @@ const ItemActions = ({
           cursor="pointer"
           intent="primary"
           icon="fas fa-home"
-          title="Set Home Page"
+          title="Set as home page"
           onClick={handleClickSetHome}
         />
       )}
@@ -290,12 +290,12 @@ const ItemActions = ({
             size="xs"
             icon="fa-solid fa-magnifying-glass-minus"
             cursor="pointer"
-            title="Zoom Out"
+            title="Zoom out"
             onClick={onZoom}
           />
         )}
         {!zoom && (
-          <Icon size="xs" icon="fa-solid fa-magnifying-glass-plus" cursor="pointer" title="Zoom In" onClick={onZoom} />
+          <Icon size="xs" icon="fa-solid fa-magnifying-glass-plus" cursor="pointer" title="Zoom in" onClick={onZoom} />
         )}
         <Icon
           size="xs"
