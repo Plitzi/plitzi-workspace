@@ -358,6 +358,7 @@ const inspectHere = async (
     sentWith,
     ...(asked.status === undefined ? {} : { asked: asked.status }),
     notFoundPage,
+    ...(asked.noServer ? { noServer: true } : {}),
     ...(signedInAs === undefined ? {} : { signedInAs }),
     meant: handles ? meantPage(handles, pathname) : ''
   });

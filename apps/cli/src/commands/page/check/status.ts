@@ -21,6 +21,7 @@ export const statusIssuesOf = ({
   sentWith,
   asked,
   notFoundPage,
+  noServer = false,
   signedInAs,
   meant
 }: {
@@ -32,6 +33,8 @@ export const statusIssuesOf = ({
   asked?: number;
   /** The space's own page for an address nothing answers is what came. */
   notFoundPage: boolean;
+  /** Nothing decides a status here: see `CheckAsk.noServer`. */
+  noServer?: boolean;
   signedInAs?: string;
   /** Which page of the space the address may have meant, said after the no-page issue. */
   meant: string;
@@ -50,7 +53,7 @@ export const statusIssuesOf = ({
         ];
   }
 
-  if (notFoundPage && sentWith !== undefined && sentWith !== 404) {
+  if (notFoundPage && !noServer && sentWith !== undefined && sentWith !== 404) {
     return [
       {
         code: 'page-status',

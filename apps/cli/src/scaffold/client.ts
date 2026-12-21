@@ -1,3 +1,4 @@
+import { ICON_LINK, SDK_STYLE_IMPORTS, devToolsStyles, iconFiles } from './browserPage';
 import { CLI_DIR, DEV_SERVER_FILE, MAIN_FILE, SERVER_RECORD_ENV } from './paths';
 
 import type { CreateAnswers, ProjectFiles } from './types';
@@ -16,6 +17,7 @@ const indexHtml = ({ name }: CreateAnswers): string => `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${name}</title>
+    ${ICON_LINK}
   </head>
   <body>
     <div id="plitzi-root"></div>
@@ -24,37 +26,12 @@ const indexHtml = ({ name }: CreateAnswers): string => `<!doctype html>
 </html>
 `;
 
-const viteConfig = (): string => `import { createReadStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+const viteConfig = (): string => `import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import { defineConfig, loadEnv } from 'vite';
 
 import type { Plugin } from 'vite';
-
-const require = createRequire(import.meta.url);
-
-/**
- * Serves the dev tools' stylesheet at the path the SDK asks for.
- *
- * They render into a shadow root, which cannot see this page's styles, so they fetch a stylesheet of their own —
- * from \`/plitzi-sdk-devtools.css\`, an absolute path that exists on a server serving the SDK's assets and
- * nowhere else. Importing the file instead does not work: Vite answers CSS with \`text/css\`, and neither a
- * \`<link>\` built from a \`?url\` import nor a dynamic \`?raw\` one survives that.
- *
- * So the file is served from where it is installed. Development only — which is the only place the panel is
- * authorised — and read from \`node_modules\` on each request, so it cannot go stale against the installed SDK.
- */
-const devToolsStylesheet = (): Plugin => ({
-  name: 'plitzi-devtools-stylesheet',
-  apply: 'serve',
-  configureServer(server) {
-    server.middlewares.use('/plitzi-sdk-devtools.css', (_request, response) => {
-      response.setHeader('Content-Type', 'text/css');
-      createReadStream(require.resolve('@plitzi/plitzi-sdk/plitzi-sdk-devtools.css')).pipe(response);
-    });
-  }
-});
 
 /**
  * Writes where Vite serves the page — the port it took, 5173 or the next free one, and the scheme — to
@@ -95,7 +72,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [devToolsStylesheet(), recordServer()],
+    plugins: [recordServer()],
     server: {
       host: env.HOST || '127.0.0.1',
       // \`PORT\` for a server of the visual suite's own; 5173 otherwise, as Vite's.
@@ -133,9 +110,7 @@ const PLUGINS = `/**
  * there, and Vite picks it up. There is no server here, so the plugins are part of this project's bundle and
  * hot-replaced like any other module; see \`${CLI_DIR}/README.md\`.
  */
-const pluginModules = import.meta.glob<{ default: RenderPlugins[string]['component'] }>('./plugins/*/index.{ts,tsx}', {
-  eager: true
-});
+const pluginModules = import.meta.glob<{ default: PluginComponent }>('./plugins/*/index.{ts,tsx}', { eager: true });
 
 /** The folder a plugin's file is in: \`./plugins/StatCard/index.ts\` is \`StatCard\`. */
 const folderOf = (file: string): string => file.split('/').at(-2) ?? '';
@@ -156,10 +131,9 @@ import { authorSpace } from '@plitzi/sdk-authoring';
 import { space } from './space/index.ts';
 
 import '../${CLI_DIR}/preflight.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk-icons.css';
+${SDK_STYLE_IMPORTS}
 
-import type { RenderPlugins } from '@plitzi/plitzi-sdk';
+import type { PluginComponent, RenderPlugins } from '@plitzi/plitzi-sdk';
 import type { PluginDeclarationData, SpaceSpec } from '@plitzi/sdk-authoring';
 
 ${PLUGINS}
@@ -196,7 +170,8 @@ const mount = (spec: SpaceSpec) =>
        * The page AUTHORISING the dev tools: the badge, and shift+alt+D for the panel — logs, the store, the
        * elements, the variables. Development only, because a published site has no business offering them.
        */
-      debugMode: import.meta.env.DEV
+      debugMode: import.meta.env.DEV,
+      ${devToolsStyles('      ')}
     },
     plugins
   );
@@ -227,10 +202,9 @@ if (import.meta.hot) {
 const cloudMain = (): string => `import { render } from '@plitzi/plitzi-sdk';
 
 import '../${CLI_DIR}/preflight.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk-icons.css';
+${SDK_STYLE_IMPORTS}
 
-import type { RenderPlugins } from '@plitzi/plitzi-sdk';
+import type { PluginComponent, RenderPlugins } from '@plitzi/plitzi-sdk';
 
 ${PLUGINS}
 
@@ -254,7 +228,8 @@ render(
     environment: import.meta.env.VITE_PLITZI_ENVIRONMENT ?? 'main',
     // The page is ours, so render into the document rather than into the SDK's default iframe.
     renderMode: 'raw',
-    debugMode: true
+    debugMode: true,
+    ${devToolsStyles('    ')}
   },
   plugins
 );
@@ -264,5 +239,6 @@ export const clientFiles = (answers: CreateAnswers): ProjectFiles => ({
   'index.html': indexHtml(answers),
   'vite.config.ts': viteConfig(),
   [`${CLI_DIR}/preflight.css`]: preflightCss(),
+  ...iconFiles(),
   [MAIN_FILE]: answers.source === 'cloud' ? cloudMain() : localMain()
 });

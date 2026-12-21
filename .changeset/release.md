@@ -67,6 +67,14 @@
 - **Authoring codes**: `first-image-not-prioritized` and `images-not-lazy` say they look in the block a page opens
   with; `repeated-shape` says the same sections on mostly the same pages come as one suggestion.
 
+## CLI
+
+- **A new browser-rendered project (`plitzi create --mode client`) passes its own `plitzi verify`**: its `src/main.ts` did
+  not typecheck, the dev tools' two stylesheets and the first page's mark answered 404, and its page for an address
+  nothing answers was asked a 404 no Vite server sends. In a project made before: type the plugin modules with
+  `PluginComponent` (now exported by `@plitzi/plitzi-sdk`), and hand `render` `sdkDevToolsStylePath` and
+  `sdkIconsStylePath`, each a `?url` import of the SDK's sheet — `plitzi upgrade` shows the entry point as it is now.
+
 ## Builder
 
 - **An edit is saved on the element it was made on**: typed and followed at once by a click on another element, it was

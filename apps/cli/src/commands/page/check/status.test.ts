@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { NOT_FOUND_PROBE } from './space';
 import { statusIssuesOf } from './status';
 
 const at = { pathname: '/r/rooftop-sessions', width: 1440, notFoundPage: false, meant: '' };
@@ -19,5 +20,14 @@ describe("a page's status, beside what was asked", () => {
     expect(statusIssuesOf({ ...at, sentWith: 200, notFoundPage: true }).map(issue => issue.code)).toEqual([
       'page-status'
     ]);
+  });
+
+  // A new browser-rendered project failed its own `verify` on a page no server of its own sends: Vite answers every
+  // address with the same document.
+  it('asks no 404 of a project with no server, and still says an address that is no page of it', () => {
+    const served = { ...at, sentWith: 200, notFoundPage: true, noServer: true };
+
+    expect(statusIssuesOf(served).map(issue => issue.code)).toEqual(['no-page']);
+    expect(statusIssuesOf({ ...served, pathname: NOT_FOUND_PROBE })).toEqual([]);
   });
 });

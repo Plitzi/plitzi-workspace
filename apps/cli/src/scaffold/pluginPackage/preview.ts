@@ -1,6 +1,7 @@
 import { blankTemplateFiles } from '@plitzi/sdk-authoring';
 
 import { htmlText } from './quote';
+import { ICON_LINK, SDK_STYLE_IMPORTS, devToolsStyles, iconFiles } from '../browserPage';
 
 import type { PluginNames } from './names';
 import type { ProjectFiles } from '../types';
@@ -19,6 +20,7 @@ const indexHtml = ({ title }: PluginNames): string => `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${htmlText(title)} — preview</title>
+    ${ICON_LINK}
   </head>
   <body>
     <div id="plitzi-root"></div>
@@ -49,8 +51,7 @@ import { elements } from '../src/elements.ts';
 import { space } from './space/index.ts';
 
 import './preflight.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk.css';
-import '@plitzi/plitzi-sdk/plitzi-sdk-icons.css';
+${SDK_STYLE_IMPORTS}
 
 import type { SpaceSpec } from '@plitzi/sdk-authoring';
 
@@ -80,7 +81,8 @@ const mount = (spec: SpaceSpec) => {
       renderMode: 'raw',
       environment: 'main',
       // The dev tools — shift+alt+D for the panel: logs, the store, the elements, what a flow did.
-      debugMode: import.meta.env.DEV
+      debugMode: import.meta.env.DEV,
+      ${devToolsStyles('      ')}
     },
     plugins
   );
@@ -105,6 +107,7 @@ if (import.meta.hot) {
 export const previewFiles = ([main, ...others]: PluginNames[]): ProjectFiles => ({
   'index.html': indexHtml(main),
   'preview/preflight.css': preflightCss(),
+  ...iconFiles(),
   'preview/main.ts': mainFile(),
   // The space a new account starts with, carrying every element in its hero, authored from its declaration — an element
   // of its own type, as the builder adds one. The preview's to change: put each element where it will really live,

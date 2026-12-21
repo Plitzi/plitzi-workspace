@@ -588,6 +588,7 @@ export {
 
 export type {
   AnalyticsConfig,
+  PluginComponent,
   ElementContextValue,
   Element,
   Schema,

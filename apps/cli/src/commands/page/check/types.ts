@@ -313,6 +313,8 @@ export interface CheckAsk {
    * panel opened, a filter chosen) checked where it is drawn: a run's look read its check at rest, the notice unseen.
    */
   steps?: readonly ActingStep[];
+  /** A browser-rendered project on this machine, served by Vite: every address is sent the same document, with 200 — no status to judge. */
+  noServer?: true;
 }
 
 /**

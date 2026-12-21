@@ -357,15 +357,16 @@ export const recordedServer = async (root: string): Promise<{ port?: number; url
   }
 };
 
+/** Served by this machine to itself: a project's own server, never where a site is deployed. */
+export const isOnThisMachine = (origin: string): boolean =>
+  ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+
 /**
  * A server of this machine serving HTTPS: a project's own, with a certificate made for the browsers of its network
  * (mkcert) that nothing here was told to trust. What answers is checked by its name instead (`/health`).
  */
-export const isLocalTls = (origin: string): boolean => {
-  const { protocol, hostname } = new URL(origin);
-
-  return protocol === 'https:' && ['127.0.0.1', 'localhost', '[::1]'].includes(hostname);
-};
+export const isLocalTls = (origin: string): boolean =>
+  new URL(origin).protocol === 'https:' && isOnThisMachine(origin);
 
 /** `/health`, read the way the tools read the pages: a local certificate taken as it is. */
 export const readHealth = (origin: string): Promise<unknown> => {

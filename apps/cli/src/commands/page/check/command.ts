@@ -10,7 +10,7 @@ import { moduleSpace, projectSpace } from './space';
 import { reportText } from './text';
 import { themeIssues } from './themes';
 import { serverErrors } from './types';
-import { launchBrowser } from '../../../browser';
+import { isOnThisMachine, launchBrowser } from '../../../browser';
 import { HEALTH_PATH, markOf } from '../../../browser/health';
 import { originHere } from '../../../copies/copyServer';
 import { inTurns } from '../../../core/inTurns';
@@ -209,6 +209,9 @@ export const checkRoutes = async (
     return where;
   }
 
+  const asked: CheckAsk =
+    plitzi?.mode === 'client' && isOnThisMachine(where.origin) ? { ...options.asked, noServer: true } : options.asked;
+
   try {
     // The space authored while the browser starts: neither waits on the other (0.5 s and 0.3 s, one after the other).
     const [authored, browser] = await Promise.all([
@@ -255,7 +258,7 @@ export const checkRoutes = async (
               ...(options.height === undefined ? {} : { height: options.height })
             },
             authored,
-            options.asked,
+            asked,
             options.ssr,
             // A members' page read as the project's account from the start, as every page command reads it.
             options.account ?? (options.membersAt?.(route) === true ? options.projectAccount : undefined),

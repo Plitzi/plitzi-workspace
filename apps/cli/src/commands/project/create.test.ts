@@ -166,22 +166,23 @@ describe('the scaffold', () => {
   });
 
   /**
-   * The dev tools render into a shadow root, which cannot see the page's styles.
-   *
-   * The SDK's built-in default is an absolute `/plitzi-sdk-devtools.css`, which exists only on a server serving
-   * the SDK's own assets — so a browser-rendered project got the panel with no styling at all until it was handed
-   * a URL of its own.
+   * No server of Plitzi's answers for a browser-rendered page: the dev tools' sheets, which the SDK looks for beside
+   * its own module — where Vite does not put them — and Plitzi's icon answered 404, and the first `verify` failed.
    */
-  it('gives the dev tools a stylesheet the browser project actually serves', () => {
-    const files = scaffold(answers({ mode: 'client' }));
+  it('gives a browser-rendered page what a server of Plitzi’s would have answered', () => {
+    for (const source of ['local', 'cloud'] as const) {
+      const files = scaffold(answers({ mode: 'client', source }));
 
-    // Served at the path the SDK's own default asks for, from where the SDK is installed — so it cannot go stale
-    // and nothing is copied into the project.
-    expect(files['vite.config.ts']).toContain('/plitzi-sdk-devtools.css');
-    expect(files['vite.config.ts']).toContain("require.resolve('@plitzi/plitzi-sdk/plitzi-sdk-devtools.css')");
-    expect(files['vite.config.ts']).toContain("apply: 'serve'");
-    // Without it the entry does not typecheck: CSS side-effect imports and `import.meta.env` are its declarations.
-    expect(files['.plitzi/tsconfig.base.json']).toContain('vite/client');
+      expect(files['src/main.ts']).toContain(
+        "import devToolsStyle from '@plitzi/plitzi-sdk/plitzi-sdk-devtools.css?url';"
+      );
+      expect(files['src/main.ts']).toContain('sdkDevToolsStylePath: devToolsStyle');
+      expect(files['src/main.ts']).toContain('sdkIconsStylePath: iconsStyle');
+      expect(files['index.html']).toContain('href="/_plitzi/favicon.svg"');
+      expect(files['public/_plitzi/favicon.svg']).toContain('<svg');
+      // CSS side-effect imports, `?url` and `import.meta.env` are its declarations.
+      expect(files['.plitzi/tsconfig.base.json']).toContain('vite/client');
+    }
   });
 
   /**
@@ -338,9 +339,7 @@ describe('the scaffold', () => {
     // `serveProject` registers each folder of `src/plugins`, built on the server and rendered there — and Vite each
     // one's entry, `index.ts` or `index.tsx`, as the server does.
     expect(server).toContain("import { serveProject } from '@plitzi/sdk-server/project';");
-    expect(client).toContain(
-      "import.meta.glob<{ default: RenderPlugins[string]['component'] }>('./plugins/*/index.{ts,tsx}'"
-    );
+    expect(client).toContain("import.meta.glob<{ default: PluginComponent }>('./plugins/*/index.{ts,tsx}'");
     expect(client).toContain('{ component: module.default }');
     expect(client).not.toContain("import StatCard from './plugins/StatCard';");
   });
