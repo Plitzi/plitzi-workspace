@@ -4,8 +4,12 @@
 
 ## Builder
 
+- **plitzi-ui 1.6.54: one even scale of sizes**: controls side by side are 26, 32 and 38px at `xs`, `sm` and `md`, the
+  same in every one (a badge, a select, a colour picker stood 2 to 8px taller than the button or input beside them, and
+  `md` fields spoke in 16px words); a list's rows, tabs and an accordion's headers step 24, 28, 32px; an alert has a
+  field's room at its sides.
 - **The header's controls are one height, 32px**: the search, the zoom and the issues button stood 28, 26 and 28px
-  among 32px groups, with corners of their own. The zoom takes plitzi-ui's `sm`, which is 32px from its next release.
+  among 32px groups, with corners of their own.
 - **`fontsFromCss`, `fallbackForFamily` and `FontCatalogLookup` are gone from `@plitzi/sdk-shared/style`**: they read
   the font families another tool's CSS names, for the retired importer — nothing else used them.
 - **Transform And Import is retired**: the canvas header's button and its panel (`modules/Transformers`), and the
