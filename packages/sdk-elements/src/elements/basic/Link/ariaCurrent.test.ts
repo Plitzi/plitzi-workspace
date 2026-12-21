@@ -7,8 +7,16 @@ describe('ariaCurrent', () => {
 
   it('is the page shown, whatever its query, fragment or trailing slash', () => {
     expect(ariaCurrent('/carta', at, 'page')).toBe('page');
-    expect(ariaCurrent('/carta#vinos', at, 'page')).toBe('page');
+    expect(ariaCurrent('/carta#postres', at, 'page')).toBe('page');
     expect(ariaCurrent('/', 'https://shop.example.com/', 'page')).toBe('page');
+  });
+
+  // A one-page menu: each entry leads to the page shown, to a section of its own; only the one shown is current.
+  it('is a section the link names only while the page is at it', () => {
+    expect(ariaCurrent('/carta#vinos', at, 'page')).toBeUndefined();
+    expect(ariaCurrent('/carta#vinos', 'https://shop.example.com/carta', 'page')).toBeUndefined();
+    expect(ariaCurrent('/carta#vinos', 'https://shop.example.com/carta#vinos', 'page')).toBe('page');
+    expect(ariaCurrent('/#vinos', 'https://shop.example.com/carta#vinos', 'section')).toBe('true');
   });
 
   it('is not another page, a page below it, or a page with no address known', () => {

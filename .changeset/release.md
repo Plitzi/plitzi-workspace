@@ -33,6 +33,9 @@
 
 ## Elements
 
+- **A link to a section is current only while the page is at it**: a one-page menu's links all lead to the page shown,
+  each to a section of its own (`hash`), and every one of them was `aria-current` and lit as `current`. A section the
+  link names now has to be the one shown, as a query it names already had to.
 - **A `text` is a `<span>`, with a `subType` for what its words are**: it was a `<div>` styled inline, so a sentence
   written the natural way — a `p` of a text, a link and a text — was closed out of its paragraph by the browser, and
   the page failed to hydrate. It is now a `span`, or the phrase tag its `subType` names: `strong`, `em`, `b`, `i`,
@@ -41,6 +44,10 @@
 
 ## Authoring
 
+- **`page-path-unknown` reads `internal` links**: a path written as one (`/signup`) is authored `mode: 'internal'`,
+  which the router follows in place as a page's — the check read page mode alone, and never said a `/path` no page
+  answers. The 404 page authoring adds leads home only when a page answers there; the `from-tailwind` recipe linked to
+  a page it did not have.
 - **`explain <element>` says what it is drawn with**: before any class of the space — a heading's margins, an `h1`'s
   size — since a page has no reset besides; read off each declaration's default style.
 - **`id-taken` tells two names from one helper run twice**: two elements written by two lines of the code are two

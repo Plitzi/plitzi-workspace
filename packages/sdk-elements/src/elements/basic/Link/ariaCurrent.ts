@@ -6,12 +6,13 @@ const withoutTrailingSlash = (path: string): string => (path.length > 1 ? path.r
 const holds = (linked: string, shown: string, current: NonNullable<LinkProps['current']>): boolean =>
   shown === linked || (current === 'section' && shown.startsWith(linked === '/' ? '/' : `${linked}/`));
 
-/** An address as the comparison reads it: its path, decoded and without a trailing slash, and its query. */
-type Address = { path: string; query: URLSearchParams };
+/** An address as the comparison reads it: its path, decoded and without a trailing slash, its query and its section. */
+type Address = { path: string; query: URLSearchParams; section: string };
 
 const addressOf = (url: URL): Address => ({
   path: withoutTrailingSlash(decodeURI(url.pathname)),
-  query: url.searchParams
+  query: url.searchParams,
+  section: decodeURI(url.hash.replace(/^#/, ''))
 });
 
 /**
@@ -54,7 +55,8 @@ const linkedOf = (path: string, location: string): Address => {
  *
  * The fragment (`#plans`) is the same page, and so is any query the link does not name. A query it does name must be
  * the one shown: `/?window=6h` and `/?window=24h` are one path, and with the path alone every window's link was the
- * current one. Undefined while no address is known — nothing is current then.
+ * current one. So must a section it names: a one-page menu's links all lead to the page shown, and with the path alone
+ * every one of them was. Undefined while no address is known — nothing is current then.
  */
 export const ariaCurrent = (
   path: string,
@@ -69,7 +71,8 @@ export const ariaCurrent = (
     const shown = shownOf(location);
     const linked = linkedOf(path, location);
     const namedQuery = [...linked.query].every(([name, value]) => shown.query.getAll(name).includes(value));
-    if (!namedQuery || !holds(linked.path, shown.path, current)) {
+    const namedSection = linked.section === '' || linked.section === shown.section;
+    if (!namedQuery || !namedSection || !holds(linked.path, shown.path, current)) {
       return undefined;
     }
 

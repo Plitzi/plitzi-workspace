@@ -128,6 +128,26 @@ describe('Link Tests', () => {
     expect(getByText('Fuera').closest('a')?.hasAttribute('aria-current')).toBe(false);
   });
 
+  // A one-page menu: every entry leads to the page shown, each to a section of its own — they were all current.
+  it('says a section it leads to is current only while the page is at it', () => {
+    const at = { ...storeValue, navigation: { ...navigation, href: 'https://example.test/carta#vinos' } };
+    const { getByText } = render(
+      <StoreProvider value={at}>
+        <ElementContext value={skipHocEntry()}>
+          <Link mode="internal" href="carta" hash="postres">
+            Postres
+          </Link>
+          <Link mode="internal" href="carta" hash="vinos">
+            Vinos
+          </Link>
+        </ElementContext>
+      </StoreProvider>
+    );
+
+    expect(getByText('Postres').closest('a')?.hasAttribute('aria-current')).toBe(false);
+    expect(getByText('Vinos').closest('a')?.getAttribute('aria-current')).toBe('page');
+  });
+
   it('stays current on the pages under its section, as the current entry rather than the current page', () => {
     const at = { ...storeValue, navigation: { ...navigation, href: 'https://example.test/automations/runs/42' } };
     const { getByText } = render(

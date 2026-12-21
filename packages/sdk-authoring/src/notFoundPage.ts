@@ -8,7 +8,8 @@ const NOT_FOUND_ID = 'plitzi-not-found';
 
 /**
  * The page a space that declares none of its own answers an unknown address with — inside the home page's layout, so
- * a visitor who mistyped a link is still on the site: what was asked for is not here, and the way home.
+ * a visitor who mistyped a link is still on the site: what was asked for is not here, and the way home — when a page
+ * answers at home: one that does not would lead to this page again.
  */
 const defaultNotFoundPage = (home: PageSpec | undefined): PageSpec => ({
   id: NOT_FOUND_ID,
@@ -33,7 +34,7 @@ const defaultNotFoundPage = (home: PageSpec | undefined): PageSpec => ({
       children: [
         heading('Page not found', { id: `${NOT_FOUND_ID}-title`, subType: 'h1' }),
         paragraph({ id: `${NOT_FOUND_ID}-text`, content: 'There is nothing at this address.' }),
-        link({ id: `${NOT_FOUND_ID}-home`, href: '/', content: 'Back to the home page' })
+        ...(home ? [link({ id: `${NOT_FOUND_ID}-home`, href: '/', content: 'Back to the home page' })] : [])
       ]
     })
   ]

@@ -233,7 +233,19 @@ describe('lintSpace', () => {
         schema.flat['to-about'].definition.bindings = { attributes: [{ id: 'b1', to: 'href', source: 'state.slug' }] };
       });
 
+      // A path written as one is authored `internal`: the router follows it in place all the same.
+      const internal = withChange(({ schema }) => {
+        schema.flat['to-about'].attributes.href = 'signup';
+        schema.flat['to-about'].attributes.mode = 'internal';
+      });
+      const internalHome = withChange(({ schema }) => {
+        schema.flat['to-about'].attributes.href = '/';
+        schema.flat['to-about'].attributes.mode = 'internal';
+      });
+
       expect(warningsOf(typo)).toContain('page-path-unknown');
+      expect(warningsOf(internal)).toContain('page-path-unknown');
+      expect(warningsOf(internalHome)).not.toContain('page-path-unknown');
       expect(warningsOf(file)).not.toContain('page-path-unknown');
       expect(warningsOf(bound)).not.toContain('page-path-unknown');
     });

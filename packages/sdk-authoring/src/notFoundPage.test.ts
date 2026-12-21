@@ -41,6 +41,21 @@ describe('the page for an address no page answers', () => {
     expect(suggestions.map(suggestion => suggestion.code)).toEqual(['not-found-page']);
   });
 
+  // No page answers at home: a link there would lead to this page again, and was warned as a path no page answers.
+  it('leads home only when a page answers there', () => {
+    const withHome = authorSpace(space([home]));
+    const withoutHome = authorSpace({
+      name: 'Rooms',
+      settings: IDENTITY,
+      permanentUrl: 'rooms',
+      pages: [{ id: 'room', name: 'Room', slug: 'rooms/:id', body: [container({ subType: 'main' })] }]
+    });
+
+    expect(withHome.schema.flat).toHaveProperty('plitzi-not-found-home');
+    expect(withoutHome.schema.flat).not.toHaveProperty('plitzi-not-found-home');
+    expect(withoutHome.warnings).toEqual([]);
+  });
+
   it('is the space’s own when it declares one', () => {
     const notFound: PageSpec = {
       id: 'lost',

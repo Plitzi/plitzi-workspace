@@ -245,7 +245,7 @@ describe('a declaration TypeScript never saw', () => {
     const { warnings } = authoring.authorSpace(
       space([
         { type: 'kanbanBoard', id: 'c' },
-        authoring.link({ id: 'about', href: '/about', label: 'About us' }),
+        authoring.link({ id: 'about', href: '/', label: 'Home' }),
         authoring.link({ id: 'mail', href: 'mailto:a@b.c', mode: 'external', label: 'Write to us' })
       ]),
       { pluginTypes: ['kanbanBoard'] }

@@ -379,11 +379,23 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
   }
 
   const { href, mode } = attributes;
-  if (type === 'link' && (mode ?? 'page') === 'page' && typeof href === 'string') {
-    // A bound href is where it starts, not where it leads: the binding writes the path it goes to.
-    checkPageTarget(ctx, href, `${where}: its \`href\``, 'mode', element.id, {
-      bound: bound('href')
-    });
+  if (type === 'link' && typeof href === 'string') {
+    // `internal` is a path of the space the router follows in place, as a page's is — a path no page answers lands on
+    // the 404 just the same; `/signup` written as a path is authored that way. Its `href` is read as the link reads it:
+    // from the root. One with only a section (`#plans`, or none) is the page it is on.
+    const linkMode = mode ?? 'page';
+    const target =
+      linkMode === 'page'
+        ? href
+        : linkMode === 'internal' && href !== '' && !href.startsWith('#') && !/^[a-z][a-z\d+.-]*:/i.test(href)
+          ? `/${href}`.replace(/\/+/g, '/')
+          : undefined;
+    if (target !== undefined) {
+      // A bound href is where it starts, not where it leads: the binding writes the path it goes to.
+      checkPageTarget(ctx, target, `${where}: its \`href\``, 'mode', element.id, {
+        bound: bound('href')
+      });
+    }
   }
 };
 

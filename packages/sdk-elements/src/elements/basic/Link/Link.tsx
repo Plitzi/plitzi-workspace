@@ -154,7 +154,7 @@ const Link = ({
   const url = !external && !sameDocument && section ? `${path}#${section}` : path;
   // The page being shown, said by the link that leads to it — or by its section's: what a screen reader announces, and
   // what the `current` style state selects. From the address the server rendered, so the first paint already marks it.
-  const currentAs = external || sameDocument ? undefined : ariaCurrent(path, location, current);
+  const currentAs = external || sameDocument ? undefined : ariaCurrent(url, location, current);
 
   usePrefetchInView(ref, url, prefetch, previewMode === true && !external && !sameDocument && target === 'self');
 

@@ -41,7 +41,8 @@ const declaration = elementDeclaration<LinkAttributes>()({
         'Moves the user to another page of the site or to an external address (its `mode`/`href` decide which). Use ' +
         'this to go page-to-page rather than a button + interaction. Its words are its own `content` and an icon beside ' +
         'them its `icon` (Font Awesome classes) — no text or fontAwesome element inside it for them. It marks itself ' +
-        'current on the page it leads to (`aria-current`, the `current` style state); its `current` set to `section` ' +
+        'current on the page it leads to (`aria-current`, the `current` style state) — one with a `hash` only while ' +
+        'the page is at that section; its `current` set to `section` ' +
         'keeps it current on every page under its path too — a menu entry for a section and its pages. Its `hash` lands ' +
         'on the section with that `anchor` — of the page it is on when it has no `href` — scrolled as `scrollBehavior` ' +
         '(`smooth`, or `auto` at once) and ' +
