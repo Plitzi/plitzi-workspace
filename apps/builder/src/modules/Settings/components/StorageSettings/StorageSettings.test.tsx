@@ -149,7 +149,16 @@ describe('StorageSettings', () => {
 
     const versions = within(screen.getByRole('list', { name: 'Versions' }));
     expect(versions.getByText('Live on shop.example')).toBeDefined();
-    expect(versions.getByRole('checkbox', { name: /production v3/ })).toHaveProperty('disabled', true);
+    expect(versions.getByText('production v3')).toBeTruthy();
+    expect(versions.queryByRole('checkbox', { name: /production v3/ })).toBeNull();
+  });
+
+  it('asks for no choice where the space uses all it keeps', () => {
+    renderWith(STORAGE, { ...CONTENT, items: CONTENT.items.map(each => ({ ...each, heldBy: 'Part of the draft' })) });
+
+    expect(screen.getByText('Nothing to remove: the space uses all of it.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
   });
 
   it('shows whoever does not manage the space what there is, with nothing to remove', () => {
@@ -157,7 +166,8 @@ describe('StorageSettings', () => {
     renderWith(STORAGE);
 
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    expect(screen.getByRole('checkbox', { name: /production v1/ })).toHaveProperty('disabled', true);
+    expect(screen.getByText('production v1')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('says so on a server that keeps no server code', () => {

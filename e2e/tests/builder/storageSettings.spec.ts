@@ -24,7 +24,8 @@ describeTarget('builder', subject => {
       await page.getByRole('navigation').getByRole('button', { name: 'Storage', exact: true }).click();
 
       await expect(page.getByRole('meter', { name: 'Storage used' })).toHaveAttribute('aria-valuenow', '24');
-      await expect(page.getByRole('checkbox', { name: /production v2/ }), 'live on a domain').toBeDisabled();
+      await expect(page.getByText('Live on shop.example')).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: /production v2/ }), 'live on a domain').toHaveCount(0);
       const old = page.getByRole('checkbox', { name: /production v1/ });
       await old.check();
       await expect(page.getByRole('status').filter({ hasText: '1 item chosen, 3 MB freed' })).toBeVisible();

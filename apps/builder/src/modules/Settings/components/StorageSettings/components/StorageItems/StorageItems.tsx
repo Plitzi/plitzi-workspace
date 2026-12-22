@@ -46,6 +46,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
   const versions = items.filter(({ id, group }) => group === 'version' && going.has(id)).length;
   const freed = useMemo(() => freedBy(going, files), [going, files]);
   const unused = useMemo(() => unusedOf(items), [items]);
+  const canChoose = editable && items.some(({ heldBy }) => heldBy === null);
 
   const handleToggle = useCallback(
     (id: string) =>
@@ -131,7 +132,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
       description="Each version keeps the code it was made with. Versions with the same code share it, so removing one of them frees nothing."
       rows
       footer={
-        editable && (
+        canChoose && (
           <>
             <span className="text-ui-fg-muted grow text-xs" role="status">
               {going.size === 0 && 'Choose what to remove.'}
@@ -149,7 +150,10 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
         )
       }
     >
-      {editable && (
+      {editable && !canChoose && (
+        <p className="text-ui-fg-muted px-5 py-3 text-xs">Nothing to remove: the space uses all of it.</p>
+      )}
+      {canChoose && (
         <div className="flex flex-wrap items-center gap-2 px-5 py-3">
           <Select
             size="sm"

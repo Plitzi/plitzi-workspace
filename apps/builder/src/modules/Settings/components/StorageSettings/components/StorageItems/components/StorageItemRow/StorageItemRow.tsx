@@ -18,31 +18,35 @@ export type StorageItemRowProps = {
   onToggle: (id: string) => void;
 };
 
-/** One thing the storage keeps files for: chosen to go, or held — and why. */
+/** One thing the storage keeps files for: one to choose, or held — with no box to tick, and why. */
 const StorageItemRow = ({ item, weight, shared, checked, editable, onToggle }: StorageItemRowProps) => {
   const { id, label, detail, at, heldBy } = item;
   const handleToggle = useCallback(() => onToggle(id), [id, onToggle]);
   const said = [detail, at === null ? '' : ageAgo(at * 1000)].filter(part => part !== '').join(' · ');
 
+  const named = (
+    <span className="flex min-w-0 flex-col">
+      <span className="text-ui-fg truncate text-sm font-medium">{label}</span>
+      {said && <span className="text-ui-fg-subtle truncate text-xs font-normal">{said}</span>}
+    </span>
+  );
+
   return (
     <li className="flex items-center gap-4 px-5 py-2.5">
       <div className="min-w-0 grow">
-        <Checkbox
-          size="xs"
-          value={id}
-          checked={checked}
-          disabled={heldBy !== null || !editable}
-          label={
-            <span className="ml-1 flex min-w-0 flex-col">
-              <span className="text-ui-fg truncate text-sm font-medium">{label}</span>
-              {said && <span className="text-ui-fg-subtle truncate text-xs font-normal">{said}</span>}
-            </span>
-          }
-          onChange={handleToggle}
-        />
+        {editable && heldBy === null && (
+          <Checkbox
+            size="xs"
+            value={id}
+            checked={checked}
+            label={<span className="ml-1 flex min-w-0">{named}</span>}
+            onChange={handleToggle}
+          />
+        )}
+        {(!editable || heldBy !== null) && named}
         {heldBy && (
-          <p className="text-ui-fg-muted ml-6 text-xs">
-            <i className="fa-solid fa-lock mr-1 text-[10px]" />
+          <p className="text-ui-fg-muted text-xs">
+            <i className="fa-solid fa-lock mr-1.5 text-[10px]" />
             {heldBy}
           </p>
         )}
