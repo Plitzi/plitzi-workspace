@@ -5,6 +5,9 @@ import SidebarPanelContext from '../SidebarPanelContext';
 /** The section Settings opens at, as its menu remembers it (`ViewNav` named `settings`). */
 export const SETTINGS_SECTION_KEY = 'builder-state.panelSections.settings';
 
+/** The section Server opens at, kept the same way. */
+export const SERVER_SECTION_KEY = 'builder-state.panelSections.server';
+
 /** The domain Settings → Domains shows, none for the list of them. */
 export const OPEN_DOMAIN_KEY = 'builder-state.domains.open';
 

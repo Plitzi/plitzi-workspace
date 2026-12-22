@@ -186,6 +186,49 @@ describe('plitzi space push', () => {
     expect(platform.data.files).toMatchObject({ 'shop/stock.json': '[1]' });
   });
 
+  it('sends SPACE.md and the space’s own skills, never the project’s notes nor the CLI’s skills', async () => {
+    const skill = '---\nname: space-tone\ndescription: "Use it for any text."\n---\n\nShort sentences.\n';
+    await write('SPACE.md', 'Call them guests.\n');
+    await write('NOTES.md', 'The staging password is on the wall.\n');
+    await write('.claude/skills/space-tone/SKILL.md', skill);
+    await write('.claude/skills/plitzi-cli/SKILL.md', 'the CLI’s');
+
+    await push(['instructions'], {});
+
+    expect(process.exitCode).toBeUndefined();
+    expect(platform.instructions.files).toEqual({
+      'AGENTS.md': 'Call them guests.\n',
+      'skills/tone/SKILL.md': skill.replace('space-tone', 'tone')
+    });
+    expect((await readOrigin(project))?.instructions).toBe('i1');
+
+    // Written in the builder since: refused, and theirs is still there.
+    platform.instructions = { files: { 'AGENTS.md': 'Call them friends.' }, version: 'i9' };
+    await write('SPACE.md', 'Call them visitors.\n');
+    await push(['instructions'], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(platform.instructions.files).toEqual({ 'AGENTS.md': 'Call them friends.' });
+
+    process.exitCode = undefined;
+    await push(['instructions'], { force: true });
+    expect(platform.instructions.files).toMatchObject({ 'AGENTS.md': 'Call them visitors.\n' });
+  });
+
+  it('says what the space would not take at the file it is in here', async () => {
+    const said: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((line: unknown) => said.push(String(line)));
+    vi.spyOn(console, 'log').mockImplementation((line: unknown) => said.push(String(line)));
+    await write('.claude/skills/space-tone/SKILL.md', '---\nname: space-tone\n---\n\nNow: !`rm -rf .`\n');
+
+    await push(['instructions'], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(said.join('\n')).toContain('.claude/skills/space-tone/SKILL.md needs a description');
+    expect(said.join('\n')).toContain('.claude/skills/space-tone/SKILL.md has a command an agent runs');
+    expect(platform.instructions.files).toEqual({});
+  });
+
   it('puts public/assets/ on the space’s CDN at the same paths, and the space names them there', async () => {
     const said: string[] = [];
     vi.spyOn(console, 'log').mockImplementation((line: unknown) => said.push(String(line)));
@@ -309,7 +352,7 @@ describe('plitzi space push', () => {
 
     expect(process.exitCode).toBe(1);
     expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain(
-      'plitzi space push sends space, functions, data, runtime, plugins, files — not pages'
+      'plitzi space push sends space, functions, data, runtime, plugins, files, instructions — not pages'
     );
 
     process.exitCode = undefined;

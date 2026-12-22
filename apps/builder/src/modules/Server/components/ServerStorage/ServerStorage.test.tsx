@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import StorageSettings from './StorageSettings';
+import ServerStorage from './ServerStorage';
 
 import type { SpaceStorage, SpaceStorageItem, SpaceStorageItems } from '@plitzi/sdk-shared';
 
@@ -72,7 +72,7 @@ const renderWith = (storage: SpaceStorage | null, content: SpaceStorageItems = C
     // The hook answers what its key names; the two this view reads.
   })) as unknown as typeof useGraphQL);
 
-  return render(<StorageSettings />);
+  return render(<ServerStorage />);
 };
 
 beforeEach(() => {
@@ -80,7 +80,7 @@ beforeEach(() => {
   access.manages = true;
 });
 
-describe('StorageSettings', () => {
+describe('ServerStorage', () => {
   it('says how much of the plan is used and on what', () => {
     renderWith(STORAGE);
 

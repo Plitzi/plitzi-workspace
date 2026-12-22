@@ -19,6 +19,7 @@ import {
   versionLabel
 } from '../project/createFrom';
 import { findProject } from '../project/existingProject';
+import { isInstructionsFile } from '../project/projectFiles';
 import { projectFormatter } from '../project/projectFormatter';
 import { digest, digestsOf, givenFiles, isSpaceFile, readOrigin, writeOrigin } from '../project/spaceOrigin';
 import { filesWouldWrite, sayDryRun } from '../shared/dryRun';
@@ -345,6 +346,8 @@ export const pull = async (options: PullOptions): Promise<void> => {
     await fs.writeFile(packageFile, `${JSON.stringify(dependencies.manifest, null, 2)}\n`);
   }
 
+  const instructionsKept = of('keep').some(isInstructionsFile);
+  const instructions = instructionsKept ? origin.instructions : exported.instructions?.version;
   const dataKept = of('keep').some(file => file.startsWith(`${DATA_DIR}/`));
   const files = Object.fromEntries([
     ...[...given].map(([file, bytes]) => [file, digest(bytes)] as const),
@@ -372,7 +375,8 @@ export const pull = async (options: PullOptions): Promise<void> => {
     dependencies: next.dependencies,
     // The space's data as the project now has it — unless a change here to it still stands, which pushes over the
     // version it was made on, and is refused when the space's moved on since.
-    ...(dataKept ? (origin.data ? { data: origin.data } : {}) : { data: exported.data.version })
+    ...(dataKept ? (origin.data ? { data: origin.data } : {}) : { data: exported.data.version }),
+    ...(instructions === undefined ? {} : { instructions })
   };
   await writeOrigin(root, updated);
 

@@ -39,7 +39,7 @@ const uploadTypes = ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'mp3', 'mp4', 'webp', '
 
 /**
  * One bucket of a CDN and the space's files in it: it takes uploads — plugins, images, snippets — and serves them at
- * its domain. The space's server code is not here: Plitzi keeps it (Settings → Storage).
+ * its domain. The space's server code is not here: Plitzi keeps it (Server → Storage).
  */
 const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange }: ResourcesCdnBucketProps) => {
   const { addToast } = useToast();

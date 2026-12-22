@@ -8,6 +8,7 @@ import { confirmFooter } from '@plitzi/sdk-style/builder';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
+import { SERVER_SECTION_KEY } from '@pmodules/App/hooks/useOpenSettings';
 import useData from '@pmodules/Data/useData';
 import { isSaveKey, saveState } from '@pmodules/FileTree';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
@@ -87,7 +88,7 @@ const Functions = () => {
   const { actions } = use(ActionsContext);
   const users = useMemo(() => usersByTask(actions), [actions]);
   // Opening an action is the Server view's to do: its section and the action it edits, kept where Actions reads them.
-  const [, setServerSection] = useStorage<string>('builder-state.panelSections.server', '');
+  const [, setServerSection] = useStorage<string>(SERVER_SECTION_KEY, '');
   const [, setEditingAction] = useStorage<string>('builder-state.actions.editing', '');
   // The space's data, for code that types what it reads: `typeof import('../data/posts.json')` resolves as in a project.
   const { draft: dataDraft } = useData();

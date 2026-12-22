@@ -46,6 +46,8 @@ const SECRET_SHAPES: readonly { what: string; pattern: RegExp }[] = [
   { what: 'an AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/ },
   { what: 'a Stripe live key', pattern: /\b[sr]k_live_[0-9a-zA-Z]{20,}\b/ },
   { what: 'a GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/ },
+  { what: 'an Anthropic key', pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}/ },
+  { what: 'an OpenAI key', pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}/ },
   { what: 'a Slack token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ }
 ];
 

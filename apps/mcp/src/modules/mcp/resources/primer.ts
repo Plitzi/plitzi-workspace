@@ -1,5 +1,6 @@
 import { connectorSummaries } from './connectors';
 import { envelope } from './envelope';
+import { instructionsOf } from './instructions';
 import {
   buildDataSourceCatalog,
   buildInteractionCatalog,
@@ -192,6 +193,7 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
   const dataSourceCatalog = buildDataSourceCatalog(space.schema);
   const types = buildTypeRegistry(space.schema, space.catalog);
   const layouts = layoutSummariesToAI(space.schema);
+  const spaceInstructions = instructionsOf(space);
 
   const { bundle, elided } = fit(
     [
@@ -262,6 +264,8 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
 
   return envelope({
     guide: guideQuickstart,
+    // Outside the budget: what a large space loses is a summary it can read elsewhere, never how it asks to be worked on.
+    ...(spaceInstructions ? { spaceInstructions } : {}),
     // Which build answers — what a run's report names when it says what it worked against.
     server: { name: 'plitzi-mcp', version: mcpVersion() },
     // Where this primer was read, and where else the agent may work: every call names its environment again.

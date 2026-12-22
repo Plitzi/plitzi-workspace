@@ -86,6 +86,37 @@ organization's managed settings. Claude Code's log (`--debug`) says `Skills not 
 Elsewhere — `claude -p`, the Agent SDK, another client — nothing is lost: each file of a skill is a topic of the guide,
 `plitzi://guide/<topic>`, which every client reads.
 
+### What a space tells its agents
+
+A space's people write what every agent on it has to know, in the builder's **Server → Skills**, so nobody says it again
+in each conversation:
+
+| File | What it is | When an agent reads it |
+|---|---|---|
+| `AGENTS.md` | What always holds: what the site is, how it is written, what not to touch — 8 KB at most | In the primer, as it starts |
+| `skills/<name>/SKILL.md` | How one task is done here: its name, when to use it (`description`), the steps — 32 KB at most | When the task comes up |
+| `skills/<name>/references/<file>.md` | What a skill needs only sometimes | When the skill sends it there |
+
+At most 30 skills and 512 KB in all. The format is the open one for skills: a `SKILL.md` written elsewhere is imported,
+and one written here works in other tools.
+
+- **How they arrive.** The primer carries the notes whole and one line for each skill (`spaceInstructions`). The skills
+  join the server's own, each as `space-<name>`, so none passes for one of Plitzi's. A client without skills reads them
+  at `plitzi://instructions` and `plitzi://instructions/<file>`.
+- **A project has them too.** `plitzi create --from` and `plitzi space pull` write the notes as `SPACE.md` and the skills as
+  `.claude/skills/space-<name>/`; `plitzi space push` sends them back
+  ([projects from spaces](./projects-from-spaces.md#plitzi-space-push)).
+- **Who writes them.** Whoever may write the space's code, a person always: what an agent reads as instructions is never
+  written by an agent over the MCP. Whoever may view the space reads them. Every save is in the space's history.
+- **They grant nothing.** An agent is told whose words they are, that the person's own request comes first, and that they
+  lift no rule of the server. A secret, a command a client would run on somebody's computer (`` !`…` ``), an import of a
+  file of theirs (`@~/…`), and what a skill's header may switch on (`allowed-tools`, `hooks`) are refused as they are
+  saved.
+- **They are not the site.** Never served to a visitor, not frozen with a publish, and one copy whatever the branch.
+
+The format, its limits and its checks are `@plitzi/sdk-shared/instructions`; a deployment hands them over with the
+`authoring.instructions` adapter, and one without it has none.
+
 ### Claude in Chrome
 
 Claude in Chrome needs no connector. It works the builder, or any published page, as the person who has it open,
@@ -217,6 +248,7 @@ Everything an agent knows about Plitzi comes from text this package serves, so t
 | Quickstart | `helpers/guide/` → `guideQuickstart` | Inside the primer, on cold start |
 | The guide | `helpers/guide/` → `guideTopics` (`plitzi://guide/<topic>`; `plitzi://guide` lists them) | On demand, the topics its task needs |
 | Skills | `skills/index.ts` → the guide's topics by task, and the widget guide | When its client loads one, by the task |
+| The space's own instructions | `resources/instructions.ts` → what its people wrote ([above](#what-a-space-tells-its-agents)) | Its notes inside the primer, a skill when its task comes up |
 | Operation and field descriptions | the `.describe()` on each op's zod schema | In every tool's input schema |
 | Widget guide | `resources/renderGuide.ts` (`plitzi://render/guide`, each section at `plitzi://render/guide/<topic>`; `renderGuideCore` for a host that counts tokens) and `skills/plitzi-render` | Before a `plitzi_render` call |
 

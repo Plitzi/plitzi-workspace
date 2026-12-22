@@ -91,7 +91,7 @@ plitzi runtime start                 # started again — one stopped by hand, or
 - **It is part of the plans that carry `spaceRuntimes`.** A push on another plan is refused with the reason.
 - **Its code is kept in Plitzi's storage**, in the space's own folder, as [its functions](./functions.md#3-where-you-write-it) are: how much a
   space may keep is its plan's, and a push that does not fit is refused, saying so. The code is named there by what it
-  holds, so a publish copies a name, not the code; **Settings → Storage** in the builder removes the versions no longer
+  holds, so a publish copies a name, not the code; **Server → Storage** in the builder removes the versions no longer
   wanted.
 - **It runs at a size** — small (0.25 CPU, 256 MB), medium (0.5 CPU, 512 MB) or large (1 CPU, 1 GB) — chosen per
   environment among the sizes its plan includes: in the builder's **Server → Runtime**, which shows what each environment runs

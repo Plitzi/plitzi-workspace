@@ -1,8 +1,9 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { PROJECT_DATA_PREFIX } from '@plitzi/sdk-shared/project/paths';
 
-import { DATA_DIR, PUBLIC_DIR } from '../../scaffold/paths';
+import { DATA_DIR, PUBLIC_DIR, SKILLS_DIR, SPACE_NOTES } from '../../scaffold/paths';
 import { filesUnder } from '../shared/filesUnder';
 
 import type { Schema } from '@plitzi/sdk-shared';
@@ -35,6 +36,18 @@ export const PUBLIC_ASSETS_DIR = `${PUBLIC_DIR}/assets`;
 /** The data files of the project, by their path in it: every `.json` under `src/data/`. */
 export const projectDataFiles = async (root: string): Promise<string[]> =>
   (await filesUnder(root, DATA_DIR)).filter(file => file.endsWith('.json')).sort();
+
+/** Whether a file of the project is what its space tells its agents: `SPACE.md`, or a skill of the space's own. */
+export const isInstructionsFile = (file: string): boolean =>
+  file === SPACE_NOTES || file.startsWith(`${SKILLS_DIR}/space-`);
+
+/** What the project has of it, by path. A `SPACE.md` with nothing in it says nothing, and is none. */
+export const projectInstructionsFiles = async (root: string): Promise<string[]> => {
+  const notes = await fs.readFile(path.join(root, SPACE_NOTES), 'utf-8').catch(() => '');
+  const skills = (await filesUnder(root, SKILLS_DIR)).filter(isInstructionsFile);
+
+  return [...(notes.trim() === '' ? [] : [SPACE_NOTES]), ...skills].sort();
+};
 
 /** The files of `public/assets/`, by their path in the project — never a folder's `.gitkeep`. */
 export const projectAssetFiles = async (root: string): Promise<string[]> =>

@@ -23,6 +23,7 @@ import SpaceDesignSystemQuery from './Space/SpaceDesignSystemQuery';
 import SpaceFollowsQuery from './Space/SpaceFollowsQuery';
 import SpaceFunctionsQuery from './Space/SpaceFunctionsQuery';
 import SpaceHandoverSummaryQuery from './Space/SpaceHandoverSummaryQuery';
+import SpaceInstructionsQuery from './Space/SpaceInstructionsQuery';
 import SpaceIntegrationsQuery from './Space/SpaceIntegrationsQuery';
 import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
@@ -79,6 +80,7 @@ import type { TSpaceDesignSystemQuery } from './Space/SpaceDesignSystemQuery';
 import type { TSpaceFollowsQuery } from './Space/SpaceFollowsQuery';
 import type { TSpaceFunctionsQuery } from './Space/SpaceFunctionsQuery';
 import type { TSpaceHandoverSummaryQuery } from './Space/SpaceHandoverSummaryQuery';
+import type { TSpaceInstructionsQuery } from './Space/SpaceInstructionsQuery';
 import type { TSpaceIntegrationsQuery } from './Space/SpaceIntegrationsQuery';
 import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
@@ -158,6 +160,7 @@ export type BuilderQueriesMap = {
   SpaceCheckAction: TSpaceCheckActionQuery;
   SpaceActionTasks: TSpaceActionTasksQuery;
   SpaceData: TSpaceDataQuery;
+  SpaceInstructions: TSpaceInstructionsQuery;
   SpaceFunctions: TSpaceFunctionsQuery;
   SpaceJobs: TSpaceJobsQuery;
   SpaceConnectors: TSpaceConnectorsQuery;
@@ -216,6 +219,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceCheckAction: SpaceCheckActionQuery,
   SpaceActionTasks: SpaceActionTasksQuery,
   SpaceData: SpaceDataQuery,
+  SpaceInstructions: SpaceInstructionsQuery,
   SpaceFunctions: SpaceFunctionsQuery,
   SpaceJobs: SpaceJobsQuery,
   SpaceConnectors: SpaceConnectorsQuery,

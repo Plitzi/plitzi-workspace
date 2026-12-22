@@ -75,6 +75,15 @@ export const SERVE_SCRIPTS = [START_SCRIPT, DEV_SCRIPT] as const;
  */
 export const PROJECT_NOTES = 'NOTES.md';
 
+/**
+ * What the space tells every agent that works on it, as `plitzi space pull` brings it and `plitzi space push` sends it:
+ * its people's, written in the builder or here. Apart from the project's own notes, which never leave the project.
+ */
+export const SPACE_NOTES = 'SPACE.md';
+
+/** Where Claude Code finds a project's skills: the CLI's, and the space's own as `space-<name>/`. */
+export const SKILLS_DIR = '.claude/skills';
+
 /** The compiler options the CLI keeps up, which the project's own `tsconfig.json` extends. */
 export const TSCONFIG_BASE = `${CLI_DIR}/tsconfig.base.json`;
 

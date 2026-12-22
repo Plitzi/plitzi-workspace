@@ -80,8 +80,16 @@ const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
   );
 
 /** The sidebar panels a link may open the builder at (`?panel=<id>`). */
-// Settings too: the console's Domains links to Settings → Domains (`?panel=settings&section=domains`).
-const LINKABLE_PANELS = [ACTIVITY_PANEL_ID, COMMENTS_PANEL_ID, REVIEWS_PANEL_ID, BRANCHES_PANEL_ID, 'settings'];
+// Settings too: the console's Domains links to Settings → Domains (`?panel=settings&section=domains`). Server, for its storage and
+// skills.
+const LINKABLE_PANELS = [
+  ACTIVITY_PANEL_ID,
+  COMMENTS_PANEL_ID,
+  REVIEWS_PANEL_ID,
+  BRANCHES_PANEL_ID,
+  'settings',
+  'server'
+];
 
 const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   const { previewMode } = use(AppContext);

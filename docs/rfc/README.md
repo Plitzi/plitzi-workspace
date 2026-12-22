@@ -29,7 +29,6 @@ lost, it simply stops being read as a plan.
 | # | Title | Status | Scope |
 |---|---|---|---|
 | [0017](./0017-native-mobile-apps.md) | Native mobile apps (Android / iOS) | Postponed | new `mobile/` project, `sdk-authoring`, servers |
-| [0037](./0037-space-agent-instructions.md) | A space's own instructions and skills for agents | Proposal | `apps/mcp`, `apps/cli`, `apps/builder`, `sdk-shared`, `plitzi-sdk-server` |
 
 ## Conventions
 

@@ -5,6 +5,7 @@ import { readCoreResource } from './core';
 import { readDataResource } from './data';
 import { readExplainResource } from './explain';
 import { readFunctionsResource } from './functions';
+import { readInstructionsResource } from './instructions';
 import { readIssuesResource } from './issues';
 import { readMapResource } from './map';
 import { readPrimerResource } from './primer';
@@ -23,6 +24,7 @@ const resolvers = [
   (space: Space, _env: Env, uri: string) => readCoreResource(space, uri),
   (_space: Space, _env: Env, uri: string) => readRenderResource(uri),
   (_space: Space, _env: Env, uri: string) => readExplainResource(uri),
+  (space: Space, _env: Env, uri: string) => readInstructionsResource(space, uri),
   readPrimerResource,
   readSchemaResource,
   readStyleResource,

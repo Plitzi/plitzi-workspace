@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback, useMemo } from 'react';
 
+import { skillsOf } from '@plitzi/sdk-shared/instructions';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import { healthOf, lastRunByAction, NEEDS_LOOK } from '@pmodules/Actions/helpers';
 import { ACTION_RUNS_READ } from '@pmodules/Actions/useActionsAttention';
@@ -14,7 +15,8 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import RecentRuns from './components/RecentRuns';
-import { plural, stateOf } from './helpers';
+import { plural, stateOf, storageState } from './helpers';
+import { percentOf } from '../ServerStorage/helpers';
 
 import type { ChecklistStep } from '@pmodules/App/components/Checklist';
 
@@ -50,6 +52,11 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
     answer => answer?.SpaceFunctions
   );
   const { data: dataDraft } = useGraphQL(sections.has('data') ? 'SpaceData' : null, answer => answer?.SpaceData);
+  const { data: storage } = useGraphQL(sections.has('storage') ? 'SpaceStorage' : null, answer => answer?.SpaceStorage);
+  const { data: skillCount = 0 } = useGraphQL(
+    sections.has('skills') ? 'SpaceInstructions' : null,
+    answer => answer && skillsOf(answer.SpaceInstructions.files).length
+  );
   const [hidden, setHidden] = useStorage<boolean>(`builder-state.serverStartHere.${String(webId)}`, false);
 
   const list = useMemo(() => Object.values(actions), [actions]);
@@ -183,6 +190,30 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               count={credentials.length}
               description="Encrypted keys and passwords for other services. Actions and connectors use them, and pages never see them."
               state={stateOf(credentials.length, 'None yet', plural(credentials.length, 'kept', 'kept'))}
+              onOpen={handleOpen}
+            />
+          )}
+          {sections.has('skills') && (
+            <BlockCard
+              id="skills"
+              title="Skills"
+              icon="fa-solid fa-graduation-cap"
+              iconClassName="bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300"
+              count={skillCount}
+              description="How you want AI agents to work on this space, in your own words."
+              state={stateOf(skillCount, 'None yet', plural(skillCount, 'skill', 'skills'))}
+              onOpen={handleOpen}
+            />
+          )}
+          {sections.has('storage') && storage && (
+            <BlockCard
+              id="storage"
+              title="Storage"
+              icon="fa-solid fa-box-archive"
+              iconClassName="bg-ui-hover text-ui-fg-muted"
+              count={storage.included > 0 ? `${String(percentOf(storage))}%` : null}
+              description="What Plitzi keeps of your functions, runtime and data, and old versions to clean up."
+              state={storageState(storage)}
               onOpen={handleOpen}
             />
           )}

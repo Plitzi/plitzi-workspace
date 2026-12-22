@@ -83,6 +83,48 @@ describe('the guide as skills', () => {
   });
 });
 
+describe('the space’s own skills', () => {
+  const instructions = {
+    version: 'v1',
+    files: {
+      'AGENTS.md': 'Call them guests, never users.',
+      'skills/publish-a-post/SKILL.md':
+        '---\nname: publish-a-post\ndescription: "Use it: when somebody asks for a post."\n---\n\nRead [the tone](references/tone.md).\n',
+      'skills/publish-a-post/references/tone.md': 'Warm and short.',
+      // Saved past the check, or before it said so: it is left out, and takes nothing else with it.
+      'skills/broken/SKILL.md': 'No frontmatter at all.'
+    }
+  };
+
+  it('are listed beside Plitzi’s, under a name that says whose they are, and load whole', async () => {
+    const endpoint = await startMcpEndpoint({ spaceId: 1, modern: true, instructions });
+    const skills = new SkillsClient(endpoint.client);
+    try {
+      const { skills: listed } = await skills.list();
+      expect(listed.map(({ uri }) => uri).sort()).toEqual(
+        [...Object.keys(SPACE_SKILLS), 'render-widget', 'space-publish-a-post']
+          .map(name => `skill://${name}/SKILL.md`)
+          .sort()
+      );
+
+      const { skill } = await skills.get('skill://space-publish-a-post/SKILL.md');
+      expect((await skills.read(skill)).text).toContain('name: space-publish-a-post');
+      expect((await skills.read(skill, 'references/tone.md')).text).toBe('Warm and short.');
+    } finally {
+      await endpoint.close();
+    }
+  });
+
+  it('are nothing to a connection without a space', async () => {
+    const guest = await startMcpEndpoint({ modern: true, instructions });
+    try {
+      expect((await new SkillsClient(guest.client).list()).skills).toHaveLength(1);
+    } finally {
+      await guest.close();
+    }
+  });
+});
+
 describe('a client of 2026-07-28', () => {
   it('draws a widget, its data in the answer', async () => {
     const endpoint = await startMcpEndpoint({ modern: true });

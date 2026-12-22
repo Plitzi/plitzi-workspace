@@ -13,7 +13,6 @@ import SecuritySettings from './components/SecuritySettings';
 import SettingsOverview from './components/SettingsOverview';
 import SignInSettings from './components/SignInSettings';
 import SiteSettings from './components/SiteSettings';
-import StorageSettings from './components/StorageSettings';
 import useSettingsAttention from './useSettingsAttention';
 
 import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
@@ -51,14 +50,13 @@ const GROUPS: ViewNavGroup[] = [
 ];
 
 const FOOTER: ViewNavSection[] = [
-  { id: 'storage', label: 'Storage', icon: 'fa-solid fa-box-archive', content: <StorageSettings /> },
   { id: 'advanced', label: 'Advanced', icon: 'fa-solid fa-sliders', content: <AdvancedSettings /> }
 ];
 
 /**
  * The space's settings, by what a person came to do: how the site introduces itself, what crawlers may read, its
  * domains and what its pages are held to; who signs in, the roles they hold and the tenants it serves; its realtime channels — and, at
- * the foot, what its server code takes of the plan's storage and what few need.
+ * the foot, what few need.
  */
 const Settings = () => {
   const attention = useSettingsAttention();

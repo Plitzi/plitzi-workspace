@@ -1,5 +1,8 @@
-/** Which of a space's documents a change was made to: its schema, its style, or its functions' source. */
-export type ChangeDocument = 'schema' | 'style' | 'functions' | 'data';
+/**
+ * Which of a space's documents a change was made to: its schema, its style, its functions' source, its data, or the
+ * instructions the agents that work on it read.
+ */
+export type ChangeDocument = 'schema' | 'style' | 'functions' | 'data' | 'instructions';
 
 /**
  * Where a change came from: a person in the builder, an agent over MCP, the autofix, a GraphQL client that is not a

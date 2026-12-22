@@ -104,6 +104,8 @@ reading it is not enough. It answers `SpaceExport` (`@plitzi/sdk-shared/source`,
   by stripping types and imports a file by its name), or `null` for `source=cloud`;
 - the action documents and connector manifests, as they are kept;
 - the functions' files and the version of them;
+- what the space tells its agents ([instructions](./mcp.md#what-a-space-tells-its-agents)) and the version of it — the
+  same whichever version of the space is asked for;
 - the merged source tree, the packages it needs, and where the runtime and each plugin start;
 - what there is no source of, built (`builtOnly`);
 - the files of the space's buckets, by address and by where they go;
@@ -195,14 +197,14 @@ space's **draft** — publishing a snapshot stays the builder's.
 
 ```bash
 plitzi space push                      # at a terminal: every part offered, what changed ticked; with nobody there, what changed
-plitzi space push space functions      # only these parts: space, functions, data, runtime, plugins, files
+plitzi space push space functions      # only these parts: space, functions, data, runtime, plugins, files, instructions
 plitzi space push space --force        # replace the draft even though it changed since
 ```
 
 **What changed.** Since the project last had the space — its last `create --from`, `space pull` or `space push`, as
 `.plitzi/space.json` records: a plugin or the runtime when a file of its closure (`packSource`'s) is not the one
-recorded; the functions when `src/functions/` is not what `.plitzi/functions.json` holds; the data or the files when a
-file of `src/data/` or `public/assets/` is not the one recorded; the space when a file of
+recorded; the functions when `src/functions/` is not what `.plitzi/functions.json` holds; the data, the files or the instructions
+when a file of `src/data/`, `public/assets/`, or `SPACE.md` and `.claude/skills/space-*` is not the one recorded; the space when a file of
 `src/space/`, `src/actions/` or `src/connectors/` is not — and the platform says when the draft already
 is what was sent, and writes nothing. A project that never had the space has everything changed.
 
@@ -216,6 +218,7 @@ went up before it is said, and recorded):
 | `functions` | `src/functions/`, against the version pulled | `PUT /spaces/:spaceId/functions` |
 | `data` | `src/data/` whole, its CDN addresses put back | `PUT /spaces/:spaceId/data` |
 | `runtime` | `src/runtime/index.ts` and what it imports, packed | `PUT /spaces/:spaceId/runtime` |
+| `instructions` | `SPACE.md` as the space's notes and `.claude/skills/space-*` as its skills — never `NOTES.md`, the project's own, nor the CLI's skills | `PUT /spaces/:spaceId/instructions` |
 | `space` | `src/space/` authored, the actions `src/actions/index.ts` serves, the manifests in `src/connectors/` | `PUT /spaces/:spaceId/import` |
 
 **Never over somebody's work unseen.** The export carries which state the draft is in (`draft`, a digest of its schema,
@@ -223,7 +226,7 @@ style, actions and connectors); the project records it, and a push names it as i
 builder or through the MCP since is refused (`409 DRAFT_MOVED`): pull, and push again — or `--force` to replace it. A project that never
 had the space sends no base, and is refused (`409 DRAFT_NOT_EMPTY`) unless the space is still the blank space it was
 created as, with no actions or connectors: a space made from a template, or edited once, is somebody's work, and takes
-`--force`. `--force` reaches the functions and the data too, whose own checks (the version the project last had) it
+`--force`. `--force` reaches the functions, the data and the instructions too, whose own checks (the version the project last had) it
 passes the same way.
 
 **Which space.** The one the CLI is connected to (`plitzi space use`), which must be the one `.plitzi/space.json` names; and

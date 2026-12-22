@@ -112,7 +112,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
           ))}
         </ol>
       )}
-      {open && newest.document !== 'functions' && newest.document !== 'data' && (
+      {open && (newest.document === 'schema' || newest.document === 'style') && (
         <span className="flex justify-end px-3 pb-2">
           <button
             type="button"

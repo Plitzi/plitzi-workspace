@@ -4,6 +4,7 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
@@ -38,6 +39,7 @@ import type { Env, PreviewClient, ScreenshotClient } from './types';
 import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server';
 import type { SSRAdapters, ServerLogger, SSRGrant, SSRWriteContext } from '@plitzi/sdk-kernel/types';
 import type { OpenBranch } from '@plitzi/sdk-shared/branches';
+import type { InstructionsDraft } from '@plitzi/sdk-shared/instructions';
 
 /** The MCP service is stateless: every request resolves its own `spaceId` (from the request JWT) and reads the
  *  space fresh through the adapters — schema and style are two documents, read/written independently. The spaceId
@@ -57,6 +59,8 @@ export interface McpServerContext {
   /** Structured request-log sink. When set, every tool call and resource read emits an McpLogEvent to it (the
    *  consumer renders them); otherwise logging falls back to the console when MCP_DEBUG=1. */
   logger?: ServerLogger;
+  /** Whether the request asks for skills, the one thing a space's own are read for (see `asksForSkills`). */
+  withSpaceSkills?: boolean;
   /** May the plitzi_render view paint from tool arguments the host is still streaming (see
    *  `McpOptions.renderStreaming`)? Defaults to true. */
   renderStreaming?: boolean;
@@ -77,6 +81,7 @@ export const createMcpServer = async ({
   preview,
   screenshot,
   logger,
+  withSpaceSkills = false,
   renderStreaming = true,
   proxy
 }: McpServerContext): Promise<McpServer> => {
@@ -187,13 +192,22 @@ export const createMcpServer = async ({
     return { environment: branch.environment, branch: branch.name };
   };
 
+  // Asked once per request, and never what fails it: a space whose instructions cannot be read is still worked on.
+  let instructionsRead: Promise<InstructionsDraft | undefined> | undefined;
+  const readInstructions = (id: number): Promise<InstructionsDraft | undefined> =>
+    (instructionsRead ??= (authoring?.instructions?.get(id) ?? Promise.resolve(undefined)).catch((error: unknown) => {
+      serverLog.error('MCP', `the instructions of space ${String(id)} could not be read`, error);
+
+      return undefined;
+    }));
+
   const loadSpace = async (env: Env): Promise<Space> => {
     const id = requireSpaceId();
     // The catalog is optional reference data (plugin type semantics); a failure to load it must never block the
     // space read, so it is fetched best-effort and degrades to built-in-only type descriptions. Connectors are
     // read the same way: a deployment that wires no connector adapter still edits pages and styles.
-    const [schema, style, catalog, connectors, actions, actionTasks, functions, data, entitlements] = await Promise.all(
-      [
+    const [schema, style, catalog, connectors, actions, actionTasks, functions, data, instructions, entitlements] =
+      await Promise.all([
         authoring?.schema?.get(id, env),
         authoring?.style?.get(id, env),
         authoring?.components?.(id, env).catch(() => undefined),
@@ -202,9 +216,9 @@ export const createMcpServer = async ({
         authoring?.actions?.tasks?.(id).catch(() => undefined),
         authoring?.functions?.get(id).catch(() => undefined),
         authoring?.data?.get(id).catch(() => undefined),
+        readInstructions(id),
         authoring?.entitlements?.(id).catch(() => undefined)
-      ]
-    );
+      ]);
     const branches = await branchesOf().catch(() => undefined);
     if (!schema || !style) {
       throw new Error(emptySpaceMessage);
@@ -219,6 +233,7 @@ export const createMcpServer = async ({
       actionTasks,
       ...(functions ? { functions } : {}),
       ...(data ? { data } : {}),
+      ...(instructions ? { instructions } : {}),
       ...(entitlements ? { entitlements } : {}),
       ...(branches ? { branches } : {})
     };
@@ -294,13 +309,14 @@ export const createMcpServer = async ({
     return loading;
   };
 
+  const ownSkills = withSpaceSkills && spaceId !== undefined ? await readInstructions(spaceId) : undefined;
   const server = new McpServer(
     { name: 'plitzi-mcp', version: mcpVersion() },
     {
       instructions: hasSpace ? serverInstructions : widgetsOnlyInstructions,
       // Built for one request, it has nobody to tell that a list changed: said, or a client waits on a stream for it.
       capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-      extensions: [await skillsFor(hasSpace)]
+      extensions: [await skillsFor(hasSpace, ownSkills)]
     }
   );
 

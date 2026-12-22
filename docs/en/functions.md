@@ -225,7 +225,7 @@ Every save is in the space's [change history](./history.md), file by file, with 
 [runtime](./runtimes.md)'s code and its data — the source and what was built from it, named by what they hold, so a
 publish copies a name and not the files. Nothing has to be connected first; images, videos and plugins stay on the
 space's own CDN. How much a space may keep is its plan's: past it a save that needs more room is refused (`storage`),
-saying how much there is and what to do, and what is published keeps running. In the builder, **Settings → Storage** says
+saying how much there is and what to do, and what is published keeps running. In the builder, **Server → Storage** says
 what it holds and removes old versions and whatever nothing loads any more. When the plan ends nothing new is saved, and
 90 days later what is there goes out of reach — never deleted: a plan taken again gives it all back.
 

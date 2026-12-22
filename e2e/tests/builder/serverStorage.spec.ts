@@ -1,7 +1,7 @@
 import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
 
 /**
- * Settings → Storage: what Plitzi keeps of the space's server code, and removing an old version from it — what it frees
+ * Server → Storage: what Plitzi keeps of the space's server code, and removing an old version from it — what it frees
  * said before anything goes, and the version live on a domain never one of them. Captured in both of the builder's themes.
  */
 describeTarget('builder', subject => {
@@ -14,11 +14,11 @@ describeTarget('builder', subject => {
       await page.context().addCookies([{ name: 'builder-theme', value: theme, url: subject.origin }]);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
-      const settings = page.getByRole('button', { name: 'Settings', exact: true });
-      await expect(settings).toBeVisible({ timeout: 60_000 });
-      // The tab opens where it was left: on the second load, on Settings.
-      if ((await settings.getAttribute('aria-pressed')) !== 'true') {
-        await settings.click();
+      const server = page.getByRole('button', { name: 'Server', exact: true });
+      await expect(server).toBeVisible({ timeout: 60_000 });
+      // The tab opens where it was left: on the second load, on Server.
+      if ((await server.getAttribute('aria-pressed')) !== 'true') {
+        await server.click();
       }
 
       await page.getByRole('navigation').getByRole('button', { name: 'Storage', exact: true }).click();

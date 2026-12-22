@@ -79,6 +79,10 @@
 - **`plitzi_search` with `include: "detail"` says each class's CSS once**, under `resolvedStyles` (and `globalStyles`)
   beside the hits, instead of inside each hit's `detail`. An element read keeps its own `resolvedStyle`.
 - **A page's summary says `default` and `enabled` only when they say something** (`default: true`, `enabled: false`).
+- **A space tells its agents how its people work**: notes every agent reads as it starts, and skills, each one task done
+  their way, read when that task comes up. An agent gets them in the primer (`spaceInstructions`), as skills named
+  `space-<name>`, and at `plitzi://instructions`. They grant nothing, and an agent never writes them over the MCP. The
+  format is `@plitzi/sdk-shared/instructions`; a deployment hands them over with `authoring.instructions`.
 - **What agents are taught caught up with the last releases**:
   - a link to a section of the page shown is `aria-current="location"` while that section is read;
   - a batch is refused for what it breaks anywhere, and every element it writes is checked, a tree's children however
@@ -96,6 +100,10 @@
 
 ## CLI
 
+- **A project carries what its space tells agents**: `create --from` and `space pull` write `SPACE.md` and the space's
+  skills (`.claude/skills/space-<name>/`), and `space push` sends them, alone with `space push instructions`. Somebody's
+  change in the builder is never replaced unseen. `NOTES.md` stays the project's own. In a project made before, `plitzi
+  upgrade` brings the `CLAUDE.md` and `AGENTS.md` that read them.
 - **`plitzi plugin upload` takes any bucket of the space's CDNs**: they are all public now, so there is no private one to
   refuse. An older CLI finds none on Plitzi: upgrade it.
 - **A new browser-rendered project (`plitzi create --mode client`) passes its own `plitzi verify`**: its `src/main.ts` did
@@ -106,8 +114,11 @@
 
 ## Builder
 
+- **Server → Skills teaches agents how you work**: what always to keep in mind, and skills written in plain words —
+  when to use it, what to do — started from an example, imported from a `SKILL.md` or written from nothing. The Agent
+  panel leads to it.
 - **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
-  bucket of yours. **Settings → Storage** says how much of the plan they take and on what, warns before it is full, and
+  bucket of yours. **Server → Storage** says how much of the plan they take and on what, warns before it is full, and
   removes old versions and what nothing loads any more, saying first what that frees.
 - **The Agent panel numbers its steps right**: the Claude app is another way of connecting, not a third step; what is done
   inside a step goes by letter, and the space's name stands out wherever it is said.

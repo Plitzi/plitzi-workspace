@@ -21,6 +21,7 @@ import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useS
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
 
 import AgentPanel from './AgentPanel';
+import AgentSkillsLink from './AgentPanel/components/AgentSkillsLink';
 import { consoleUrlOf } from './consoleUrl';
 import DisplayModeButtons from './DisplayModeButtons';
 import HeaderMenu from './HeaderMenu';
@@ -354,8 +355,11 @@ const AppHeader = () => {
               </>
             }
           >
-            {() => (
-              <AgentPanel name={spaceName || permanentUrl} permanentUrl={permanentUrl} mcpServer={server.mcpServer} />
+            {close => (
+              <>
+                <AgentPanel name={spaceName || permanentUrl} permanentUrl={permanentUrl} mcpServer={server.mcpServer} />
+                {may('spaceCode') && <AgentSkillsLink onOpened={close} />}
+              </>
             )}
           </HeaderPopover>
         )}

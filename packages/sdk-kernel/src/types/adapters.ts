@@ -56,6 +56,7 @@ import type {
   DeliveryNotesOutcome,
   SpaceDelivery
 } from '@plitzi/sdk-shared/handover';
+import type { InstructionsDraft } from '@plitzi/sdk-shared/instructions';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 import type { ContentSecurity, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
@@ -456,6 +457,12 @@ export type AuthoringAdapter = {
       write: SSRWriteContext
     ) => Promise<DataSaveResult>;
   };
+  /**
+   * The space's own instructions for agents — its notes and its skills (`@plitzi/sdk-shared/instructions`): said in the
+   * primer and offered as skills beside Plitzi's own. Read alone: an agent offers a change to them, and a person makes
+   * it. Without it, the MCP says nothing of any.
+   */
+  instructions?: { get: (spaceId: number) => Promise<InstructionsDraft | undefined> };
   /**
    * Play the space's e2e tests on its draft, in a browser of the deployment's — those named, or all: each
    * test's result, or why none was run there. When omitted, an agent's e2e tests are said as not run.

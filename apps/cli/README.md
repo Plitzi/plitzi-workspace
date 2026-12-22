@@ -160,7 +160,8 @@ when an install fails the CLI says which setting names it.
   file that authors with no warning. `.claude` is left out of the project's lint and formatting.
 - **`AGENTS.md`**: the commands, the port, where data goes, how to look at a page, and what not to read. The CLI's,
   like `CLAUDE.md`, which imports it: `upgrade` replaces both. What the project's own sessions have to know goes in
-  **`NOTES.md`**, which both point at and nothing the CLI does touches.
+  **`NOTES.md`**, which both point at and nothing the CLI does touches. What a space tells every agent on it is
+  **`SPACE.md`**, and its skills are `.claude/skills/space-<name>/`: `space pull` brings them, `space push` sends them.
 - **Quiet output.** `author` prints one line when the space is fine (every problem with its code when it is not), the
   server only what goes wrong (`npm start -- --verbose` for every request), `typecheck` one line per error. Under the
   warnings, `author` prints the space's **suggestions**
@@ -1279,7 +1280,7 @@ the draft, a branch, an environment's latest, or a pinned revision.
 
 ```bash
 plitzi space push                                    # at a terminal: tick what goes up — what changed is ticked already
-plitzi space push space functions                    # only these: space, functions, data, runtime, plugins, files
+plitzi space push space functions                    # only these: space, functions, data, runtime, plugins, files, instructions
 plitzi space push space --force                      # replace the draft even though it was edited in the builder since
 ```
 
@@ -1295,7 +1296,9 @@ in the order that names come before what names them:
 4. `data` — `src/data/` whole, as the space's own data: kept privately, read by its server providers, frozen with each
    publish — refused when the space's copy changed since the project last had it, unless `--force`;
 5. `runtime` — the runtime module, `src/runtime/index.ts`, packed with the project's own `@plitzi/sdk-server`;
-6. `space` — `src/space/` authored, with the actions `src/actions/index.ts` serves and the connectors in `src/connectors/`.
+6. `instructions` — what the space tells its agents: `SPACE.md` and the skills in `.claude/skills/space-<name>/`, refused
+   when somebody changed them in the builder since, unless `--force`. Never `NOTES.md`, which is the project's own;
+7. `space` — `src/space/` authored, with the actions `src/actions/index.ts` serves and the connectors in `src/connectors/`.
 
 The draft is never replaced unseen: when it was edited in the builder since the project's last pull or push, the push
 is refused — pull first, or `--force`. A project that never had the space (one not made with `create --from`) may take a
@@ -1439,7 +1442,7 @@ space's buckets — `--bucket <identifier>` (narrowed to one CDN with `--cdn <id
 are several — and is installed, as the builder does when
 a zip is dropped under Resources: added, or the plugin already there moved to the new version with its settings kept. The
 source `plugin pack` wrote beside the zip goes up after it, into the space's storage on Plitzi — as its functions, runtime and data do: how much it holds is the
-plan's, and **Settings → Storage** in the builder says what is in it and removes what is no longer wanted.
+plan's, and **Server → Storage** in the builder says what is in it and removes what is no longer wanted.
 
 `--api` (or `PLITZI_API_URL`) points it at another platform, a self-hosted or local one; the CLI trusts the
 certificate authorities the system trusts, as the browser beside it does.

@@ -14,6 +14,7 @@ import { PAGES_SECTIONS, SECTION_TENANT } from '../../components/AppDirectory/si
 import atPlace from '../../helpers/atPlace';
 import useCreatePages from '../../hooks/useCreatePages';
 import useMovePages from '../../hooks/useMovePages';
+import { SERVER_SECTION_KEY } from '../../hooks/useOpenSettings';
 
 import type { PagesSection } from '../../components/AppDirectory/sites';
 import type { MapResourceEntry, SitemapEntry } from '@pmodules/App/components/SpaceMap';
@@ -43,7 +44,7 @@ const ContainerMap = () => {
     'navigation.currentPageId',
     'schema.settings.tenants'
   ]);
-  const [, setServerSection] = useStorage<string>('builder-state.panelSections.server', '');
+  const [, setServerSection] = useStorage<string>(SERVER_SECTION_KEY, '');
   const [, setEditingAction] = useStorage<string>('builder-state.actions.editing', '');
   const { addPage, addFolder } = useCreatePages();
   const { moveElement, moveFolder } = useMovePages();

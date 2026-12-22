@@ -10,9 +10,11 @@ import Credentials from '@pmodules/Credentials';
 import Data from '@pmodules/Data';
 import Functions from '@pmodules/Functions';
 import Runtime from '@pmodules/Runtime';
+import Skills from '@pmodules/Skills';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import ServerOverview from './components/ServerOverview';
+import ServerStorage from './components/ServerStorage';
 import useServerAttention from './useServerAttention';
 
 import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
@@ -34,25 +36,39 @@ const KEYS: Gated[] = [
   { id: 'credentials', label: 'Credentials', icon: 'fa-solid fa-key', content: <Credentials />, needs: 'spaceManage' }
 ];
 
+/** What the agents that work on the space are told: it steers them as code does, so it is written by who writes that. */
+const AGENTS: Gated[] = [
+  { id: 'skills', label: 'Skills', icon: 'fa-solid fa-graduation-cap', content: <Skills />, needs: 'spaceCode' }
+];
+
 const FOOTER: Gated[] = [
-  { id: 'runtime', label: 'Runtime', icon: 'fa-solid fa-microchip', content: <Runtime />, needs: 'spaceCode' }
+  { id: 'runtime', label: 'Runtime', icon: 'fa-solid fa-microchip', content: <Runtime />, needs: 'spaceCode' },
+  {
+    id: 'storage',
+    label: 'Storage',
+    icon: 'fa-solid fa-box-archive',
+    content: <ServerStorage />,
+    needs: 'spaceContent'
+  }
 ];
 
 /**
  * Everything of the space that runs on a server, opened on an overview — its building blocks and how they stand — with
- * a menu of them: what it builds (actions, functions), the data it keeps and reads, the keys it holds, and its runtime
- * at the foot. Whether the space HAS a server to run them is said once, above them all.
+ * a menu of them: what it builds (actions, functions), the data it keeps and reads, the keys it holds, what its agents are told,
+ * and at the foot its runtime and the storage all of it takes. Whether the space HAS a server to run them is said once, above them all.
  */
 const Server = () => {
   const [hasServerRendering] = useBuilderStore('hasServerRendering');
   const { may } = useSpaceAccess();
-  const { actions: attention, runtimeErrors } = useServerAttention();
+  const { actions: attention, runtimeErrors, storage } = useServerAttention();
   const { groups, footer } = useMemo(() => {
     const allowed = (sections: Gated[]) => sections.filter(section => may(section.needs));
     const build = allowed(BUILD);
     const data = allowed(DATA);
     const keys = allowed(KEYS);
-    const ids = new Set([...build, ...data, ...keys].map(section => section.id));
+    const agents = allowed(AGENTS);
+    const foot = allowed(FOOTER);
+    const ids = new Set([...build, ...data, ...keys, ...agents, ...foot].map(section => section.id));
     const overview: ViewNavGroup = {
       sections: [
         { id: 'overview', label: 'Overview', icon: 'fa-solid fa-house', content: <ServerOverview sections={ids} /> }
@@ -80,20 +96,24 @@ const Server = () => {
         overview,
         { label: 'Build', sections: marked },
         { label: 'Data', sections: data },
-        { label: 'Keys', sections: keys }
+        { label: 'Keys', sections: keys },
+        { label: 'Agents', sections: agents }
       ].filter(group => group.sections.length > 0),
-      footer: allowed(FOOTER).map(section => ({
+      footer: foot.map(section => ({
         ...section,
-        mark: (
-          <AttentionMark
-            count={runtimeErrors}
-            tone="danger"
-            label={`The runtime stopped with an error in ${String(runtimeErrors)} ${runtimeErrors === 1 ? 'environment' : 'environments'}`}
-          />
-        )
+        mark:
+          section.id === 'storage' ? (
+            storage && <AttentionMark count={storage.count} tone={storage.tone} label={storage.label} />
+          ) : (
+            <AttentionMark
+              count={runtimeErrors}
+              tone="danger"
+              label={`The runtime stopped with an error in ${String(runtimeErrors)} ${runtimeErrors === 1 ? 'environment' : 'environments'}`}
+            />
+          )
       }))
     };
-  }, [may, attention, runtimeErrors]);
+  }, [may, attention, runtimeErrors, storage]);
 
   if (groups.length === 1 && footer.length === 0) {
     return null;
@@ -109,8 +129,8 @@ const Server = () => {
         !hasServerRendering && (
           <Notice tone="caution">
             <span>
-              <b className="font-semibold">No server-rendered deployment.</b> Everything here needs a server. Until you
-              publish to a domain that Plitzi serves, actions do nothing and connectors only work in this preview.
+              <b className="font-semibold">No server-rendered deployment.</b> Until you publish to a domain that Plitzi
+              serves, actions do nothing and connectors only work in this preview.
             </span>
           </Notice>
         )

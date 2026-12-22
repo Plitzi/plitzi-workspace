@@ -484,7 +484,7 @@ describe('the scaffold', () => {
     expect(local['AGENTS.md']).toContain('.claude/skills/plitzi-authoring/SKILL.md');
     expect(local['AGENTS.md']).toMatch(/`npm run author` \| author the space/);
     expect(local['AGENTS.md']).toMatch(/`npm run lint:space` \| how the space's source is written/);
-    expect(local['CLAUDE.md']).toBe('@AGENTS.md\n@NOTES.md\n');
+    expect(local['CLAUDE.md']).toBe('@AGENTS.md\n@SPACE.md\n@NOTES.md\n');
     // The project's own notes, which AGENTS.md sends every agent to and upgrade never touches.
     expect(local['AGENTS.md']).toContain('`NOTES.md`');
     expect(local['NOTES.md']).toContain('own notes');

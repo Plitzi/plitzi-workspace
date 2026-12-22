@@ -1,0 +1,166 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { skillFileOf, writeSkillFile } from '@plitzi/sdk-shared/instructions';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+
+import Skills from './Skills';
+
+const { mutateNetwork, showDialog, reread } = vi.hoisted(() => ({
+  mutateNetwork: vi.fn(),
+  showDialog: vi.fn(),
+  reread: vi.fn()
+}));
+
+vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
+vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ mutate: mutateNetwork }) }));
+vi.mock('@plitzi/plitzi-ui/Modal', async importOriginal => ({
+  ...(await importOriginal<typeof import('@plitzi/plitzi-ui/Modal')>()),
+  useModal: () => ({ showDialog })
+}));
+
+const TONE = writeSkillFile({ name: 'tone', description: 'Use it for any text.', body: 'Short sentences.' });
+const FILES = { 'AGENTS.md': 'We are a restaurant.', 'skills/tone/SKILL.md': TONE };
+
+const kept = (files: Record<string, string>, version = 'v1') =>
+  vi.mocked(useGraphQL).mockReturnValue({
+    data: { files, version },
+    error: undefined,
+    isLoading: false,
+    mutate: reread
+  });
+
+const answer = (result: object) => ({ success: true, result });
+const SAVED = answer({ ok: true, version: 'v2', problems: [], refusal: null });
+const STALE = answer({
+  ok: false,
+  version: null,
+  problems: [],
+  refusal: { status: 409, limit: 'version', error: 'Changed since' }
+});
+
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mutateNetwork.mockResolvedValue(SAVED);
+  kept(FILES);
+});
+
+describe('Skills', () => {
+  it('writes a new skill in plain words, over the copy it was read at', async () => {
+    render(<Skills />);
+    press('New skill');
+    type('Name', 'Publish a post');
+    type('When to use it', 'Use it: when somebody asks for a post.');
+    type('What to do', '1. Copy the last post.');
+    press('Create skill');
+
+    await waitFor(() =>
+      expect(mutateNetwork).toHaveBeenCalledWith('SpaceSaveInstructions', {
+        files: {
+          ...FILES,
+          [skillFileOf('publish-a-post')]:
+            '---\nname: publish-a-post\ndescription: "Use it: when somebody asks for a post."\n---\n\n1. Copy the last post.\n'
+        },
+        base: 'v1'
+      })
+    );
+    expect(await screen.findByRole('button', { name: 'New skill' })).toBeTruthy();
+  });
+
+  it('says what is missing before it asks the server, and what a skill may not do', () => {
+    render(<Skills />);
+    press('New skill');
+    type('What to do', 'Then: !`rm -rf .`');
+    press('Create skill');
+    expect(screen.getByRole('alert').textContent).toContain('Give the skill a name');
+
+    type('Name', 'tone');
+    press('Create skill');
+    expect(screen.getByRole('alert').textContent).toContain('already a skill called “tone”');
+
+    type('Name', 'clean');
+    press('Create skill');
+    const said = screen.getAllByRole('alert').map(alert => alert.textContent);
+    expect(said.join(' ')).toContain('needs a description');
+    expect(said.join(' ')).toContain('has a command an agent runs');
+    expect(mutateNetwork).not.toHaveBeenCalled();
+  });
+
+  it('starts the first skill from one already whole', () => {
+    kept({});
+    render(<Skills />);
+    fireEvent.click(screen.getByRole('button', { name: /Write in our voice/ }));
+
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Our voice');
+    expect(screen.getByLabelText<HTMLTextAreaElement>('What to do').value).toContain('Short sentences');
+  });
+
+  it('renames a skill with its folder, and removes one only once confirmed', async () => {
+    kept({ ...FILES, 'skills/tone/references/words.md': 'guest' });
+    render(<Skills />);
+    fireEvent.click(screen.getByRole('button', { name: /^tone/ }));
+    type('Name', 'our tone');
+    press('Save');
+    await waitFor(() => expect(mutateNetwork).toHaveBeenCalled());
+    const [, { files }] = mutateNetwork.mock.calls[0] as [string, { files: Record<string, string> }];
+    expect(Object.keys(files).sort()).toEqual([
+      'AGENTS.md',
+      'skills/our-tone/SKILL.md',
+      'skills/our-tone/references/words.md'
+    ]);
+
+    mutateNetwork.mockClear();
+    showDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await screen.findByRole('button', { name: 'New skill' });
+    fireEvent.click(screen.getByTitle('Remove tone'));
+    await waitFor(() => expect(showDialog).toHaveBeenCalledTimes(1));
+    expect(mutateNetwork).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTitle('Remove tone'));
+    await waitFor(() =>
+      expect(mutateNetwork).toHaveBeenCalledWith('SpaceSaveInstructions', {
+        files: { 'AGENTS.md': FILES['AGENTS.md'] },
+        base: 'v1'
+      })
+    );
+  });
+
+  it('keeps what somebody else saved meanwhile: another part goes through, this one is asked about', async () => {
+    mutateNetwork.mockResolvedValueOnce(STALE);
+    const theirs = { ...FILES, 'skills/menu/SKILL.md': TONE.replace('name: tone', 'name: menu') };
+    reread.mockResolvedValueOnce({ SpaceInstructions: { files: theirs, version: 'v2' } });
+    render(<Skills />);
+    type('What every agent should keep in mind', 'We are a hotel.');
+    press('Save');
+    await waitFor(() =>
+      expect(mutateNetwork).toHaveBeenLastCalledWith('SpaceSaveInstructions', {
+        files: { ...theirs, 'AGENTS.md': 'We are a hotel.' },
+        base: 'v2'
+      })
+    );
+
+    mutateNetwork.mockClear();
+    mutateNetwork.mockResolvedValueOnce(STALE);
+    reread.mockResolvedValueOnce({
+      SpaceInstructions: { files: { ...FILES, 'AGENTS.md': 'We are a bar.' }, version: 'v3' }
+    });
+    type('What every agent should keep in mind', 'We are a museum.');
+    press('Save');
+    expect((await screen.findByRole('alert')).textContent).toContain('Somebody else changed this');
+    expect(mutateNetwork).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes in a SKILL.md, saying what of it was left out', async () => {
+    render(<Skills />);
+    const file = new File(
+      ['---\nname: deploy\ndescription: Use it to deploy.\nallowed-tools: Bash\n---\n\nAsk first.\n'],
+      'SKILL.md'
+    );
+    fireEvent.change(screen.getByLabelText('Import a SKILL.md file'), { target: { files: { item: () => file } } });
+
+    expect((await screen.findByRole('status')).textContent).toContain('allowed-tools');
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('deploy');
+  });
+});

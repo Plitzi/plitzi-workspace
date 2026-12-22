@@ -8,6 +8,7 @@ serving it with nothing of Plitzi's — neither its servers nor its CDN:
   not (the report says why) — and its connectors as JSON;
 - its functions in `src/functions/`, its runtime and plugins as the source they were built from, under `src/`;
 - its data in `src/data/` (read by its server providers, never served);
+- what the space tells its agents: `SPACE.md`, and its skills as `.claude/skills/space-<name>/`;
 - its files downloaded into `public/assets/`, every CDN address rewritten to the project's own;
 - `.env` with a signing key made for it, and the names of the variables and credentials it needs — never their values.
 
@@ -23,11 +24,14 @@ and when one file changed on both it writes **nothing** and names them — keep 
 is recorded in `.plitzi/space.json`: commit it. It follows the version the project was made from; `pull --environment
 … --revision …` moves it to another, `--revision latest` lets go of a pin.
 
+`SPACE.md` and `.claude/skills/space-*` are the space's people's, for everyone who works on it: change them only when the
+person asks, and a push sends them (`instructions`). What only this project needs goes in `NOTES.md`, which is never sent.
+
 `space push` is the way back: what changed in the project, as the space's **draft** — publishing stays the builder's. At a
 terminal it lists the parts with what changed ticked; otherwise it sends what changed, or the parts named:
-`space push space functions` (`space`, `functions`, `data`, `runtime`, `plugins`, `files`). Plugins and the files of
+`space push space functions` (`space`, `functions`, `data`, `runtime`, `plugins`, `files`, `instructions`). Plugins and the files of
 `public/assets/` go up first (each file at the same path under the space's `assets/`), then the functions, the data, the
-runtime, and the pages, actions and connectors last. Only `public/assets/` reaches the space's CDN: put a file the space
+runtime, the instructions, and the pages, actions and connectors last. Only `public/assets/` reaches the space's CDN: put a file the space
 names there, never elsewhere in `public/`. It is refused when the draft was edited in the builder since the
 project last had it — pull first, or `--force` to replace it — and a project that never had the space may only take a
 space nobody has worked on without `--force`. It pushes to the space the CLI is connected to, which must be the one

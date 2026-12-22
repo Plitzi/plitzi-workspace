@@ -1,4 +1,5 @@
 import type { WorkingPlace } from '../branches';
+import type { InstructionsDraft } from '../instructions';
 import type { TakenTenant } from '../tenants';
 import type { SpaceVersionContents } from '../types';
 
@@ -57,6 +58,11 @@ export type SpaceExport = {
    * of it this is — what `plitzi space push` checks the space's copy has not moved on from.
    */
   data: { version: string; files: Record<string, string> };
+  /**
+   * What the space tells the agents that work on it — its notes and its skills — and the version of it: the project's
+   * agents read the same, whichever version of the space it follows. None from a platform that keeps none.
+   */
+  instructions?: InstructionsDraft;
   /**
    * The source its plugins and runtime were built from, merged: every file by its path in the project (bytes in
    * base64), the packages they need, and where each build starts.

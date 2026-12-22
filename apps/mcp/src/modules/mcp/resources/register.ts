@@ -7,7 +7,15 @@ import { registerRenderResources } from './renderGuide';
 import { readResource } from './router';
 import { cssProperties, cssShorthands } from '../catalogs';
 import { guideContents, guideTopics, isGuideTopic } from '../helpers/guide';
-import { changesUri, guideTopicUri, guideUri, placeSegment, typeUri } from '../helpers/uris';
+import {
+  changesUri,
+  guideTopicUri,
+  guideUri,
+  instructionFileUri,
+  instructionsUri,
+  placeSegment,
+  typeUri
+} from '../helpers/uris';
 
 import type { McpLog } from '../helpers';
 import type { Space } from '../helpers';
@@ -249,6 +257,11 @@ export const registerResources = (
         'answers only what it brought; read this to know what the space already has'
     ],
     [
+      'Space instructions',
+      instructionsUri,
+      'What this space’s people ask of every agent that works on it: their notes, and their skills by when to use each'
+    ],
+    [
       'Data',
       `plitzi://data/${placeSegment(env)}`,
       'The space’s own data: JSON files its server providers read as `/data/<file>`, never served — which files there are'
@@ -347,6 +360,11 @@ export const registerResources = (
         'that run them'
     ],
     ['Function file', `plitzi://functions/${placeSegment(env)}/{+path}`, 'One file of the space’s functions, whole'],
+    [
+      'Space instructions file',
+      instructionFileUri('{+path}'),
+      'One file of the space’s instructions, whole: its notes, a skill, or what a skill refers to'
+    ],
     ['Data file', `plitzi://data/${placeSegment(env)}/{+path}`, 'One file of the space’s data, parsed'],
     ['Style definition', `plitzi://definitions/${placeSegment(env)}/{ref}`, 'One style definition (CSS) by class ref'],
     [

@@ -6,31 +6,33 @@ import { installCommand, managerFiles, managerPackageFields, runCommand } from '
 import {
   ACTIONS_DIR,
   ADAPTERS_DIR,
-  RUNTIME_DIR,
   AUTHOR_FILE,
   BUILD_DIR,
   BUILD_FILE,
+  CHECKS_CACHE,
   CLI_DIR,
   CLI_DIR_INCLUDE,
   DATA_ALIAS,
   DATA_DIR,
+  DEV_SCRIPT,
   DEV_SERVER_FILE,
   FUNCTIONS_DIR,
-  CHECKS_CACHE,
   JOBS_FILE,
   KV_FILE,
   LINT_CACHE_FILE,
   MAIN_FILE,
-  PROJECT_STATE,
   PROJECT_NOTES,
+  PROJECT_STATE,
   PROJECT_TMP,
   REPORTS_DIR,
+  RUNTIME_DIR,
+  SKILLS_DIR,
+  SPACE_NOTES,
+  START_SCRIPT,
   TEST_OUTPUTS,
   TLS_CERT_FILE,
   TLS_KEY_FILE,
-  TSCONFIG_BASE,
-  DEV_SCRIPT,
-  START_SCRIPT
+  TSCONFIG_BASE
 } from './paths';
 import { STARTER_TEAM, TEAM_FILE } from '../core/team';
 
@@ -531,6 +533,7 @@ ${commands.join('\n')}
 
 - **Yours is \`src/\` — but \`${MAIN_FILE}\`, the entry point — and \`${CLI_DIR}/\` is the CLI's**: \`plitzi upgrade\` replaces them, so never edit them. \`${CLI_DIR}/README.md\` says what each folder of \`src/\` is.
 - **This project's own notes are ${code(PROJECT_NOTES)}** — read them before you start, and write there what the next session has to know: how something here is built, what must not be undone, how a task here is done. This file and ${code('CLAUDE.md')} are the CLI's and replaced by ${code('plitzi upgrade')}; ${code(PROJECT_NOTES)} never is.
+- **What the space's people ask of every agent is ${code(SPACE_NOTES)}**, when there is one, and the skills in ${code(`${SKILLS_DIR}/space-<name>/`)}: follow the first, and read a skill before the task it is for. They are the space's, shared with everyone who works on it — ${code('plitzi space pull')} brings them and ${code('plitzi space push')} sends them — so change them only when the person asks; what only this project needs goes in ${code(PROJECT_NOTES)}.
 - **Port.** ${port}
 - **Settings are ${code('.env')}**, never committed; ${code('.env.example')} names them, committed — a new one goes in both. ${settingsNote}
 ${dataNote}${backendNote}
@@ -684,7 +687,7 @@ export const projectFiles = (answers: CreateAnswers): ProjectFiles => ({
   'README.md': readme(answers),
   'AGENTS.md': agentsFile(answers),
   // Claude Code reads CLAUDE.md, other agents AGENTS.md: one imports the other, so there is one text to keep true.
-  'CLAUDE.md': `@AGENTS.md\n@${PROJECT_NOTES}\n`,
+  'CLAUDE.md': `@AGENTS.md\n@${SPACE_NOTES}\n@${PROJECT_NOTES}\n`,
   [PROJECT_NOTES]: projectNotes(answers),
   '.env': envFile(answers),
   '.env.example': envExample(answers),

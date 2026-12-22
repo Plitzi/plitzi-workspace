@@ -31,6 +31,7 @@ import SpaceRemoveFunctionsMutation from './Space/functions/SpaceRemoveFunctions
 import SpaceSaveFunctionsMutation from './Space/functions/SpaceSaveFunctionsMutation';
 import SpaceTryFunctionMutation from './Space/functions/SpaceTryFunctionMutation';
 import InboxMarkReadMutation from './Space/InboxMarkReadMutation';
+import SpaceSaveInstructionsMutation from './Space/instructions/SpaceSaveInstructionsMutation';
 import SpaceControlJobMutation from './Space/jobs/SpaceControlJobMutation';
 import {
   SpaceMaintenanceBeginMutation,
@@ -179,6 +180,7 @@ import type { TSpaceRemoveFunctionsMutation } from './Space/functions/SpaceRemov
 import type { TSpaceSaveFunctionsMutation } from './Space/functions/SpaceSaveFunctionsMutation';
 import type { TSpaceTryFunctionMutation } from './Space/functions/SpaceTryFunctionMutation';
 import type { TInboxMarkReadMutation } from './Space/InboxMarkReadMutation';
+import type { TSpaceSaveInstructionsMutation } from './Space/instructions/SpaceSaveInstructionsMutation';
 import type { TSpaceControlJobMutation } from './Space/jobs/SpaceControlJobMutation';
 import type {
   TSpaceMaintenanceBeginMutation,
@@ -307,6 +309,7 @@ export type BuilderMutationsMap = {
   SpaceRunAction: TSpaceRunActionMutation;
   SpaceSaveData: TSpaceSaveDataMutation;
   SpaceSaveFunctions: TSpaceSaveFunctionsMutation;
+  SpaceSaveInstructions: TSpaceSaveInstructionsMutation;
   SpaceRemoveFunctions: TSpaceRemoveFunctionsMutation;
   SpaceInstallTemplateFunctions: TSpaceInstallTemplateFunctionsMutation;
   SpaceTryFunction: TSpaceTryFunctionMutation;
@@ -461,6 +464,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRunAction: SpaceRunActionMutation,
   SpaceSaveData: SpaceSaveDataMutation,
   SpaceSaveFunctions: SpaceSaveFunctionsMutation,
+  SpaceSaveInstructions: SpaceSaveInstructionsMutation,
   SpaceRemoveFunctions: SpaceRemoveFunctionsMutation,
   SpaceInstallTemplateFunctions: SpaceInstallTemplateFunctionsMutation,
   SpaceTryFunction: SpaceTryFunctionMutation,

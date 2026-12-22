@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 
 import { actionSpecFromEntry, actionToSource, blankTemplateFiles } from '@plitzi/sdk-authoring';
 import { PLUGIN_FUNCTIONS_SOURCE } from '@plitzi/sdk-shared/actions';
+import { NOTES_FILE, servedSkills } from '@plitzi/sdk-shared/instructions';
 
 import {
   ACTIONS_ENTRY,
@@ -9,8 +10,10 @@ import {
   FUNCTIONS_DIR,
   RUNTIME_BUNDLE,
   RUNTIME_ENTRY,
+  SKILLS_DIR,
   SPACE_DIR,
   SPACE_ENTRY,
+  SPACE_NOTES,
   TAKEN_TENANTS_FILE,
   VENDOR_PLUGINS_DIR
 } from './paths';
@@ -274,6 +277,15 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
   // Its data, where the project's server reads it — CDN addresses in it written as the project's paths, as everywhere.
   Object.entries(exported.data.files).forEach(([path, text]) => {
     files[`${DATA_DIR}/${path}`] = local(text);
+  });
+  // What it tells its agents: the notes in a file of their own, the skills beside the CLI's under the space's name.
+  const { [NOTES_FILE]: notes, ...skills } = exported.instructions?.files ?? {};
+  if (notes) {
+    files[SPACE_NOTES] = notes;
+  }
+
+  Object.entries(servedSkills(skills)).forEach(([path, text]) => {
+    files[`${SKILLS_DIR}/${path}`] = text;
   });
   // Its tenants, which the project's server starts with — their brand's pictures as the project's paths too.
   if (exported.tenants.length > 0) {

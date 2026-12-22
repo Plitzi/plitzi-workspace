@@ -5,19 +5,25 @@ import chalk from 'chalk';
 
 import { elementEntry, pluginTypeOf } from '@plitzi/sdk-shared/project';
 
-import { pushDataOf, pushFilesOf } from './pushProjectFiles';
+import { pushPlugin } from './pushPlugin';
+import { pushDataOf, pushFilesOf, pushInstructionsOf } from './pushProjectFiles';
 import { pushSpaceOf } from './pushSpace';
-import { PackError, packPlugin } from '../../pack';
 import { packSource } from '../../pack/source';
 import { projectEntries, projectFromSpace } from '../../scaffold/fromSpace';
-import { DATA_DIR, FUNCTIONS_DIR, SPACE_DIR, SPACE_ENTRY } from '../../scaffold/paths';
+import { DATA_DIR, FUNCTIONS_DIR, SKILLS_DIR, SPACE_DIR, SPACE_ENTRY, SPACE_NOTES } from '../../scaffold/paths';
 import { apiFor, connectToSpace, signedIn } from '../account/account';
 import { functionsChange, pushFunctionsOf } from '../functions/functions';
-import { elementFolders, fileNameOf } from '../plugin/packPlugin';
-import { chooseTarget, listCdns, uploadZip } from '../plugin/uploadPlugin';
+import { elementFolders } from '../plugin/packPlugin';
+import { chooseTarget, listCdns } from '../plugin/uploadPlugin';
 import { requestExport, versionLabel } from '../project/createFrom';
 import { findProject, readPackageJson } from '../project/existingProject';
-import { PUBLIC_ASSETS_DIR, projectAssetFiles, projectDataFiles } from '../project/projectFiles';
+import {
+  isInstructionsFile,
+  PUBLIC_ASSETS_DIR,
+  projectAssetFiles,
+  projectDataFiles,
+  projectInstructionsFiles
+} from '../project/projectFiles';
 import { projectFormatter } from '../project/projectFormatter';
 import {
   digest,
@@ -50,6 +56,7 @@ import type { SourceSnapshotKind, SpaceExport } from '@plitzi/sdk-shared/source'
  * - `plugins` — each plugin whose source changed, packed and uploaded to the space's CDN, as `plitzi plugin upload`;
  * - `functions` — `src/functions/`, built and checked on the platform (`pushFunctionsOf`);
  * - `runtime` — the runtime module, packed (`pushRuntimeOf`);
+ * - `instructions` — what the space tells its agents: `SPACE.md` and the skills in `.claude/skills/space-*`;
  * - `space` — the pages, styles, actions and connectors, as the space's draft.
  *
  * In that order: the pages name the plugins' elements and the actions name the functions' tasks, so what is named goes
@@ -60,7 +67,7 @@ import type { SourceSnapshotKind, SpaceExport } from '@plitzi/sdk-shared/source'
  * is refused, and `--force` replaces it.
  */
 
-export const PUSH_PARTS = ['space', 'functions', 'data', 'runtime', 'plugins', 'files'] as const;
+export const PUSH_PARTS = ['space', 'functions', 'data', 'runtime', 'plugins', 'files', 'instructions'] as const;
 
 export type PushPart = (typeof PUSH_PARTS)[number];
 
@@ -71,11 +78,12 @@ const WHERE_PART: Readonly<Record<PushPart, string>> = {
   data: `${DATA_DIR}/`,
   runtime: `its module at ${DEFAULT_RUNTIME_ENTRY} (plitzi runtime add writes one)`,
   plugins: 'a plugin of its own (plitzi plugin add)',
-  files: `${PUBLIC_ASSETS_DIR}/`
+  files: `${PUBLIC_ASSETS_DIR}/`,
+  instructions: `${SPACE_NOTES}, or a skill in ${SKILLS_DIR}/space-<name>/`
 };
 
 /** What goes up first: what the rest names — the files before the data and the pages that name their addresses. */
-const ORDER: readonly PushPart[] = ['plugins', 'files', 'functions', 'data', 'runtime', 'space'];
+const ORDER: readonly PushPart[] = ['plugins', 'files', 'functions', 'data', 'runtime', 'instructions', 'space'];
 
 export interface PushOptions extends AccountOptions, DryRunOptions {
   /** Replace the space's draft even when it moved on since the project last had it, or holds work of its own. */
@@ -90,7 +98,7 @@ type Pushable =
   | { part: 'space' | 'functions'; label: string; changed: boolean }
   | { part: 'runtime'; label: string; changed: boolean; entry: string; files: string[] }
   | { part: 'plugins'; label: string; changed: boolean; folders: string[]; files: string[] }
-  | { part: 'data' | 'files'; label: string; changed: boolean; files: string[] };
+  | { part: 'data' | 'files' | 'instructions'; label: string; changed: boolean; files: string[] };
 
 const isPart = (value: string): value is PushPart => PUSH_PARTS.some(part => part === value);
 
@@ -193,6 +201,20 @@ const survey = async (
       label: `data — ${DATA_DIR}/`,
       changed: dataGone || (await changedSince(root, origin, data, format)),
       files: data
+    });
+  }
+
+  // What the space tells its agents: written here, or what the project had of it and removed.
+  const instructions = await projectInstructionsFiles(root);
+  const instructionsGone = Object.keys(origin?.files ?? {}).some(
+    file => isInstructionsFile(file) && !instructions.includes(file)
+  );
+  if (instructions.length > 0 || instructionsGone) {
+    found.push({
+      part: 'instructions',
+      label: `instructions — what agents are told: ${SPACE_NOTES} and the space's skills`,
+      changed: instructionsGone || (await changedSince(root, origin, instructions, format)),
+      files: instructions
     });
   }
 
@@ -336,48 +358,6 @@ const pushConnection = async (
   return signed && { ...signed, space: origin.space };
 };
 
-/** A plugin packed as `plitzi plugin pack` packs it, and uploaded and installed as `plitzi plugin upload` does. */
-const pushPlugin = async (
-  root: string,
-  connection: Connection,
-  space: ConnectedSpace,
-  { folders, target, version }: { folders: string[]; target: Target; version: string }
-): Promise<PushOutcome> => {
-  const base = fileNameOf(folders[0]);
-  const zip = path.join(root, 'dist/plugins', `${base}-${version}.zip`);
-  let packed: Awaited<ReturnType<typeof packPlugin>>;
-  try {
-    packed = await packPlugin({
-      root,
-      source: { kind: 'elements', folders },
-      base,
-      version,
-      outDir: path.join(root, 'dist/plugins', base),
-      zip
-    });
-  } catch (error) {
-    if (!(error instanceof PackError)) {
-      throw error;
-    }
-
-    fail('does-not-build', error.message);
-
-    return 'failed';
-  }
-
-  if ('problem' in packed.source) {
-    console.log(chalk.yellow(`  Its source is not kept, so the space can be taken out with ${base} built only:`));
-    console.log(chalk.yellow(`  ${packed.source.problem}`));
-  }
-
-  return uploadZip(connection, space, {
-    zip: await fs.readFile(zip),
-    filename: path.basename(zip),
-    target,
-    ...('file' in packed.source ? { source: await fs.readFile(packed.source.file) } : {})
-  });
-};
-
 /**
  * `.plitzi/space.json` as the space now holds the project, so `plitzi space pull` compares with it from here on: the files of
  * the parts sent recorded as the space gives them back, the rest as they were — a page changed in the builder and not
@@ -395,6 +375,7 @@ const recordPush = async (
     draft,
     uploaded,
     dataVersion,
+    instructionsVersion,
     branch
   }: {
     origin: SpaceOrigin | undefined;
@@ -408,6 +389,8 @@ const recordPush = async (
     uploaded: Readonly<Record<string, string>>;
     /** The data's version, when this push sent it. */
     dataVersion: string | undefined;
+    /** The same, of what the space tells its agents. */
+    instructionsVersion: string | undefined;
     /** What was pushed to: the draft, or the branch of it the project follows. */
     branch: string | undefined;
   }
@@ -452,6 +435,10 @@ const recordPush = async (
       return parts.has('data');
     }
 
+    if (isInstructionsFile(file)) {
+      return parts.has('instructions');
+    }
+
     return !code.has(file) && !file.startsWith('vendor/') && parts.has('space');
   };
   const files: Record<string, string> = Object.fromEntries(
@@ -489,6 +476,7 @@ const recordPush = async (
   // Only a push of the space makes its draft the project's: one that sent anything else leaves it to be refused, as a
   // draft the project never had, until the project has it.
   const recorded = draft ?? origin?.draft;
+  const instructions = instructionsVersion ?? origin?.instructions;
   await writeOrigin(root, {
     format: 1,
     api: connection.api,
@@ -499,7 +487,8 @@ const recordPush = async (
     files,
     downloads: { ...(origin?.downloads ?? {}), ...uploaded },
     dependencies: !origin || parts.has('runtime') || parts.has('plugins') ? next.dependencies : origin.dependencies,
-    ...(dataVersion ? { data: dataVersion } : origin?.data ? { data: origin.data } : {})
+    ...(dataVersion ? { data: dataVersion } : origin?.data ? { data: origin.data } : {}),
+    ...(instructions ? { instructions } : {})
   });
 };
 
@@ -613,6 +602,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
   const downloads: Record<string, string> = { ...(origin?.downloads ?? {}) };
   const uploaded: Record<string, string> = {};
   let dataVersion: string | undefined;
+  let instructionsVersion: string | undefined;
   const version = (await readPackageJson(root))?.version ?? '0.0.0';
   const targetOnce = async (): Promise<Target | undefined> => {
     if (!target) {
@@ -651,6 +641,10 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
       const pushed = await pushDataOf(root, connection, space, { base: origin?.data, force, downloads });
       dataVersion = pushed.version;
       outcome = pushed.outcome;
+    } else if (item.part === 'instructions') {
+      const pushed = await pushInstructionsOf(root, connection, space, { base: origin?.instructions, force });
+      instructionsVersion = pushed.version;
+      outcome = pushed.outcome;
     } else if (item.part === 'functions') {
       outcome = await pushFunctionsOf(root, connection, space, { force });
     } else if (item.part === 'runtime') {
@@ -677,6 +671,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
           draft,
           uploaded,
           dataVersion,
+          instructionsVersion,
           branch
         });
       }
@@ -706,6 +701,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
       draft,
       uploaded,
       dataVersion,
+      instructionsVersion,
       branch
     });
   }

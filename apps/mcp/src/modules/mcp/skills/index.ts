@@ -1,10 +1,13 @@
 import { SkillsExtension, memorySkillFiles } from '@modelcontextprotocol/server/ext/skills';
 
+import { servedSkills, skillsOf } from '@plitzi/sdk-shared/instructions';
+
 import { guideTopicWhen, guideTopics } from '../helpers/guide';
 import { renderGuideAsSkill } from '../resources/renderGuide';
 
 import type { GuideTopic } from '../helpers/guide';
 import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
+import type { InstructionsDraft } from '@plitzi/sdk-shared/instructions';
 
 /** What a skill is made of: when a client loads it, what it says first, and the guide's topics it carries as files. */
 interface SkillSpec {
@@ -123,8 +126,35 @@ const widgetSkillFiles = (): Record<string, string> => ({
 let forASpace: Promise<SkillCatalog> | undefined;
 let withoutOne: Promise<SkillCatalog> | undefined;
 
-/** The skills of a connection: the space's when it has one, and the widget's, which needs none. */
-export const skillsFor = (hasSpace: boolean): Promise<SkillCatalog> => {
+/** How many spaces' own skills a process keeps made: past it, the one asked for longest ago is made again. */
+const SPACES_KEPT = 32;
+const forTheirSkills = new Map<string, Promise<SkillCatalog>>();
+
+/**
+ * Plitzi's skills and the space's own beside them, each of those under a name that says so (`space-<name>`). Kept by the
+ * version of what the space says: digesting every file is the cost, and an agent asks for them one by one. Never strict:
+ * a skill of theirs a client would refuse is left out — saving one checks that — and takes none of the others with it.
+ */
+const withSpaceSkills = ({ files, version }: InstructionsDraft): Promise<SkillCatalog> => {
+  const made =
+    forTheirSkills.get(version) ??
+    SkillsExtension.load(memorySkillFiles({ ...spaceSkillFiles(), ...widgetSkillFiles(), ...servedSkills(files) }));
+  forTheirSkills.delete(version);
+  forTheirSkills.set(version, made);
+  const [oldest] = forTheirSkills.keys();
+  if (forTheirSkills.size > SPACES_KEPT) {
+    forTheirSkills.delete(oldest);
+  }
+
+  return made;
+};
+
+/** The skills of a connection: the guide's and the space's `own` when it has one, and the widget's, which needs none. */
+export const skillsFor = (hasSpace: boolean, own?: InstructionsDraft): Promise<SkillCatalog> => {
+  if (hasSpace && own && skillsOf(own.files).length > 0) {
+    return withSpaceSkills(own);
+  }
+
   if (hasSpace) {
     return (forASpace ??= SkillsExtension.load(memorySkillFiles({ ...spaceSkillFiles(), ...widgetSkillFiles() }), {
       strict: true

@@ -1,6 +1,4 @@
-import { dayOf, standingOf } from '../StorageSettings/helpers';
-
-import type { SpaceSecurity, SpaceStorage, SpaceTarget } from '@plitzi/sdk-shared';
+import type { SpaceSecurity, SpaceTarget } from '@plitzi/sdk-shared';
 import type { StatusTone } from '@pmodules/App/components/StatusBadge';
 
 export const plural = (count: number, one: string, many: string): string =>
@@ -51,25 +49,4 @@ export const domainsState = (own: readonly SpaceTarget[]): { label: string; tone
   return own.length === 0
     ? state('Only your Plitzi address', 'neutral')
     : state(`${plural(own.length, 'domain', 'domains')} connected`, 'success');
-};
-
-/** The Storage card's state: out of reach or going, full or nearly, else that there is room. */
-export const storageState = (storage: SpaceStorage): { label: string; tone: StatusTone } => {
-  switch (standingOf(storage)) {
-    case 'closed':
-      return state('Out of reach until a plan is taken again', 'danger');
-    case 'ending':
-      return state(`The plan ended: out of reach on ${dayOf(storage.closesAt ?? 0)}`, 'caution');
-    case 'none':
-      return state('Not in this plan', 'neutral');
-    case 'full':
-      return state('Full: saves are refused', 'danger');
-    case 'nearly':
-      return state('Nearly full', 'caution');
-    default:
-      return state(
-        storage.used === 0 ? 'Nothing kept yet' : 'There is room',
-        storage.used === 0 ? 'neutral' : 'success'
-      );
-  }
 };

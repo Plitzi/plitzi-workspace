@@ -68,6 +68,21 @@ const messagesOf = (body: unknown): JsonRpcMessage[] =>
     (message): message is JsonRpcMessage => typeof message === 'object' && message !== null
   );
 
+/**
+ * Whether the request reads skills: listing them, one, or its files. Every request builds a server of its own, and most
+ * are a tool call — which has no use for the space's skills, nor should wait for them.
+ */
+const asksForSkills = (body: unknown): boolean =>
+  messagesOf(body).some(({ method, params }) => {
+    if (method === 'skills/list' || method === 'skills/get' || method === 'resources/list') {
+      return true;
+    }
+
+    const uri = isRecord(params) ? params.uri : undefined;
+
+    return typeof method === 'string' && method.startsWith('resources/') && String(uri).startsWith('skill:');
+  });
+
 const toolCallsIn = (body: unknown): number =>
   messagesOf(body).filter(message => message.method === 'tools/call').length;
 
@@ -144,7 +159,7 @@ const serveModern = async (
 export const serveMcp = async (
   raw: IncomingMessage,
   res: ServerResponse,
-  createServer: () => Promise<McpServer>,
+  createServer: (asked: { withSpaceSkills: boolean }) => Promise<McpServer>,
   admitToolCalls?: (calls: number) => Promise<{ error: string } | undefined>
 ): Promise<string | undefined> => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -215,11 +230,12 @@ export const serveMcp = async (
     return operationOf(body);
   }
 
+  const server = () => createServer({ withSpaceSkills: asksForSkills(body) });
   // An empty body names no revision: the legacy transport says what is wrong with it.
   if (body === undefined || (await isLegacyRequest(await toWebRequest(raw, body), body))) {
-    await serveLegacy(raw, res, body, await createServer());
+    await serveLegacy(raw, res, body, await server());
   } else {
-    await serveModern(raw, res, body, createServer);
+    await serveModern(raw, res, body, server);
   }
 
   return operationOf(body);
@@ -242,11 +258,12 @@ export const handleMcp = async (
   serveMcp(
     raw,
     res,
-    () =>
+    asked =>
       createMcpServer({
         adapters,
         getGrant: () => adapters.authoring?.grant?.(req) ?? Promise.resolve(undefined),
-        ...options
+        ...options,
+        ...asked
       }),
     adapters.authoring?.admit
       ? calls => adapters.authoring?.admit?.(req, calls) ?? Promise.resolve(undefined)

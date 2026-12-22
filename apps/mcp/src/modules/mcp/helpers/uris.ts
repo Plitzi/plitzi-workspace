@@ -69,6 +69,10 @@ export const functionFileUri = (env: Env, path: string): string => `plitzi://fun
 export const dataUri = (env: Env): string => `plitzi://data/${placeSegment(env)}`;
 export const dataFileUri = (env: Env, path: string): string => `plitzi://data/${placeSegment(env)}/${path}`;
 
+// --- What the space tells the agents that work on it: its notes, its skills. One copy, whatever the place ---
+export const instructionsUri = 'plitzi://instructions';
+export const instructionFileUri = (path: string): string => `plitzi://instructions/${path}`;
+
 // --- Folders ---
 export const foldersUri = (env: Env): string => `plitzi://folders/${placeSegment(env)}`;
 export const folderUri = (env: Env, ref: string): string => `plitzi://folders/${placeSegment(env)}/${ref}`;
@@ -105,6 +109,7 @@ export const itemTemplates = (env: Env): string[] => [
   typeUri('{type}'),
   guideTopicUri('{topic}'),
   explainUri('{name}'),
+  instructionFileUri('{path}'),
   pageUri(env, '{ref}'),
   elementUri(env, '{ref}'),
   defUri(env, '{ref}'),

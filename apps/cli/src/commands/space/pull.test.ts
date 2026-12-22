@@ -125,6 +125,28 @@ describe('plitzi space pull', () => {
     expect((await readOrigin(project))?.data).toBe('d1');
   });
 
+  it('brings what the space tells its agents: its notes in SPACE.md, its skills beside the CLI’s', async () => {
+    const skill = '---\nname: tone\ndescription: "Use it for any text."\n---\n\nShort sentences.\n';
+    platform.instructions = {
+      files: { 'AGENTS.md': 'Call them guests.\n', 'skills/tone/SKILL.md': skill },
+      version: 'i1'
+    };
+
+    await pull({});
+
+    expect(process.exitCode).toBeUndefined();
+    expect(await read('SPACE.md')).toBe('Call them guests.\n');
+    // Under a name that says whose it is, in the folder and in the file: Claude Code refuses one that differ.
+    expect(await read('.claude/skills/space-tone/SKILL.md')).toContain('name: space-tone');
+    expect((await readOrigin(project))?.instructions).toBe('i1');
+
+    platform.instructions = { files: { 'AGENTS.md': 'Call them guests.\n' }, version: 'i2' };
+    await pull({});
+
+    await expect(read('.claude/skills/space-tone/SKILL.md')).rejects.toThrow();
+    expect((await readOrigin(project))?.instructions).toBe('i2');
+  });
+
   it('keeps a change here to the data, and the data version it was made from', async () => {
     platform.data = { files: { 'products.json': '[]' }, version: 'd1' };
     await pull({});

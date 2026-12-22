@@ -13,9 +13,8 @@ import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import { domainsState, plural, securityState, state, storageState } from './helpers';
+import { domainsState, plural, securityState, state } from './helpers';
 import { modeOf, SIGN_IN_MODES } from '../SignInSettings/helpers';
-import { percentOf } from '../StorageSettings/helpers';
 
 import type { ChecklistStep } from '@pmodules/App/components/Checklist';
 
@@ -31,7 +30,6 @@ const SettingsOverview = () => {
   const { data: tenancy } = useGraphQL('SpaceTenancy', result => result?.SpaceTenancy);
   const { data: visitors = [] } = useGraphQL('SpaceVisitors', result => result?.SpaceVisitors);
   const { data: security } = useGraphQL('SpaceSecurity', result => result?.SpaceSecurity);
-  const { data: storage } = useGraphQL('SpaceStorage', result => result?.SpaceStorage);
   const { targets } = useSpaceTargets();
   const ownDomains = (targets?.targets ?? []).filter(target => !target.plitziOwned);
   const [hidden, setHidden] = useStorage<boolean>(`builder-state.settingsBeforePublish.${String(webId)}`, false);
@@ -220,18 +218,6 @@ const SettingsOverview = () => {
             }
             onOpen={handleOpen}
           />
-          {storage && (
-            <BlockCard
-              id="storage"
-              title="Storage"
-              icon="fa-solid fa-box-archive"
-              iconClassName="bg-ui-hover text-ui-fg-muted"
-              count={storage.included > 0 ? `${String(percentOf(storage))}%` : null}
-              description="What Plitzi keeps of your functions, runtime and data, and old versions to clean up."
-              state={storageState(storage)}
-              onOpen={handleOpen}
-            />
-          )}
           <BlockCard
             id="advanced"
             title="Advanced"

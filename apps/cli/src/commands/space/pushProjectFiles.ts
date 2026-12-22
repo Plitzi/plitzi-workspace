@@ -3,9 +3,11 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
+import { NOTES_FILE, savedSkills, servedSkills } from '@plitzi/sdk-shared/instructions';
+
 import { authorizedRequest } from '../../account/session';
-import { DATA_DIR } from '../../scaffold/paths';
-import { PUBLIC_ASSETS_DIR, onItsCdn, projectDataFiles } from '../project/projectFiles';
+import { DATA_DIR, SKILLS_DIR, SPACE_NOTES } from '../../scaffold/paths';
+import { PUBLIC_ASSETS_DIR, onItsCdn, projectDataFiles, projectInstructionsFiles } from '../project/projectFiles';
 import { fail } from '../shared/terminal';
 
 import type { PushOutcome } from './pushOutcome';
@@ -13,8 +15,9 @@ import type { ConnectedSpace, Connection } from '../../account/connection';
 import type { Target } from '../plugin/uploadPlugin';
 
 /**
- * The two parts of a project `plitzi space push` sends besides its code and its space: its data (`src/data/`, read by its
- * providers on the server, never served) and its files (`public/assets/`, served to anyone from the space's CDN). Each
+ * The parts of a project `plitzi space push` sends besides its code and its space: its data (`src/data/`, read by its
+ * providers on the server, never served), what it tells its agents (`SPACE.md` and the space's skills) and its files
+ * (`public/assets/`, served to anyone from the space's CDN). Each
  * lands where Plitzi keeps it, and comes back to the same path with `plitzi space pull`.
  */
 
@@ -39,6 +42,75 @@ const ASSET_TYPES: Readonly<Record<string, string>> = {
 export const assetTypeOf = (file: string): string | undefined => ASSET_TYPES[path.extname(file).slice(1).toLowerCase()];
 
 /**
+ * A folder of the project saved whole as a draft of the space's, over the version the project last had (`base`): the
+ * problems said at the files they are in, and a copy that moved on since refused with what to do. `said` is what the
+ * messages call it.
+ */
+const saveDraft = async (
+  connection: Connection,
+  space: ConnectedSpace,
+  {
+    part,
+    said,
+    files,
+    base,
+    placeOf
+  }: {
+    part: 'data' | 'instructions';
+    said: string;
+    files: Readonly<Record<string, string>>;
+    base: string | undefined;
+    placeOf: (file: string) => string;
+  }
+): Promise<{ outcome: PushOutcome; version?: string }> => {
+  const answered = await authorizedRequest<{
+    ok?: boolean;
+    version?: string;
+    problems?: { file: string; message: string }[];
+    refusal?: { limit?: string; error?: string };
+    error?: string;
+  }>(connection, `/spaces/${String(space.id)}/${part}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ files, ...(base ? { base } : {}) })
+  });
+  if (!answered.ok) {
+    fail(answered.code, answered.error);
+
+    return { outcome: 'failed' };
+  }
+
+  const { status, data } = answered.value.reply;
+  if (status === 422 && data.problems) {
+    fail(
+      'refused-by-platform',
+      `${space.name} would not take the ${said}:${data.problems.map(problem => `\n  ${placeOf(problem.file)} ${problem.message}`).join('')}`
+    );
+
+    return { outcome: 'failed' };
+  }
+
+  // A 409 is also a space with nowhere to keep its data (`limit: 'storage'`): only `version` is another copy's push.
+  if (status === 409 && base && data.refusal?.limit === 'version') {
+    fail(
+      'changed-since',
+      `${space.name}’s ${said} changed since this project last had it — ${part === 'data' ? 'pushed from another copy' : 'in the builder, or pushed from another copy'}.\n` +
+        'Pull first (plitzi space pull) and push again, or pass --force to replace it with this project’s.'
+    );
+
+    return { outcome: 'failed' };
+  }
+
+  if (status !== 200 || !data.version) {
+    fail('refused-by-platform', data.refusal?.error ?? data.error ?? `The ${said} was not pushed (${String(status)}).`);
+
+    return { outcome: 'failed' };
+  }
+
+  return { outcome: 'pushed', version: data.version };
+};
+
+/**
  * `src/data/` saved as the space's draft data, whole: refused when the space's copy moved on since the project last had
  * it (`base`) — another copy pushed it — unless `force`. CDN addresses the project wrote as its paths go back as they
  * were. Answers the new version, which the project records as its base.
@@ -60,56 +132,70 @@ export const pushDataOf = async (
       )
     )
   );
-  const answered = await authorizedRequest<{
-    ok?: boolean;
-    version?: string;
-    problems?: { file: string; message: string }[];
-    refusal?: { limit?: string; error?: string };
-    error?: string;
-  }>(connection, `/spaces/${String(space.id)}/data`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ files, ...(base && !force ? { base } : {}) })
+  const saved = await saveDraft(connection, space, {
+    part: 'data',
+    said: 'data',
+    files,
+    base: force ? undefined : base,
+    placeOf: file => `${DATA_DIR}/${file}`
   });
-  if (!answered.ok) {
-    fail(answered.code, answered.error);
-
-    return { outcome: 'failed' };
-  }
-
-  const { status, data } = answered.value.reply;
-  if (status === 422 && data.problems) {
-    fail(
-      'refused-by-platform',
-      `${space.name} would not take the data:${data.problems.map(problem => `\n  ${DATA_DIR}/${problem.file} ${problem.message}`).join('')}`
+  if (saved.version) {
+    console.log(
+      chalk.green(`${space.name}’s data is the project’s now — ${String(Object.keys(files).length)} files.`) +
+        chalk.dim(' The live site reads it once the space is published.')
     );
-
-    return { outcome: 'failed' };
   }
 
-  // A 409 is also a space with nowhere to keep its data (`limit: 'storage'`): only `version` is another copy's push.
-  if (status === 409 && base && data.refusal?.limit === 'version') {
-    fail(
-      'changed-since',
-      `${space.name}’s data changed since this project last had it — pushed from another copy.\n` +
-        'Pull first (plitzi space pull) and push again, or pass --force to replace it with this project’s.'
-    );
+  return saved;
+};
 
-    return { outcome: 'failed' };
-  }
+/** Where the project keeps a file of the space's instructions, by its path there. */
+const instructionsPlaceOf = (file: string): string => {
+  const [served = file] = Object.keys(servedSkills({ [file]: '' }));
 
-  if (status !== 200 || !data.version) {
-    fail('refused-by-platform', data.refusal?.error ?? data.error ?? `The data was not pushed (${String(status)}).`);
+  return file === NOTES_FILE ? SPACE_NOTES : `${SKILLS_DIR}/${served}`;
+};
 
-    return { outcome: 'failed' };
-  }
-
-  console.log(
-    chalk.green(`${space.name}’s data is the project’s now — ${String(Object.keys(files).length)} files.`) +
-      chalk.dim(' The live site reads it once the space is published.')
+/**
+ * What the space tells its agents, saved whole: `SPACE.md` as its notes, and the skills in `.claude/skills/space-*` —
+ * the CLI's own beside them never go. Refused as the data is when the space's moved on since: people write them in the
+ * builder too.
+ */
+export const pushInstructionsOf = async (
+  root: string,
+  connection: Connection,
+  space: ConnectedSpace,
+  { base, force }: { base: string | undefined; force: boolean }
+): Promise<{ outcome: PushOutcome; version?: string }> => {
+  const here = Object.fromEntries(
+    await Promise.all(
+      (await projectInstructionsFiles(root)).map(
+        async file => [file.split(path.sep).join('/'), await fs.readFile(path.join(root, file), 'utf-8')] as const
+      )
+    )
   );
+  const { [SPACE_NOTES]: notes = '', ...skills } = here;
+  const files = {
+    ...(notes === '' ? {} : { [NOTES_FILE]: notes }),
+    ...savedSkills(
+      Object.fromEntries(Object.entries(skills).map(([file, text]) => [file.slice(SKILLS_DIR.length + 1), text]))
+    )
+  };
+  const saved = await saveDraft(connection, space, {
+    part: 'instructions',
+    said: 'instructions for agents',
+    files,
+    base: force ? undefined : base,
+    placeOf: instructionsPlaceOf
+  });
+  if (saved.version) {
+    console.log(
+      chalk.green(`${space.name}’s instructions for agents are the project’s now.`) +
+        chalk.dim(' Every agent that works on the space reads them from now on.')
+    );
+  }
 
-  return { outcome: 'pushed', version: data.version };
+  return saved;
 };
 
 /**

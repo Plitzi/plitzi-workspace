@@ -18,7 +18,7 @@ const FRESH = { revalidateOnMount: true };
  * The server code Plitzi keeps for the space — its functions, runtime, data, sources and kept deploys —: how much of the
  * plan it takes, what is coming when it runs out or the plan ends, and what of it can go.
  */
-const StorageSettings = () => {
+const ServerStorage = () => {
   const { may } = useSpaceAccess();
   const {
     data: storage,
@@ -70,4 +70,4 @@ const StorageSettings = () => {
   );
 };
 
-export default StorageSettings;
+export default ServerStorage;

@@ -10,7 +10,8 @@ export const CLIENT_TEXT_LIMIT = 4_096;
 export const serverInstructions =
   'Plitzi AI server: read-then-write editing of a Plitzi space. Read little, on demand; never a whole tree you do ' +
   'not need. Workflow: (1) read plitzi://primer/{env} once — a quickstart of the guide, summaries of pages, ' +
-  'definitions and variables, and the names of the types and steps there are; (2) plitzi_search with ' +
+  'definitions and variables, the names of the types and steps there are, and `spaceInstructions`, how this space’s ' +
+  'people want agents to work: follow it; (2) plitzi_search with ' +
   'include:"detail" to find elements — each hit carries its uri, stateVersion AND full style, so an edit needs no ' +
   'per-element read; plitzi_read fetches many uris at once; (3) plitzi_apply with dryRun to preview a batch; (4) ' +
   'plitzi_apply to persist, passing expectedResourceVersions to guard against concurrent edits — apply and search ' +

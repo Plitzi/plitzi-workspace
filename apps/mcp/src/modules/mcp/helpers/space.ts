@@ -14,6 +14,7 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { OpenBranch } from '@plitzi/sdk-shared/branches';
+import type { InstructionsDraft } from '@plitzi/sdk-shared/instructions';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 
 /** The working view the tools read and mutate: the two Plitzi schemas (elements + style), which the platform
@@ -35,6 +36,9 @@ export interface Space {
   /** The space's own data — JSON its server providers read (`/data/<file>`), never served — and which copy of it this
    *  is. Absent when the deployment offers no data: then there is nothing to read and every data op is refused. */
   data?: DataDraft;
+  /** What the space tells its agents — its notes, its skills. Read-only: a person writes them. Absent when the
+   *  deployment keeps none. */
+  instructions?: InstructionsDraft;
   catalog?: ComponentCatalog;
   /** What the space's plan includes, read-only like `catalog`: absent on a deployment that sells no plans. */
   entitlements?: TSpaceEntitlements;

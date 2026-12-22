@@ -186,6 +186,14 @@ const savedTests = new WeakMap<OfflineDataRaw, MockTests>();
 const testsOf = (space: OfflineDataRaw): MockTests =>
   savedTests.get(space) ?? space.schema.tests ?? { unit: [], e2e: [] };
 
+type MockInstructions = { files: Record<string, unknown>; version: string };
+
+/** What each space tells its agents, as the builder saved it. */
+const savedInstructions = new WeakMap<OfflineDataRaw, MockInstructions>();
+
+const instructionsOf = (space: OfflineDataRaw): MockInstructions =>
+  savedInstructions.get(space) ?? { files: {}, version: 'v0' };
+
 /** The id an element was sent with: a text, or `''`. */
 const idOf = (element: Record<string, unknown>): string => (typeof element.id === 'string' ? element.id : '');
 
@@ -206,6 +214,26 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
       }
     }
   }),
+  /** What the space tells its agents: nothing, until the builder saves it. */
+  SpaceInstructionsQuery: space => ({
+    data: { SpaceInstructions: { __typename: 'SpaceInstructions', ...instructionsOf(space) } }
+  }),
+  SpaceSaveInstructionsMutation: (space, { files }) => {
+    const version = `v${String(Number(instructionsOf(space).version.slice(1)) + 1)}`;
+    savedInstructions.set(space, { files: isRecord(files) ? files : {}, version });
+
+    return {
+      data: {
+        SpaceSaveInstructions: {
+          __typename: 'SpaceInstructionsSave',
+          ok: true,
+          version,
+          problems: [],
+          refusal: null
+        }
+      }
+    };
+  },
   SpaceDataQuery: () => ({ data: { SpaceData: { __typename: 'SpaceData', files: {}, version: 'e2e' } } }),
   /** Settings reads both as it opens: a space with no tenants, no accounts of its own and nobody given a role. */
   SpaceTenancyQuery: () => ({
@@ -231,7 +259,7 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     }
   }),
   SpaceVisitorsQuery: () => ({ data: { SpaceVisitors: [] } }),
-  /** A space whose storage holds two versions, one of them older than what is live: what Settings → Storage lists. */
+  /** A space whose storage holds two versions, one of them older than what is live: what Server → Storage lists. */
   SpaceStorageQuery: () => ({
     data: {
       SpaceStorage: {

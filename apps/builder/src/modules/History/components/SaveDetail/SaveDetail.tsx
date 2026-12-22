@@ -14,7 +14,7 @@ export type SaveDetailProps = { change: ChangeRecord };
 /** One save of a row: its number and time in a narrow column, what it did beside it, and the fields each edit changed. */
 const SaveDetail = ({ change }: SaveDetailProps) => {
   const entries = detailedEntries(change.entries);
-  const lines = describeChange(change.entries);
+  const lines = describeChange(change.entries, change.document);
   const restores = offeredRestores(change, lines);
 
   return (

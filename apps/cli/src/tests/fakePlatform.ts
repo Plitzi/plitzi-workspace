@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
+import { instructionsProblems } from '@plitzi/sdk-shared/instructions';
+
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -63,6 +65,8 @@ export interface FakePlatform {
   tried: { task: string; params: unknown }[];
   /** Space 3's data — its files' text by path — and which copy of it this is. */
   data: { files: Record<string, string>; version: string };
+  /** What space 3 tells its agents, and which copy of it this is. */
+  instructions: { files: Record<string, string>; version: string };
   /** Every file put on space 3's CDN under `assets/`, by its path there. */
   assets: Record<string, { contentType: string; bytes: number }>;
   /** Space 3's runtime: every push as it arrived, and its variables — a value the platform keeps and never shows. */
@@ -247,6 +251,18 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             version: platform.functions.version,
             manifest: { hosts: [], tasks: [{ namespace: 'feed', action: 'read' }], routes: [] }
           });
+        }
+      } else if (url.pathname === '/spaces/3/instructions' && req.method === 'PUT') {
+        const sent = JSON.parse(body.toString()) as { files: Record<string, string>; base?: string };
+        const problems = instructionsProblems(sent.files);
+        if (sent.base !== undefined && sent.base !== platform.instructions.version) {
+          json(res, 409, { ok: false, refusal: { status: 409, error: 'moved on', limit: 'version' } });
+        } else if (problems.length > 0) {
+          json(res, 422, { ok: false, problems });
+        } else {
+          const next = Number(platform.instructions.version.slice(1)) + 1;
+          platform.instructions = { files: sent.files, version: `i${String(next)}` };
+          json(res, 200, { ok: true, version: platform.instructions.version });
         }
       } else if (url.pathname === '/spaces/3/data' && req.method === 'PUT') {
         const sent = JSON.parse(body.toString()) as { files: Record<string, string>; base?: string };
@@ -553,6 +569,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         connectors: [],
         functions: platform.functions,
         data: platform.data,
+        instructions: platform.instructions,
         source: { files: {}, dependencies: platform.shop.dependencies, runtime: null, plugins: [] },
         builtOnly: { plugins: [], runtime: null },
         assets: [{ url: `${platform.api}/files/shop/assets/prices.json`, path: 'assets/prices.json' }],
@@ -589,6 +606,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     functions: { files: {}, version: 'v0' },
     storageFull: false,
     data: { files: {}, version: 'd0' },
+    instructions: { files: {}, version: 'i0' },
     assets: {},
     tried: [],
     runtime: { pushed: [], variables: new Map(), tooSmall: null },

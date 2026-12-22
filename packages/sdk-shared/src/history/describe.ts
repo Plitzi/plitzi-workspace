@@ -1,6 +1,6 @@
 import { isRecord } from '../helpers/isRecord';
 
-import type { ChangeEntry, ChangeKind } from './types';
+import type { ChangeDocument, ChangeEntry, ChangeKind } from './types';
 
 export type FieldChange = { path: string; before?: unknown; after?: unknown };
 
@@ -87,7 +87,7 @@ const fieldName = (path: string): string | undefined => {
 const listOf = (names: string[], max = 3): string =>
   names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', ');
 
-const KIND_NOUN: Record<Exclude<ChangeKind, 'element'>, string> = {
+const KIND_NOUN: Record<Exclude<ChangeKind, 'element' | 'file'>, string> = {
   component: 'component',
   folder: 'folder',
   variable: 'variable',
@@ -98,8 +98,14 @@ const KIND_NOUN: Record<Exclude<ChangeKind, 'element'>, string> = {
   idStyle: 'id style',
   token: 'token',
   font: 'font',
-  keyframes: 'keyframes',
-  file: 'function file'
+  keyframes: 'keyframes'
+};
+
+/** A file by whose it is: the functions', the data's, the instructions' — each kept whole, by path. */
+const FILE_NOUN: Partial<Record<ChangeDocument, string>> = {
+  functions: 'function file',
+  data: 'data file',
+  instructions: 'agent instructions'
 };
 
 const VERB: Record<ChangeEntry['op'], string> = { add: 'Added', update: 'Changed', remove: 'Removed' };
@@ -118,13 +124,14 @@ type OtherEntry = ChangeEntry & { kind: Exclude<ChangeKind, 'element'> };
 
 const isOther = (entry: ChangeEntry): entry is OtherEntry => entry.kind !== 'element';
 
-const describeOther = (entry: OtherEntry): ChangeLine => {
+const describeOther = (entry: OtherEntry, document: ChangeDocument | undefined): ChangeLine => {
   const { kind } = entry;
   if (kind === 'setting' && entry.id === 'pages') {
     return { text: 'Reordered the pages', action: 'reorder' };
   }
 
-  const text = `${VERB[entry.op]} ${KIND_NOUN[kind]} “${entry.id}”`;
+  const noun = kind === 'file' ? ((document && FILE_NOUN[document]) ?? 'file') : KIND_NOUN[kind];
+  const text = `${VERB[entry.op]} ${noun} “${entry.id}”`;
   if (entry.op === 'update' && (kind === 'selector' || kind === 'globalStyle' || kind === 'idStyle')) {
     const modes = modesChanged(entry.before, entry.after);
 
@@ -154,9 +161,9 @@ export const uniqueLines = (lines: ChangeLine[]): ChangeLine[] => {
  *
  * Adding an element also rewrites its parent's list of children, and a move rewrites two; those are the consequence of
  * the add or the move, so they are not said again. A parent whose children changed for no other reason in the same
- * save — a reorder — is said as that.
+ * save — a reorder — is said as that. `document` names the files it holds: the functions', the data's.
  */
-export const describeChange = (entries: ChangeEntry[]): ChangeLine[] => {
+export const describeChange = (entries: ChangeEntry[], document?: ChangeDocument): ChangeLine[] => {
   const elements = entries.filter(entry => entry.kind === 'element');
   const known = new Map<string, unknown>(elements.map(entry => [entry.id, entry.after ?? entry.before]));
   // Children whose place in the tree this save explains: added, removed or moved.
@@ -210,7 +217,7 @@ export const describeChange = (entries: ChangeEntry[]): ChangeLine[] => {
     }
   }
 
-  lines.push(...entries.filter(isOther).map(describeOther));
+  lines.push(...entries.filter(isOther).map(entry => describeOther(entry, document)));
 
   return uniqueLines(lines);
 };

@@ -247,7 +247,8 @@ export const recordOrigin = async (
       project.downloads.filter(({ to }) => Object.hasOwn(files, to)).map(({ url, to }) => [to, url])
     ),
     dependencies: project.dependencies,
-    data: exported.data.version
+    data: exported.data.version,
+    ...(exported.instructions ? { instructions: exported.instructions.version } : {})
   });
   await writeFunctionsState(root, {
     space: exported.space.id,

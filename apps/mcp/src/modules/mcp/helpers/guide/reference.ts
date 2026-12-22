@@ -99,6 +99,9 @@ and go on with the tools you have meanwhile.
   chain — read it before changing an action, to know every page it would change.
 - \`plitzi://functions/{env}\` — the space's **functions**, its own server code: which files, and the tasks, routes and
   hosts they declare. \`plitzi://functions/{env}/{+path}\` reads one file whole. See \`plitzi://guide/functions\`.
+- \`plitzi://instructions\` — what the space's **people ask of every agent**: their notes and their skills, the primer's
+  \`spaceInstructions\`. \`plitzi://instructions/{+path}\` reads one file. A person writes them, in the builder
+  (Server → Skills): when you learn something the next agent should know, say it and offer the words.
 - \`plitzi://data/{env}\` — the space's **data**: JSON files its server providers read, never served.
   \`plitzi://data/{env}/{+path}\` reads one, parsed. See \`plitzi://guide/data\`.
 - \`plitzi://changes/{env}\` — the space's **change history**, read-only and newest first: who made each change (a

@@ -343,7 +343,7 @@ export const groupReasons = (group: ChangeGroup): string[] => [
 
 /** What a row of saves did, each thing on its own line and said once — ten keystrokes in one text are one line. */
 export const groupLines = (group: ChangeGroup) =>
-  uniqueLines(group.changes.flatMap(change => describeChange(change.entries)));
+  uniqueLines(group.changes.flatMap(change => describeChange(change.entries, change.document)));
 
 /** How many lines a folded row shows before it says how many more there are. */
 export const FOLDED_LINES = 5;

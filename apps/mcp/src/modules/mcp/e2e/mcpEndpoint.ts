@@ -5,6 +5,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { handleMcp } from '../handler';
 
 import type { SSRAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { InstructionsDraft } from '@plitzi/sdk-shared/instructions';
 import type { IncomingMessage, Server } from 'node:http';
 
 /** A live MCP endpoint on loopback — the same handler a deployment serves, transport and all. */
@@ -44,6 +45,8 @@ export interface McpEndpointOptions {
   modern?: boolean;
   /** The deployment's say on each tool call (`authoring.admit`): the refusal every one of them reads. */
   refusal?: string;
+  /** What the space tells its agents (`authoring.instructions`). */
+  instructions?: InstructionsDraft;
 }
 
 const toSsrRequest = (raw: IncomingMessage): SSRRequest => {
@@ -75,7 +78,8 @@ export const startMcpEndpoint = async ({
   spaceId,
   renderStreaming,
   modern = false,
-  refusal
+  refusal,
+  instructions
 }: McpEndpointOptions = {}): Promise<McpEndpoint> => {
   const adapters: SSRAdapters =
     spaceId === undefined
@@ -84,6 +88,7 @@ export const startMcpEndpoint = async ({
           ...publicAdapters,
           authoring: {
             grant: () => Promise.resolve({ spaceId, scope: 'agent' as const, canWrite: true }),
+            ...(instructions ? { instructions: { get: () => Promise.resolve(instructions) } } : {}),
             ...(refusal === undefined ? {} : { admit: () => Promise.resolve({ error: refusal }) })
           }
         };

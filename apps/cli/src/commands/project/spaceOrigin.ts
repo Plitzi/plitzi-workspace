@@ -50,6 +50,8 @@ export type SpaceOrigin = {
    * pushed from another copy since is never replaced unseen. None while the project never had the space's data.
    */
   data?: string;
+  /** The same of what the space tells its agents (`SPACE.md`, its skills): the version the project last had. */
+  instructions?: string;
 };
 
 const isStrings = (value: unknown): value is Record<string, string> =>
@@ -140,7 +142,8 @@ export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined>
       !isStrings(value.files) ||
       !isStrings(value.downloads) ||
       !isStrings(value.dependencies) ||
-      (value.data !== undefined && typeof value.data !== 'string')
+      (value.data !== undefined && typeof value.data !== 'string') ||
+      (value.instructions !== undefined && typeof value.instructions !== 'string')
     ) {
       return undefined;
     }
@@ -159,7 +162,8 @@ export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined>
       files: value.files,
       downloads: value.downloads,
       dependencies: value.dependencies,
-      ...(typeof value.data === 'string' ? { data: value.data } : {})
+      ...(typeof value.data === 'string' ? { data: value.data } : {}),
+      ...(typeof value.instructions === 'string' ? { instructions: value.instructions } : {})
     };
   } catch {
     return undefined;
