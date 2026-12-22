@@ -50,6 +50,12 @@ export type RealtimeClientOptions = {
 /** How long topic changes are gathered before the connection is reopened: a page mounting three channels opens once. */
 const GATHER_MS = 30;
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10_000];
+/** How often an open connection is looked at, for the two below. */
+const WATCH_MS = 15_000;
+/** A stream says something every 15 s, if only a ping: silent for three of them, its other end is gone and nobody said. */
+const SILENT_MS = 45_000;
+/** Between two looks this long only a computer that slept: past the minute a hidden tab's timers are held to. */
+const ASLEEP_MS = 150_000;
 /** How long a publish waits for a connection that is still opening — and, on a socket, for its answer. */
 const PUBLISH_WAIT_MS = 5000;
 /** How long what both connections of a reopen heard is remembered after the old one goes: a message arrives once. */
@@ -130,6 +136,8 @@ type Connection = {
   topics: string;
   transport: RealtimeTransport;
   me?: string;
+  /** When the stream last carried anything, pings included. A socket's pings never reach the page, so it has none. */
+  heardAt?: number;
   /** The server let it in (`ready`): until then the connection it replaces is still the one that hears. */
   ready?: true;
   close: () => void;
@@ -142,7 +150,9 @@ type Connection = {
  *
  * The stream is read with `fetch` rather than `EventSource`: an `EventSource` reconnects on its own, with the same
  * topics, to a server that may have just refused them. Reconnecting is this client's decision: after a dropped
- * connection, with a growing wait; never after a refusal.
+ * connection, with a growing wait; never after a refusal — a server that answers 5xx refused nothing: it is on its way
+ * back. A connection may also end with nobody saying so (a computer that slept, a network changed): it is found by its
+ * silence, and opened again.
  *
  * A socket that closes before it was ever ready is a socket that cannot open here — HTTP/2, a proxy that drops
  * upgrades, or a refusal, which a browser does not let a page read — so the client moves to the stream for good. The
@@ -175,6 +185,8 @@ export const createRealtimeClient = (
   let gather: ReturnType<typeof setTimeout> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
+  let watch: ReturnType<typeof setInterval> | undefined;
+  let watchedAt = 0;
   let socketsWork = preferred === 'websocket' && typeof WebSocketImpl === 'function' && credential === undefined;
 
   const topicsKey = (): string => [...listeners.keys()].sort().join(',');
@@ -298,6 +310,7 @@ export const createRealtimeClient = (
     const connection: Connection = {
       topics,
       transport: 'sse',
+      heardAt: Date.now(),
       close: () => controller.abort(),
       publish: async (topic, type, data, { echo }) => {
         if (!token) {
@@ -340,6 +353,7 @@ export const createRealtimeClient = (
           return;
         }
 
+        connection.heardAt = Date.now();
         buffer += decoder.decode(value, { stream: true });
         let end = buffer.indexOf('\n\n');
         while (end !== -1) {
@@ -367,9 +381,14 @@ export const createRealtimeClient = (
       .then(async response => {
         if (response.status === 503 && (await saidUnderMaintenance(response))) {
           letGoOfPrevious();
+          stopWatching();
           setStatus('closed');
 
           return;
+        }
+
+        if (response.status >= 500 || response.status === 429) {
+          throw new Error(`The realtime endpoint answered ${String(response.status)}`);
         }
 
         if (!response.ok) {
@@ -377,6 +396,7 @@ export const createRealtimeClient = (
           refusals = new Map();
           refuse(topics.split(',').map(topic => [topic, `http_${String(response.status)}`]));
           letGoOfPrevious();
+          stopWatching();
           setStatus('closed');
 
           return;
@@ -458,6 +478,7 @@ export const createRealtimeClient = (
       if (event.code === MAINTENANCE_CLOSE_CODE) {
         reportSpaceMaintenance({ url: endpoint });
         letGoOfPrevious();
+        stopWatching();
         setStatus('closed');
 
         return;
@@ -477,6 +498,34 @@ export const createRealtimeClient = (
     return connection;
   };
 
+  /** What a connection's own events never tell: the computer slept, the network came back, a stream went silent. */
+  const lookAgain = (): void => {
+    const now = Date.now();
+    const slept = now - watchedAt > ASLEEP_MS;
+    watchedAt = now;
+    if (slept || (current?.heardAt !== undefined && now - current.heardAt > SILENT_MS)) {
+      reopenSoon(true);
+    }
+  };
+
+  const networkBack = (): void => reopenSoon(true);
+
+  const startWatching = (): void => {
+    if (watch) {
+      return;
+    }
+
+    watchedAt = Date.now();
+    watch = setInterval(lookAgain, WATCH_MS);
+    window.addEventListener('online', networkBack);
+  };
+
+  const stopWatching = (): void => {
+    clearInterval(watch);
+    watch = undefined;
+    window.removeEventListener('online', networkBack);
+  };
+
   function open(): void {
     // The one that hears is kept until its replacement is let in; one that never was goes now.
     if (current?.ready) {
@@ -490,12 +539,14 @@ export const createRealtimeClient = (
     const topics = topicsKey();
     if (!topics) {
       letGoOfPrevious();
+      stopWatching();
       setStatus('idle');
 
       return;
     }
 
     setStatus('connecting');
+    startWatching();
     const query = queryFor(topics);
     current = socketsWork ? openSocket(topics, query) : openStream(topics, query);
   }

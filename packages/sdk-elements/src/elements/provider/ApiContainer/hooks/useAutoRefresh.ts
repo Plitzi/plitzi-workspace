@@ -14,7 +14,8 @@ export type UseAutoRefreshParams = {
  * Three things a bare `setInterval` gets wrong, each of them a load the page's server pays for:
  *
  * - **A hidden tab does not ask.** Nobody is looking, and a dashboard left open in a background tab overnight is
- *   otherwise thousands of requests answering no one.
+ *   otherwise thousands of requests answering no one. Shown again, it asks at once if it is behind: what a person
+ *   came back to look at is not from an hour ago.
  * - **One at a time.** A refresh that outlives the interval is not joined by a second one — on a slow server that
  *   is how a poll turns into a pile-up.
  * - **The newest `refresh`, without restarting the clock.** The callback is read through a ref, so a re-render that
@@ -32,21 +33,35 @@ const useAutoRefresh = ({ seconds, enabled, refresh }: UseAutoRefreshParams): vo
     }
 
     let inFlight = false;
-    const timer = setInterval(() => {
+    let askedAt = Date.now();
+    const ask = () => {
       if (inFlight || document.visibilityState === 'hidden') {
         return;
       }
 
       inFlight = true;
+      askedAt = Date.now();
       void Promise.resolve()
         .then(() => refreshRef.current())
         .catch(() => undefined)
         .finally(() => {
           inFlight = false;
         });
-    }, interval * 1000);
+    };
 
-    return () => clearInterval(timer);
+    const onShown = () => {
+      if (Date.now() - askedAt >= interval * 1000) {
+        ask();
+      }
+    };
+
+    const timer = setInterval(ask, interval * 1000);
+    document.addEventListener('visibilitychange', onShown);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShown);
+    };
   }, [active, interval]);
 };
 

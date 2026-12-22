@@ -342,6 +342,72 @@ const fakeSockets = () => {
   return { opened, WebSocketImpl: FakeSocket as unknown as typeof WebSocket };
 };
 
+describe('createRealtimeClient, on a page left open for days', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('goes on asking a server that answers 5xx: a release, never a refusal', async () => {
+    let status = 502;
+    const server = fakeServer(() => status);
+    const client = createRealtimeClient('/_realtime', { fetchImpl: server.fetchImpl });
+    stops.push(client.subscribe('board:1', () => undefined));
+    await wait();
+
+    expect(client.status).toBe('connecting');
+    expect(client.refusal('board:1')).toBeUndefined();
+
+    status = 200;
+    await wait(700);
+    server.streams[0].push('ready', { connection: 'me', token: 's', refused: [] });
+    await wait(10);
+
+    expect(client.status).toBe('open');
+  });
+
+  it('opens again a stream gone silent, and leaves alone one that still pings', async () => {
+    vi.useFakeTimers();
+    const server = fakeServer();
+    const client = createRealtimeClient('/_realtime', { fetchImpl: server.fetchImpl });
+    stops.push(client.subscribe('board:1', () => undefined));
+    await vi.advanceTimersByTimeAsync(60);
+    server.streams[0].push('ready', { connection: 'me', token: 's', refused: [] });
+    for (let ping = 0; ping < 6; ping += 1) {
+      await vi.advanceTimersByTimeAsync(15_000);
+      server.streams[0].push('ping', null);
+    }
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(server.streams).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(server.streams).toHaveLength(2);
+  });
+
+  it('opens again as the network comes back and after the computer slept, and stops looking once nobody listens', async () => {
+    vi.useFakeTimers();
+    const server = fakeServer();
+    const client = createRealtimeClient('/_realtime', { fetchImpl: server.fetchImpl });
+    const stop = client.subscribe('board:1', () => undefined);
+    await vi.advanceTimersByTimeAsync(60);
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(60);
+
+    expect(server.streams).toHaveLength(2);
+
+    vi.setSystemTime(Date.now() + 3_600_000);
+    await vi.advanceTimersByTimeAsync(15_100);
+
+    expect(server.streams).toHaveLength(3);
+
+    stop();
+    await vi.advanceTimersByTimeAsync(60);
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(200_000);
+
+    expect(client.status).toBe('idle');
+    expect(server.streams).toHaveLength(3);
+  });
+});
+
 describe('createRealtimeClient over a WebSocket', () => {
   it('opens one socket on the page’s host, publishes as frames and settles each on its ack', async () => {
     const sockets = fakeSockets();

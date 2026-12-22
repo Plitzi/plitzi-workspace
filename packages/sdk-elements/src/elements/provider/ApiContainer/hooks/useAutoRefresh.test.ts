@@ -71,6 +71,29 @@ describe('useAutoRefresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('asks at once when shown again behind its interval, and not when it is not', async () => {
+    const refresh = vi.fn();
+    renderHook(() => useAutoRefresh({ seconds: 60, enabled: true, refresh }));
+    const show = (state: DocumentVisibilityState) => {
+      setVisibility(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    show('hidden');
+    await vi.advanceTimersByTimeAsync(5_000);
+    show('visible');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(refresh).not.toHaveBeenCalled();
+
+    show('hidden');
+    await vi.advanceTimersByTimeAsync(90_000);
+    show('visible');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   // On a slow server the interval outruns the answer; a second request on top of the first is how a poll piles up.
   it('never starts a refresh while the previous one is still running', async () => {
     let finish: () => void = () => undefined;

@@ -210,6 +210,11 @@ room.connected; // for a "reconnecting…" state, or to re-read after a drop
 room.retained; // on a `retain: true` channel: the latest data of each type, as state — it re-renders
 ```
 
+A page left open for days keeps its connection: it opens again after a drop, while the server answers 5xx or 429 (a
+release — any other refusal ends it), as the network comes back, after the computer slept, and when a stream has said
+nothing for 45 s, its pings included. What was said meanwhile is not replayed: a page that must not miss it reads its
+data again (an apiContainer's `refreshSeconds` does, at once when the page is shown again behind its time).
+
 A page has **one connection**, whatever listens: every element and plugin share it, and topics mounted together open
 it once. A topic more — the next page after a navigation listening to its own — opens a new connection with every topic,
 and the one it replaces keeps hearing until the new one is let in (`ready`): what is said meanwhile arrives, once (a
