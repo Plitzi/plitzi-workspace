@@ -104,7 +104,8 @@ const BUDGET = {
   // 184: a colour token kept as an object of its schemes (`style/colorVariables`), which a tenant's brand writes its
   // tokens as, and the shapes a style variable is held to (`style/variableShapes`), read where a style is saved — both
   // pure, through the `style` barrel.
-  '@plitzi/sdk-shared': 184,
+  // 185: what a transformer reads beside its value (`transformerPaths`): a date told as an age reads the page's clock.
+  '@plitzi/sdk-shared': 185,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,
@@ -112,7 +113,7 @@ const BUDGET = {
   'react-dom': 8,
   react: 6,
   // 63: `dateConverter`, a transformer a provider's input may be bound through (`format`, `parse`, three locales).
-  'date-fns': 63,
+  'date-fns': 61,
   ejs: 2,
   scheduler: 2,
   esbuild: 1

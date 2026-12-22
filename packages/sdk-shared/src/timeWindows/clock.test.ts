@@ -25,6 +25,22 @@ describe('a space that reads the clock', () => {
     expect(readsTheClock({ flat: {}, settings: { computed: { open: '{{ time.now > 0 }}' } } })).toBe(true);
   });
 
+  it('or a binding that says how long ago a date was — not one that formats it', () => {
+    const dated = (asAge: unknown) =>
+      element(
+        'text',
+        {},
+        {
+          bindings: {
+            attributes: [{ source: 'post.at', transformers: [{ action: 'dateConverter', params: { asAge } }] }]
+          }
+        }
+      );
+    expect(readsTheClock({ flat: { t: dated(true) } })).toBe(true);
+    expect(readsTheClock({ flat: { t: dated('true') } })).toBe(true);
+    expect(readsTheClock({ flat: { t: dated('false') } })).toBe(false);
+  });
+
   it('and not one whose words only say the time', () => {
     expect(readsTheClock({ flat: { t: element('text', { content: 'Opening time. {{ venue.name }}' }) } })).toBe(false);
   });

@@ -1,5 +1,6 @@
 import { COUNTDOWN_TYPE } from './countdown';
 import { TIME_WINDOW_TYPE } from './timeWindows';
+import { tellsAge } from '../dataSource/transformerPaths';
 import { templatePaths } from '../helpers/twigWrapper';
 
 import type { Schema } from '../types';
@@ -12,7 +13,7 @@ const isClockPath = (path: string): boolean => path === 'time' || path.startsWit
 
 /**
  * Whether a value reads the page's clock, wherever in it: a template that names `time.*` or tells the time by it
- * (`ago`), or a binding whose source is it. Walked to the end — an element's attributes, its bindings, its flows.
+ * (`ago`), a binding whose source is it, or one that says how long ago a date was (`dateConverter` with `asAge`). Walked to the end — an element's attributes, its bindings, its flows.
  */
 const readsClockIn = (value: unknown): boolean => {
   if (typeof value === 'string') {
@@ -27,7 +28,14 @@ const readsClockIn = (value: unknown): boolean => {
     return value.some(readsClockIn);
   }
 
-  return typeof value === 'object' && value !== null && Object.values(value).some(readsClockIn);
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  return (
+    ('action' in value && 'params' in value && tellsAge(value.action, value.params)) ||
+    Object.values(value).some(readsClockIn)
+  );
 };
 
 type SpaceTrees = Pick<Schema, 'flat'> &
@@ -35,7 +43,7 @@ type SpaceTrees = Pick<Schema, 'flat'> &
 
 /**
  * Whether a space shows or says anything by the time — a time window, a countdown, a template that reads the page's
- * clock (`time.*`, `ago`), on its pages, in its components or its computed values: its pages are then drawn at an
+ * clock (`time.*`, `ago`) or a date told as an age, on its pages, in its components or its computed values: its pages are then drawn at an
  * instant the browser hydrates at, and say on the server what they say in the browser.
  */
 export const readsTheClock = (schema: SpaceTrees): boolean =>

@@ -5,7 +5,7 @@ export { hasValidToken } from './tokens/hasValidToken';
 export { inspectTemplate } from './inspectTemplate';
 export { templatePaths, templateRootNames } from './templateRoots';
 export { filters } from './filters/filters';
-export { TIME_GRAIN_MS, TIME_NOW } from './filters/types';
+export { TIME_GRAIN_MS, TIME_NOW, filterEnvOf } from './filters/types';
 export type { ASTNode, Expression } from './AST';
 export type { KeepEmptyTokens } from './Evaluator';
 export type { TemplateInspection } from './inspectTemplate';

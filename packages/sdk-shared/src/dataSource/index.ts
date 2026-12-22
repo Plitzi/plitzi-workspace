@@ -5,5 +5,6 @@ export type { GlobalSource } from './globalSources';
 export { default as getBindingsDetails } from './getBindingsDetails';
 export * from './variables';
 export * from './targets';
+export * from './transformerPaths';
 export { default as utility, utilityOptions } from './utility';
 export * from './globalSources';

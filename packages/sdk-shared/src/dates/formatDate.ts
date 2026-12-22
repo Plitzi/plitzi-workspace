@@ -8,14 +8,14 @@
  */
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { format } from 'date-fns/format';
-import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
+import { formatDistance } from 'date-fns/formatDistance';
 import { getTime } from 'date-fns/getTime';
 import { enUS } from 'date-fns/locale/en-US';
 import { es } from 'date-fns/locale/es';
 import { pt } from 'date-fns/locale/pt';
 import { parseISO } from 'date-fns/parseISO';
 
-import type { FormatDistanceToNowOptions, Locale } from 'date-fns';
+import type { FormatDistanceOptions, Locale } from 'date-fns';
 
 export type SupportedLocale = 'en' | 'es' | 'pt';
 
@@ -146,12 +146,14 @@ export function getDurationMs(start: string | number | Date, end: string | numbe
  *
  * @param date - Date, ISO string, or timestamp
  * @param locale - 'en' | 'es' | 'pt' (default 'en')
+ * @param now - The instant it is told at: the moment it runs unless given (a page's clock)
  * @returns {string} A human-friendly "from now" string
  */
 export function formatFromNow(
   date?: string | number | Date,
   locale: SupportedLocale = 'en',
-  options?: FormatDistanceToNowOptions
+  options?: FormatDistanceOptions,
+  now: number | Date = Date.now()
 ): string {
   if (!date) {
     return '';
@@ -163,7 +165,7 @@ export function formatFromNow(
     return '';
   }
 
-  return formatDistanceToNow(d, { ...options, locale: locales[locale] });
+  return formatDistance(d, now, { ...options, locale: locales[locale] });
 }
 
 export function isValidFormat(formatStr: string): boolean {

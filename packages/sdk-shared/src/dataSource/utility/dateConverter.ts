@@ -1,11 +1,14 @@
 import { parseDate, formatDate, formatDateUTC, formatFromNow } from '../../dates';
+import { filterEnvOf } from '../../helpers/twigWrapper';
 
 import type { SupportedLocale } from '../../dates';
-import type { DataSourceUtility, DataSourceUtilityParamsValue } from '../../types';
+import type { DataSourceUtility, DataSourceUtilityParamsValue, Element } from '../../types';
 
 const callback = (
   source: unknown,
-  { format = 'dd/MM/yyyy', asAge = false, isUnix = true, isUtc = false, locale = 'en' }: DataSourceUtilityParamsValue
+  { format = 'dd/MM/yyyy', asAge = false, isUnix = true, isUtc = false, locale = 'en' }: DataSourceUtilityParamsValue,
+  _element: Partial<Element>,
+  dataSources: Record<string, unknown> = {}
 ) => {
   if (typeof source !== 'string' && typeof source !== 'number') {
     return source;
@@ -21,7 +24,17 @@ const callback = (
 
     // ---- AGE MODE (e.g. “5 minutes ago”) ----
     if (asAge) {
-      return formatFromNow(date, locale as SupportedLocale, { addSuffix: true });
+      // Told by the page's clock (`tellsAge`), so the server and the browser say the same. The clock is the start of its
+      // minute: what happened within it has just happened, and is not to come.
+      const { now, grain } = filterEnvOf(dataSources);
+      const ahead = date.getTime() - now;
+
+      return formatFromNow(
+        date,
+        locale as SupportedLocale,
+        { addSuffix: true },
+        ahead > 0 && ahead < grain ? date : now
+      );
     }
 
     // ---- UTC FORMATTING MODE ----

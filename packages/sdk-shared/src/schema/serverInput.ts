@@ -1,9 +1,9 @@
 import { serverProviderSource } from './providerWhen';
 import getBindingsDetails from '../dataSource/getBindingsDetails';
 import getSourceName from '../dataSource/helpers/getSourceName';
+import { transformerPaths } from '../dataSource/transformerPaths';
 import { isRecord } from '../helpers/isRecord';
 import { get } from '../helpers/lodash';
-import { templatePaths } from '../helpers/twigWrapper';
 
 import type { Element, ElementBinding } from '../types';
 
@@ -21,14 +21,10 @@ const PROVIDER = 'apiContainer';
 /** The root of a path: `apiContainer_crate` of `apiContainer_crate.data.username`. */
 const rootOf = (path: string): string => path.split(/[.[]/)[0] ?? path;
 
-/** Every path a binding reads: its source, and what its templates name besides the value it is handed. */
+/** Every path a binding reads: its source, and what its transformers read besides the value they are handed. */
 const pathsOf = (binding: ElementBinding): string[] => [
   binding.source,
-  ...(binding.transformers ?? []).flatMap(({ action, params }) =>
-    action === 'twigTemplate' && typeof params.template === 'string'
-      ? templatePaths(params.template).filter(path => path !== 'source' && !path.startsWith('source.'))
-      : []
-  )
+  ...(binding.transformers ?? []).flatMap(transformerPaths)
 ];
 
 const isInput = (binding: ElementBinding): boolean => binding.to === 'input' || binding.to.startsWith('input.');

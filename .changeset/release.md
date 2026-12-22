@@ -18,6 +18,9 @@
   release of it — and never noticed a connection lost while the computer slept or the network changed. It asks again in
   each, and opens a stream anew that has gone silent. `refreshSeconds` asks at once when a page is shown again behind its
   time, instead of a whole interval later.
+- **A date told as an age by a binding (`dateConverter` with `asAge`) reads the page's clock**, as `|ago` does: the
+  server and the browser say the same, and it moves on each minute while the page is open. It read each machine's own
+  time, so a page drawn as the minute turned was thrown away and drawn again in the browser.
 - **A notification's styles come with the SDK's stylesheet** instead of being written into the page as the first one is
   shown.
 

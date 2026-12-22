@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
+import { transformerPaths } from '@plitzi/sdk-shared/dataSource';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { templatePaths } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { whenPaths } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -13,22 +13,16 @@ export type UseElementDataSourceProps = {
 };
 
 /**
- * The paths one binding reads: its `source`, every path its `twigTemplate` transformers read, and every field its `when`
+ * The paths one binding reads: its `source`, every path its transformers read (`transformerPaths`), and every field its `when`
  * rules compare.
  *
  * The template half is what used to fail in silence. A binding on `list_spaces.item.id` whose template also said
  * `{{ theme.resolved }}` or `{{ state.scope }}` got nothing for the second name, because only the `source` was
  * subscribed — the URL it built carried an empty value, and nothing anywhere reported it. The `when` half did too: a
- * binding shown only while `state.open` held was never told `state.open` changed. In a transformer's template `source`
- * is the bound value itself, not a source, and is left out.
+ * binding shown only while `state.open` held was never told `state.open` changed.
  */
 const pathsOf = ({ source, transformers, when }: ElementBinding): string[] => {
-  const paths: string[] = source ? [source] : [];
-  for (const { action, params } of transformers ?? []) {
-    if (action === 'twigTemplate' && typeof params.template === 'string' && params.template) {
-      paths.push(...templatePaths(params.template).filter(path => path !== 'source' && !path.startsWith('source.')));
-    }
-  }
+  const paths: string[] = [...(source ? [source] : []), ...(transformers ?? []).flatMap(transformerPaths)];
 
   if (when) {
     paths.push(...whenPaths(when));
