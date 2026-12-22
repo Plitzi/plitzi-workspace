@@ -5,6 +5,7 @@ import { use, useCallback } from 'react';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { StyleVariables } from '@plitzi/sdk-variables/builder';
 
+import confirmFooter from '../../../confirmFooter';
 import { VARIABLES_KEYS } from '../../categoryKeys';
 import CategoryContainer from '../../components/CategoryContainer';
 import StyleInspectorContext from '../../StyleInspectorContext';
@@ -72,14 +73,13 @@ const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
 
       const response = await showDialog(
         <Modal.Header>
-          <h4>Remove Style Variable</h4>
+          <h4>Remove style variable</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Remove this variable?</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        name
+        confirmFooter('Remove', name),
+        { size: 'sm' }
       );
 
       if (response) {

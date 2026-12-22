@@ -4,6 +4,8 @@ import { produce } from 'immer';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { styleTargetRules } from '@plitzi/sdk-shared/style';
 
 import Background from './categories/Background';
 import Border from './categories/Border';
@@ -22,8 +24,10 @@ import Variables from './categories/Variables';
 import { CATEGORY_IDS, CATEGORY_KEYS } from './categoryKeys';
 import InspectorFooter from './components/InspectorFooter';
 import InspectorSearch from './components/InspectorSearch';
+import useOpenCategories from './hooks/useOpenCategories';
 import useStyleInherit from './hooks/useStyleInherit';
 import InspectorSearchContext from './InspectorSearchContext';
+import { firstCategoryOf } from './openCategories';
 import { categoryMatches, normalizeQuery } from './search';
 import StyleInspectorProvider from './StyleInspectorProvider';
 import TokenValuesContext from './TokenValuesContext';
@@ -31,6 +35,7 @@ import { makeSelector } from '../../../StyleHelper';
 
 import type { CategoryId } from './categoryKeys';
 import type {
+  ComponentDefinition,
   DisplayMode,
   Element,
   StyleCategory,
@@ -46,6 +51,8 @@ export type InspectorProps = {
   selectors?: StyleItem[];
   componentType?: string;
   componentSubType?: string;
+  /** The class being styled, by name: one with no rules at this width is still that class, and has no `selector`. */
+  selectorName?: string;
   selector?: StyleItem;
   styleState?: StyleState;
   styleVariant?: string;
@@ -63,6 +70,7 @@ const Inspector = ({
   componentType,
   componentSubType,
   selector,
+  selectorName = selector?.name,
   styleState,
   styleVariant,
   styleAncestor,
@@ -93,6 +101,17 @@ const Inspector = ({
     styleAncestor,
     stylePseudo,
     styleCondition
+  });
+
+  const target = { styleState, styleVariant, styleAncestor, stylePseudo, styleCondition };
+  const { componentDefinitions } = use(ComponentContext);
+  // The registry's type promises a definition for every key; a plugin that has not loaded yet has none.
+  const registered = componentDefinitions.current[componentType ?? ''] as ComponentDefinition | undefined;
+  const { open, keepFor } = useOpenCategories({
+    subject: `${selectorName || (element?.id ?? '')} ${styleSelector}`,
+    target: JSON.stringify([displayMode, target]),
+    rules: styleTargetRules(selector?.attributes[styleSelector], target),
+    first: firstCategoryOf(!element || Array.isArray(element.definition.items), registered?.market.category)
   });
 
   const handleChangeCollapse = useCallback(
@@ -136,6 +155,7 @@ const Inspector = ({
       }
 
       const customClass = makeSelector(componentType, styleSelector);
+      keepFor(`${customClass} ${styleSelector}`);
       builderHandler('styleAddSelector', displayMode, customClass, 'class', styleKey, values, {
         styleSelector,
         styleState,
@@ -165,6 +185,7 @@ const Inspector = ({
       componentType,
       displayMode,
       element,
+      keepFor,
       selector,
       styleSelector,
       styleState,
@@ -209,8 +230,12 @@ const Inspector = ({
     (id: CategoryId) => applies(id) && categoryMatches(CATEGORY_KEYS[id], query),
     [applies, query]
   );
-  // While searching every match is open; the folds the person chose come back with an empty search.
-  const collapsed = useCallback((id: CategoryId) => !query && (collapsedCache[id] ?? true), [collapsedCache, query]);
+  // While searching every match is open; the folds the person chose come back with an empty search. One they never
+  // touched is open where it has something to say.
+  const collapsed = useCallback(
+    (id: CategoryId) => !query && (collapsedCache[id] ?? !open.includes(id)),
+    [collapsedCache, open, query]
+  );
   const nothingFound = !!query && !CATEGORY_IDS.some(shown);
 
   return (
@@ -235,10 +260,10 @@ const Inspector = ({
               <InspectorSearch value={search} onChange={setSearch} />
               {nothingFound && (
                 <p className="text-ui-fg-subtle m-0 px-3 py-4 text-xs">
-                  No property here matches “{search.trim()}”.
+                  No property matches “{search.trim()}”.
                   {!showAllOptions &&
                     mode === 'element' &&
-                    ' “All options” includes the categories this element does not use.'}
+                    ' Turn on “All options” to include the categories this element does not use.'}
                 </p>
               )}
               {shown('list') && (

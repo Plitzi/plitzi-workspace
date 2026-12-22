@@ -157,7 +157,7 @@ const Background = ({ replaceTokens = false, isCollapsed = true, onCollapse }: B
         <ValueList
           label="Layers"
           keys={BG_LAYER_KEYS}
-          addLabel="Add a layer — the first one is drawn on top"
+          addLabel="Add a layer. The first one is on top"
           onAdd={handleAddLayer}
         >
           {!layers.length && (

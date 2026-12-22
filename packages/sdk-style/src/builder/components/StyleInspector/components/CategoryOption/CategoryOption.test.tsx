@@ -34,7 +34,7 @@ describe('a control showing a token’s value', () => {
     const input = screen.getByRole<HTMLInputElement>('textbox');
 
     expect(input.disabled).toBe(true);
-    expect(input.title).toBe('From var(--cta) — turn off "Token values" to edit it');
+    expect(input.title).toBe('From var(--cta). Turn off “Token values” to edit it');
   });
 
   it('stays editable for a value of its own, and with "Token values" off', () => {

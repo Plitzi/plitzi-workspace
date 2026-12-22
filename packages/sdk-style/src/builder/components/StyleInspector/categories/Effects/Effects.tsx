@@ -108,21 +108,21 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
               <option value="default">Default</option>
               <option value="none">None</option>
             </optgroup>
-            <optgroup label="Links & Status">
+            <optgroup label="Links & status">
               <option value="pointer">Pointer</option>
               <option value="not-allowed">Not Allowed</option>
               <option value="wait">Wait</option>
               <option value="progress">Progress</option>
               <option value="help">Help</option>
-              <option value="context-menu">Context Menu</option>
+              <option value="context-menu">Context menu</option>
             </optgroup>
             <optgroup label="Selection">
               <option value="cell">Cell</option>
               <option value="crosshair">Crosshair</option>
               <option value="text">Text</option>
-              <option value="vertical-text">Vertical Text</option>
+              <option value="vertical-text">Vertical text</option>
             </optgroup>
-            <optgroup label="Drag & Drop">
+            <optgroup label="Drag & drop">
               <option value="grab">Grab</option>
               <option value="grabbing">Grabbing</option>
               <option value="alias">Alias</option>

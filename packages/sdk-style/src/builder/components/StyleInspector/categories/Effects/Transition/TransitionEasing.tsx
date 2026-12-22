@@ -68,7 +68,7 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
 
   const handleTogglePlay = useCallback(() => setPlaying(state => !state), []);
 
-  const customLabel = useMemo(() => `Custom — ${value}`, [value]);
+  const customLabel = useMemo(() => `Custom: ${value}`, [value]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -96,7 +96,7 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
       </div>
       {curveOpen && !curve && (
         <p className="text-ui-fg-subtle m-0 text-[11px]">
-          {value} is not a curve, so there is nothing to drag. Pick a preset to start from one.
+          {value} is not a curve, so it cannot be dragged. Choose a preset to start from.
         </p>
       )}
       {curveOpen && curve && (

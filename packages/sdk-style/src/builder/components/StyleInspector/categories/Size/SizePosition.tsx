@@ -28,7 +28,7 @@ const SizePosition = ({ value, onChange }: SizePositionProps) => {
   );
 
   return (
-    <CategorySection label="Object pos" keys={['object-position']}>
+    <CategorySection label="Object position" keys={['object-position']}>
       <CategoryOption
         label="Left"
         direction="column"

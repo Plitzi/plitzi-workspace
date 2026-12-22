@@ -54,7 +54,7 @@ const CategoryOption = (props: CategoryOptionProps) => {
     ? keys?.map(key => tokenIn(shownValueOf(key, getValues(), bindingData, inheritData))).find(Boolean)
     : undefined;
   const extraProps = token
-    ? { ...rest, disabled: true, title: `From ${token} — turn off "Token values" to edit it` }
+    ? { ...rest, disabled: true, title: `From ${token}. Turn off “Token values” to edit it` }
     : rest;
 
   return (

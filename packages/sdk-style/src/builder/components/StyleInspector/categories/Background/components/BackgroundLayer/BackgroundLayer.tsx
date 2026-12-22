@@ -148,7 +148,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
         <span
           draggable
           className="text-ui-fg-subtle hover:text-ui-fg flex h-5 w-4 cursor-grab items-center justify-center active:cursor-grabbing"
-          title="Drag to reorder — the first layer is drawn on top"
+          title="Drag to reorder. The first layer is on top"
           onClick={handleClickHandle}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}

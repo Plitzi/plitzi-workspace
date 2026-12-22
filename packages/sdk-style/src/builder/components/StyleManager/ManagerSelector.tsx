@@ -415,7 +415,7 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
       )}
       {filter === 'unused' && byFilter.unused.length > 0 && checkedSelectors.length === 0 && (
         <div className="text-ui-fg-subtle flex items-center justify-between gap-2 px-1 text-xs">
-          <span>No element wears these classes.</span>
+          <span>No element uses these classes.</span>
           <Button size="xs" onClick={handleCheckUnused}>
             Select all
           </Button>
@@ -502,16 +502,16 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
         {finalSelectors.length === 0 && (
           <p className="text-ui-fg-subtle px-2 py-6 text-center text-xs">
             {searchInput
-              ? 'No selector matches the search.'
+              ? 'No selectors match the search.'
               : filter === 'unused'
-                ? 'Every class is worn by an element.'
-                : 'No selectors yet: make one with New.'}
+                ? 'Every class is used by an element.'
+                : 'No selectors yet. Create one with New.'}
           </p>
         )}
       </div>
       <Modal id={idAddSelector} open={openAddSelector} onClose={onCloseAddSelector} size="sm">
         <Modal.Header>
-          <h4>Add Selector</h4>
+          <h4>Add selector</h4>
         </Modal.Header>
         <Modal.Body>
           <SelectorForm
@@ -524,18 +524,18 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
       </Modal>
       <Modal id={idDeleteSelector} open={openDeleteSelector} onClose={onCloseDeleteSelector}>
         <Modal.Header>
-          <h4>Remove Selector</h4>
+          <h4>Remove selector</h4>
         </Modal.Header>
         <Modal.Body>
-          {deleteCount > 1 && <h4>Do you want to remove these {deleteCount} items ?</h4>}
-          {deleteCount <= 1 && <h4>Do you want to remove this item ?</h4>}
+          {deleteCount > 1 && <h4>Remove these {deleteCount} selectors?</h4>}
+          {deleteCount <= 1 && <h4>Remove this selector?</h4>}
         </Modal.Body>
         <Modal.Footer justify="end">
-          <Button onClick={handleCloseModal} size="sm">
+          <Button onClick={handleCloseModal} size="sm" intent="secondary">
             Cancel
           </Button>
-          <Button onClick={handleSubmitModal} size="sm">
-            Submit
+          <Button onClick={handleSubmitModal} size="sm" intent="danger">
+            Remove
           </Button>
         </Modal.Footer>
       </Modal>

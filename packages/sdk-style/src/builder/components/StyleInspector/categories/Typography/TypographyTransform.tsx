@@ -27,21 +27,21 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
         value: 'uppercase',
         icon: <span className="text-xs">AA</span>,
         size: 'custom' as const,
-        description: 'All Caps',
+        description: 'All caps',
         active: textTransform === 'uppercase'
       },
       {
         value: 'capitalize',
         icon: <span className="text-xs">Aa</span>,
         size: 'custom' as const,
-        description: 'Capitalize Every Word',
+        description: 'Capitalise every word',
         active: textTransform === 'capitalize'
       },
       {
         value: 'lowercase',
         icon: <span className="text-xs">aa</span>,
         size: 'custom' as const,
-        description: 'Lower Case',
+        description: 'Lower case',
         active: textTransform === 'lowercase'
       }
     ],
@@ -53,13 +53,13 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
       {
         value: 'ltr',
         icon: <TextDirectionLtr />,
-        description: 'Left To Right',
+        description: 'Left to right',
         active: direction === 'ltr'
       },
       {
         value: 'rtl',
         icon: <TextDirectionRtl />,
-        description: 'Right To Left',
+        description: 'Right to left',
         active: direction === 'rtl'
       }
     ],

@@ -90,8 +90,8 @@ const StyleAdvanceEditor = () => {
     <div className="flex h-full w-full flex-col gap-2 p-2">
       <div className="flex flex-col items-end gap-2">
         <p className="text-ui-fg-muted self-stretch text-xs leading-relaxed">
-          CSS of your own for the whole space, past what the style inspector writes.{' '}
-          <span className="text-ui-fg font-medium">Ctrl + Space</span> completes a token.{' '}
+          Your own CSS for the whole space, for what the style inspector cannot do.{' '}
+          <span className="text-ui-fg font-medium">Ctrl + Space</span> suggests tokens.{' '}
           <a
             href="https://developer.mozilla.org/docs/Web/CSS"
             target="_blank"

@@ -21,6 +21,7 @@ const declaration = elementDeclaration<LinkAttributes>()({
     scrollBlock: valuesOf<NonNullable<LinkProps['scrollBlock']>>()(SCROLL_POSITIONS)
   },
   content: {
+    placeholders: ['content'],
     attributes: {
       href: '#',
       target: 'self',
@@ -29,7 +30,7 @@ const declaration = elementDeclaration<LinkAttributes>()({
       scrollBehavior: 'auto',
       scrollBlock: 'start',
       label: '',
-      content: '',
+      content: 'Link',
       contentPlacement: 'after',
       icon: '',
       iconPlacement: 'before',

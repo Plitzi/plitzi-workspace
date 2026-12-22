@@ -110,7 +110,7 @@ export const TRANSITION_PROPERTY_GROUPS: { label: string; options: EasingOption[
   {
     label: 'Common',
     options: [
-      { label: 'All Properties', value: 'all' },
+      { label: 'All properties', value: 'all' },
       { label: 'Opacity', value: 'opacity' },
       { label: 'Transform', value: 'transform' },
       { label: 'Filter', value: 'filter' },
@@ -124,10 +124,10 @@ export const TRANSITION_PROPERTY_GROUPS: { label: string; options: EasingOption[
     label: 'Color & background',
     options: [
       { label: 'Color', value: 'color' },
-      { label: 'Background Color', value: 'background-color' },
-      { label: 'Background Position', value: 'background-position' },
-      { label: 'Box Shadow', value: 'box-shadow' },
-      { label: 'Text Shadow', value: 'text-shadow' }
+      { label: 'Background color', value: 'background-color' },
+      { label: 'Background position', value: 'background-position' },
+      { label: 'Box shadow', value: 'box-shadow' },
+      { label: 'Text shadow', value: 'text-shadow' }
     ]
   },
   {
@@ -135,28 +135,28 @@ export const TRANSITION_PROPERTY_GROUPS: { label: string; options: EasingOption[
     options: [
       { label: 'Width', value: 'width' },
       { label: 'Height', value: 'height' },
-      { label: 'Max Width', value: 'max-width' },
-      { label: 'Max Height', value: 'max-height' },
-      { label: 'Min Width', value: 'min-width' },
-      { label: 'Min Height', value: 'min-height' }
+      { label: 'Max width', value: 'max-width' },
+      { label: 'Max height', value: 'max-height' },
+      { label: 'Min width', value: 'min-width' },
+      { label: 'Min height', value: 'min-height' }
     ]
   },
   {
     label: 'Borders',
     options: [
-      { label: 'Border Radius', value: 'border-radius' },
-      { label: 'Border Color', value: 'border-color' },
-      { label: 'Border Width', value: 'border-width' }
+      { label: 'Border radius', value: 'border-radius' },
+      { label: 'Border color', value: 'border-color' },
+      { label: 'Border width', value: 'border-width' }
     ]
   },
   {
     label: 'Typography',
     options: [
-      { label: 'Font Size', value: 'font-size' },
-      { label: 'Line Height', value: 'line-height' },
-      { label: 'Letter Spacing', value: 'letter-spacing' },
-      { label: 'Text Indent', value: 'text-indent' },
-      { label: 'Word Spacing', value: 'word-spacing' }
+      { label: 'Font size', value: 'font-size' },
+      { label: 'Line height', value: 'line-height' },
+      { label: 'Letter spacing', value: 'letter-spacing' },
+      { label: 'Text indent', value: 'text-indent' },
+      { label: 'Word spacing', value: 'word-spacing' }
     ]
   },
   {
@@ -166,33 +166,33 @@ export const TRANSITION_PROPERTY_GROUPS: { label: string; options: EasingOption[
       { label: 'Left', value: 'left' },
       { label: 'Bottom', value: 'bottom' },
       { label: 'Right', value: 'right' },
-      { label: 'Z Index', value: 'z-index' }
+      { label: 'Z index', value: 'z-index' }
     ]
   },
   {
     label: 'Margin',
     options: [
-      { label: 'Margin Top', value: 'margin-top' },
-      { label: 'Margin Right', value: 'margin-right' },
-      { label: 'Margin Bottom', value: 'margin-bottom' },
-      { label: 'Margin Left', value: 'margin-left' }
+      { label: 'Margin top', value: 'margin-top' },
+      { label: 'Margin right', value: 'margin-right' },
+      { label: 'Margin bottom', value: 'margin-bottom' },
+      { label: 'Margin left', value: 'margin-left' }
     ]
   },
   {
     label: 'Padding',
     options: [
-      { label: 'Padding Top', value: 'padding-top' },
-      { label: 'Padding Right', value: 'padding-right' },
-      { label: 'Padding Bottom', value: 'padding-bottom' },
-      { label: 'Padding Left', value: 'padding-left' }
+      { label: 'Padding top', value: 'padding-top' },
+      { label: 'Padding right', value: 'padding-right' },
+      { label: 'Padding bottom', value: 'padding-bottom' },
+      { label: 'Padding left', value: 'padding-left' }
     ]
   },
   {
     label: 'Flex',
     options: [
-      { label: 'Flex Grow', value: 'flex-grow' },
-      { label: 'Flex Shrink', value: 'flex-shrink' },
-      { label: 'Flex Basis', value: 'flex-basis' }
+      { label: 'Flex grow', value: 'flex-grow' },
+      { label: 'Flex shrink', value: 'flex-shrink' },
+      { label: 'Flex basis', value: 'flex-basis' }
     ]
   }
 ];

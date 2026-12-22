@@ -132,7 +132,7 @@ const GradientStopHandle = ({
         }
       )}
       style={{ left, backgroundColor: color }}
-      title={`${stop.color} · ${stop.position || 'auto'} — drag, or use the arrow keys`}
+      title={`${stop.color} · ${stop.position || 'auto'}. Drag it, or use the arrow keys`}
       aria-label={`Color stop ${stop.color} at ${stop.position || 'auto'}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

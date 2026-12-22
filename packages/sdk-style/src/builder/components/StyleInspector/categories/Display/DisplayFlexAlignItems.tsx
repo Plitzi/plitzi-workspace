@@ -132,31 +132,31 @@ const DisplayFlexAlignItems = ({ value, isReverse = false, isRow = false, onChan
       {
         value: 'flex-start',
         icon: getIcon('flex-start', isRow, isReverse),
-        description: 'Align Start',
+        description: 'Align start',
         active: value === 'flex-start'
       },
       {
         value: 'center',
         icon: getIcon('center', isRow, isReverse),
-        description: 'Align Center',
+        description: 'Align center',
         active: value === 'center'
       },
       {
         value: 'flex-end',
         icon: getIcon('flex-end', isRow, isReverse),
-        description: 'Align End',
+        description: 'Align end',
         active: value === 'flex-end'
       },
       {
         value: 'stretch',
         icon: getIcon('stretch', isRow, isReverse),
-        description: 'Align Stretch',
+        description: 'Align stretch',
         active: value === 'stretch'
       },
       {
         value: 'baseline',
         icon: getIcon('baseline', isRow, isReverse),
-        description: 'Align Baseline',
+        description: 'Align baseline',
         active: value === 'space-between'
       }
     ],

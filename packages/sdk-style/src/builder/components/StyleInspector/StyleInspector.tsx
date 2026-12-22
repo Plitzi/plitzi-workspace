@@ -597,6 +597,7 @@ const StyleInspector = ({
         <Inspector
           selectors={selectorsFiltered}
           componentType={componentType}
+          selectorName={value}
           selector={selector}
           styleSelector={styleSelector}
           styleState={styleState}

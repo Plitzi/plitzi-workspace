@@ -56,7 +56,7 @@ const TransitionItem = ({ value, onRemove, onChange }: TransitionItemProps) => {
         <>
           <CategoryOption label="Value" type="input" value={value} onChange={handleChangeRaw} />
           <p className="text-ui-fg-subtle m-0 text-[11px]">
-            Not a single transition the editor can split into parts (a token, for one), so it is edited as written.
+            This cannot be split into parts (it may be a token), so you edit it as text.
           </p>
         </>
       )}

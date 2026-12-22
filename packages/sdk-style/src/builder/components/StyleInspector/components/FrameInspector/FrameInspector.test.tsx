@@ -25,7 +25,7 @@ describe('a keyframe’s frame', () => {
     );
 
     expect(screen.getByText('clip-path')).toBeTruthy();
-    fireEvent.change(screen.getByDisplayValue('Pick one…'), { target: { value: 'scale' } });
+    fireEvent.change(screen.getByDisplayValue('Choose one…'), { target: { value: 'scale' } });
     expect(onChange).toHaveBeenLastCalledWith({ opacity: '0', 'clip-path': 'circle(50%)', scale: 'none' });
   });
 });

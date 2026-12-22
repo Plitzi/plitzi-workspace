@@ -20,8 +20,8 @@ const AncestorRuleChip = ({ condition, active = false, unused = false, onSelect,
 
   const name = ancestorName(condition.ancestor);
   const title = unused
-    ? `No element this selector dresses sits inside ${name}, so this rule never matches`
-    : `Edit the rules for inside ${name} (${condition.label})`;
+    ? `None of the elements with this selector is inside ${name}, so this rule has no effect`
+    : `Edit the rules that apply inside ${name} (${condition.label})`;
 
   return (
     <div

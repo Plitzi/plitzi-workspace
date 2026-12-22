@@ -34,7 +34,7 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
     () => [
       {
         value: isReverse ? 'nowrap-reverse' : 'nowrap',
-        icon: <div className="px-1 text-xs whitespace-nowrap select-none">Don&apos;t Wrap</div>,
+        icon: <div className="px-1 text-xs whitespace-nowrap select-none">Don&apos;t wrap</div>,
         description: '',
         active: value === 'nowrap' || value === 'nowrap-reverse',
         size: 'custom' as const
@@ -49,7 +49,7 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
       {
         value: !isReverse,
         icon: <ArrowReverse />,
-        description: 'Reverse Wrap',
+        description: 'Reverse wrap',
         active: isReverse
       }
     ],

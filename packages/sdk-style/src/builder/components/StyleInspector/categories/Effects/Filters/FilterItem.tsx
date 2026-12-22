@@ -58,7 +58,7 @@ const FilterItem = ({ value, title, onRemove, onChange }: FilterItemProps) => {
         <>
           <CategoryOption label="Value" type="input" value={value} onChange={handleChangeRaw} />
           <p className="text-ui-fg-subtle m-0 text-[11px]">
-            A function the editor has no control for, so it is edited as written.
+            There is no control for this function, so you edit it as text.
           </p>
         </>
       )}

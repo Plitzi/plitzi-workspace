@@ -49,7 +49,7 @@ const AnimationItem = ({ value, names, onRemove, onChange }: AnimationItemProps)
       <CategoryOption label="Keyframes" type="select" value={value.name} onChange={handleChange('name')}>
         <option value="none">None</option>
         {!declared && (
-          <optgroup label="Not declared — it plays nothing">
+          <optgroup label="These keyframes do not exist, so nothing moves">
             <option value={value.name}>{value.name}</option>
           </optgroup>
         )}
@@ -92,8 +92,8 @@ const AnimationItem = ({ value, names, onRemove, onChange }: AnimationItemProps)
         </CategoryOption>
         <CategoryOption label="Keeps" type="select" value={value.fillMode} onChange={handleChange('fillMode')}>
           <option value="none">Nothing</option>
-          <option value="forwards">Its last frame</option>
-          <option value="backwards">Its first frame, while it waits</option>
+          <option value="forwards">Keep the last frame</option>
+          <option value="backwards">Show the first frame during the delay</option>
           <option value="both">Both</option>
         </CategoryOption>
         <CategoryOption label="State" type="select" value={value.playState} onChange={handleChange('playState')}>

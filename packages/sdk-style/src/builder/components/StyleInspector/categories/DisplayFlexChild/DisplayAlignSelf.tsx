@@ -32,7 +32,7 @@ const DisplayAlignSelf = ({ value, isFlexVertical = false, onChange }: DisplayAl
       {
         value: 'auto',
         icon: <XMark />,
-        description: 'Align Auto',
+        description: 'Align auto',
         active: value === 'auto'
       },
       {

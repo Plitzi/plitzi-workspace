@@ -25,20 +25,20 @@ const DisplayOrder = ({ value, onChange }: DisplayOrderProps) => {
       {
         value: '0',
         icon: <XMark />,
-        description: 'Order Auto',
+        description: 'Automatic order',
         active: value === '0'
       },
       {
         value: '-1',
         icon: <div className="text-xs select-none">First</div>,
-        description: 'Order First',
+        description: 'First',
         active: value === '-1',
         size: 'custom' as const
       },
       {
         value: '1',
         icon: <div className="text-xs select-none">Last</div>,
-        description: 'Order Last',
+        description: 'Last',
         active: value === '1',
         size: 'custom' as const
       }

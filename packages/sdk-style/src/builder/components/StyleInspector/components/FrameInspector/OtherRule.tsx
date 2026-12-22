@@ -23,8 +23,8 @@ const OtherRule = ({ property, value, onChange, onRemove }: OtherRuleProps) => {
       <button
         type="button"
         className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md"
-        title={`Take ${property} out of this frame`}
-        aria-label={`Take ${property} out of this frame`}
+        title={`Remove ${property} from this frame`}
+        aria-label={`Remove ${property} from this frame`}
         onClick={handleRemove}
       >
         <i className="fa-solid fa-xmark text-xs" aria-hidden />

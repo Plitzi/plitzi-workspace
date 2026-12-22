@@ -66,7 +66,7 @@ describe('Typography', () => {
     fireEvent.change(selectOf('Weight'), { target: { value: '700' } });
     fireEvent.click(screen.getByTitle('Center'));
     fireEvent.click(screen.getByTitle('Italic'));
-    fireEvent.click(screen.getByTitle('All Caps'));
+    fireEvent.click(screen.getByTitle('All caps'));
 
     expect(onChange).toHaveBeenCalledWith('font-weight', '700');
     expect(onChange).toHaveBeenCalledWith('text-align', 'center');

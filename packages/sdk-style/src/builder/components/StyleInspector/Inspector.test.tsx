@@ -3,13 +3,21 @@ import { createElement, use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
+import { ComponentContext } from '@plitzi/sdk-shared/elements';
 
 import Inspector from './Inspector';
 import StyleInspectorContext from './StyleInspectorContext';
 
 import type { InspectorProps } from './Inspector';
 import type { InheritData } from '../../../helpers';
-import type { Element, StyleItem } from '@plitzi/sdk-shared';
+import type {
+  ComponentContextValue,
+  ComponentDefinition,
+  Element,
+  StyleItem,
+  StyleObject,
+  StyleStates
+} from '@plitzi/sdk-shared';
 
 type CategoryProps = {
   isCollapsed?: boolean;
@@ -75,12 +83,32 @@ const element = (type: string, base = ''): Element => ({
 
 const SELECTOR: StyleItem = { name: 'card', type: 'class', attributes: {}, cache: '' };
 
-const inspector = (props: Partial<InspectorProps> = {}) =>
-  render(
-    <StoreProvider value={{}}>
+// Only the registry is read here, and of a type only its category.
+const registry = {
+  componentDefinitions: { current: { photo: { market: { category: 'media' } } as ComponentDefinition } }
+} as Partial<ComponentContextValue> as ComponentContextValue;
+
+const tree = (props: Partial<InspectorProps> = {}) => (
+  <StoreProvider value={{}}>
+    <ComponentContext value={registry}>
       <Inspector displayMode="desktop" element={element('box')} componentType="box" {...props} />
-    </StoreProvider>
-  );
+    </ComponentContext>
+  </StoreProvider>
+);
+
+const inspector = (props: Partial<InspectorProps> = {}) => render(tree(props));
+
+const styled = (name: string, rules: StyleObject, states?: StyleStates): StyleItem => ({
+  ...SELECTOR,
+  name,
+  attributes: { base: { default: rules, states } }
+});
+
+const open = () =>
+  screen
+    .getAllByRole('region')
+    .filter(section => section.dataset.collapsed === 'false')
+    .map(section => section.getAttribute('aria-label'));
 
 const shown = () => screen.queryAllByRole('region').map(section => section.getAttribute('aria-label'));
 
@@ -110,11 +138,88 @@ beforeEach(() => {
 });
 
 describe('Inspector', () => {
-  it('shows an element the categories it uses, each folded', () => {
+  it('shows an element the categories it uses', () => {
     inspector();
 
     expect(shown()).toEqual(COMMON);
-    expect(screen.getAllByRole('region').every(section => section.dataset.collapsed === 'true')).toBe(true);
+  });
+
+  it('opens the categories with values set on the selector, and leaves the rest folded', () => {
+    inspector({ selector: styled('card', { 'padding-top': '8px', color: 'red' }) });
+
+    expect(open()).toEqual(['spacing', 'typography']);
+  });
+
+  it('starts a selector with nothing set on what its element is about', () => {
+    const { unmount } = inspector();
+
+    expect(open()).toEqual(['typography']);
+
+    unmount();
+    const box = element('box');
+    const { unmount: unmountBox } = inspector({
+      element: { ...box, definition: { ...box.definition, items: [] } }
+    });
+
+    expect(open()).toEqual(['display']);
+
+    unmountBox();
+    inspector({ element: element('photo'), componentType: 'photo' });
+
+    expect(open()).toEqual(['size']);
+  });
+
+  it('folds and unfolds nothing under the person’s hands: a value typed, or the last one removed', () => {
+    const { rerender } = inspector({ selector: styled('card', { color: 'red' }) });
+    rerender(tree({ selector: styled('card', { color: 'red', width: '10px' }) }));
+
+    expect(open()).toEqual(['typography']);
+
+    rerender(tree({ selector: styled('card', {}) }));
+
+    expect(open()).toEqual(['typography']);
+  });
+
+  it('decides again for another selector', () => {
+    const { rerender } = inspector({ selector: styled('card', { color: 'red' }) });
+    rerender(tree({ selector: styled('hero', { width: '10px' }) }));
+
+    expect(open()).toEqual(['size']);
+  });
+
+  it('only opens more for a state or a width of the same selector', () => {
+    const card = styled('card', { color: 'red' }, { hover: { opacity: 1 } });
+    const { rerender } = inspector({ selector: card });
+    rerender(tree({ selector: card, styleState: 'hover' }));
+
+    expect(open()).toEqual(['typography', 'effects']);
+
+    // At a width it has no rules at, the class has no selector there: it is still the one being styled.
+    rerender(tree({ selectorName: 'card', selector: undefined, displayMode: 'tablet' }));
+
+    expect(open()).toEqual(['typography', 'effects']);
+  });
+
+  it('keeps what is open as the first value makes the element its class', () => {
+    const { rerender } = inspector();
+    fireEvent.click(screen.getByText('edit display'));
+    const made = String(builder.handler.mock.calls[0][2]);
+    rerender(tree({ selector: styled(made, { width: '10px' }) }));
+
+    expect(open()).toEqual(['typography']);
+  });
+
+  it('keeps the person’s own choice over what is set', () => {
+    const { rerender } = inspector({ selector: styled('card', { color: 'red' }) });
+    fireEvent.click(screen.getByText('fold typography'));
+    fireEvent.click(screen.getByText('fold border'));
+    rerender(tree({ selector: styled('hero', { color: 'blue', width: '10px' }) }));
+
+    expect(open()).toEqual(['size', 'border']);
+
+    fireEvent.click(screen.getByTitle('Collapse every category'));
+
+    expect(open()).toEqual([]);
   });
 
   it('adds a list’s categories to a list, and a flex child’s to a child of a flex box', () => {
@@ -167,7 +272,7 @@ describe('Inspector', () => {
     fireEvent.change(search, { target: { value: 'zzzz' } });
 
     expect(shown()).toEqual([]);
-    expect(screen.getByText(/No property here matches “zzzz”/).textContent).toContain('All options');
+    expect(screen.getByText(/No property matches “zzzz”/).textContent).toContain('All options');
   });
 
   it('hands the categories the token switch', () => {

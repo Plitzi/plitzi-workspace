@@ -36,7 +36,7 @@ const InspectorFooter = ({
       <Switch
         size="xs"
         label="Token values"
-        title="Show what each token resolves to instead of its name"
+        title="Show the value of each token instead of its name"
         checked={replaceTokens}
         onChange={onChangeReplaceTokens}
       />

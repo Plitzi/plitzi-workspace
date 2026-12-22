@@ -73,7 +73,7 @@ const SelectorSuggestions = ({ suggestions, highlighted = -1, onSelect, onCreate
       ))}
       {!creates && list.length === 0 && (
         <span className="text-ui-fg-subtle px-2 py-3 text-center text-xs">
-          No other class in the space. Type a name to create one.
+          There are no other classes in the space. Type a name to create one.
         </span>
       )}
     </div>

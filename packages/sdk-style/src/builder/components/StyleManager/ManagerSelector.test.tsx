@@ -83,7 +83,7 @@ const dressed = (name: string): string | undefined =>
 
 const deleteRow = (name: string) => {
   fireEvent.click(within(rowOf(name)).getByRole('button'));
-  fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 };
 
 beforeEach(() => {
@@ -163,9 +163,9 @@ describe('ManagerSelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(screen.getByText('Do you want to remove these 2 items ?')).not.toBeNull();
+    expect(screen.getByText('Remove these 2 selectors?')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(builder.handler).toHaveBeenCalledWith('schemaUpdateElements', [element('hero', { base: 'primary' })]);
     expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelectors', 'desktop', ['ghost', 'card']);

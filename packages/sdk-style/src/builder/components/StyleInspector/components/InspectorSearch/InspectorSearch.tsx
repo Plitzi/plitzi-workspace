@@ -26,7 +26,7 @@ const InspectorSearch = ({ value, onChange }: InspectorSearchProps) => {
       <Input
         size="xs"
         value={value}
-        placeholder="Find a property — gap, radius, shadow…"
+        placeholder="Find a property: gap, shadow…"
         clearable
         aria-label="Find a style property"
         onChange={onChange}

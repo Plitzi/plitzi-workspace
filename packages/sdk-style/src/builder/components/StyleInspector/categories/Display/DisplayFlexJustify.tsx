@@ -103,31 +103,31 @@ const DisplayFlexJustify = ({ value, isReverse = false, isRow = false, onChange 
       {
         value: 'flex-start',
         icon: getIcon('flex-start', isRow, isReverse),
-        description: 'Justify Start',
+        description: 'Justify start',
         active: value === 'flex-start'
       },
       {
         value: 'center',
         icon: getIcon('center', isRow, isReverse),
-        description: 'Justify Center',
+        description: 'Justify center',
         active: value === 'center'
       },
       {
         value: 'flex-end',
         icon: getIcon('flex-end', isRow, isReverse),
-        description: 'Justify End',
+        description: 'Justify end',
         active: value === 'flex-end'
       },
       {
         value: 'space-between',
         icon: getIcon('space-between', isRow, isReverse),
-        description: 'Justify Space Between - distribute evenly from start to end',
+        description: 'Space between: spread the children from start to end',
         active: value === 'space-between'
       },
       {
         value: 'space-around',
         icon: getIcon('space-around', isRow, isReverse),
-        description: 'Justify Space Around - distribute evenly, why space around all children',
+        description: 'Space around: spread the children with space around each one',
         active: value === 'space-around'
       }
     ],

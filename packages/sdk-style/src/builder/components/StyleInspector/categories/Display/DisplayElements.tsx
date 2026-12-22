@@ -40,7 +40,7 @@ const DisplayElements = ({ value = 'block', onChange }: DisplayElementsProps) =>
       {
         value: 'grid',
         icon: <DisplayGrid />,
-        description: 'Grid lets place you items within rows and columns.',
+        description: 'Grid places its child elements in rows and columns.',
         active: value === 'grid'
       },
       {
@@ -52,20 +52,19 @@ const DisplayElements = ({ value = 'block', onChange }: DisplayElementsProps) =>
       {
         value: 'inline',
         icon: <DisplayInline />,
-        description: "Inline is the default for text content. The text's font size and line height determine its size",
+        description: "Inline is the default for text content. The text's font size and line height determine its size.",
         active: value === 'inline'
       },
       {
         value: 'contents',
         icon: 'fa-solid fa-object-ungroup',
-        description:
-          "Contents draws no box of its own: its children are laid out as its parent's — a wrapper that only groups them.",
+        description: "Contents has no box of its own: its children are laid out as if they were its parent's.",
         active: value === 'contents'
       },
       {
         value: 'none',
         icon: 'fa-solid fa-eye-slash',
-        description: 'None hides elements.',
+        description: 'None hides the element.',
         active: value === 'none'
       }
     ],

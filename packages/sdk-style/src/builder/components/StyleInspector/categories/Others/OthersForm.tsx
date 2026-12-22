@@ -34,7 +34,7 @@ const OthersForm = ({ accentColor, caretColor, colorScheme, onChange }: OthersFo
           <option value="normal">Normal</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
-          <option value="light dark">Light Dark</option>
+          <option value="light dark">Light dark</option>
         </CategoryOption>
       </CategorySection>
     </>

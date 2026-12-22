@@ -19,7 +19,7 @@ const BackgroundTile = ({ layer, onChange }: BackgroundTileProps) => {
       {
         value: 'repeat',
         icon: <BackgroundTileXY />,
-        description: 'Horizontally and Vertically',
+        description: 'Horizontally and vertically',
         active: layer.repeat === 'repeat'
       },
       {

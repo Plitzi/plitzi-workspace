@@ -2497,6 +2497,7 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-router-dom: "npm:^7.18.5"
+    react-toastify: "npm:^11.2.0"
     rollup-plugin-visualizer: "npm:^7.1.3"
     sass: "npm:^1.108.2"
     sass-embedded: "npm:^1.108.2"

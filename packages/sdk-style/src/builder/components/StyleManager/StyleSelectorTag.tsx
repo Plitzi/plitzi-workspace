@@ -59,7 +59,7 @@ const StyleSelectorTag = ({
   const handleStopPropagation = useCallback((e: MouseEvent) => e.stopPropagation(), []);
 
   const ancestorsTitle = unusedAncestorsCount
-    ? `Rules under ${ancestorsCount} ancestor classes, ${unusedAncestorsCount} of them around no element it dresses`
+    ? `Rules under ${ancestorsCount} ancestor classes, ${unusedAncestorsCount} of them without effect`
     : `Rules under ${ancestorsCount} ancestor classes`;
   const element = type === 'element';
 
@@ -85,7 +85,7 @@ const StyleSelectorTag = ({
           <input
             type="checkbox"
             className="peer checked:border-primary-600 checked:bg-primary-600 border-ui-line-strong bg-ui-raised size-3.5 cursor-pointer appearance-none rounded-[3px] border"
-            aria-label={`Check ${label}`}
+            aria-label={`Select ${label}`}
             checked={checked}
             onChange={handleToggleCheck}
             onClick={handleStopPropagation}
@@ -145,7 +145,7 @@ const StyleSelectorTag = ({
       {elementsCount > 0 && (
         <span
           className="bg-ui-active text-ui-fg min-w-5 shrink-0 rounded-sm px-1 text-center text-[11px] leading-4 font-medium tabular-nums"
-          title={`Dresses ${String(elementsCount)} element${elementsCount === 1 ? '' : 's'}`}
+          title={`Used by ${String(elementsCount)} element${elementsCount === 1 ? '' : 's'}`}
         >
           {elementsCount}
         </span>
@@ -153,7 +153,7 @@ const StyleSelectorTag = ({
       {elementsCount === 0 && !element && (
         <span
           className="shrink-0 rounded-sm bg-amber-500/10 px-1 text-[10px] leading-4 font-medium text-amber-700 dark:text-amber-300"
-          title="No element wears it"
+          title="No element uses it"
         >
           unused
         </span>

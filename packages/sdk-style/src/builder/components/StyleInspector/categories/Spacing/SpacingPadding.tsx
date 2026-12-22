@@ -27,7 +27,7 @@ const SpacingPadding = ({
   >
     <div
       className="border-ui-line-strong bg-ui-panel text-ui-fg-subtle hover:text-ui-fg flex grow items-center justify-center rounded border py-1"
-      title={isLinked ? 'Sides linked: a change applies to all four' : 'Link the four sides'}
+      title={isLinked ? 'Sides are linked: a change applies to all four' : 'Link the four sides'}
       onClick={onLinkSelected}
     >
       {isLinked && <i className="fa-solid fa-link text-sm" />}

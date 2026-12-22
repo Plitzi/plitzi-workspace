@@ -85,13 +85,13 @@ const StyleManager = () => {
                     {selector.type === 'element'
                       ? `The defaults of every ${selector.componentType ?? selector.name}`
                       : dressed > 0
-                        ? `A class, worn by ${String(dressed)} element${dressed === 1 ? '' : 's'}`
-                        : 'A class no element wears'}
+                        ? `A class used by ${String(dressed)} element${dressed === 1 ? '' : 's'}`
+                        : 'A class that no element uses'}
                   </span>
                 </div>
                 <span
                   className="bg-ui-raised text-ui-fg-muted shrink-0 rounded px-1.5 py-0.5 text-[11px] capitalize"
-                  title="The breakpoint the styles below are edited at: the one the canvas shows"
+                  title="The breakpoint you are editing, the same as on the canvas"
                 >
                   <i className="fa-solid fa-display mr-1 text-[10px]" />
                   {displayMode}
@@ -115,9 +115,9 @@ const StyleManager = () => {
               <span className="bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300 flex size-10 items-center justify-center rounded-lg">
                 <i className="fas fa-swatchbook" />
               </span>
-              <span className="text-ui-fg text-sm font-medium">Pick a selector to edit it</span>
+              <span className="text-ui-fg text-sm font-medium">Select a selector to edit it</span>
               <span className="text-ui-fg-subtle max-w-64 text-xs">
-                A class changes every element that wears it; an element’s defaults, every element of that type.
+                A class changes every element that uses it. Element defaults change every element of that type.
               </span>
             </div>
           )}

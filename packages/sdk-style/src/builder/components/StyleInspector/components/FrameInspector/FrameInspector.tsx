@@ -110,7 +110,7 @@ const FrameInspector = ({ rules, onChange }: FrameInspectorProps) => {
           <OtherRule key={key} property={key} value={value} onChange={handleChange} onRemove={handleRemove} />
         ))}
         <CategoryOption label="Another property" type="select" value="" onChange={handleAdd}>
-          <option value="">Pick one…</option>
+          <option value="">Choose one…</option>
           {absent.map(key => (
             <option key={key} value={key}>
               {key}

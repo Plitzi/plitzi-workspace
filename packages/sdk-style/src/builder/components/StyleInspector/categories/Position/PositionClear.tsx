@@ -26,19 +26,19 @@ const PositionClear = ({ value, onChange }: PositionClearProps) => {
       {
         value: 'left',
         icon: <ClearLeft />,
-        description: 'Clear Left',
+        description: 'Clear left',
         active: value === 'left'
       },
       {
         value: 'right',
         icon: <ClearRight />,
-        description: 'Clear Right',
+        description: 'Clear right',
         active: value === 'right'
       },
       {
         value: 'both',
         icon: <ClearBoth />,
-        description: 'Clear Both',
+        description: 'Clear both',
         active: value === 'both'
       }
     ],

@@ -16,7 +16,7 @@ import type { ChangeEvent, CSSProperties, KeyboardEvent, MouseEvent } from 'reac
 export type SelectorValue = Pick<StyleItem, 'name' | 'type'>;
 
 const STACKING_RULE =
-  'Classes apply left to right, in the order the stylesheet lists them: where two set the same property, the one further right wins.';
+  'Classes apply from left to right, in the order of the stylesheet. If two set the same property, the one further right wins.';
 
 export type SelectorProps = {
   className?: string;
@@ -285,7 +285,7 @@ const Selector = ({
       if (!existsPopup('styleManager')) {
         addPopup('styleManager', <StyleManager />, {
           icon: <i className="fas fa-swatchbook text-base" />,
-          title: 'Style Manager',
+          title: 'Style manager',
           resizeHandles: ['se'],
           allowLeftSide: true,
           allowRightSide: true,
@@ -361,7 +361,7 @@ const Selector = ({
               size="custom"
               onClick={handleClickStyleManager}
               className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg h-6 w-6 shrink-0 self-start rounded bg-transparent dark:bg-transparent"
-              title="Open the Style Manager: every class and element default of the space"
+              title="Open the style manager: all the classes and element defaults of the space"
             >
               <Button.Icon icon="fas fa-swatchbook" />
             </Button>
@@ -382,7 +382,9 @@ const Selector = ({
           title={note ?? STACKING_RULE}
         >
           <i className="fas fa-circle-info shrink-0" title={STACKING_RULE} />
-          <span className="truncate">{note ?? 'Left to right: the class further right wins where they overlap'}</span>
+          <span className="truncate">
+            {note ?? 'From left to right: where classes overlap, the one further right wins'}
+          </span>
         </div>
       )}
     </div>

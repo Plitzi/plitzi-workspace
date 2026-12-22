@@ -116,37 +116,37 @@ const DisplayFlexAlignContent = ({
       {
         value: 'flex-start',
         icon: getIcon('flex-start', isRow, isReverse),
-        description: 'Align Rows: Start',
+        description: 'Align rows: start',
         active: value === 'flex-start'
       },
       {
         value: 'center',
         icon: getIcon('center', isRow, isReverse),
-        description: 'Align Rows: Center',
+        description: 'Align rows: center',
         active: value === 'center'
       },
       {
         value: 'flex-end',
         icon: getIcon('flex-end', isRow, isReverse),
-        description: 'Align Rows: End',
+        description: 'Align rows: end',
         active: value === 'flex-end'
       },
       {
         value: 'stretch',
         icon: getIcon('stretch', isRow, isReverse),
-        description: 'Align Rows: Stretch',
+        description: 'Align rows: stretch',
         active: value === 'stretch'
       },
       {
         value: 'space-between',
         icon: getIcon('space-between', isRow, isReverse),
-        description: 'Align Rows: Space Between',
+        description: 'Align rows: space between',
         active: value === 'space-between'
       },
       {
         value: 'space-around',
         icon: getIcon('space-around', isRow, isReverse),
-        description: 'Align Rows: Space Around',
+        description: 'Align rows: space around',
         active: value === 'space-around'
       }
     ],

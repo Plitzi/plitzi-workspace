@@ -55,14 +55,14 @@ const ShadowItem = ({ value, withSpread, onChange, onRemove }: ShadowItemProps) 
       {
         value: 'outset',
         icon: <span className="px-1.5 text-xs select-none">Outside</span>,
-        description: 'Cast outside the box',
+        description: 'Outer shadow',
         active: !shadow?.inset,
         size: 'custom' as const
       },
       {
         value: 'inset',
         icon: <span className="px-1.5 text-xs select-none">Inside</span>,
-        description: 'Cast inside the box',
+        description: 'Inner shadow',
         active: !!shadow?.inset,
         size: 'custom' as const
       }
@@ -84,7 +84,7 @@ const ShadowItem = ({ value, withSpread, onChange, onRemove }: ShadowItemProps) 
         <>
           <CategoryOption label="Value" type="input" value={value} onChange={handleChangeRaw} />
           <p className="text-ui-fg-subtle m-0 text-[11px]">
-            Not a single shadow the editor can split into parts (a token, for one), so it is edited as written.
+            This cannot be split into parts (it may be a token), so you edit it as text.
           </p>
         </>
       )}

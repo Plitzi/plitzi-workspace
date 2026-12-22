@@ -1,5 +1,7 @@
 @use './sdk' as sdkComponents;
-@use '@plitzi/plitzi-ui/Toast/Assets/index.scss' as toast;
+
+/* The toast library's own sheet, outside every layer: the kit draws a toast with the library's unstyled build. */
+@import 'react-toastify/dist/ReactToastify.css';
 
 // A plugin's stylesheet below the space's: what the space writes about an element wins over what its author shipped.
 @layer theme, base, plitzi-sdk-base, components, utilities, plitzi-sdk-plugin, plitzi-sdk-runtime;
@@ -389,8 +391,8 @@
    * Above rather than beside: a notification is transient and a panel is not, so covering the panel for four
    * seconds costs nothing, while being covered costs the message entirely.
    *
-   * Its own VARIABLE rather than the property: the toast library injects its stylesheet at run time, unlayered, and
-   * an unlayered rule beats a layered one however specific the layered one is — so `z-index` here simply lost. The
+   * Its own VARIABLE rather than the property: the toast library's stylesheet is outside every layer, and an
+   * unlayered rule beats a layered one however specific the layered one is — so `z-index` here simply lost. The
    * variable is declared on the container itself, which is the element that reads it, so it wins over the library's
    * own declaration on `:root` by being the element's own rather than an inherited one.
    */

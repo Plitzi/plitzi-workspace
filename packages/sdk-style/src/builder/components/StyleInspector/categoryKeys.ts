@@ -18,7 +18,7 @@ export const LIST_KEYS: CategoryKeys = {
 };
 
 export const LIST_ITEM_KEYS: CategoryKeys = {
-  title: 'List Item',
+  title: 'List item',
   dot: ['list-style-type'],
   advanced: []
 };

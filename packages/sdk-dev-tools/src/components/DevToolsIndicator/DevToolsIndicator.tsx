@@ -105,10 +105,17 @@ const DevToolsIndicator = ({ className, onOpen }: DevToolsIndicatorProps) => {
      * container; this is the half that had not.
      *
      * It still does not scroll away: the container is the viewport-sized box and the space scrolls in a child of it.
+     *
+     * An app with controls of its own in its bottom corners says how wide they are (`--plitzi-dev-tools-inset`): a
+     * property reaches the badge whichever container draws it — the builder's or its host page's, in a shadow root.
      */
     <div
       ref={holderRef}
-      className={clsx('absolute bottom-3 z-[1000000]', side === 'right' ? 'right-3' : 'left-3', className)}
+      className={clsx(
+        'absolute bottom-3 z-[1000000] mx-[var(--plitzi-dev-tools-inset,0px)]',
+        side === 'right' ? 'right-3' : 'left-3',
+        className
+      )}
       // Follows the pointer while dragged, from the corner it left; it lands in a corner when let go.
       style={drag ? { translate: `${String(drag.x - drag.from)}px 0` } : undefined}
       {...{ [DEV_TOOLS_ATTRIBUTE]: '' }}

@@ -65,5 +65,5 @@ export const labelHint = (
     return SOURCE_TEXT[source];
   }
 
-  return `${SOURCE_TEXT[source]} — click to reset`;
+  return `${SOURCE_TEXT[source]}. Click to reset`;
 };

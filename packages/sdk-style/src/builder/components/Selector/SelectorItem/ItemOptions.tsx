@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { makeId } from '@plitzi/sdk-shared/helpers';
 
 import { ITEM_CLASS } from './helpers';
+import confirmFooter from '../../confirmFooter';
 
 import type { SelectorValue } from '../Selector';
 import type { TagType } from '@plitzi/sdk-shared';
@@ -31,13 +32,12 @@ const ItemOptions = ({ selector = '', type = 'class', onAction }: ItemOptionsPro
       <Modal.Header>Delete .{selector}</Modal.Header>,
       <Modal.Body>
         <p className="m-0 text-sm">
-          The class is deleted from the space, and every element that wears it loses the styles it gives. To take it off
-          this element only, use “Remove from this element”.
+          The class will be deleted from the space, and every element that uses it will lose its styles. To remove it
+          only from this element, use “Remove from this element”.
         </p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      selector
+      confirmFooter('Delete', selector),
+      { size: 'sm' }
     );
 
     if (response) {

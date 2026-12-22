@@ -37,7 +37,7 @@ const AncestorRules = ({
         <button
           type="button"
           className="text-amber-700 hover:underline dark:text-amber-300"
-          title="Remove every rule under an ancestor no element this selector dresses sits inside, at every breakpoint"
+          title="Remove the ancestor rules that have no effect, at every breakpoint"
           onClick={onRemoveUnused}
         >
           Remove unused ({unused.size})

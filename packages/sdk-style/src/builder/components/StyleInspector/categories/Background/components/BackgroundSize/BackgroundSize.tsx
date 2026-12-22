@@ -46,21 +46,21 @@ const BackgroundSize = ({ layer, onChange }: BackgroundSizeProps) => {
       {
         value: 'custom',
         icon: <span className="px-1.5 text-xs select-none">Custom</span>,
-        description: 'A width and a height of its own',
+        description: 'Custom width and height',
         active: preset === 'custom',
         size: 'custom' as const
       },
       {
         value: 'cover',
         icon: <span className="px-1.5 text-xs select-none">Cover</span>,
-        description: 'Fill the element, cropping what overflows',
+        description: 'Fill the element, and crop what does not fit',
         active: preset === 'cover',
         size: 'custom' as const
       },
       {
         value: 'contain',
         icon: <span className="px-1.5 text-xs select-none">Contain</span>,
-        description: 'Fit inside the element, whole',
+        description: 'Fit the whole image inside the element',
         active: preset === 'contain',
         size: 'custom' as const
       }

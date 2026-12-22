@@ -27,25 +27,25 @@ const PositionAdvancedButtons = ({ value, onChange }: PositionAdvancedButtonsPro
       {
         value: { top: '0%', left: '0%', bottom: 'auto', right: 'auto' } as Record<StyleCategory, StyleValue>,
         icon: <PositionTopLeft />,
-        description: 'Top Left',
+        description: 'Top left',
         active: top === '0%' && left === '0%' && bottom === 'auto' && right === 'auto'
       },
       {
         value: { top: '0%', left: 'auto', bottom: 'auto', right: '0%' } as Record<StyleCategory, StyleValue>,
         icon: <PositionTopRight />,
-        description: 'Top Right',
+        description: 'Top right',
         active: top === '0%' && left === 'auto' && bottom === 'auto' && right === '0%'
       },
       {
         value: { top: 'auto', left: '0%', bottom: '0%', right: 'auto' } as Record<StyleCategory, StyleValue>,
         icon: <PositionBottomLeft />,
-        description: 'Bottom Left',
+        description: 'Bottom left',
         active: top === 'auto' && left === '0%' && bottom === '0%' && right === 'auto'
       },
       {
         value: { top: 'auto', left: 'auto', bottom: '0%', right: '0%' } as Record<StyleCategory, StyleValue>,
         icon: <PositionBottomRight />,
-        description: 'Bottom Right',
+        description: 'Bottom right',
         active: top === '0%' && left === '0%' && bottom === '0%' && right === 'auto'
       },
       {

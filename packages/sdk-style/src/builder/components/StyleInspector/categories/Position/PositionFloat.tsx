@@ -25,13 +25,13 @@ const PositionFloat = ({ value, onChange }: PositionFloatProps) => {
       {
         value: 'left',
         icon: <FloatLeft />,
-        description: 'Float Left',
+        description: 'Float left',
         active: value === 'left'
       },
       {
         value: 'right',
         icon: <FloatRight />,
-        description: 'Float Right',
+        description: 'Float right',
         active: value === 'right'
       }
     ],

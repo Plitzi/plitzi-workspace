@@ -49,7 +49,7 @@ const DisplayFlexDirection = ({ value = 'row', isReverse = false, onChange }: Di
       {
         value: !isReverse,
         icon: <ArrowReverse />,
-        description: 'Reverse Direction',
+        description: 'Reverse direction',
         active: isReverse
       }
     ],

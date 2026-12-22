@@ -12,7 +12,7 @@ const selectorFormSchema = z.discriminatedUnion('mode', [
       .string()
       .min(3)
       .regex(/^([a-zA-Z.#]{1}([a-zA-Z0-9\-_.#: ]+)?)$/i, {
-        message: 'Name only can be letters, numbers and _ -'
+        message: 'Use only letters, numbers, _ and -'
       }),
     mode: z.literal('default')
   }),
@@ -91,11 +91,11 @@ const SelectorForm = ({
         )}
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Create selector
         </Button>
       </Form.Footer>
     </Form>
