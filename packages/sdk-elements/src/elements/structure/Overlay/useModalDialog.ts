@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 
+import takeFocus from '../../../Element/helpers/takeFocus';
+
 import type { RefObject } from 'react';
 
 const FOCUSABLE =
@@ -40,9 +42,7 @@ const useModalDialog = ({ panelRef, open, onClose }: UseModalDialogProps): void 
     }
 
     const previous = panel.ownerDocument.activeElement;
-    if (!panel.contains(previous)) {
-      panel.focus({ preventScroll: true });
-    }
+    const stopAsking = panel.contains(previous) ? undefined : takeFocus(panel, { preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) {
@@ -84,6 +84,7 @@ const useModalDialog = ({ panelRef, open, onClose }: UseModalDialogProps): void 
     view?.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      stopAsking?.();
       view?.removeEventListener('keydown', handleKeyDown);
       if (previous instanceof HTMLElement && previous.isConnected) {
         previous.focus({ preventScroll: true });

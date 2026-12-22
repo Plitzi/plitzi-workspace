@@ -21,6 +21,9 @@
 - **A date told as an age by a binding (`dateConverter` with `asAge`) reads the page's clock**, as `|ago` does: the
   server and the browser say the same, and it moves on each minute while the page is open. It read each machine's own
   time, so a page drawn as the minute turned was thrown away and drawn again in the browser.
+- **A field that takes the focus as it is shown takes it every time**: in a panel that hides with a transition, opened
+  again as that transition ended, the browser refused it without a word and what was typed went to the page behind. A
+  modal and a dialog ask for it the same way.
 - **A notification's styles come with the SDK's stylesheet** instead of being written into the page as the first one is
   shown.
 

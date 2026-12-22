@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+import takeFocus from '../../../../Element/helpers/takeFocus';
+
 import type { RefObject } from 'react';
 
 /**
@@ -10,11 +12,7 @@ const useFocusWhenShown = (
   ref: RefObject<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null>,
   shown: boolean
 ): void => {
-  useEffect(() => {
-    if (shown) {
-      ref.current?.focus();
-    }
-  }, [ref, shown]);
+  useEffect(() => (shown && ref.current ? takeFocus(ref.current) : undefined), [ref, shown]);
 };
 
 export default useFocusWhenShown;
