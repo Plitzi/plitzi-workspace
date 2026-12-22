@@ -45,7 +45,7 @@ const KEPT: { attribute: string; field: SeoField }[] = Object.entries(PAGE_SPEC_
   isSeoField(field) ? [{ attribute, field }] : []
 );
 
-/** What the builder shows in the two inputs before a person writes in them: words of nobody's. */
+/** What the builder wrote in a new page's two inputs, and pages made then still hold: words of nobody's. */
 const PLACEHOLDERS: Readonly<Record<string, string>> = { seoPageTitle: 'Title', seoPageDescription: 'Description' };
 
 const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);

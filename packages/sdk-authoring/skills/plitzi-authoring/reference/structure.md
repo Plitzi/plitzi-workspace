@@ -114,7 +114,8 @@ its `noindex`.
 `settings`: `siteName` and `language` (`<html lang>`) — authoring warns while either is missing — then `favicon`
 (Plitzi's mark, served by the page's own server, when left out), `shareImage` (for a page with no picture of its own; left out, the server's, and a
 suggestion) and `themeColor` (`'#ff6a3d'` or `{ light, dark }`). The server writes the card, the page's address and the
-icon itself.
+icon itself. A page with no `seoTitle` is called by its `name` and the `siteName` (`Menu — Café Lumen`), the home by the
+`siteName` alone.
 
 ## Names
 

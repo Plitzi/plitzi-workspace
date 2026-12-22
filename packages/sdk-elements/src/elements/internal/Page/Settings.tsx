@@ -17,7 +17,7 @@ import {
   unavailablePageOf,
   unavailableWhenOf
 } from '@plitzi/sdk-shared/navigation';
-import { essentialServerElementsOf, OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
+import { essentialServerElementsOf, OG_TYPES, pageAccessOf, untitledPageTitle } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
@@ -85,8 +85,8 @@ const Settings = ({
   enabled = true,
   name = '',
   folder = '',
-  seoPageTitle = 'Title',
-  seoPageDescription = 'Description',
+  seoPageTitle = '',
+  seoPageDescription = '',
   seoRobots = '',
   seoImage = '',
   seoImageAlt = '',
@@ -128,6 +128,9 @@ const Settings = ({
     [flat, id, pages]
   );
 
+  const [siteName] = useCommonStore('schema.settings.siteName');
+  // What the page is called while it writes no title of its own, which is what its site does.
+  const shownTitle = seoPageTitle || untitledPageTitle({ name, default: isHome }, siteName);
   const update = useSettingsUpdate(onUpdate);
 
   const handleChangeName = useCallback(
@@ -466,15 +469,22 @@ const Settings = ({
       <SettingsSection
         id="page-seo"
         title="Search & sharing"
-        summary={seoSummary(seoEnabled, seoPageTitle)}
+        summary={seoSummary(seoEnabled, shownTitle)}
         highlight={seoEnabled}
       >
         <Checkbox label=" SEO Enabled" checked={seoEnabled} onChange={handleChangeSeoEnabled} size="xs" />
         {seoEnabled && (
           <>
-            <Input value={seoPageTitle} label="SEO Title" onChange={update.text('seoPageTitle')} size="xs" />
+            <Input
+              value={seoPageTitle}
+              label="SEO Title"
+              placeholder={shownTitle}
+              onChange={update.text('seoPageTitle')}
+              size="xs"
+            />
             <TextArea
               label="SEO Description"
+              placeholder="What somebody finds on this page"
               value={seoPageDescription}
               onChange={update.text('seoPageDescription')}
               rows={3}
@@ -526,17 +536,17 @@ const Settings = ({
               {/* A search result as a search engine draws it: white, its own colours, in either scheme of the builder. */}
               <div className="rounded border border-gray-300 bg-white px-2 py-1">
                 <div className="mb-1 pt-1 text-xl text-[#1a0dab]">
-                  <label>{seoPageTitle}</label>
+                  <label>{shownTitle}</label>
                 </div>
                 <div className="text-sm text-[#006621]">
                   <span>www.url.com</span>
                 </div>
                 <div className="settings-seo__description mb-1 pt-1 text-sm text-[#4d5156]">
-                  {`${seoPageDescription.slice(0, 160)}...`}
+                  {seoPageDescription.length > 160 ? `${seoPageDescription.slice(0, 160)}...` : seoPageDescription}
                 </div>
               </div>
               <SharePreview
-                title={seoPageTitle}
+                title={shownTitle}
                 description={seoPageDescription}
                 {...(seoImage ? { image: seoImage } : {})}
                 {...(seoImageAlt ? { imageAlt: seoImageAlt } : {})}

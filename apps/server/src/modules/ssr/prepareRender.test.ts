@@ -54,7 +54,7 @@ const offlineData = (
             : element('homeText', [], homeRuntime),
         blog: page('blog', 'blog/{{slug}}', ['blogApi']),
         blogApi: element('blogApi', [], 'server'),
-        about: page('about', 'about', ['aboutBox']),
+        about: page('about', 'about', ['aboutBox'], { name: 'About' }),
         aboutBox: element('aboutBox', ['aboutInner']),
         aboutInner: element('aboutInner', ['aboutApi']),
         aboutApi: element('aboutApi', [], 'server')
@@ -319,11 +319,18 @@ describe('prepareRender / the document the crawler reads', () => {
     expect(templateParams.description).toBe('What the home page says about itself.');
   });
 
-  it('falls back for a page that declares nothing, rather than titling it after another page', async () => {
-    const { templateParams } = await render('/about');
+  it('calls a page that declares nothing by its name and the site’s, never after another page', async () => {
+    const { templateParams } = await render('/about', { settings: { siteName: 'Café Lumen' } });
 
-    expect(templateParams.title).toBe('Plitzi App');
+    expect(templateParams.title).toBe('About — Café Lumen');
+    expect(templateParams.head?.meta).toContainEqual({
+      attribute: 'property',
+      key: 'og:title',
+      content: 'About — Café Lumen'
+    });
     expect(templateParams.description).toBeUndefined();
+    // The browser titles the pages it moves to as this server would.
+    expect(JSON.parse(templateParams.offlineData)).toMatchObject({ server: { untitledPages: {} } });
   });
 
   it('resolves the page even when RSC is off, since the title does not depend on it', async () => {

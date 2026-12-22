@@ -156,6 +156,7 @@ const AppMain = ({
   const [hydrated, setHydrated] = useState(!isHydrating);
   useEffect(() => setHydrated(true), []);
 
+  const untitledPages = useStableValue(server.untitledPages);
   // The surface this render happens on, published once for the whole tree. Every provider below used to take these as
   // props — five flags threaded through nine components — and they are read from the store instead.
   useSdkStoreSync(
@@ -169,9 +170,22 @@ const AppMain = ({
       'render.overQuota',
       'render.maintenance',
       'render.quotaNear',
-      'render.badge'
+      'render.badge',
+      'render.untitledPages'
     ],
-    [previewMode, debugMode, renderMode, environment, isHydrating, hydrated, overQuota, maintenance, quotaNear, badge]
+    [
+      previewMode,
+      debugMode,
+      renderMode,
+      environment,
+      isHydrating,
+      hydrated,
+      overQuota,
+      maintenance,
+      quotaNear,
+      badge,
+      untitledPages
+    ]
   );
   // As the server drew the page — once: the browser says it after, a provider back or a server it cannot reach.
   useSdkStoreSync(['render.unavailable'], [unavailable ?? false], { mode: 'mount' });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSpace, capturing } from './helpers';
 import { applyTool } from '../tools/apply';
 import { lookTool } from '../tools/look';
+import { pageOfBatch } from '../tools/shared/pageOfBatch';
 
 import type { Operation } from '../tools';
 import type { ToolContext } from '../tools/shared/tool';
@@ -61,6 +62,29 @@ describe('plitzi_apply with look', () => {
     expect(result.look?.html).toBe('<main>page</main>');
     expect(rendered).toEqual([expect.objectContaining({ operations: ops, includeHtml: true })]);
     expect(saved().schema).toBe(before);
+  });
+
+  it('looks at the page the batch changes when nobody says which, a new one included', async () => {
+    const { ctx, rendered } = looking();
+    const operations: Operation[] = [
+      { type: 'upsertPage', ref: 'menu', slug: 'menu' },
+      { type: 'upsertElement', pageRef: 'home', element: { ref: 'to-menu', type: 'text' } }
+    ];
+    await applyTool.execute({ operations, dryRun: true, look: 'html' }, ctx);
+    await applyTool.execute({ operations, dryRun: true, look: 'html', pageRef: 'home' }, ctx);
+    expect(rendered.map(({ pageRef }) => pageRef)).toEqual(['menu', 'home']);
+  });
+
+  it('names no page for a batch that writes none it keeps', () => {
+    const { ctx } = looking();
+    const { schema } = ctx.space;
+    expect(pageOfBatch(schema, [{ type: 'deletePage', ref: 'home' }])).toBeUndefined();
+    expect(
+      pageOfBatch(schema, [
+        { type: 'deleteElement', pageRef: 'home', ref: 'gone' },
+        { type: 'deletePage', ref: 'home' }
+      ])
+    ).toBeUndefined();
   });
 
   it('renders what was saved when it is not a dry run', async () => {

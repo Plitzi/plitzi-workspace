@@ -297,6 +297,8 @@ export type RenderSettings = {
    * builder's own stylesheet away the moment a preview showed a page with SEO.
    */
   ownsHead?: boolean;
+  /** How a page that writes no title is titled (`Server.untitledPages`); `false` leaves the document's title alone. */
+  untitledPages?: { deployment?: string } | false;
   /**
    * Whether this space is drawn inside another one — the `plitziSdk` element, a plugin rendering a space. The
    * document is then the outer space's: this one wears its theme on its own root, keeps its stylesheet to that root,

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { absoluteAddress, DEFAULT_FAVICON, pageHeadTags, spaceIdentityProblems } from './pageHead';
+import {
+  absoluteAddress,
+  DEFAULT_FAVICON,
+  DEFAULT_PAGE_TITLE,
+  pageHeadTags,
+  spaceIdentityProblems,
+  untitledPageTitle
+} from './pageHead';
 
 const tag = (tags: ReturnType<typeof pageHeadTags>, key: string) =>
   tags.meta.filter(each => each.key === key).map(each => each.content);
@@ -74,5 +81,20 @@ describe('a page’s head', () => {
       'themeColor is one colour, or one a scheme: `{ light: "#ffffff", dark: "#09090b" }`.',
       'themeColor.light "nope" is no colour a browser reads here: `#ff6a3d`, `oklch(…)`.'
     ]);
+  });
+});
+
+describe('untitledPageTitle', () => {
+  it('names the page and the site, and the home by the site alone', () => {
+    expect(untitledPageTitle({ name: 'Menu' }, 'Café Lumen')).toBe('Menu — Café Lumen');
+    expect(untitledPageTitle({ name: 'Home', default: true }, 'Café Lumen')).toBe('Café Lumen');
+    expect(untitledPageTitle({ name: 'Café Lumen' }, 'Café Lumen')).toBe('Café Lumen');
+    expect(untitledPageTitle({ name: 'Menu' }, undefined)).toBe('Menu');
+    expect(untitledPageTitle(undefined, 'Café Lumen')).toBe('Café Lumen');
+    expect(untitledPageTitle(undefined, ' ')).toBe(DEFAULT_PAGE_TITLE);
+  });
+
+  it('leaves the deployment’s title in charge where there is one', () => {
+    expect(untitledPageTitle({ name: 'Menu' }, 'Café Lumen', 'Our intranet')).toBe('Our intranet');
   });
 });

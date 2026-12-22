@@ -113,8 +113,8 @@ const wrapInLayouts = (links: ChainLink[], pageId: string, children: ReactNode):
 const Page = ({
   ref,
   seoEnabled = false,
-  seoPageTitle = 'Title',
-  seoPageDescription = 'Description',
+  seoPageTitle,
+  seoPageDescription,
   seoRobots,
   seoStructuredData,
   seoImage,
@@ -133,7 +133,7 @@ const Page = ({
   } = usePlitzi();
   const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
   // Written only into a head that is the page's own — never the builder's, around the canvas this page is drawn in.
-  const { ownsHead, renderMode } = useRenderSettings();
+  const { ownsHead, renderMode, untitledPages } = useRenderSettings();
   /**
    * A widget is drawn inside a page that is not the space's, and a space inside another space (or the builder's canvas)
    * does not own the head either: rules on `html` there would hold the host's document still.
@@ -184,6 +184,8 @@ const Page = ({
       className={clsx('plitzi-component__page', className)}
       interactionTriggers={declaration.triggers}
     >
+      {/* Without a head of its own the page still has the title its server gave it, never the last page's. */}
+      {!seoEnabled && untitledPages !== false && previewMode && ownsHead && <PageHead pageId={id} titleOnly />}
       {seoEnabled && previewMode && ownsHead && (
         <PageHead
           pageId={id}

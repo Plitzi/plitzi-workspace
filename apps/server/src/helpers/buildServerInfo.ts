@@ -85,6 +85,7 @@ export const buildServerInfo = (
   const googleFontsUrl = googleFontsUrlOf(config);
   // Whether the SDK's Trusted Types policies clean what they are handed: only where the page's policy is enforced.
   const cspMode = cspModeOf(config.security, req.ctx.spaceDeployment);
+  const deploymentTitle = req.ctx.spaceDeployment?.templateProps?.title;
   const embed = embeddingOf(req, config.security, req.ctx.spaceDeployment, origin);
 
   return getEnvironment(config.environment, {
@@ -139,6 +140,7 @@ export const buildServerInfo = (
     ...(cspMode === undefined ? {} : { cspMode }),
     ...(tenant ? { tenant } : {}),
     ...(embed ? { embed } : {}),
+    untitledPages: deploymentTitle ? { deployment: deploymentTitle } : {},
     ssr
   });
 };

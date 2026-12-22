@@ -13,6 +13,7 @@ import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
 import { branch, environment } from '../shared/environment';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
+import { pageOfBatch } from '../shared/pageOfBatch';
 import { reason, threadId } from '../shared/reason';
 import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
 import { defineTool, imageResult } from '../shared/tool';
@@ -46,7 +47,7 @@ export const applyShape = {
         '"html" the markup, "image" a PNG, "accessibility" the outline a screen reader reads (text, far cheaper than ' +
         'an image), "both" image and outline. Check, look and then save with the same operations — written once.'
     ),
-  pageRef,
+  pageRef: pageRef.describe('The page to look at, by name; defaults to the one the batch changes, else the home'),
   routeParams,
   viewport,
   fullPage
@@ -364,7 +365,7 @@ export const applyTool = defineTool({
     }
 
     const look = await lookAt(ctx, {
-      pageRef: input.pageRef,
+      pageRef: input.pageRef ?? pageOfBatch(ctx.space.schema, input.operations),
       routeParams: input.routeParams,
       operations: result.dryRun ? input.operations : undefined,
       view: input.look,

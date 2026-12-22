@@ -22,6 +22,7 @@ export const DEFAULT_RENDER_SETTINGS: Required<RenderSettings> = {
   badge: false,
   testAttributes: true,
   ownsHead: true,
+  untitledPages: false,
   enclosed: false
 };
 
@@ -47,6 +48,7 @@ const useRenderSettings = (): Required<RenderSettings> => {
       badge,
       testAttributes,
       ownsHead,
+      untitledPages,
       enclosed
     ]
   ] = useCommonStore([
@@ -64,6 +66,7 @@ const useRenderSettings = (): Required<RenderSettings> => {
     'render.badge',
     'render.testAttributes',
     'render.ownsHead',
+    'render.untitledPages',
     'render.enclosed'
   ]);
 
@@ -83,6 +86,7 @@ const useRenderSettings = (): Required<RenderSettings> => {
       badge: badge ?? DEFAULT_RENDER_SETTINGS.badge,
       testAttributes: testAttributes ?? DEFAULT_RENDER_SETTINGS.testAttributes,
       ownsHead: ownsHead ?? DEFAULT_RENDER_SETTINGS.ownsHead,
+      untitledPages: untitledPages ?? DEFAULT_RENDER_SETTINGS.untitledPages,
       enclosed: enclosed ?? DEFAULT_RENDER_SETTINGS.enclosed
     }),
     [
@@ -100,6 +104,7 @@ const useRenderSettings = (): Required<RenderSettings> => {
       badge,
       testAttributes,
       ownsHead,
+      untitledPages,
       enclosed
     ]
   );

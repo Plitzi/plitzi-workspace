@@ -136,6 +136,44 @@ describe('Page Tests', () => {
     await waitFor(() => expect(document.title).toBe('Tremor'));
   });
 
+  it('titles a page that writes none as its server does, and leaves an application’s title alone', async () => {
+    const entry = skipHocEntry();
+    const page = {
+      id: entry.id,
+      attributes: { name: 'Menu' },
+      definition: { type: 'page', label: 'Menu', rootId: entry.id, items: [], styleSelectors: { base: '' } }
+    };
+    const drawn = (untitledPages: object | false, seo: object = {}) => (
+      <HelmetProvider>
+        <StoreProvider
+          value={{
+            navigation,
+            schema: { flat: { [entry.id]: page }, settings: { siteName: 'Café Lumen' } },
+            render: { untitledPages }
+          }}
+        >
+          <ElementContext value={entry}>
+            <Page {...seo} />
+          </ElementContext>
+        </StoreProvider>
+      </HelmetProvider>
+    );
+
+    document.title = 'Host';
+    render(drawn(false)).unmount();
+    expect(document.title).toBe('Host');
+
+    const { unmount } = render(drawn({}));
+    await waitFor(() => expect(document.title).toBe('Menu — Café Lumen'));
+    expect(document.head.querySelector('meta[property="og:title"]')).toBeNull();
+    unmount();
+
+    // A description and no title: it said "Title".
+    document.title = 'Host';
+    render(drawn({}, { seoEnabled: true, seoPageDescription: 'What we bake.' }));
+    await waitFor(() => expect(document.title).toBe('Menu — Café Lumen'));
+  });
+
   it('says the record a detail page shows: a template read against its server providers and the address', async () => {
     document.title = 'Host';
     const node = (id: string, type: string, items: string[] = [], runtime?: 'server') => ({

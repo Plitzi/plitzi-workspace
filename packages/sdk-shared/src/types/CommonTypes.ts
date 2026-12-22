@@ -40,6 +40,12 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    */
   cspMode?: 'report-only' | 'enforce';
   /**
+   * Said by the server that wrote this page's document, which titles every page of it: the SDK then titles one that
+   * writes none as the server did (`untitledPageTitle`), with the `deployment`'s own title where it gives one. Absent, a
+   * page with no title leaves the document's alone: it may be an application's.
+   */
+  untitledPages?: { deployment?: string };
+  /**
    * Set by the server that rendered this page for an iframe (`Sec-Fetch-Dest: iframe`) it lets frame it: the sites that
    * may (`frame-ancestors`, `'self'` as this page's origin). The page is `navigation.embedded`, tells the one framing it
    * how tall it is, and `hostAction` tells it what happened — only a site of these. Absent, the page is a page.

@@ -135,6 +135,32 @@ export const spaceIdentityProblems = (settings: SpaceIdentity): string[] => {
   return problems;
 };
 
+/** The title of last resort: a page of a space that names neither its page nor its site. */
+export const DEFAULT_PAGE_TITLE = 'Plitzi App';
+
+/**
+ * What a tab, a search result and a shared link call a page that writes no title of its own: its name beside the
+ * site's — "Menu — Café Lumen" — and the site's alone for its home. `deployment` is what a deployment calls every such
+ * page (its `templateProps.title`), and it is the one said where there is one.
+ */
+export const untitledPageTitle = (
+  page: Readonly<Record<string, unknown>> | undefined,
+  siteName: string | undefined,
+  deployment?: string
+): string => {
+  if (deployment) {
+    return deployment;
+  }
+
+  const name = typeof page?.name === 'string' ? page.name.trim() : '';
+  const site = siteName?.trim() ?? '';
+  if (site !== '' && (name === '' || name === site || page?.default === true)) {
+    return site;
+  }
+
+  return [name, site].filter(Boolean).join(' — ') || DEFAULT_PAGE_TITLE;
+};
+
 /** The type a picture's address says it is, for the tab's icon. */
 const iconType = (href: string): string | undefined => {
   const path = href.split(/[?#]/)[0] ?? '';

@@ -21,6 +21,7 @@ import {
   postponableServerElements,
   RSC_POSTPONED,
   spaceIdentity,
+  untitledPageTitle,
   withholdPages
 } from '@plitzi/sdk-shared/schema';
 import { fontsToHead, fontUrlResolver } from '@plitzi/sdk-shared/style';
@@ -76,9 +77,6 @@ import type {
 import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 import type { PageWithheld } from '@plitzi/sdk-shared/schema';
 import type { FC } from 'react';
-
-/** Last resort only: used for a page that declares no SEO title and a deployment that supplies none either. */
-const DEFAULT_TITLE = 'Plitzi App';
 
 /**
  * The theme a space declares a first visit starts in, when it declares one other than `system`.
@@ -733,9 +731,12 @@ export const prepareRender = async (
   // What a link preview reads of the page — its words as the deployment and the page say them, its picture, its own
   // address — and the space's icon and language: written into the head, which a preview reads without running the page.
   const deploymentProps = req.ctx.spaceDeployment?.templateProps;
+  const identity = tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant);
+  const drawnPage = drawnPageId === undefined ? undefined : schema?.flat[drawnPageId];
+  const title = pageSeo.title ?? untitledPageTitle(drawnPage?.attributes, identity.siteName, deploymentProps?.title);
   const head = pageHeadTags(
     {
-      title: pageSeo.title ?? deploymentProps?.title ?? DEFAULT_TITLE,
+      title,
       ...((pageSeo.description ?? deploymentProps?.description)
         ? { description: pageSeo.description ?? deploymentProps?.description }
         : {}),
@@ -744,7 +745,7 @@ export const prepareRender = async (
       ...(pageSeo.imageAlt ? { imageAlt: pageSeo.imageAlt } : {}),
       ...(pageSeo.type ? { type: pageSeo.type } : {})
     },
-    tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant),
+    identity,
     origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`,
     // The picture the deployment makes of the space, for a page and a space that name none — where it makes one.
     config.adapters.space.shareImage ? DEFAULT_SHARE_IMAGE : undefined
@@ -784,7 +785,7 @@ export const prepareRender = async (
     templateParams: {
       // One per render, written on the template's own scripts and named by the page's Content-Security-Policy (`cspMode`).
       ...cspTemplateParams(config.security, req.ctx.spaceDeployment),
-      title: DEFAULT_TITLE,
+      title,
       jsPath: assets.jsPath,
       cssPath: assets.cssPath,
       iconsCssPath: sdkIconsStylePath,

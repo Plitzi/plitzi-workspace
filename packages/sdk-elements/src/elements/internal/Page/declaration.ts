@@ -46,8 +46,8 @@ const declaration = elementDeclaration<PageAttributes>()({
       layout: '',
       layoutContainer: '',
       seoEnabled: false,
-      seoPageTitle: 'Title',
-      seoPageDescription: 'Description'
+      seoPageTitle: '',
+      seoPageDescription: ''
     },
     definition: {
       label: 'Page',

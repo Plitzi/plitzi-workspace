@@ -267,7 +267,7 @@ const PAGE_UNSET: Record<string, unknown> = { enabled: true, seoEnabled: false }
  * Attributes as the element reads them: its type's defaults under what it stores, with the ways of saying "not set"
  * — an empty string, and a page's {@link PAGE_UNSET} — made one.
  *
- * Not a page's defaults: those are the builder's placeholders for a NEW page (`seoPageTitle: 'Title'`), and a page is
+ * Not a page's defaults: those are what the builder starts a NEW page with (`name: 'Page'`), and a page is
  * never written through a factory that would put them back.
  */
 const attributesOf = (element: Element): unknown => {

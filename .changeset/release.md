@@ -29,6 +29,10 @@
 
 ## Server
 
+- **A page with no title of its own is called by its name and the site's** — `Menu — Café Lumen`, the home by the
+  site's alone (`settings.siteName`) — in the tab, in a search result and in a shared link, on the server and after
+  every move in the browser. It said “Plitzi App”, which is left for a space that names neither. A deployment's
+  `templateProps.title` still goes first.
 - **A header a response cannot carry is refused as it is saved**, naming the character (`“`, `❤`): kept, it answered
   500 to every request of that domain. A Content-Security-Policy source with a `;` or a `,` is refused too — it would
   write a directive of its own.
@@ -67,6 +71,8 @@
 
 ## Agents (MCP guide, skills)
 
+- **`plitzi_apply`'s `look` shows the page the batch changes** (the first of several, a new one included) when no
+  `pageRef` says which. It showed the home, whatever the batch wrote.
 - **An agent reads what its task needs, not everything at once.** The first read (`plitzi://primer/{env}`) names the
   element types, flow steps and transformers there are instead of carrying their catalogues, and each is read alone:
   - `plitzi://guide/<topic>` is one topic of the guide (`styling`, `bindings`, `connectors`…); `plitzi://guide`, which
@@ -115,8 +121,8 @@
 
 - **A project carries what its space tells agents**: `create --from` and `space pull` write `SPACE.md` and the space's
   skills (`.claude/skills/space-<name>/`), and `space push` sends them, alone with `space push instructions`. Somebody's
-  change in the builder is never replaced unseen. `NOTES.md` stays the project's own. In a project made before, `plitzi
-  upgrade` brings the `CLAUDE.md` and `AGENTS.md` that read them.
+  change in the builder is never replaced unseen. `NOTES.md` stays the project's own. In a project made before,
+  `plitzi upgrade` brings the `CLAUDE.md` and `AGENTS.md` that read them.
 - **`plitzi plugin upload` takes any bucket of the space's CDNs**: they are all public now, so there is no private one to
   refuse. An older CLI finds none on Plitzi: upgrade it.
 - **A new browser-rendered project (`plitzi create --mode client`) passes its own `plitzi verify`**: its `src/main.ts` did
@@ -127,6 +133,9 @@
 
 ## Builder
 
+- **A page's _Search & sharing_ shows the title it will have while none is written**, in the field, the section's header
+  and the previews. A new page came with “Title” and “Description” written in, and published them the moment SEO was
+  turned on.
 - **Server → Skills teaches agents how you work**: skills, each how one task is done, and general instructions, which
   agents read whatever they are asked. A skill is written in plain words — when to use it, the goal, the steps, the
   rules, an example and what to check at the end, which is what an agent follows best. Start from scratch, with every
