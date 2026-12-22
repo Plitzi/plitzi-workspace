@@ -32,7 +32,7 @@ const ColourField = ({ name, label, value, onChange }: ColourFieldProps) => {
           {value !== '' && <span aria-hidden="true" className="absolute inset-0" style={{ background: value }} />}
           <input
             type="color"
-            aria-label={`Pick the ${label.toLowerCase()} colour`}
+            aria-label={`Choose the ${label.toLowerCase()} colour`}
             value={pickerValueOf(value)}
             onChange={handlePick}
             className="absolute inset-0 size-full cursor-pointer opacity-0"

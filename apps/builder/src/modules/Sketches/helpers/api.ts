@@ -27,13 +27,15 @@ const isIssue = (value: unknown): value is SketchIssue =>
 const refusalOf = async (response: Response): Promise<{ ok: false; reason: string; problems: SketchIssue[] }> => {
   const body: unknown = await response.json().catch(() => undefined);
   const reason =
-    isRecord(body) && typeof body.error === 'string' ? body.error : `The server answered ${String(response.status)}.`;
+    isRecord(body) && typeof body.error === 'string'
+      ? body.error
+      : `The server answered with an error: ${String(response.status)}.`;
   const problems = isRecord(body) && Array.isArray(body.problems) ? body.problems.filter(isIssue) : [];
 
   return { ok: false, reason, problems };
 };
 
-const unreadable = { ok: false as const, reason: 'The server answered something that is not a sketch.', problems: [] };
+const unreadable = { ok: false as const, reason: 'The server’s answer could not be read.', problems: [] };
 
 const pagesOf = (value: unknown): SketchPage[] | undefined => {
   if (!Array.isArray(value)) {

@@ -61,7 +61,7 @@ const EmptyPageStart = ({ pageId, zoom, onFill }: EmptyPageStartProps) => (
           />
         ))}
       </div>
-      <p className="text-ui-fg-subtle text-xs">or press + for the library, or put things down from the left.</p>
+      <p className="text-ui-fg-subtle text-xs">or press + for the library, or add things from the left.</p>
     </div>
   </div>
 );

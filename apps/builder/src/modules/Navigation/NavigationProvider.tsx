@@ -171,15 +171,15 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
 
   // The space's own "not found" page — a page whose slug is `*` — is a page like any other to edit.
   if (action.type === 'notFound' && !currentPageId) {
-    return 'Not Found';
+    return 'Not found';
   }
 
   if (action.type === 'accessDenied') {
-    return 'Access Denied';
+    return 'Access denied';
   }
 
   if (redirectTo && isAbsoluteUrl(redirectTo)) {
-    return `This page sends the visitor on to ${redirectTo} — another site, which the canvas does not open.`;
+    return `This page redirects visitors to ${redirectTo}. That is another site, so it does not open on the canvas.`;
   }
 
   return (

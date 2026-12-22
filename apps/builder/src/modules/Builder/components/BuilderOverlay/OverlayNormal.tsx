@@ -8,6 +8,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { makeSelector } from '@plitzi/sdk-style';
 
+import { BAR_MAX_WIDTH, barPlacement } from './barPlacement';
 import OverlayButtonContainer from './OverlayButtonContainer';
 import OverlayButtonResize from './OverlayButtonResize';
 import OverlaySpacing from './OverlaySpacing';
@@ -25,7 +26,6 @@ export type OverlayNormalProps = {
   hideActions?: boolean;
   displayMode?: DisplayMode;
   container?: OverlayRect;
-  zoom?: number;
   mode?: 'hover' | 'select';
   isCollaborator?: boolean;
   color?: string;
@@ -41,13 +41,13 @@ const OverlayNormal = ({
   hideActions = false,
   displayMode = 'desktop',
   container,
-  zoom = 1,
   mode = 'hover',
   isCollaborator = false,
   color,
   collaboratorName = ''
 }: OverlayNormalProps) => {
-  const [[style, selector, styleSelector, styleVariant, styleState, styleAncestor]] = useBuilderStore([
+  const [[mine, style, selector, styleSelector, styleVariant, styleState, styleAncestor]] = useBuilderStore([
+    'elementSelected',
     'style',
     'selector',
     'styleSelector',
@@ -65,19 +65,6 @@ const OverlayNormal = ({
 
     return visibility || visibility === 'true';
   }, [element]);
-  const showLabels = useMemo(() => {
-    if (hideActions) {
-      return false;
-    }
-
-    if (!container) {
-      return true;
-    }
-
-    const { width, height } = container.rounded;
-
-    return width / zoom >= 50 && height / zoom >= 30;
-  }, [container, hideActions, zoom]);
   const componentConfig = useMemo(
     () => (element ? builderElementPermissions(element) : {}),
     [element, builderElementPermissions]
@@ -94,13 +81,13 @@ const OverlayNormal = ({
         definition: { parentId, type }
       } = element;
       const clientRect = (e as React.DragEvent).currentTarget.getBoundingClientRect();
-      const offsetX = e.clientX / zoom - clientRect.left;
-      const offsetY = e.clientY / zoom - clientRect.top + 10;
+      const offsetX = e.clientX - clientRect.left;
+      const offsetY = e.clientY - clientRect.top + 10;
       e.stopPropagation();
       (e as React.DragEvent).dataTransfer.setDragImage((e as React.DragEvent).currentTarget, offsetX, offsetY);
       (e as React.DragEvent).dataTransfer.setData(`move##${type}`, JSON.stringify({ id, parentId, element }));
     },
-    [id, element, zoom]
+    [id, element]
   );
 
   const handleOnChangeSize = useCallback(
@@ -178,6 +165,8 @@ const OverlayNormal = ({
   const {
     definition: { label, items }
   } = element;
+  const bar = barPlacement(container);
+  const shownWidth = container.width * container.scale;
 
   return (
     <div
@@ -195,51 +184,40 @@ const OverlayNormal = ({
         hasItems={!!items}
         elementDOM={elementDOM}
         refIframe={refIframe}
-        zoom={zoom}
       />
       {!hideActions && (
-        <OverlayButtonContainer
-          hoverRemove={hoverRemove}
-          onHoverRemove={setHoverRemove}
-          id={id}
-          element={element}
-          container={container}
-          zoom={zoom}
-        />
-      )}
-      {showLabels && (
         <div
-          className="overlay__size"
-          style={{ transform: `scale(${1 / zoom})`, transformOrigin: 'bottom right' }}
-        >{`${container.rounded.width / zoom}x${container.rounded.height / zoom}`}</div>
-      )}
-      {showLabels && (
-        <div
-          className="overlay__element-name"
-          title={label}
-          style={{ transform: `scale(${1 / zoom})`, transformOrigin: 'top left' }}
+          className={`overlay__bar bar--${bar.side}`}
+          style={{ left: `${-2 / container.scale - bar.shift}px`, maxWidth: BAR_MAX_WIDTH }}
         >
-          {isVisible && <i className="fas fa-eye" />}
-          {!isVisible && <i className="fas fa-eye-slash" />}
-          <ContentEditable
-            className="name-editable-container"
-            value={label}
-            myWindow={refIframe?.current?.contentWindow}
-            onChange={handleChange}
-            openMode="doubleClick"
-          />
+          <div className="overlay__element-name" title={label}>
+            <i className={isVisible ? 'fas fa-eye' : 'fas fa-eye-slash'} />
+            <ContentEditable
+              className="name-editable-container"
+              value={label}
+              myWindow={refIframe?.current?.contentWindow}
+              onChange={handleChange}
+              openMode="doubleClick"
+            />
+            <span className="overlay__size">
+              {container.rounded.width} × {container.rounded.height}
+            </span>
+          </div>
+          <OverlayButtonContainer onHoverRemove={setHoverRemove} id={id} element={element} />
         </div>
       )}
       {isCollaborator && collaboratorName && (
         <div
           className={clsx('overlay__collaborator-name', {
-            'collaborator-name--bottom': container.y < 30,
-            'collaborator-name--xs': container.width < 70
+            'collaborator-name--bottom': container.y * container.scale < 30,
+            // Picked by both: one's own bar is over it, so their name goes under it.
+            'collaborator-name--under': mine === id && bar.side === 'above',
+            'collaborator-name--xs': shownWidth < 70
           })}
           style={{ backgroundColor: color }}
           title={collaboratorName}
         >
-          {container.width >= 70 && <i className="fa-solid fa-user" />}
+          {shownWidth >= 70 && <i className="fa-solid fa-user" />}
           {collaboratorName}
         </div>
       )}
@@ -252,7 +230,6 @@ const OverlayNormal = ({
             refIframe={refIframe}
             resizeHandle="nw"
             onChange={handleOnChangeSize}
-            transformScale={zoom}
           />
           <OverlayButtonResize
             width={container.rounded.width}
@@ -261,7 +238,6 @@ const OverlayNormal = ({
             refIframe={refIframe}
             resizeHandle="ne"
             onChange={handleOnChangeSize}
-            transformScale={zoom}
           />
           <OverlayButtonResize
             width={container.rounded.width}
@@ -270,7 +246,6 @@ const OverlayNormal = ({
             refIframe={refIframe}
             resizeHandle="sw"
             onChange={handleOnChangeSize}
-            transformScale={zoom}
           />
           <OverlayButtonResize
             width={container.rounded.width}
@@ -279,7 +254,6 @@ const OverlayNormal = ({
             refIframe={refIframe}
             resizeHandle="se"
             onChange={handleOnChangeSize}
-            transformScale={zoom}
           />
         </>
       )}

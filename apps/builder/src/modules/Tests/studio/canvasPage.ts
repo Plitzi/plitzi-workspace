@@ -24,7 +24,7 @@ export type CanvasPageOptions = {
 
 /** What only a browser of its own plays: the canvas cannot. */
 export const playedOnServer = (what: string): Error =>
-  new Error(`${what} needs a browser of its own: press "Run on the server" to play this test`);
+  new Error(`${what} needs its own browser. Press “Run on the server” to play this test`);
 
 const POLL_MS = 50;
 

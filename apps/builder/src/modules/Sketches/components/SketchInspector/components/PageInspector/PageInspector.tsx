@@ -103,7 +103,7 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
         />
         <InspectorAction
           icon="fa-regular fa-trash-can"
-          label="Delete the page — ⌘Z brings it back"
+          label="Delete the page. ⌘Z brings it back"
           danger
           onAct={onDelete}
         />
@@ -111,17 +111,17 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
       {page.converted && (
         <p className="text-ui-fg-muted text-xs">
           {page.converted.componentId
-            ? `Made, or written into, the space’s component ${page.converted.componentId}.`
-            : `Made the space’s page ${page.converted.spacePageId ?? ''}.`}
+            ? `Saved to the space’s component ${page.converted.componentId}.`
+            : `Created the space’s page ${page.converted.spacePageId ?? ''}.`}
         </p>
       )}
       <Button size="xs" intent="primary" onClick={handleConvert}>
-        {page.converted ? 'Into the space again…' : 'Into the space: a page or a component…'}
+        {page.converted ? 'Add to the space again…' : 'Add to the space…'}
       </Button>
       <InspectorField name="title" label="Title" value={page.title} onChange={handleField} onDone={onDone} />
       <ChoiceField
         name="breakpoint"
-        label="Drawn at"
+        label="Width"
         value={page.breakpoint}
         options={[
           { value: 'desktop', label: 'Desktop' },
@@ -132,12 +132,12 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
       />
       <ChoiceField
         name="fidelity"
-        label="Drawn as"
+        label="Style"
         value={page.fidelity ?? 'design'}
         options={[
-          { value: 'design', label: 'A design, in the space’s tokens' },
-          { value: 'wireframe', label: 'A wireframe, its structure in greys' },
-          { value: 'hand-drawn', label: 'Hand-drawn, its structure in pencil' }
+          { value: 'design', label: 'A design with the space’s tokens' },
+          { value: 'wireframe', label: 'A wireframe: its structure in greys' },
+          { value: 'hand-drawn', label: 'Hand-drawn: its structure in pencil' }
         ]}
         onChange={handleFidelity}
       />
@@ -163,7 +163,7 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
         name="note"
         label="Note"
         kind="textarea"
-        placeholder="What it is for, or what it tries: the darker one, with the table"
+        placeholder="What it is for or what it tries, e.g. the darker one with the table"
         value={page.note ?? ''}
         onChange={handleField}
         onDone={onDone}
@@ -189,7 +189,7 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
         />
       )}
       <p className="text-ui-fg-subtle text-xs">
-        Nothing tried here changes the space: only this page is drawn with it.
+        This does not change the space. It only applies to this page of the sketch.
       </p>
       <ComparePages page={page} pages={pages} />
       <AnotherTake onVary={onVary} />

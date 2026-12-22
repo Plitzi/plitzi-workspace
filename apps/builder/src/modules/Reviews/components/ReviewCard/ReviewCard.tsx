@@ -117,7 +117,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
           ? [
               {
                 id: `review-${review.id}-previous`,
-                label: 'Compare with the one before',
+                label: 'Compare with the previous one',
                 detail: versionTitle({ ...review, revision: review.revision - 1 }),
                 icon: 'fa-solid fa-code-compare',
                 onSelect: handleWithPrevious
@@ -144,7 +144,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
               {
                 id: `review-${review.id}-withdraw`,
                 label: 'Withdraw the review',
-                detail: 'Its verdicts are kept; it decides nothing more',
+                detail: 'Its decisions are kept, but no longer count',
                 icon: 'fa-solid fa-ban',
                 onSelect: handleWithdraw
               }
@@ -173,7 +173,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
           )}
           title={
             branch === undefined
-              ? `A snapshot, to publish to ${review.environment}`
+              ? `A version, to publish to ${review.environment}`
               : 'A branch, to merge into the draft'
           }
           aria-hidden
@@ -212,7 +212,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
           {review.note && <span className="whitespace-pre-wrap">{review.note}</span>}
           <ReviewPeople review={review} />
           {live && stillDeciding && review.waitingFor.length > 0 && (
-            <span className="text-ui-fg-subtle">Waits for {review.waitingFor.join(' and ')}.</span>
+            <span className="text-ui-fg-subtle">Waiting for {review.waitingFor.join(' and ')}.</span>
           )}
           {/* What the reader does next: decide while it is theirs to; once decided, change it on purpose, never again by a
               form left open as if it waited on them. */}
@@ -231,14 +231,14 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
                 className="text-primary-700 dark:text-primary-300 cursor-pointer hover:underline"
                 onClick={handleChangeVerdict}
               >
-                Change your verdict
+                Change your decision
               </button>
             </span>
           )}
           {review.status === 'approved' && branch !== undefined && (
             <span className="flex items-center gap-2 rounded-md bg-emerald-50 px-2.5 py-2 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
               <i className="fa-solid fa-circle-check shrink-0" aria-hidden />
-              <span className="min-w-0 grow">Approved as it is now: it can be merged.</span>
+              <span className="min-w-0 grow">Approved. It can be merged.</span>
               <Button size="xs" intent="secondary" onClick={handleToBranch}>
                 Go to the branch
               </Button>

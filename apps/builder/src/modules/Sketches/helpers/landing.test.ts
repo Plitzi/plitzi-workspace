@@ -158,7 +158,7 @@ describe('where something dragged lands', () => {
     const loose: SketchPage = {
       ...page,
       id: 'loose',
-      title: 'Loose on the sketch',
+      title: 'Outside the pages',
       source: { kind: 'loose' },
       x: 2000,
       y: 0,

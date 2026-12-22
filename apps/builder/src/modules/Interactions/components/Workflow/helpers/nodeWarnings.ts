@@ -48,14 +48,17 @@ export const getNodeWarnings = (node: NodeShape, nodeDefinition: InteractionCall
   }
 
   if (type === 'utility' && elementId) {
-    warnings.push({ level: 'warning', message: 'A utility runs on no element, so it should have no target element.' });
+    warnings.push({
+      level: 'warning',
+      message: 'A utility does not act on an element, so it should not have a target element.'
+    });
   }
 
   // No matching definition: unknown action, wrong node type, or a target that no longer exists.
   if (!nodeDefinition) {
     warnings.push({
       level: 'danger',
-      message: 'This action is not recognized, so it may have been removed or points at a missing element.'
+      message: 'This action is not recognised. It may have been removed, or its element may no longer exist.'
     });
   }
 

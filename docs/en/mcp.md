@@ -200,8 +200,8 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   what it had yet to show landing whole under it (`useReplayedDispatch`). Followed from the header, the canvas goes
   with it: scrolled to what its cursor goes to, to the page it changed, into a sketch and out of it, and into or out of
   a branch or environment, without reloading (`CollaboratorPlacesProvider`, `useWorkingPlace`) — as it joins, when it
-  works for the person (its `user.id` is theirs), unless they follow someone already or turned "Follow yours when it
-  joins" off. Another member's agent is followed only when the person chooses it. The person moving on their own — a
+  works for the person (its `user.id` is theirs), unless they follow someone already or turned "Follow my
+  agent when it joins" off. Another member's agent is followed only when the person chooses it. The person moving on their own — a
   wheel, a finger, a press or a key that moves the canvas, a page the follow did not open — stops following, as Esc
   does (`onOwnMove`, `Collaboration/helpers/ownMoves.ts`).
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.

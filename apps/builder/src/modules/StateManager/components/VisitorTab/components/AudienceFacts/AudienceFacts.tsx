@@ -60,7 +60,7 @@ const AudienceFacts = () => {
         For variants by rules
       </h6>
       <Select label="Device" value={simulation?.device ?? FOLLOWS_CANVAS} onChange={handleDevice} size="xs">
-        <option value={FOLLOWS_CANVAS}>As the canvas is sized ({visitor?.device ?? 'desktop'})</option>
+        <option value={FOLLOWS_CANVAS}>Same as the canvas ({visitor?.device ?? 'desktop'})</option>
         <option value="mobile">Mobile</option>
         <option value="tablet">Tablet</option>
         <option value="desktop">Desktop</option>
@@ -82,7 +82,7 @@ const AudienceFacts = () => {
       <Checkbox
         checked={simulation?.returning ?? false}
         onChange={handleReturning}
-        label="Came before (returning)"
+        label="Returning visitor"
         size="xs"
       />
     </section>

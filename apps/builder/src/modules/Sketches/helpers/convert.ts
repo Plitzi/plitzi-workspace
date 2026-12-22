@@ -15,14 +15,14 @@ export type ConvertWidth = keyof typeof CONVERT_WIDTHS;
 
 /** Each part of a page that may convert, as the person reads it, and what leaving it off means. */
 export const CONVERT_PARTS: readonly { part: SketchConvertPart; label: string; off: string }[] = [
-  { part: 'structure', label: 'Structure', off: 'Always written: the rest hangs from it' },
-  { part: 'style', label: 'Style', off: 'The new elements come unstyled' },
-  { part: 'content', label: 'Content', off: 'The words are written as drawn all the same on a new page' },
-  { part: 'tries', label: 'Design tries', off: 'The space’s tokens stay as they are' },
-  { part: 'components', label: 'Components changed', off: 'Instances of the space’s components as they are' },
-  { part: 'images', label: 'Images', off: 'Nothing where the sketch’s pictures were' },
-  { part: 'links', label: 'Links', off: 'Links and buttons go nowhere yet' },
-  { part: 'comments', label: 'Comments', off: 'The page’s threads stay with the sketch' }
+  { part: 'structure', label: 'Structure', off: 'Always included' },
+  { part: 'style', label: 'Style', off: 'New elements will have no styles' },
+  { part: 'content', label: 'Content', off: 'On a new page, texts are included anyway' },
+  { part: 'tries', label: 'Design changes', off: 'The space’s tokens will not change' },
+  { part: 'components', label: 'Components changed', off: 'Components keep their current version' },
+  { part: 'images', label: 'Images', off: 'The sketch’s pictures will be missing' },
+  { part: 'links', label: 'Links', off: 'Links and buttons will not go anywhere yet' },
+  { part: 'comments', label: 'Comments', off: 'Its comments stay in the sketch' }
 ];
 
 /** How a free layer may be laid out, as the person picks it — `found` is what the rules are sure of. */
@@ -31,7 +31,7 @@ export const LAYOUT_CHOICES: readonly { value: SketchLayout | 'found'; label: st
   { value: 'column', label: 'Column' },
   { value: 'row', label: 'Row' },
   { value: 'grid', label: 'Grid' },
-  { value: 'positioned', label: 'Kept positioned' }
+  { value: 'positioned', label: 'Fixed positions' }
 ];
 
 export const isLayoutChoice = (value: string): value is SketchLayout | 'found' =>

@@ -126,7 +126,7 @@ the page's edge cuts what leaves it, and draws what it holds in its own order, s
 is let go and shown again where the page has it — never apart from its handles. The minimap drags the view, and shows
 where each of the others looks and points. A page added without a place goes clear of everything (`sketchClearSpot`:
 every page with what is drawn around a part, every note and reference); a page that sits on another is said in its
-inspector's Issues, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on
+inspector's Issues, with "Move it away"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on
 anything, as one change ⌘Z undoes. The header's element outlines draw every layer dashed and every object dotted — dark,
 light or not at all — as on the canvas. Nothing selected, nothing stands open beside the sketch: its name is the
 toolbar's picker, and the rest of its own — a new space of its pages, its flows, the pages nobody touches, what the plan

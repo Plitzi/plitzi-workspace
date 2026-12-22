@@ -2,6 +2,8 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useMemo, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+
 import { untouchedPagesOf } from '../../../../helpers/untouched';
 
 import type { Sketch, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -35,18 +37,19 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
       </Modal.Header>,
       <Modal.Body>
         <div className="flex flex-col gap-2 text-sm">
-          <span>Nobody has changed these in three months; they go for good, with their threads:</span>
+          <span>
+            Nobody has changed these pages in three months. They will be deleted for ever, with their comments:
+          </span>
           <ul className="list-disc pl-5">
             {untouched.map(page => (
-              <li key={page.id}>{`${page.title} — last changed by ${page.updatedBy.name || 'someone'}`}</li>
+              <li key={page.id}>{`${page.title}, last changed by ${page.updatedBy.name || 'someone'}`}</li>
             ))}
           </ul>
           <span>This cannot be undone.</span>
         </div>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
+      confirmFooter('Delete', true),
+      { size: 'sm' }
     );
     if (answer === true) {
       change(untouched.map(page => ({ op: 'deletePage', pageId: page.id })));
@@ -65,7 +68,7 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
         {`${String(untouched.length)} page${untouched.length === 1 ? '' : 's'} nobody has changed in three months.`}
       </p>
       <Button size="xs" intent="secondary" onClick={handleClick}>
-        Review and clear them…
+        Review and delete…
       </Button>
     </div>
   );

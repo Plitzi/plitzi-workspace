@@ -12,7 +12,9 @@ const SaveStateBadge = ({ state }: SaveStateBadgeProps) => (
       'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300': state.tone === 'problems',
       'bg-green-50 text-green-800 dark:bg-green-500/10 dark:text-green-300': state.tone === 'saved'
     })}
-    title={state.tone === 'saved' ? 'The builder runs the saved draft; the live site, what was last published' : ''}
+    title={
+      state.tone === 'saved' ? 'The builder uses the saved draft. The live site uses the last published version' : ''
+    }
   >
     <span
       className={clsx('size-1.5 rounded-full', {

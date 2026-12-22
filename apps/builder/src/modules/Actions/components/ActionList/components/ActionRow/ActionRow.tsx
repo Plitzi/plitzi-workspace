@@ -55,7 +55,7 @@ const ActionRow = ({ action, health, lastRun, onSelect, onRemove }: ActionRowPro
             'hidden text-right text-xs @3xl:block',
             lastRun && runFailed(lastRun) ? 'text-red-700 dark:text-red-300' : 'text-ui-fg-subtle'
           )}
-          title={lastRun ? new Date(lastRun.createdAt * 1000).toLocaleString() : 'No run among the latest'}
+          title={lastRun ? new Date(lastRun.createdAt * 1000).toLocaleString() : 'No recent runs'}
         >
           {lastRun ? ageAgo(lastRun.createdAt * 1000) : '—'}
         </span>

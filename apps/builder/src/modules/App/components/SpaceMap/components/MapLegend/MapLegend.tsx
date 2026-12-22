@@ -14,7 +14,7 @@ export type MapLegendProps = {
   /** The kinds of arrow left out. */
   hiddenArrows: ReadonlySet<MapArrow>;
   onToggleArrow: (arrow: MapArrow) => void;
-  /** Every arrow at once; else only the card selected's, or the one under the pointer's. */
+  /** All arrows at once; else only the card selected's, or the one under the pointer's. */
   allArrows: boolean;
   onToggleAllArrows: () => void;
   /** Folded to its heading, so the map has the corner back. */
@@ -134,7 +134,7 @@ const MapLegend = ({
         ))}
         <span className="text-ui-fg flex items-center gap-2 text-xs">
           <span className="h-3 w-5 shrink-0 rounded border border-amber-300 bg-amber-50 dark:border-amber-400/35 dark:bg-amber-400/10" />
-          A folder of pages
+          Folder of pages
         </span>
         <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] font-semibold tracking-wide uppercase">
           Arrows
@@ -148,9 +148,9 @@ const MapLegend = ({
             checked={allArrows}
             label={
               <span className="ml-1 flex flex-col font-normal">
-                <span>Every arrow at once</span>
+                <span>All arrows at once</span>
                 <span className="text-ui-fg-subtle text-[11px] leading-snug">
-                  Off: only the selected card’s, or the one under the pointer
+                  Off: only those of the selected card, or of the one under the pointer
                 </span>
               </span>
             }
@@ -167,8 +167,9 @@ const MapLegend = ({
           </span>
         ))}
         <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] leading-relaxed">
-          Point at a card, or select it, to see what it runs, reaches and leads to; “Only what it touches” keeps just
-          that. Double click opens it; drag a page onto a folder to move it; arrows walk the map, Space folds.
+          Point at a card or select it to see what it runs, uses and leads to. “Only what it touches” hides the rest.
+          Double-click a card to open it. Drag a page onto a folder to move it. Use the arrow keys to move around the
+          map and Space to fold a folder.
         </span>
       </>
     )}

@@ -37,13 +37,13 @@ const useSettingsAttention = (): SettingsAttention => {
     'sign-in': {
       count: mailless ? 1 : 0,
       tone: 'caution',
-      label: 'Its own accounts send no email: nobody can confirm their address'
+      label: 'Its accounts have no email server, so nobody can confirm their address'
     },
-    tenants: { count: contract && !contract.ok ? 1 : 0, tone: 'danger', label: 'The tenants contract does not read' },
+    tenants: { count: contract && !contract.ok ? 1 : 0, tone: 'danger', label: 'The tenants settings cannot be read' },
     security: {
       count: settings.debugMode === true ? 1 : 0,
       tone: 'caution',
-      label: 'Dev tools are on for visitors: anyone can read the site’s elements, state and interactions'
+      label: 'Dev tools are on for visitors, so anyone can read the site’s elements, state and interactions'
     },
     advanced: {
       count: stateProblems,

@@ -12,7 +12,7 @@ const resourceCdnFormSchema = (directories: { name: string }[] = []) =>
       .min(6)
       .max(50)
       .regex(/^[a-zA-Z0-9_-]+$/, {
-        message: 'Only letters, numbers, hyphens, and underscores are allowed'
+        message: 'Use only letters, numbers, hyphens and underscores'
       })
       .refine(val => !directories.some(d => d.name.toLowerCase() === val.toLowerCase()), {
         message: 'This name already exists'
@@ -50,11 +50,11 @@ const ResourceDirectoryForm = ({
         <Form.Input name="name" label="Directory name" size="xs" />
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Create directory
         </Button>
       </Form.Footer>
     </Form>

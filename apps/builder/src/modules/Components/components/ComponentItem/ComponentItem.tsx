@@ -3,13 +3,18 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import clsx from 'clsx';
-import { useCallback, use, useState } from 'react';
+import { useCallback, use, useMemo, useState } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+import RowAction from '@pmodules/App/components/RowAction';
 import { REUSE } from '@pmodules/Builder/helpers/reuse';
+import useAddElement from '@pmodules/Builder/hooks/useAddElement';
+import { HOW_TO_ADD } from '@pmodules/Elements/ElementHelper';
 import useDragElement from '@pmodules/Elements/hooks/useDragElement';
+import usePressKeys from '@pmodules/Elements/hooks/usePressKeys';
 
 import { componentLabel } from '../../helpers';
 import { slotChoicesOf } from '../../slotChoices';
@@ -29,7 +34,7 @@ export type ComponentItemProps = {
 };
 
 /**
- * One component of the space: dragged onto a page to place it, unfolded to see it and where it is placed, opened to
+ * One component of the space: clicked or dragged onto a page to place it, unfolded to see it and where it is placed, opened to
  * edit its tree — marked while it is — renamed, removed.
  */
 const ComponentItem = ({ component, instances, open, pageFolders }: ComponentItemProps) => {
@@ -40,11 +45,14 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
   const setBuilderStore = useBuilderStoreSetter();
   const [unfolded, setUnfolded] = useState(false);
   const label = componentLabel(component);
-  const { onDragStart } = useDragElement({
-    type: 'reference',
-    attributes: { referenceType: 'component', referenceId: component.id },
-    label
-  });
+  const instance = useMemo(
+    () => ({ type: 'reference', attributes: { referenceType: 'component', referenceId: component.id }, label }),
+    [component.id, label]
+  );
+  const { onDragStart } = useDragElement(instance);
+  const addElement = useAddElement();
+  const handleAdd = useCallback(() => void addElement(instance), [addElement, instance]);
+  const handleKeyDown = usePressKeys(handleAdd);
 
   const handleOpen = useCallback(
     (e: MouseEvent) => {
@@ -69,6 +77,7 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
               declaration={component}
               slotChoices={slotChoicesOf(component.flat, component.rootId, componentDefinitions.current)}
               pageFolders={pageFolders}
+              submitLabel="Save"
               onSubmit={onSubmit}
               onClose={onClose}
             />
@@ -105,8 +114,10 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
           <h4>Remove component</h4>
         </Modal.Header>,
         <Modal.Body className="p-4">
-          <h4>Remove {label}? Nothing places it.</h4>
-        </Modal.Body>
+          <h4>Remove {label}? It is not used anywhere.</h4>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
 
       if (confirmed) {
@@ -146,7 +157,16 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
           <i className={clsx('fa-solid text-[9px]', unfolded ? 'fa-chevron-down' : 'fa-chevron-right')} />
         </button>
         <Icon icon={REUSE.component.icon} intent="primaryActive" />
-        <div className="flex grow basis-0 flex-col overflow-hidden">
+        <div
+          className={clsx('flex grow basis-0 flex-col overflow-hidden rounded', {
+            'focus-visible:outline-primary-500 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px]':
+              !open
+          })}
+          // The one open is edited, not placed in itself.
+          {...(open
+            ? {}
+            : { role: 'button', tabIndex: 0, title: HOW_TO_ADD, onClick: handleAdd, onKeyDown: handleKeyDown })}
+        >
           <div
             className={clsx('truncate text-[13px] font-medium', {
               'text-primary-700 dark:text-primary-200': open,
@@ -164,19 +184,10 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
             {instances} {instances === 1 ? 'instance' : 'instances'}
           </div>
         </div>
-        <div className={clsx('gap-1', open ? 'flex' : 'hidden group-hover:flex')}>
-          {!open && (
-            <Icon icon="fa-solid fa-pen-ruler" onClick={handleOpen} title="Edit in canvas" size="sm" cursor="pointer" />
-          )}
-          <Icon icon="fas fa-pen" onClick={handleEdit} title="Props and slots" size="sm" cursor="pointer" />
-          <Icon
-            icon="fas fa-trash-alt"
-            onClick={handleRemove}
-            title="Remove"
-            size="sm"
-            cursor="pointer"
-            intent="danger"
-          />
+        <div className={clsx('gap-1', open ? 'flex' : 'hidden group-focus-within:flex group-hover:flex')}>
+          {!open && <RowAction icon="fa-solid fa-pen-ruler" title="Edit in canvas" onClick={handleOpen} />}
+          <RowAction icon="fas fa-pen" title="Props and slots" onClick={handleEdit} />
+          <RowAction danger icon="fas fa-trash-alt" title="Remove" onClick={handleRemove} />
         </div>
       </Flex>
       {unfolded && <ComponentDetails component={component} />}

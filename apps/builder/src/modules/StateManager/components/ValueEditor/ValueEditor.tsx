@@ -57,7 +57,7 @@ const ValueEditor = ({ value, onChange }: ValueEditorProps) => {
       <button
         type="button"
         className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg w-full cursor-pointer rounded-sm px-1.5 py-0.5 text-left text-xs"
-        title="Not set yet — choose it to give it a value"
+        title="Not set yet. Select it to give it a value"
         onClick={() => setSetting(true)}
       >
         —

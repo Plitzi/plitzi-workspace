@@ -39,7 +39,7 @@ const BranchCompareTab = ({ branch, path }: BranchCompareTabProps) => {
   }
 
   const said = failed
-    ? 'The branches could not be read: reload the tab.'
+    ? 'The branches could not be loaded. Reload the tab.'
     : branches && !found
       ? `There is no open branch “${branch}” on this space: it was merged or removed.`
       : 'Loading the draft and the branch…';

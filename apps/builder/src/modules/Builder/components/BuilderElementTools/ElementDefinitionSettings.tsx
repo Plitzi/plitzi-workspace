@@ -1,27 +1,16 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import KVInput from '@plitzi/plitzi-ui/KVInput';
-import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo, useState } from 'react';
 
 import { slugifyElementId } from '@plitzi/sdk-schema';
+import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 
-import ElementAnchor from './ElementAnchor';
-import ElementFlagGate from './ElementFlagGate';
-import { DEFER_MODES, isLoadStrategy, LOAD_STRATEGIES, NO_FLAGS } from './helpers';
-
-import type { Element, ElementLoadStrategy } from '@plitzi/sdk-shared';
+import type { Element } from '@plitzi/sdk-shared';
 
 export type ElementDefinitionSettingsProps = {
   definition: Element['definition'];
-  /** Whether the element's TYPE holds children — an instance's own `items` is not a reliable answer. */
-  canHoldItems?: boolean;
-  /** What the element's type declares, which is what an instance with no strategy of its own follows. */
-  declaredLoadStrategy?: ElementLoadStrategy;
-  /** The feature flags the space declares — what the element's gate may name. */
-  flagNames?: string[];
   /** The one name this element answers to. Editing it renames the element across the whole document. */
   id: string;
   /** Why this id cannot be used here, or null when it is free. Given the slugified id, never the raw typing. */
@@ -31,11 +20,9 @@ export type ElementDefinitionSettingsProps = {
   onRename: (id: string) => void;
 };
 
+/** What the element is: the name it answers to and, on asking, its label, its style variants and whether it starts shown. */
 const ElementDefinitionSettings = ({
   definition,
-  canHoldItems = false,
-  declaredLoadStrategy = 'eager',
-  flagNames = NO_FLAGS,
   id,
   getNameConflict,
   onUpdate,
@@ -44,7 +31,7 @@ const ElementDefinitionSettings = ({
   const [showStyleVariants, setShowStyleVariants] = useStorage('builder-state.elementTools.showStyleVariants', false);
   const [showLabel, setShowLabel] = useStorage('builder-state.elementTools.showLabel', false);
   const [name, setName] = useState(id);
-  const { label, initialState, styleSelectors, loadStrategy, runtime, defer } = definition;
+  const { label, initialState, styleSelectors } = definition;
   const visibility = useMemo(() => get(initialState, 'visibility', true), [initialState]);
   const styleVariant = useMemo(() => get(initialState, 'styleVariant'), [initialState]);
   const keysAllowed = useMemo(
@@ -60,15 +47,6 @@ const ElementDefinitionSettings = ({
     [definition.type, styleSelectors]
   );
 
-  // Only for what holds content, and never for a page: the strategy decides when an element's ITEMS mount relative to
-  // its visibility, and a page is not hidden the way a modal is.
-  const showLoadStrategy = canHoldItems && definition.type !== 'page';
-
-  // Only what the page server resolves is waited for by the page; one deferred while it was not shows the switch too,
-  // to undo what Space Issues refuses (`element-defer`).
-  const showDefer = runtime === 'server' || defer !== undefined;
-  const deferMode = defer === undefined ? '' : defer ? 'true' : 'false';
-
   const handleClickStyleVariants = useCallback(() => setShowStyleVariants(state => !state), [setShowStyleVariants]);
 
   const handleClickLabel = useCallback(() => setShowLabel(state => !state), [setShowLabel]);
@@ -83,7 +61,7 @@ const ElementDefinitionSettings = ({
     }
 
     if (!nextId) {
-      return 'A name has to start with a letter';
+      return 'A name must start with a letter';
     }
 
     return getNameConflict(nextId) ?? '';
@@ -108,16 +86,6 @@ const ElementDefinitionSettings = ({
     [initialState, onUpdate]
   );
 
-  const handleChangeLoadStrategy = useCallback(
-    (value: string) => onUpdate?.('loadStrategy', isLoadStrategy(value) ? value : undefined, true),
-    [onUpdate]
-  );
-
-  const handleChangeDefer = useCallback(
-    (value: string) => onUpdate?.('defer', value === 'true' ? true : value === 'false' ? false : undefined, true),
-    [onUpdate]
-  );
-
   const handleClickVisibility = useCallback(
     () => onUpdate?.('initialState', { ...initialState, visibility: !visibility }, true),
     [onUpdate, initialState, visibility]
@@ -129,27 +97,28 @@ const ElementDefinitionSettings = ({
         <Input
           className="grow"
           placeholder="hero"
-          size="xs"
+          size="sm"
           value={name}
           error={nameError}
-          title="The name this element answers to: what the tree shows, what a binding reads it by, and what an interaction targets. Renaming it repoints everything that names it."
+          title="This element’s name. Layers, bindings and interactions all use it. If you rename it, everything that refers to it is updated."
           onChange={setName}
           onBlur={handleBlurName}
         />
-        <Button size="xs" intent={showLabel ? 'secondary' : 'primary'} onClick={handleClickLabel} title="Label">
-          <Button.Icon icon="fa-solid fa-tag" />
-        </Button>
-        <Button
-          size="xs"
-          intent={showStyleVariants ? 'secondary' : 'primary'}
-          onClick={handleClickStyleVariants}
-          title="Style Manager"
-        >
-          <Button.Icon icon="fas fa-swatchbook" />
-        </Button>
-        <Button size="xs" onClick={handleClickVisibility} title="Visibility">
-          <Button.Icon icon={visibility ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'} />
-        </Button>
+        <ToolGroup label="More of the element">
+          <ToolButton title="Label" icon="fa-solid fa-tag" active={showLabel} onClick={handleClickLabel} />
+          <ToolButton
+            title="Style variants"
+            icon="fa-solid fa-swatchbook"
+            active={showStyleVariants}
+            onClick={handleClickStyleVariants}
+          />
+          <ToolButton
+            title="Visibility"
+            hint={visibility ? 'visible at first. Click to start hidden' : 'hidden at first. Click to start visible'}
+            icon={visibility ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'}
+            onClick={handleClickVisibility}
+          />
+        </ToolGroup>
       </div>
       {showLabel && (
         <Input
@@ -157,46 +126,10 @@ const ElementDefinitionSettings = ({
           label="Label"
           placeholder="Hero section"
           value={label}
-          title="Free display text. Nothing wires by it — that is what the name above is for."
+          title="Only for display. Bindings and interactions use the name above."
           onChange={handleChangeLabel}
         />
       )}
-      {showLoadStrategy && (
-        <div className="flex flex-col gap-1">
-          <Select size="xs" label="Load content" value={loadStrategy ?? ''} onChange={handleChangeLoadStrategy}>
-            <option value="">Default — {LOAD_STRATEGIES[declaredLoadStrategy].label}</option>
-            {Object.entries(LOAD_STRATEGIES).map(([value, strategy]) => (
-              <option key={value} value={value}>
-                {strategy.label}
-              </option>
-            ))}
-          </Select>
-          <span className="text-ui-fg-subtle text-xs">
-            {LOAD_STRATEGIES[loadStrategy ?? declaredLoadStrategy].help} Everything stays mounted while editing.
-          </span>
-        </div>
-      )}
-      {showDefer && (
-        <div className="flex flex-col gap-1">
-          <Select size="xs" label="Wait for its data" value={deferMode} onChange={handleChangeDefer}>
-            {Object.entries(DEFER_MODES).map(([value, mode]) => (
-              <option key={value} value={value}>
-                {mode.label}
-              </option>
-            ))}
-          </Select>
-          <span className="text-ui-fg-subtle text-xs">
-            {DEFER_MODES[deferMode].help} What the page's title or its 404 reads is always waited for.
-          </span>
-        </div>
-      )}
-      {definition.type !== 'page' && <ElementAnchor key={id} anchor={definition.anchor} onUpdate={onUpdate} />}
-      <ElementFlagGate
-        gate={definition.flag}
-        flagNames={flagNames}
-        isPage={definition.type === 'page'}
-        onUpdate={onUpdate}
-      />
       {showStyleVariants && (
         <KVInput
           size="xs"

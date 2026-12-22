@@ -23,7 +23,7 @@ const FunctionsProblems = ({ problems, onSelect }: FunctionsProblemsProps) => {
 
   return (
     <div className="flex max-h-40 flex-col gap-1 overflow-auto border-t border-red-300 bg-red-50 p-2 dark:border-red-900 dark:bg-red-950/40">
-      <span className="text-xs font-medium text-red-700 dark:text-red-300">Not saved — fix these first</span>
+      <span className="text-xs font-medium text-red-700 dark:text-red-300">Not saved. Fix these first</span>
       {problems.map(problem => (
         <button
           key={`${problemPlace(problem)} ${problem.message}`}

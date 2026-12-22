@@ -19,7 +19,7 @@ describe('why the builder could not open its space', () => {
   });
 
   it('reads a space out of reach as not one the person can open', () => {
-    expect(refusalOf('Space Not Found').kind).toBe('notFound');
+    expect(refusalOf('Space not found').kind).toBe('notFound');
   });
 
   it('reads no answer at all as the platform being unreachable, and anything else with what the server said', () => {

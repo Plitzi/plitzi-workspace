@@ -5,6 +5,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import { componentLabel, instanceCounts } from '@pmodules/Components/helpers';
 
@@ -64,16 +65,15 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
 
     const answer: unknown = await showDialog(
       <Modal.Header>
-        <h4 className="text-sm font-semibold">{`Replace what “${componentLabel(chosen)}” holds?`}</h4>
+        <h4 className="text-sm font-semibold">{`Replace the content of “${componentLabel(chosen)}”?`}</h4>
       </Modal.Header>,
       <Modal.Body>
         <p className="text-sm">
-          {`It becomes “${page.title}” as it converts${places > 0 ? `, in the ${String(places)} place${places === 1 ? '' : 's'} that show it` : ''}. Its props stay; what is inside it now goes. You can undo it from the header.`}
+          {`It becomes “${page.title}” as converted${places > 0 ? `, in the ${String(places)} place${places === 1 ? '' : 's'} that show it` : ''}. Its props stay, and its current content is removed. You can undo this from the header.`}
         </p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
+      confirmFooter('Replace', true),
+      { size: 'sm' }
     );
     if (answer !== true) {
       return;
@@ -91,7 +91,7 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
         <option value={NEW}>A new component</option>
         {Object.values(components).map(component => (
           <option key={component.id} value={component.id}>
-            {`Update “${componentLabel(component)}” · ${String(counts[component.id] ?? 0)} place(s)${from?.componentId === component.id ? ' · taken from it' : ''}`}
+            {`Update “${componentLabel(component)}” · ${String(counts[component.id] ?? 0)} place(s)${from?.componentId === component.id ? ' · where this came from' : ''}`}
           </option>
         ))}
       </Select>
@@ -99,7 +99,7 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
         <>
           <Input size="xs" label="Name" value={label} onChange={setLabel} />
           <Button size="xs" intent="primary" disabled={!allowed || busy || outcome?.done} onClick={handleMake}>
-            {busy ? 'Making it…' : 'Make the component'}
+            {busy ? 'Creating it…' : 'Create component'}
           </Button>
         </>
       )}
@@ -109,16 +109,16 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
       {chosen && !takenFrom && (
         <>
           <p className="text-ui-fg-muted text-xs">
-            {`Not taken from it: what it holds is replaced by this page${places > 0 ? `, in its ${String(places)} place${places === 1 ? '' : 's'}` : ''}.`}
+            {`This page did not come from it. Its content will be replaced by this page${places > 0 ? `, in its ${String(places)} place${places === 1 ? '' : 's'}` : ''}.`}
           </p>
           <Button size="xs" intent="secondary" disabled={!allowed || busy} onClick={handleReplace}>
-            {busy ? 'Writing…' : 'Replace what it holds…'}
+            {busy ? 'Writing…' : 'Replace its content…'}
           </Button>
         </>
       )}
       {outcome?.done && (
         <Notice tone="success">
-          {`Written into the component “${outcome.componentId}”.`}
+          {`Saved to the component “${outcome.componentId}”.`}
           {outcome.imagesToSet > 0 && ` ${String(outcome.imagesToSet)} image(s) to set before it is published.`}
         </Notice>
       )}

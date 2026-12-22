@@ -8,6 +8,7 @@ import { Fragment, use, useCallback, useEffect, useMemo, useState } from 'react'
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
+import { ToolButton } from '@pmodules/App/components/ToolGroup';
 
 import ActivityCompactContext from './ActivityCompactContext';
 import ActivityFocusContext from './ActivityFocusContext';
@@ -148,19 +149,15 @@ const History = () => {
               </option>
             ))}
           </Select>
-          <Button
-            size="xs"
-            intent={compact ? undefined : 'secondary'}
-            title={compact ? 'Show each row in full' : 'One line a row'}
-            aria-label="Compact rows"
-            aria-pressed={compact}
-            onClick={handleCompact}
-          >
-            <i className="fa-solid fa-bars-staggered" />
-          </Button>
-          <Button size="xs" title="Read the activity again" onClick={refresh}>
-            <i className="fa-solid fa-rotate" />
-          </Button>
+          <div className="flex shrink-0">
+            <ToolButton
+              title="One line a row"
+              icon="fa-solid fa-bars-staggered"
+              active={compact}
+              onClick={handleCompact}
+            />
+            <ToolButton title="Refresh the activity" icon="fa-solid fa-rotate" onClick={refresh} />
+          </div>
         </div>
         <Checkbox
           size="xs"
@@ -171,7 +168,7 @@ const History = () => {
         />
         <Checkbox
           size="xs"
-          label="Since the last snapshot"
+          label="Since the last version"
           checked={since !== undefined}
           disabled={!latestSnapshot && since === undefined}
           onChange={handleSince}
@@ -193,7 +190,7 @@ const History = () => {
             </ActivityRefreshContext>
           </ActivityCompactContext>
         )}
-        {error && <p className="p-3 text-xs text-red-600 dark:text-red-400">The activity could not be read.</p>}
+        {error && <p className="p-3 text-xs text-red-600 dark:text-red-400">The activity could not be loaded.</p>}
         {!error && loading && <p className={clsx('p-3 text-xs', MUTED)}>Loading…</p>}
         {!error && !loading && rows.length === 0 && (
           <EmptyState
@@ -205,7 +202,7 @@ const History = () => {
         )}
         {!error && !loading && !complete && (
           <div className="p-2">
-            <Button size="xs" className="w-full" onClick={loadMore}>
+            <Button size="xs" intent="secondary" className="w-full" onClick={loadMore}>
               Older activity
             </Button>
           </div>

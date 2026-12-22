@@ -6,6 +6,8 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+import RowAction from '@pmodules/App/components/RowAction';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -135,14 +137,13 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
       </Modal.Header>,
       <Modal.Body>
         <p>
-          Remove the {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) no version of the
-          space uses — not the draft, no saved version, no plugin, no deploy kept for a rollback? It cannot be undone;
-          the next save or push keeps what it needs again.
+          Remove the {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) that the space no
+          longer uses in its draft, saved versions, plugins or rollbacks? This cannot be undone. The next save or push
+          stores what it needs again.
         </p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      `${bucket.identifier}-unused`
+      confirmFooter('Remove', `${bucket.identifier}-unused`),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;
@@ -153,8 +154,8 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
       const { removed: count, bytes } = removed.result;
       addToast(
         count === 0
-          ? 'Nothing to remove: what is left was kept in the last two minutes, and may be being saved.'
-          : `Removed ${String(count)} file${count === 1 ? '' : 's'} of server code no version used (${formatBytes(bytes)}).`,
+          ? 'Nothing to remove. The remaining files are less than two minutes old and may still be saving.'
+          : `Removed ${String(count)} file${count === 1 ? '' : 's'} of unused server code (${formatBytes(bytes)}).`,
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );
       void mutate();
@@ -175,6 +176,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
             region={bucket.region}
             visibility={bucket.visibility}
             domain={bucket.domain}
+            submitLabel="Save"
             onSubmit={onSubmit}
             onClose={onClose}
           />
@@ -202,11 +204,10 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
         <h4>Remove bucket</h4>
       </Modal.Header>,
       <Modal.Body>
-        <h4>Take “{bucket.name}” off this CDN? Its files stay in the provider’s bucket.</h4>
+        <h4>Remove “{bucket.name}” from this CDN? Its files stay in the provider’s bucket.</h4>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      bucket.identifier
+      confirmFooter('Remove', bucket.identifier),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;
@@ -221,7 +222,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
   }, [bucket, cdnIdentifier, mutateNetwork, onChange, showDialog]);
 
   return (
-    <div className="group/bucket border-ui-line flex flex-col gap-2 rounded-md border p-2">
+    <div className="border-ui-line flex flex-col gap-2 rounded-md border p-2">
       <div className="flex items-center gap-2">
         <Icon icon={isPrivate ? 'fa-solid fa-lock' : 'fa-solid fa-bucket'} size="xs" className="text-ui-fg-subtle" />
         <span className="text-ui-fg max-w-1/2 shrink-0 truncate text-sm font-semibold" title={bucket.bucketName}>
@@ -230,7 +231,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
         {isPrivate && (
           <span
             className="rounded border border-amber-400 px-1 text-xs text-amber-700 dark:border-amber-700 dark:text-amber-400"
-            title="No public address: Plitzi reads it with the CDN’s credential, for the space’s server code"
+            title="No public address. Plitzi reads the space’s server code from it with the CDN’s credential"
           >
             Private
           </span>
@@ -243,30 +244,19 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
         <span className="border-ui-line-strong text-ui-fg-subtle ml-auto rounded border px-1 text-xs">
           {finalResources.length}
         </span>
-        <Icon
-          icon="fa-solid fa-gear"
-          className="hidden cursor-pointer group-hover/bucket:block"
-          title="Bucket settings"
-          onClick={handleClickEdit}
-        />
-        <Icon
-          intent="danger"
-          icon="fas fa-trash-alt"
-          className="hidden cursor-pointer group-hover/bucket:block"
-          title="Remove bucket"
-          onClick={handleClickRemove}
-        />
+        <RowAction icon="fa-solid fa-gear" title="Bucket settings" onClick={handleClickEdit} />
+        <RowAction danger icon="fa-solid fa-trash" title="Remove bucket" onClick={handleClickRemove} />
       </div>
       {isPrivate && (
         <p className="text-ui-fg-subtle text-xs">
-          Where this space keeps its server code — its functions and runtime, written when they are saved or pushed. Its
-          files have no public address, so plugins, images and snippets go in a public bucket.
+          This space stores its server code here: its functions and runtime, each time they are saved or pushed. The
+          files have no public address, so use a public bucket for plugins, images and snippets.
         </p>
       )}
       {isPrivate && unused.length > 0 && !removing && (
         <div className="flex items-center gap-2 text-xs">
           <span className="text-ui-fg-subtle">
-            {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) no version uses
+            {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) not in use
           </span>
           <Button size="xs" intent="secondary" className="ml-auto" onClick={handleRemoveUnused}>
             Remove unused
@@ -288,7 +278,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
         <div className="flex flex-col gap-1 rounded border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
           <span className="font-semibold">This bucket cannot be read</span>
           <span>{error.message}</span>
-          <span>Check its settings, or choose or fix the CDN’s credential with the key above.</span>
+          <span>Check its settings, or change the CDN’s credential with the key button above.</span>
         </div>
       )}
       {!error && !isLoading && !removing && (

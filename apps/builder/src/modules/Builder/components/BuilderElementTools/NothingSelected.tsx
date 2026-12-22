@@ -24,7 +24,7 @@ const NothingSelected = () => {
           <i className="fa-solid fa-arrow-pointer" />
         </span>
         <span className="text-ui-fg text-sm font-medium">Nothing selected</span>
-        <span>Click an element on the canvas, or pick one in Layers, to style it and wire it up.</span>
+        <span>Click an element on the canvas, or pick one in Layers, to change its style and settings.</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {shortcuts.map(shortcut => (
@@ -43,7 +43,7 @@ const NothingSelected = () => {
         className="hover:text-primary-600 dark:hover:text-primary-300 flex items-center justify-between gap-2 text-left"
         onClick={openHelp}
       >
-        <span>Every shortcut</span>
+        <span>All shortcuts</span>
         <KeyboardKey className={KEY_CLASS} commandChar={false} char="?" />
       </button>
     </div>

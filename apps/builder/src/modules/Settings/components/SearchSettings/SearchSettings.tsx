@@ -61,12 +61,12 @@ const SearchSettings = () => {
     <ViewPage
       narrow
       title="Search & AI"
-      description="What search engines and AI assistants may read of your site. Left as they are, they read every public page."
+      description="What search engines and AI assistants can read on your site. By default, they can read every public page."
     >
       <ViewSection
         id="assistants"
         title="AI crawlers"
-        description="Which kinds of AI crawler may read the site. A kind switched off is turned away in robots.txt, which well-behaved crawlers keep to."
+        description="Which kinds of AI crawler can read the site. The ones you turn off are blocked in robots.txt, which well-behaved crawlers respect."
         rows
       >
         {AI_CRAWLER_KINDS.map(kind => (
@@ -76,13 +76,13 @@ const SearchSettings = () => {
       <ViewSection
         id="crawl-files"
         title="Files for crawlers"
-        description="The site writes each of these from its pages until you write your own. A page kept out of search says so itself, under Search & sharing in its settings."
+        description="These are created from your pages until you write your own. To keep a single page out of search, use Search & sharing in its settings."
         rows
       >
         <SettingRow
           layout="stack"
           label="robots.txt"
-          description="Which addresses search engines may visit. Empty, every page — and it names /sitemap.xml, the site’s public pages."
+          description="Which addresses search engines can visit. Leave it empty to allow every page and link to /sitemap.xml, the list of public pages."
           htmlFor="robotsTxt"
         >
           <TextArea
@@ -98,21 +98,25 @@ const SearchSettings = () => {
         <SettingRow
           layout="stack"
           label="llms.txt"
-          description="The index an assistant reads to find its way around. Empty, the site writes one from each public page’s SEO title and description — none with assistants kept out."
+          description="A guide to the site for AI assistants. Leave it empty to create one from the SEO title and description of each public page. If assistants are blocked, there is none."
           htmlFor="llmsTxt"
         >
           <TextArea
             size="sm"
             id="llmsTxt"
             name="llmsTxt"
-            placeholder={'# Your site\n\n> What it is, in a sentence.\n\n## Pages\n\n- [Home](https://example.com/): …'}
+            placeholder={
+              '# Your site\n\n> What it is, in one sentence.\n\n## Pages\n\n- [Home](https://example.com/): …'
+            }
             rows={5}
             value={llmsTxt}
             onChange={handleLlms}
           />
         </SettingRow>
       </ViewSection>
-      <p className="text-ui-fg-subtle text-xs">Saved to the draft as you change it; your next publish takes it live.</p>
+      <p className="text-ui-fg-subtle text-xs">
+        Changes are saved to the draft as you make them. They go live with your next publish.
+      </p>
     </ViewPage>
   );
 };

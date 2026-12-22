@@ -124,7 +124,7 @@ const NetworkContextProvider = ({
         const answered = CombinedGraphQLErrors.is(e);
         if (!silentError) {
           const message = answered ? e.errors.map(error => error.message).join(' ') : '';
-          addToast(message || `Query ${queryKey} Failed`, {
+          addToast(message || `Query ${queryKey} failed`, {
             appeareance: 'error',
             autoDismiss: true,
             placement: 'top-right'
@@ -132,7 +132,7 @@ const NetworkContextProvider = ({
         }
 
         if (!answered) {
-          addToast('Network Not Available, Please try again', {
+          addToast('The network is not available. Please try again', {
             appeareance: 'error',
             autoDismiss: true,
             placement: 'top-right'
@@ -166,7 +166,7 @@ const NetworkContextProvider = ({
       if (!document) {
         addToast('Mutation not found', { appeareance: 'error', autoDismiss: true, placement: 'top-right' });
 
-        return { success: false, result: undefined, error: 'Mutation Not Found' };
+        return { success: false, result: undefined, error: 'Mutation not found' };
       }
 
       let result: ApolloClient.MutateResult<BuilderMutationsMap[T]>;
@@ -186,7 +186,7 @@ const NetworkContextProvider = ({
         });
       } catch (e: unknown) {
         if (!silentError && (e instanceof Error || e instanceof Error)) {
-          addToast(`Mutation ${mutationKey} Failed (${e.message})`, {
+          addToast(`Mutation ${mutationKey} failed (${e.message})`, {
             appeareance: 'error',
             autoDismiss: true,
             placement: 'top-right'
@@ -194,7 +194,7 @@ const NetworkContextProvider = ({
         }
 
         if (e instanceof Error && 'networkError' in e) {
-          addToast('Network Not Available, Please try again', {
+          addToast('The network is not available. Please try again', {
             appeareance: 'error',
             autoDismiss: true,
             placement: 'top-right'
@@ -241,7 +241,7 @@ const NetworkContextProvider = ({
         if (!space) {
           return place.branch !== undefined
             ? { kind: 'gone', branch: place.branch }
-            : { kind: 'refused', error: refusalOf('Space Not Found') };
+            : { kind: 'refused', error: refusalOf('Space not found') };
         }
 
         let plugins: Record<string, ComponentDefinition> = {};

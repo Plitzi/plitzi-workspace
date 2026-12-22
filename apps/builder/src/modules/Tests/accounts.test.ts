@@ -9,7 +9,7 @@ describe('the test accounts, as the Tests area edits them', () => {
       roles: ['editor']
     });
     expect(accountFrom({ id: 'an editor', email: '', roles: [] }, [])).toEqual({
-      problem: 'Its id is letters, digits, - and _: editor, visitor-pro'
+      problem: 'Use letters, digits, - and _ in its id, e.g. editor or visitor-pro'
     });
     expect(accountFrom(draftOf({ id: 'editor' }), ['editor'])).toEqual({
       problem: '"editor" is another test account’s id'

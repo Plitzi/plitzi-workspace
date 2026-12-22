@@ -33,7 +33,7 @@ const usePageVary = ({ page, sketch, pages, ordered, space, change, setSelection
       if (variation === 'widths') {
         const versions = sketch ? narrowerVersions(page, { sketch, pages }) : undefined;
         if (!versions || versions.ids.length === 0) {
-          return 'A phone’s page has no narrower width to be tried at.';
+          return 'A phone page is already the narrowest width.';
         }
 
         if (change(versions.operations).length === 0) {

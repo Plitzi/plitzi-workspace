@@ -99,7 +99,7 @@ const ElementSettings = ({
               {componentId && <InstanceTools instanceId={id} componentId={componentId} />}
             </div>
           )}
-          {!Settings && <div className="element-tools--empty">Settings not available.</div>}
+          {!Settings && <div className="element-tools--empty">No settings available.</div>}
         </ErrorBoundary>
       </PlitziProvider>
     ),

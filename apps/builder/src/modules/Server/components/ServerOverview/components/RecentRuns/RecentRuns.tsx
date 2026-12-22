@@ -19,7 +19,7 @@ const RecentRuns = ({ events, names, onOpenActions }: RecentRunsProps) => (
   <ViewSection
     id="recent-runs"
     title="Lately"
-    description="The newest runs of your actions — from a page, a webhook or a schedule."
+    description="The latest runs of your actions, from a page, a webhook or a schedule."
     rows
     actions={
       <Button size="xs" intent="secondary" border="none" onClick={onOpenActions}>
@@ -28,7 +28,7 @@ const RecentRuns = ({ events, names, onOpenActions }: RecentRunsProps) => (
     }
   >
     {events.length === 0 && (
-      <span className="text-ui-fg-subtle px-5 py-4 text-sm">Nothing has run yet. A run shows here as it happens.</span>
+      <span className="text-ui-fg-subtle px-5 py-4 text-sm">Nothing has run yet. Runs appear here as they happen.</span>
     )}
     {events.map(event => {
       const failed = runFailed(event);
@@ -47,7 +47,7 @@ const RecentRuns = ({ events, names, onOpenActions }: RecentRunsProps) => (
             <span className="text-ui-fg font-medium">{names.get(event.actionId) ?? 'A removed action'}</span>{' '}
             <span className={failed ? 'text-red-700 dark:text-red-300' : 'text-ui-fg-subtle'}>
               {failed
-                ? `— ${event.refused ? `refused: ${event.reason ?? 'not let in'}` : (event.detail ?? event.status)}`
+                ? `— ${event.refused ? `refused: ${event.reason ?? 'access denied'}` : (event.detail ?? event.status)}`
                 : `· ${event.trigger}${event.durationMs ? ` · ${String(event.durationMs)} ms` : ''}`}
             </span>
           </span>

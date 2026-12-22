@@ -36,7 +36,7 @@ const SketchSearch = ({ query, onQuery, found, onNextFound }: SketchSearchProps)
       <button
         type="button"
         aria-label="Find on the sketch"
-        title="Find on the sketch: words, kind, token"
+        title="Search the sketch by text, kind or token"
         className={clsx(
           'border-ui-line text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border @5xl:hidden',
           { hidden: expanded }
@@ -50,7 +50,7 @@ const SketchSearch = ({ query, onQuery, found, onNextFound }: SketchSearchProps)
           ref={field}
           size="xs"
           aria-label="Find on the sketch"
-          placeholder="Find: words, kind, token"
+          placeholder="Search text, kind or token"
           value={query}
           onChange={onQuery}
           onBlur={handleBlur}

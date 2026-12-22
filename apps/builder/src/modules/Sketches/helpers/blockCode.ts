@@ -25,7 +25,7 @@ export const readBlockCode = (
 ): { ok: true; name: string; nodes: SketchNode[] } | { ok: false; reason: string } => {
   const text = code.trim();
   if (!text.startsWith(PREFIX)) {
-    return { ok: false, reason: 'That is not a block’s code: one starts with “plitzi-block:”.' };
+    return { ok: false, reason: 'That is not the code of a block. It should start with “plitzi-block:”.' };
   }
 
   try {
@@ -47,5 +47,5 @@ export const readBlockCode = (
     // Read as what it is: not a block's code.
   }
 
-  return { ok: false, reason: 'That code is cut short or changed: copy it again from the library it came from.' };
+  return { ok: false, reason: 'That code is incomplete or has been changed. Copy it again from its library.' };
 };

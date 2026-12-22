@@ -11,8 +11,8 @@ const PluginInUse = ({ usage }: PluginInUseProps) => {
   return (
     <div className="mt-3 flex flex-col gap-2 rounded-sm border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
       <p>
-        This plugin is still in use. Its elements will show as not found until it is installed again (elements per
-        page):
+        This plugin is still in use. Its elements will show as “not found” until you install it again. Elements per
+        page:
       </p>
       <ul className="list-disc pl-5">
         {usage.map(({ page, elements }) => (

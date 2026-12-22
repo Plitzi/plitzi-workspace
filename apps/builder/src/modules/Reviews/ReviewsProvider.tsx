@@ -139,7 +139,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
         true
       );
       if (!answer.result) {
-        refused(answer.error, 'The review could not be asked for.');
+        refused(answer.error, 'The review could not be requested.');
 
         return false;
       }
@@ -156,7 +156,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     async (reviewId: string, verdict: ReviewVerdict, note: string) => {
       const answer = await mutate('SpaceReviewVerdict', { reviewId, verdict, ...(note.trim() ? { note } : {}) }, true);
       if (!answer.result) {
-        refused(answer.error, 'The verdict could not be saved.');
+        refused(answer.error, 'The decision could not be saved.');
 
         return false;
       }
@@ -201,7 +201,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       );
       if (pinned.length > 0) {
         addToast(
-          `${pinned.join(', ')} ${pinned.length === 1 ? 'keeps' : 'keep'} the version ${pinned.length === 1 ? 'it serves' : 'they serve'}: a new snapshot of ${environment} goes live once it is approved and published.`,
+          `${pinned.join(', ')} ${pinned.length === 1 ? 'keeps' : 'keep'} the version ${pinned.length === 1 ? 'it serves' : 'they serve'}. The next version for ${environment} goes live once it is approved and published.`,
           { appeareance: 'info', autoDismiss: true, placement: 'top-right' }
         );
       }
@@ -215,7 +215,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     async (reviewId: string, label: string) => {
       const answer = await mutate('SpaceReviewLinkCreate', { label, reviewId }, true);
       if (!answer.result) {
-        refused(answer.error, 'The link could not be made.');
+        refused(answer.error, 'The link could not be created.');
 
         return undefined;
       }

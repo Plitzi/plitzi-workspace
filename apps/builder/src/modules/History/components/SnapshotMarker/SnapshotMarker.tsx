@@ -8,8 +8,8 @@ import type { TSnapshotMarker } from '@plitzi/sdk-shared/network';
 export type SnapshotMarkerProps = { snapshot: TSnapshotMarker };
 
 /**
- * Where a published revision falls on the timeline: what sits below it is what it includes — and the way to roll the
- * draft back to it, a snapshot being a point the draft can always return to.
+ * Where a version falls on the timeline: what sits below it is what it includes — and the way to roll the
+ * draft back to it, a version being a point the draft can always return to.
  */
 const SnapshotMarker = ({ snapshot }: SnapshotMarkerProps) => {
   const rollback = useRollbackDraft();
@@ -32,7 +32,7 @@ const SnapshotMarker = ({ snapshot }: SnapshotMarkerProps) => {
       <button
         type="button"
         className="hover:text-primary-900 dark:hover:text-primary-100 shrink-0 cursor-pointer opacity-70 hover:underline"
-        title="Roll the draft back to this snapshot"
+        title="Roll the draft back to this version"
         onClick={handleRollback}
       >
         Roll back to this

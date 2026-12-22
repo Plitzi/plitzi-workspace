@@ -152,7 +152,7 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
           Back
         </Button>
         <div className="flex min-w-0 grow items-center gap-1">
-          <Button size="xs" intent="secondary" aria-label="The page before" disabled={!before} onClick={handleBefore}>
+          <Button size="xs" intent="secondary" aria-label="Previous page" disabled={!before} onClick={handleBefore}>
             <Button.Icon icon="fa-solid fa-chevron-left" />
           </Button>
           <div className="w-56 min-w-0">
@@ -164,7 +164,7 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
               ))}
             </Select>
           </div>
-          <Button size="xs" intent="secondary" aria-label="The page after" disabled={!after} onClick={handleAfter}>
+          <Button size="xs" intent="secondary" aria-label="Next page" disabled={!after} onClick={handleAfter}>
             <Button.Icon icon="fa-solid fa-chevron-right" />
           </Button>
           {position !== -1 && (
@@ -172,7 +172,7 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
           )}
         </div>
         <span className="text-ui-fg-subtle hidden text-xs xl:inline">
-          Press what leads somewhere · ← → pages · ↑ ↓ scroll · Esc returns to the sketch
+          Click a link or a button · ← → pages · ↑ ↓ scroll · Esc returns to the sketch
         </span>
         <Button size="xs" intent="secondary" onClick={handleClose}>
           Close
@@ -181,7 +181,7 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
       <div
         ref={stage}
         role="region"
-        aria-label="The page played"
+        aria-label="Page playing"
         className="min-h-0 grow [scrollbar-gutter:stable] overflow-auto p-6"
       >
         <div className="relative mx-auto origin-top" style={{ width: page.width * scale, height: page.height * scale }}>

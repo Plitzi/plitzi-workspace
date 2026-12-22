@@ -82,7 +82,7 @@ const AgentPanel = (space: AgentSpace) => {
         <div className="flex min-w-0 grow flex-col">
           <span className="text-ui-fg text-sm font-semibold">{settingsOpen ? 'Agent settings' : 'AI agent'}</span>
           <span className="text-ui-fg-subtle truncate text-xs">
-            {settingsOpen ? 'How its changes show here, for any agent' : `On ${space.name}`}
+            {settingsOpen ? 'How any agent’s changes appear here' : `On ${space.name}`}
           </span>
         </div>
         {!settingsOpen && (
@@ -100,7 +100,7 @@ const AgentPanel = (space: AgentSpace) => {
           type="button"
           aria-label="Settings"
           aria-pressed={settingsOpen}
-          title={settingsOpen ? 'Back to setting it up' : 'How its changes show here'}
+          title={settingsOpen ? 'Back to the setup' : 'How its changes appear here'}
           className={clsx(
             'focus-visible:ring-primary-500 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border outline-none focus-visible:ring-2',
             {
@@ -138,14 +138,14 @@ const AgentPanel = (space: AgentSpace) => {
               tabs={TABS}
               selected={choice.tab}
               onSelect={handleTab}
-              label="Setting it up, or what to tell it"
+              label="Set it up, or see what to tell it"
             />
             {choice.tab === 'setup' &&
               steps.setup.map((line, index) => <AgentLine key={line.id} line={line} step={index + 1} />)}
             {choice.tab === 'setup' && way === 'local' && (
               <span className="text-ui-fg-subtle text-[11px] leading-snug">
-                Not both ways at once: while it is out as a project, a change made here or over the MCP makes its push
-                wait for a pull.
+                Use one way at a time: while the space is out as a project, any change made here or over MCP means it
+                has to pull before it can push.
               </span>
             )}
             {choice.tab === 'prompts' && steps.prompts.map(line => <AgentLine key={line.id} line={line} />)}

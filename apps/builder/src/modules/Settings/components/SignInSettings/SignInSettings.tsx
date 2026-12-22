@@ -142,7 +142,7 @@ const SignInSettings = () => {
       credential: draft.store.credential
     });
     if (!response.success || !response.result) {
-      setSaid({ tone: 'danger', text: messageOf(response.error, 'The accounts were not saved; nothing changed.') });
+      setSaid({ tone: 'danger', text: messageOf(response.error, 'The accounts could not be saved. Nothing changed.') });
 
       return false;
     }
@@ -167,7 +167,7 @@ const SignInSettings = () => {
       setEdits({});
       setSaid({
         tone: 'success',
-        text: `Saved: ${SIGN_IN_MODES.find(mode => mode.value === draft.mode)?.label ?? ''}. The draft has it now; your next publish takes it live.`
+        text: `Saved: ${SIGN_IN_MODES.find(mode => mode.value === draft.mode)?.label ?? ''}. It goes live with your next publish.`
       });
     } finally {
       setSaving(false);
@@ -178,10 +178,13 @@ const SignInSettings = () => {
     <ViewPage
       narrow
       title="Sign-in"
-      description="Who can sign in on your site, and where their accounts are kept. Which pages need it, each page says."
+      description="Who can sign in to your site, and where their accounts are kept. Each page’s settings say if it needs a sign-in."
     >
       {draft.mode === 'site' && (
-        <PlanNotice capability="spaceAccounts" meanwhile="Its accounts keep signing in; new sign-ups are refused." />
+        <PlanNotice
+          capability="spaceAccounts"
+          meanwhile="Existing accounts can still sign in, but nobody new can sign up."
+        />
       )}
       <ViewSection
         id="sign-in"
@@ -192,9 +195,7 @@ const SignInSettings = () => {
             dirty={changes.any}
             saving={saving}
             disabled={missingLogin}
-            note={
-              missingLogin ? 'Your API’s sign-in address is needed.' : consequenceOf(saved, draft, guardedPages.length)
-            }
+            note={missingLogin ? 'Add your API’s sign-in address.' : consequenceOf(saved, draft, guardedPages.length)}
             result={said && <Notice tone={said.tone}>{said.text}</Notice>}
             saveLabel="Save sign-in"
             onSave={handleSave}
@@ -236,9 +237,9 @@ const SignInSettings = () => {
         )}
         {draft.mode === 'api' && (
           <Disclosure
-            label="Where the browser keeps the session"
+            label="How long the session lasts"
             summary={
-              draft.tokenStorage === 'sessionStorage' ? 'Until the tab closes' : 'Until it ends or they sign out'
+              draft.tokenStorage === 'sessionStorage' ? 'Until the tab is closed' : 'Until it expires or they sign out'
             }
           >
             <SettingRow
@@ -253,8 +254,8 @@ const SignInSettings = () => {
                 value={draft.tokenStorage}
                 onChange={handleTokenStorage}
               >
-                <option value="localStorage">Until it ends or they sign out</option>
-                <option value="sessionStorage">Until the tab closes</option>
+                <option value="localStorage">Until it expires or they sign out</option>
+                <option value="sessionStorage">Until the tab is closed</option>
               </Select>
             </SettingRow>
           </Disclosure>

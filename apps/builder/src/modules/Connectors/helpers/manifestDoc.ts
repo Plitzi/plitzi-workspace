@@ -29,7 +29,7 @@ export const paginationDocs: PaginationDoc[] = [
     value: 'cursor',
     label: 'Cursor',
     description:
-      'The provider returns a token for the next window. Use {{cursor}}; pages cannot be jumped to, only walked.'
+      'The provider returns a token for the next page. Use {{cursor}}. Visitors can only move page by page, not jump to one.'
   }
 ];
 
@@ -40,26 +40,26 @@ export const paginationDocs: PaginationDoc[] = [
  * in the panel is the difference between the basic editor being usable and being a prettier JSON editor.
  */
 export const fieldDocs = {
-  baseUrl: 'Where the CMS lives, e.g. https://cms.example.com. Every path below is appended to it.',
+  baseUrl: 'The address of the CMS, e.g. https://cms.example.com. Every path below is added to it.',
   credential:
-    'The secret this connector authenticates with. It is stored encrypted and resolved on the server; the manifest only ever names it.',
-  authIn: 'Whether the credential travels as a request header or as a query parameter.',
+    'The secret this connector signs in with. It is stored encrypted and only read on the server. The manifest only contains its name.',
+  authIn: 'Whether the credential is sent as a header or as a query parameter.',
   authName: 'The header or parameter name, e.g. Authorization.',
-  authValue: 'The value to send. Reference the secret as {{credential.token}} — never paste the token itself.',
+  authValue: 'The value to send. Write the secret as {{credential.token}}, and never paste the token itself.',
   headers: 'Extra headers sent with every request. Values accept the same tokens.',
   method: 'HTTP method this endpoint expects. Reading is usually GET; a search endpoint often takes POST.',
-  path: 'Path appended to the base URL, with {{resource}} where the collection name goes, e.g. /api/{{resource}}.',
-  listQuery: 'Query parameters sent on every read. This is where paging tokens go, e.g. limit = {{limit}}.',
+  path: 'The path added to the base URL, with {{resource}} where the collection name goes, e.g. /api/{{resource}}.',
+  listQuery: 'Query parameters sent with every read. This is where paging tokens go, e.g. limit = {{limit}}.',
   writeQuery: 'Query parameters sent with this write.',
-  endpointHeaders: 'Headers for this endpoint only, merged over the connection headers.',
-  itemsPath: 'Where the records array lives in the response, e.g. data. Leave empty if the response is the array.',
+  endpointHeaders: 'Headers for this endpoint only, added to the connection headers.',
+  itemsPath: 'Where the list of records is in the response, e.g. data. Leave empty if the response is the list itself.',
   totalPath:
-    'Where the total record count lives, e.g. meta.pagination.total. Without it a pager can only offer next and previous.',
-  idPath: 'Where the id of each record lives, relative to the record. Defaults to id.',
-  valuesPath: 'Where the fields of each record live, relative to the record. Use . when the record itself holds them.',
+    'Where the total number of records is, e.g. meta.pagination.total. Without it, a pager can only offer Next and Previous.',
+  idPath: 'Where the id of each record is, relative to the record. Defaults to id.',
+  valuesPath: 'Where the fields of each record are, relative to the record. Use . if they are in the record itself.',
   operators:
-    'How this provider spells each comparison. The element picks an operator by name; this template turns it into a query parameter.',
+    'How this provider writes each comparison. The element chooses an operator by name, and this template turns it into a query parameter.',
   mediaBaseUrl:
-    'Host to prepend to relative image and file URLs the CMS returns. Only values under keys ending in url, src or href are rewritten.',
+    'Host to add to the relative image and file URLs that the CMS returns. Only keys ending in url, src or href are changed.',
   writeBodyPath: 'Key to wrap the submitted values in, e.g. data. Leave empty to send them at the root.'
 } as const;

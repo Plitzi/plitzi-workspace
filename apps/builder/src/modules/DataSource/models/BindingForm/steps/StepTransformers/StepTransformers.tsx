@@ -120,7 +120,7 @@ const StepTransformers = ({ element, category, dataSourceFields }: StepTransform
                     />
                     <Select2
                       size="xs"
-                      placeholder="Select a Transformer"
+                      placeholder="Select a transformer"
                       value={action}
                       onChange={handleChangeTransformerAction(i)}
                       options={transformerOptionsFor(category, watchTo, action)}

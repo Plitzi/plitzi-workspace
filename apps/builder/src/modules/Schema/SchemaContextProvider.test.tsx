@@ -28,6 +28,8 @@ vi.mock('./hooks/useReplayedDispatch', () => ({
   default: (dispatchSchema: unknown) => ({ dispatchSchema, playAgentChange: () => undefined })
 }));
 
+const select = vi.fn();
+
 type Listener = (data: unknown) => void;
 type Write = { by: string; mutation: string };
 
@@ -96,7 +98,7 @@ const openBuilder = (name: string, { listeners, mutate }: ReturnType<typeof plat
     }
   } as unknown as ComponentProps<typeof NetworkContext>['value'];
   render(
-    <StoreProvider value={{}}>
+    <StoreProvider value={{ setSelected: select }}>
       <NetworkContext value={network}>
         <NetworkInternalContext value={{ schema, style: EMPTY_STYLE_SCHEMA, plugins: {} }}>
           <QueueContextProvider>
@@ -213,5 +215,34 @@ describe('a snippet with a style of its own', () => {
     await ana.emit('schemaAddSnippet', 'home', card, 'inside', {}, style);
 
     await waitFor(() => expect(space.writes).toEqual([{ by: 'ana', mutation: 'SpaceAddSnippet' }]));
+  });
+});
+
+describe('duplicating an element', () => {
+  it('puts the copy right after the original, named on its own with the same styles, and one undo takes it back', async () => {
+    const builder = openBuilder('ana', platform());
+    const add = (id: string) =>
+      builder.emit('schemaAddElement', 'home', {
+        id,
+        attributes: {},
+        definition: { type: 'text', label: id, rootId: 'home', styleSelectors: { base: 'title' } }
+      });
+    await act(async () => {
+      await add('first');
+      await add('last');
+    });
+    await act(() => builder.emit('schemaCloneElement', 'first'));
+
+    expect(builder.schema().flat.home.definition.items).toEqual(['first', 'first-2', 'last']);
+    expect(select).toHaveBeenLastCalledWith('first-2', undefined, true);
+    expect(builder.schema().flat['first-2'].definition).toMatchObject({
+      parentId: 'home',
+      styleSelectors: { base: 'title' }
+    });
+
+    act(() => builder.history().undoableUndo());
+
+    expect(builder.schema().flat.home.definition.items).toEqual(['first', 'last']);
+    expect(builder.schema().flat).not.toHaveProperty('first-2');
   });
 });

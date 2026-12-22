@@ -53,7 +53,7 @@ const TimeLimit = ({ ms, asked, disabledReason = '', onChange }: TimeLimitProps)
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-ui-fg-subtle text-xs">
           <span className="text-ui-fg text-sm font-semibold tabular-nums">{timeLabel(shown)}</span>
-          {asked ? ' of CPU per run' : ' of CPU per run · the default'}
+          {asked ? ' of CPU per run' : ' of CPU per run · default'}
         </span>
         {asked && !disabledReason && (
           <button
@@ -101,11 +101,12 @@ const TimeLimit = ({ ms, asked, disabledReason = '', onChange }: TimeLimitProps)
       />
       {disabledReason && <span className="text-xs text-amber-700 dark:text-amber-400">{disabledReason}</span>}
       {!disabledReason && beyond && (
-        <span className="text-ui-fg-subtle text-xs">Asked for in the code, above what the slider offers.</span>
+        <span className="text-ui-fg-subtle text-xs">Set in the code, above the maximum of the slider.</span>
       )}
       {!disabledReason && !beyond && (
         <span className="text-ui-fg-subtle text-xs leading-relaxed">
-          A run that uses more is stopped. Waiting on a fetch does not count — only the time your code computes.
+          A run that uses more is stopped. Only the time your code spends computing counts, not the time it waits for a
+          request.
         </span>
       )}
     </div>

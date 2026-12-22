@@ -13,8 +13,8 @@ export type PlanNoticeProps = {
 /** A team tool the space's plans do not give: what stays (reading), and the plans that include it. */
 const PlanNotice = ({ what, tool, workspacePlan }: PlanNoticeProps) => (
   <Notice tone="info" {...(tool.upgradeUrl ? { link: { label: 'See the plans', href: tool.upgradeUrl } } : {})}>
-    {what} are included from the {tool.requires ?? 'next'} plan, or a {workspacePlan} workspace: what is here stays to
-    read.
+    {what} are included from the {tool.requires ?? 'next'} plan, or a {workspacePlan} workspace. You can still read what
+    is here.
   </Notice>
 );
 

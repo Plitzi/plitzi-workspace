@@ -112,7 +112,7 @@ const Comments = () => {
           ? {
               mark: (
                 <span
-                  title={`${String(waitingForYou)} wait on you`}
+                  title={`${String(waitingForYou)} waiting for you`}
                   className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-semibold text-white"
                 >
                   {waitingForYou}
@@ -234,7 +234,7 @@ const Comments = () => {
               </ul>
             </section>
           ))}
-          {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The comments could not be read.</p>}
+          {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The comments could not be loaded.</p>}
           {!failed && loading && <p className="text-ui-fg-subtle p-3 text-xs">Loading…</p>}
           {!failed && !loading && listed.length === 0 && (
             <EmptyState
@@ -243,10 +243,10 @@ const Comments = () => {
               title={threads.length === 0 ? 'No comments yet' : 'Nothing here'}
               description={
                 threads.length === 0
-                  ? 'Press New comment and pick an element: the team sees the comment here, pinned to the element.'
+                  ? 'Press New comment and pick an element. The team will see your comment here, pinned to that element.'
                   : shown === 'mine'
-                    ? 'Nothing waits on you: no open thread is assigned to you or mentions you.'
-                    : 'No thread matches what is shown: try All, or another element.'
+                    ? 'Nothing is waiting for you. No open thread is assigned to you or mentions you.'
+                    : 'No threads match. Try All, or another element.'
               }
             />
           )}
@@ -259,7 +259,7 @@ const Comments = () => {
       )}
       {view === 'settings' && (
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
-          <NotOnBranch what="The comments' settings">
+          <NotOnBranch what="Comment settings">
             <CommentSettings />
           </NotOnBranch>
         </div>

@@ -85,8 +85,8 @@ const InspectorComments = ({ page, nodeId, composing }: InspectorCommentsProps) 
             ref={field}
             size="xs"
             rows={2}
-            aria-label="A comment on this"
-            placeholder="Ask, or say what to change"
+            aria-label="Comment on this"
+            placeholder="Ask something, or say what to change"
             value={body}
             onChange={handleBody}
           />
@@ -100,7 +100,7 @@ const InspectorComments = ({ page, nodeId, composing }: InspectorCommentsProps) 
         className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer self-start text-xs underline-offset-2 hover:underline"
         onClick={handleAll}
       >
-        Every thread of the space, in the Comments panel
+        All comments of the space, in the Comments panel
       </button>
     </div>
   );

@@ -37,11 +37,15 @@ const TeamMetrics = () => {
   }, [query]);
 
   if (failed) {
-    return <p className="text-ui-fg-subtle p-3 text-xs">The team’s numbers could not be read. Open them again.</p>;
+    return (
+      <p className="text-ui-fg-subtle p-3 text-xs">
+        The team’s numbers could not be loaded. Close this and open it again.
+      </p>
+    );
   }
 
   if (!metrics) {
-    return <p className="text-ui-fg-subtle p-3 text-xs">Reading the team’s numbers…</p>;
+    return <p className="text-ui-fg-subtle p-3 text-xs">Loading the team’s numbers…</p>;
   }
 
   const open = metrics.openByPage.reduce((sum, page) => sum + page.open, 0);
@@ -50,7 +54,7 @@ const TeamMetrics = () => {
 
   return (
     <section className="flex flex-col gap-3 p-3 text-xs" aria-label="How the team works">
-      <p className="text-ui-fg-muted">The last 30 days on this space.</p>
+      <p className="text-ui-fg-muted">The last 30 days in this space.</p>
       <dl className="grid grid-cols-2 gap-2">
         <MetricTile
           icon="fa-solid fa-comment-dots"
@@ -58,8 +62,8 @@ const TeamMetrics = () => {
           {...(metrics.resolveHours === null ? {} : { value: durationWords(metrics.resolveHours) })}
           hint={
             metrics.resolveHours === null
-              ? 'No thread resolved yet'
-              : `Opened to resolved, average of ${countOf(metrics.resolvedThreads, 'thread')}`
+              ? 'No threads resolved yet'
+              : `From opened to resolved, average of ${countOf(metrics.resolvedThreads, 'thread')}`
           }
         />
         <MetricTile
@@ -68,8 +72,8 @@ const TeamMetrics = () => {
           {...(metrics.reviewHours === null ? {} : { value: durationWords(metrics.reviewHours) })}
           hint={
             metrics.reviewHours === null
-              ? 'No version approved yet'
-              : `Asked to approved, average of ${countOf(metrics.approvedReviews, 'version')}`
+              ? 'No versions approved yet'
+              : `From requested to approved, average of ${countOf(metrics.approvedReviews, 'version')}`
           }
         />
         <MetricTile
@@ -78,7 +82,7 @@ const TeamMetrics = () => {
           value={String(open)}
           hint={
             open === 0
-              ? 'Nothing waits'
+              ? 'Nothing open'
               : `On ${String(metrics.openByPage.length)} ${metrics.openByPage.length === 1 ? 'page' : 'pages'}`
           }
         />
@@ -86,7 +90,7 @@ const TeamMetrics = () => {
           icon="fa-solid fa-robot"
           label="Agents worked on"
           value={String(metrics.agentThreads)}
-          hint={metrics.agentThreads === 1 ? 'Thread, writing or changing' : 'Threads, writing or changing'}
+          hint={metrics.agentThreads === 1 ? 'Thread: written in or changed' : 'Threads: written in or changed'}
         />
       </dl>
       {busiest.length > 0 && (

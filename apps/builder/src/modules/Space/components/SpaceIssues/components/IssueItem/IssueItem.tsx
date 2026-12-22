@@ -18,9 +18,7 @@ const IssueItem = ({ issue, onDismiss }: IssueItemProps) => (
     <Message text={issue.message} />
     <div className="flex flex-wrap items-center gap-2">
       {issue.elementId !== null && <ElementChip elementId={issue.elementId} onDismiss={onDismiss} />}
-      {issue.fixable && (
-        <span className={clsx('text-[11px] tracking-wider uppercase', MUTED)}>Fixable automatically</span>
-      )}
+      {issue.fixable && <span className={clsx('text-[11px]', MUTED)}>Can be fixed automatically</span>}
     </div>
   </li>
 );

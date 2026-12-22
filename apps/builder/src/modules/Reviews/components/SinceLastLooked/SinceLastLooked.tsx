@@ -67,7 +67,7 @@ const SinceLastLooked = () => {
         className="text-primary-600 dark:text-primary-400 cursor-pointer font-medium"
         onClick={handleSee}
       >
-        See them
+        See changes
       </button>
       <button
         type="button"

@@ -141,8 +141,8 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
         <h3 className="text-ui-fg grow text-sm font-semibold">Layers</h3>
         <button
           type="button"
-          aria-label={folded ? 'Unfold the layers' : 'Fold the layers'}
-          title={folded ? 'Unfold the layers' : 'Fold the layers to their header'}
+          aria-label={folded ? 'Expand the layers' : 'Fold the layers'}
+          title={folded ? 'Expand the layers' : 'Collapse the layers'}
           aria-expanded={!folded}
           className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
           onClick={handleFold}
@@ -155,14 +155,14 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
         <button
           type="button"
           aria-label="Close the layers"
-          title="Close the layers — the rail opens them again"
+          title="Close the layers. Open them again from the toolbar"
           className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
           onClick={onClose}
         >
           <i className="fa-solid fa-xmark text-xs" aria-hidden />
         </button>
       </div>
-      {!folded && !page && <p className="text-ui-fg-subtle px-3 pb-3 text-xs">Pick a page to see its layers.</p>}
+      {!folded && !page && <p className="text-ui-fg-subtle px-3 pb-3 text-xs">Select a page to see its layers.</p>}
       {!folded && page && (
         <div className="min-h-0 overflow-y-auto pb-2">
           <Tree

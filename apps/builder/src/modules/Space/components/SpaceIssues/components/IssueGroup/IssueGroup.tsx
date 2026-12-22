@@ -1,6 +1,8 @@
-import { byCode, SEVERITY_ICON, SEVERITY_TEXT } from '../../helpers';
+import { byCode, SEVERITY_ICON, SEVERITY_TEXT, titleOfCode } from '../../helpers';
 import CodeGroup from '../CodeGroup';
+import IssueFix from '../IssueFix';
 import IssueItem from '../IssueItem';
+import PlainIssue from '../PlainIssue';
 
 import type { IssueSeverity } from '../../helpers';
 import type { TSpaceIssue } from '@plitzi/sdk-shared/network';
@@ -11,7 +13,7 @@ export type IssueGroupProps = {
   onDismiss: () => void;
 };
 
-/** The errors or the warnings, a group per code: what to write instead said once, then each place it was found. */
+/** What has to be fixed, or what to check, a group per code: said once, then each place it was found. */
 const IssueGroup = ({ issues, severity, onDismiss }: IssueGroupProps) => {
   const groups = byCode(issues);
 
@@ -21,15 +23,33 @@ const IssueGroup = ({ issues, severity, onDismiss }: IssueGroupProps) => {
         <CodeGroup
           key={group.code}
           code={group.code}
+          title={group.plain?.title ?? titleOfCode(group.code)}
           count={group.items.length}
-          fix={group.fix}
           icon={SEVERITY_ICON[severity]}
           tone={SEVERITY_TEXT[severity]}
           defaultOpen={groups.length === 1}
         >
-          {group.items.map((issue, index) => (
-            <IssueItem key={`${issue.elementId ?? ''}:${String(index)}`} issue={issue} onDismiss={onDismiss} />
-          ))}
+          {group.plain && (
+            <PlainIssue
+              code={group.code}
+              text={group.plain.text}
+              elementIds={[...new Set(group.items.flatMap(issue => issue.elementId ?? []))]}
+              note={group.items.some(issue => issue.fixable) ? 'Can be fixed automatically' : undefined}
+              messages={group.items.map(issue => issue.message)}
+              fix={group.fix}
+              onDismiss={onDismiss}
+            />
+          )}
+          {!group.plain && (
+            <>
+              {group.fix && <IssueFix fix={group.fix} />}
+              <ul className="flex flex-col">
+                {group.items.map((issue, index) => (
+                  <IssueItem key={`${issue.elementId ?? ''}:${String(index)}`} issue={issue} onDismiss={onDismiss} />
+                ))}
+              </ul>
+            </>
+          )}
         </CodeGroup>
       ))}
     </ul>

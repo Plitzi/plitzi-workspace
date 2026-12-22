@@ -47,11 +47,13 @@ const PropsEditor = ({ value, onChange }: PropsEditorProps) => {
       title="Props"
       hint={
         <>
-          What an instance hands in, read inside the component as <code>{'{{ props.<name> }}'}</code>.
+          What each instance provides. Use it inside the component as <code>{'{{ props.<name> }}'}</code>.
         </>
       }
     >
-      {value.length === 0 && <span className="text-ui-fg-subtle text-xs">None: every instance renders the same.</span>}
+      {value.length === 0 && (
+        <span className="text-ui-fg-subtle text-xs">No props: every instance looks the same.</span>
+      )}
       {value.map((entry, index) => (
         <PropRow
           key={index}

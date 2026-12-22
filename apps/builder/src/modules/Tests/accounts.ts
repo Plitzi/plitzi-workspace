@@ -25,7 +25,7 @@ export const accountFrom = (
 ): E2eAccount | { problem: string } => {
   const id = draft.id.trim();
   if (!NAME.test(id)) {
-    return { problem: 'Its id is letters, digits, - and _: editor, visitor-pro' };
+    return { problem: 'Use letters, digits, - and _ in its id, e.g. editor or visitor-pro' };
   }
 
   if (taken.includes(id)) {

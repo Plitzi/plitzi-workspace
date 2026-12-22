@@ -139,7 +139,7 @@ const StudioStep = ({
         )}
         {!locked && (
           <span className="border-ui-line-strong bg-ui-raised absolute top-1 right-1 flex gap-0.5 rounded-md border p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-            <button type="button" className={ICON} title="Play up to this step, and hold there" onClick={handlePlayTo}>
+            <button type="button" className={ICON} title="Play up to this step and pause" onClick={handlePlayTo}>
               <i className="fa-solid fa-play" />
             </button>
             <button type="button" className={ICON} title="Change this step" onClick={handleEdit}>

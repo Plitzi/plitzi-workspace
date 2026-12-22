@@ -17,7 +17,7 @@ const RoleBadge = () => {
     <span
       id="header-role"
       className="border-ui-line-strong text-ui-fg-muted self-center rounded-full border px-2 py-0.5 text-xs"
-      title="Your role on this space: what the builder offers you is what it allows"
+      title="Your role on this space. It decides what you can do in the builder"
     >
       {access.label}
     </span>

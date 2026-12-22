@@ -46,7 +46,7 @@ describe('StoreChoice — where a space keeps its tenants or its accounts', () =
     const offered = [...container.querySelectorAll('select[name="tenants-credential"] option')].map(
       option => option.textContent
     );
-    expect(offered).toEqual(["Pick one of the space's database credentials", 'Shop database (mysql)']);
+    expect(offered).toEqual(["Choose one of the space's database credentials", 'Shop database (mysql)']);
     // Leaving where they are now moves them: said before anybody saves.
     expect(screen.getByText(/Saving moves every one of its tenants there/)).toBeTruthy();
   });

@@ -62,7 +62,7 @@ describe('TenantContract — how the space serves tenants', () => {
   it('says what the platform makes of its own permissions, and points the brand at Variables', () => {
     draw(CONTRACT);
 
-    expect(screen.getByText(/Brings people and domains into the tenant/, { selector: 'span' })).toBeTruthy();
-    expect(screen.getByText(/is edited in Variables, under Tenant/)).toBeTruthy();
+    expect(screen.getByText(/Adds and removes the tenant’s people and domains/, { selector: 'span' })).toBeTruthy();
+    expect(screen.getByText(/in Variables, under Tenant/)).toBeTruthy();
   });
 });

@@ -15,8 +15,8 @@ const ComputedTab = () => {
   if (entries.length === 0) {
     return (
       <p className="text-ui-fg-subtle px-1 text-xs leading-relaxed">
-        The space computes no value. A computed value is a template read everywhere as{' '}
-        <code>{'{{ computed.name }}'}</code>, worked out once — declared in the space's settings.
+        No computed values yet. A computed value is a template you can use anywhere as{' '}
+        <code>{'{{ computed.name }}'}</code>, and it is calculated only once. Add them in the space's settings.
       </p>
     );
   }

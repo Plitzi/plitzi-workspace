@@ -15,7 +15,7 @@ import type { MouseEvent } from 'react';
 
 const flagFormSchema = z.object({
   name: z.string().refine(isFlagName, {
-    message: 'Letters, numbers and _ only, starting with a letter or _ — it is read as {{ flags.<name> }}'
+    message: 'Start with a letter or _, then only letters, numbers and _. Use it as {{ flags.<name> }}'
   }),
   description: z.string().max(300),
   value: z.boolean(),
@@ -23,7 +23,10 @@ const flagFormSchema = z.object({
   rolloutPercent: z.coerce.number().int('A whole number').min(0, 'From 0 to 100').max(100, 'From 0 to 100'),
   rolloutValue: z.boolean(),
   rules: z.array(
-    z.object({ value: z.boolean(), when: z.custom<RuleGroup>(isRuleGroup, { message: 'A rule needs its conditions' }) })
+    z.object({
+      value: z.boolean(),
+      when: z.custom<RuleGroup>(isRuleGroup, { message: 'Add at least one condition to each rule' })
+    })
   )
 });
 
@@ -107,7 +110,7 @@ const FlagForm = ({
         <Form.Input name="description" label="Description" placeholder="What it turns on" size="xs" />
         <Form.Switch name="value" label="On when no rule matches" size="xs" />
         {rules.length > 0 && (
-          <Notice tone="info">Rules are read top to bottom: the first one that matches decides</Notice>
+          <Notice tone="info">Rules are checked from top to bottom. The first one that matches applies</Notice>
         )}
         {rules.map((rule, index) => (
           <FlagRule
@@ -122,14 +125,14 @@ const FlagForm = ({
         <Button size="xs" onClick={handleAddRule}>
           + Rule
         </Button>
-        <Form.Switch name="rolloutOn" label="Gradual rollout, when no rule matches" size="xs" />
+        <Form.Switch name="rolloutOn" label="Gradual rollout when no rule matches" size="xs" />
         {rolloutOn && (
           <div className="border-ui-line-strong flex min-w-0 flex-col gap-2 rounded-sm border p-2">
             <Form.Input name="rolloutPercent" type="number" label="Visitors (%)" min={0} max={100} size="xs" />
             <Form.Switch name="rolloutValue" label="Turns the flag on for them" size="xs" />
             <Notice tone="info">
-              Each visitor keeps their place, so raising the percent keeps everyone who was in. The rest get the flag’s
-              own value.
+              Visitors who already have it keep it when you raise the percentage. Everyone else gets the flag’s own
+              value.
             </Notice>
           </div>
         )}

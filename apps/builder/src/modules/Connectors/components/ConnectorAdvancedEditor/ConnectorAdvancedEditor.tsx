@@ -39,8 +39,8 @@ const ConnectorAdvancedEditor = ({ value, error, onChange }: ConnectorAdvancedEd
       />
       {error && <span className="text-xs text-red-600">{error}</span>}
       <span className="text-ui-fg-subtle text-xs">
-        Reference a credential by key — <code>{'{{credential.token}}'}</code> resolves on the server. The secret itself
-        never leaves it, and neither does this manifest.
+        Refer to a credential by its key: <code>{'{{credential.token}}'}</code> is replaced on the server. Neither the
+        secret nor this manifest ever leaves it.
       </span>
     </div>
   );

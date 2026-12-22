@@ -5,6 +5,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import Notice from '@pmodules/App/components/Notice';
 import StatusBadge, { TONE_TEXT_CLASS_NAME } from '@pmodules/App/components/StatusBadge';
@@ -57,7 +58,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
     async (change: Record<string, string | null>) => {
       const response = await mutate('SpaceUpdateTenant', { environment, id: tenant.id, brand: change });
       if (!response.success) {
-        return messageOf(response.error, 'The brand was not saved.');
+        return messageOf(response.error, 'The brand could not be saved.');
       }
 
       await onChanged();
@@ -73,7 +74,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
       setSaid(
         response.success
           ? { tone: 'success', text: saidOf(tenant.name, status) }
-          : { tone: 'danger', text: messageOf(response.error, 'Its status was not changed.') }
+          : { tone: 'danger', text: messageOf(response.error, 'Its status could not be changed.') }
       );
       await onChanged();
     },
@@ -88,9 +89,9 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
         response.success
           ? {
               tone: 'success',
-              text: `${tenant.name} is on the ${label} plan: what it includes is theirs from the next request.`
+              text: `${tenant.name} is on the ${label} plan, and has everything it includes.`
             }
-          : { tone: 'danger', text: messageOf(response.error, 'Its plan was not changed.') }
+          : { tone: 'danger', text: messageOf(response.error, 'Its plan could not be changed.') }
       );
       await onChanged();
     },
@@ -103,9 +104,9 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
       response.success
         ? {
             tone: 'success',
-            text: `Invited as ${role}: it is theirs once they sign in on ${tenant.name}'s pages with that address, proven.`
+            text: `Invited as ${role}. They get the role when they sign in to ${tenant.name}'s pages with that address.`
           }
-        : { tone: 'danger', text: messageOf(response.error, 'Nobody was invited.') }
+        : { tone: 'danger', text: messageOf(response.error, 'The invitation could not be sent.') }
     );
     if (response.success) {
       setEmail('');
@@ -120,15 +121,16 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
       <Modal.Body>
         <div className="flex flex-col gap-2 px-3 py-2">
           <span>
-            Its addresses answer the 404 from the next request, and its people&apos;s roles, its invitations and its
-            domains are deleted. This cannot be undone.
+            Its addresses will show the 404 page, and its people&apos;s roles, invitations and domains will be deleted.
+            This cannot be undone.
           </span>
           <span className="text-ui-fg-subtle text-sm">
-            What your actions kept for it — its storage and its lists — is not deleted. To stop serving it for now,
-            suspend it instead.
+            The data your actions stored for it is not deleted. To stop it only for now, suspend it instead.
           </span>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Remove', true),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;
@@ -136,7 +138,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
 
     const response = await mutate('SpaceDeleteTenant', { environment, id: tenant.id });
     if (!response.success) {
-      setSaid({ tone: 'danger', text: messageOf(response.error, 'It was not removed.') });
+      setSaid({ tone: 'danger', text: messageOf(response.error, 'It could not be removed.') });
 
       return;
     }
@@ -236,7 +238,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
             // A plan set by hand on a tenant that pays lasts until its provider next says where it stands.
             <span
               className={clsx('truncate text-xs', TONE_TEXT_CLASS_NAME[billing.tone])}
-              title="It pays at the provider: a plan you set here lasts until the provider next says otherwise."
+              title="It pays through the provider. A plan you set here lasts until the provider’s next update."
             >
               {billing.label}
             </span>
@@ -253,10 +255,10 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
           {tenant.status === 'pending' && (
             <>
               <Button size="xs" intent="secondary" onClick={handleStatus('rejected')}>
-                Turn down
+                Decline
               </Button>
               <Button size="xs" onClick={handleStatus('active')}>
-                Take it
+                Accept
               </Button>
             </>
           )}

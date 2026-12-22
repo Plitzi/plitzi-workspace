@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CANVAS_ZOOMS, zoomOptionsOf } from './zoomOptions';
+import { CANVAS_ZOOMS, FIT_VALUE, fitLabel, zoomOptionsOf } from './zoomOptions';
 
 describe('the zoom list', () => {
   it('offers the page canvas 50% to 300%, the zoom now picked', () => {
@@ -9,6 +9,12 @@ describe('the zoom list', () => {
     expect(options.at(0)).toEqual({ label: '50%', value: '0.50' });
     expect(options.at(-1)).toEqual({ label: '300%', value: '3.00' });
     expect(value).toBe('1.00');
+  });
+
+  it('is on Fit when the canvas is fitted to its room, and says the size that came to', () => {
+    expect(zoomOptionsOf(CANVAS_ZOOMS, undefined)).toMatchObject({ value: FIT_VALUE });
+    expect(fitLabel(0.5412)).toBe('Fit · 54%');
+    expect(fitLabel()).toBe('Fit');
   });
 
   it('says a zoom that is none of its levels in its place, as a wheel or a pinch leaves one', () => {

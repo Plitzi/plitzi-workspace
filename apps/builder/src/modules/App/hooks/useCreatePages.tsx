@@ -1,11 +1,14 @@
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { documentIds, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { whenHolds } from '@pmodules/Sketches/helpers/wait';
 
+import atPlace from '../helpers/atPlace';
 import LayoutForm from '../models/LayoutForm';
 import PageFolderForm, { pageFolderOf } from '../models/PageFolderForm';
 import PageForm from '../models/PageForm';
@@ -27,6 +30,7 @@ export type MadeIn = { tenant?: PageTenant | undefined; folder?: string };
 const useCreatePages = () => {
   const { showModal } = useModal();
   const { eventBridge } = use(EventBridgeContext);
+  const navigate = useNavigate();
   const { componentDefinitions } = use(ComponentContext);
   const getSchema = useBuilderStoreGetter('schema');
   const [[pageFolders, tenants]] = useBuilderStore(['schema.pageFolders', 'schema.settings.tenants']);
@@ -54,10 +58,19 @@ const useCreatePages = () => {
 
       if (response) {
         const { tenant: site, ...page } = response;
-        void eventBridge.emit('main', 'schemaAddPage', { ...page, ...siteOf(site) });
+        const taken = documentIds(getSchema());
+        const id = uniqueElementId(slugifyElementId(page.name.toLowerCase()) || 'page', candidate =>
+          taken.has(candidate)
+        );
+        await eventBridge.emit('main', 'schemaAddPage', { ...page, id, ...siteOf(site) });
+        // Opened as soon as it is in the space: what is made next goes on it. Asked by its own name, since the next page
+        // to arrive may be another person's; refused, it never is, and that was said.
+        if (await whenHolds(() => getSchema().pages.includes(id))) {
+          void navigate(atPlace(`/${id}`));
+        }
       }
     },
-    [showModal, eventBridge, pageFolders, servesBusinesses]
+    [showModal, eventBridge, getSchema, navigate, pageFolders, servesBusinesses]
   );
 
   const addLayout = useCallback(

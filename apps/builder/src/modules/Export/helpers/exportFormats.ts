@@ -19,13 +19,13 @@ export const EXPORT_FORMATS: readonly ExportFormatOption[] = [
     value: 'authoring-split',
     label: 'TypeScript · per page',
     icon: 'fa-solid fa-folder-tree',
-    description: 'The same code with a file per page and per layout, and one for the shared classes, as a .zip.'
+    description: 'The same code as a .zip, with one file per page and layout and one for the shared classes.'
   },
   {
     value: 'json',
     label: 'JSON',
     icon: 'fa-solid fa-file-code',
-    description: 'The space’s two documents, schema and style, exactly as they are stored — a .zip of both.'
+    description: 'The space’s two documents, schema and style, exactly as they are stored, in a .zip.'
   }
 ];
 

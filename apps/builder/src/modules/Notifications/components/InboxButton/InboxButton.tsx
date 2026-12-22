@@ -131,7 +131,7 @@ const InboxButton = () => {
         <ToolButton
           title={[
             counted > 0 ? `Inbox · ${String(counted)} unread` : 'Inbox',
-            ...(waiting > 0 ? [`${String(waiting)} waiting on you`] : [])
+            ...(waiting > 0 ? [`${String(waiting)} waiting for you`] : [])
           ].join(' · ')}
           onClick={handleToggle}
         >
@@ -179,7 +179,7 @@ const InboxButton = () => {
                 className={clsx('cursor-pointer font-medium', { 'text-ui-fg-subtle': view !== 'settings' })}
                 onClick={handleSettings}
               >
-                What reaches me
+                Notification settings
               </button>
               {view === 'inbox' && unread > 0 && (
                 <button
@@ -187,13 +187,13 @@ const InboxButton = () => {
                   className="text-ui-fg-subtle hover:text-ui-fg ml-auto cursor-pointer"
                   onClick={handleAllRead}
                 >
-                  Mark all read
+                  Mark all as read
                 </button>
               )}
             </header>
             <div className="min-h-0 overflow-y-auto">
               {view === 'inbox' && items.length === 0 && (
-                <p className="text-ui-fg-subtle p-3">Nothing yet: mentions, reviews and publishes land here.</p>
+                <p className="text-ui-fg-subtle p-3">Nothing yet. Mentions, reviews and publishes appear here.</p>
               )}
               {view === 'inbox' && items.length > 0 && (
                 <ul className="divide-ui-line flex flex-col divide-y">

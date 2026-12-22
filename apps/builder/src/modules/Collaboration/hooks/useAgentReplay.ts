@@ -5,6 +5,7 @@ import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import { useInSketch } from '@pmodules/App/helpers/activeView';
+import { sharedZoom } from '@pmodules/Builder/helpers/canvasView';
 import {
   CURSOR_LINGERS_MS,
   finishOnto,
@@ -61,7 +62,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
   const inSketch = useInSketch();
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
   // The agent looks at the person's page at the person's zoom: following it moves the canvas, never zooms it.
-  const { zoom } = use(AppContext);
+  const zoom = sharedZoom(use(AppContext).zoom);
   const zoomNow = useRef(zoom);
   zoomNow.current = zoom;
   const getSchema = useBuilderStoreGetter('schema');

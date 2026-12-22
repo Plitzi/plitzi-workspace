@@ -100,7 +100,7 @@ const ConnectorBasicEditor = ({ manifest, onChange }: ConnectorBasicEditorProps)
               className="border-ui-line-strong flex h-7 grow items-center truncate rounded-sm border px-2 text-xs"
               title={fieldDocs.credential}
             >
-              {manifest.credential || <span className="text-ui-fg-subtle">None — public API</span>}
+              {manifest.credential || <span className="text-ui-fg-subtle">None (public API)</span>}
             </div>
             <SpaceCredentialSelectorModal
               providersSupported={CREDENTIAL_PROVIDERS}
@@ -124,7 +124,7 @@ const ConnectorBasicEditor = ({ manifest, onChange }: ConnectorBasicEditorProps)
         id="endpoints"
         title="Endpoints"
         summary={summarize.endpoints(manifest)}
-        description="Every request this connector can make. Elements read through a read endpoint; interactions invoke a write one."
+        description="Every request this connector can make. Elements use read endpoints; interactions use write endpoints."
         defaultOpen
       >
         <ConnectorEndpointsEditor manifest={manifest} onChange={onChange} />
@@ -166,7 +166,7 @@ const ConnectorBasicEditor = ({ manifest, onChange }: ConnectorBasicEditorProps)
         id="pagination"
         title="Paging"
         summary={summarize.pagination(manifest)}
-        description="How this API asks for the next window of records. A read endpoint can override it."
+        description="How to ask this API for the next page of records. A read endpoint can override it."
       >
         <Select value={pagination} label="Style" size="xs" onChange={handleChangePagination}>
           {paginationDocs.map(doc => (

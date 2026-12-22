@@ -34,7 +34,7 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
   const problem = !renaming
     ? undefined
     : playedBy.length > 0
-      ? `${playedBy.join(', ')} play${playedBy.length === 1 ? 's' : ''} it by this name: change their animation first.`
+      ? `${playedBy.join(', ')} play${playedBy.length === 1 ? 's' : ''} it by this name. Change their animation first.`
       : nameProblem(draft.trim(), taken);
 
   const handleCommit = useCallback(() => {
@@ -96,8 +96,8 @@ const KeyframesEditor = ({ name, frames, playedBy, taken, onChange, onRename, on
       </div>
       <p className="text-ui-fg-muted m-0 text-[11px]">
         {playedBy.length === 0
-          ? 'Nothing plays it yet: pick it in a class’s Animations (Style → Effects).'
-          : `Played by ${playedBy.join(', ')}.`}
+          ? 'Nothing uses it yet. Choose it in a class’s Animations (Style → Effects).'
+          : `Used by ${playedBy.join(', ')}.`}
       </p>
       <KeyframesStage name={name} frames={frames} selected={selected} onSelect={setPicked} onAdd={handleAdd} />
       {selected !== undefined && (

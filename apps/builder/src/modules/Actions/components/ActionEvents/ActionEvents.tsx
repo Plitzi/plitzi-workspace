@@ -48,8 +48,8 @@ const ActionEvents = ({ actionId = '' }: ActionEventsProps) => {
     >
       {data.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
-          Nothing yet. A run started by a page, a webhook or a schedule shows up here — including the deliveries that
-          were refused before anything ran.
+          No runs yet. Runs started by a page, a webhook or a schedule appear here, along with the deliveries that were
+          refused.
         </span>
       )}
       {data.map(event => (

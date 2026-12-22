@@ -35,16 +35,16 @@ const STARTER: TenantsContract = {
 
 /** The permissions the platform makes something of in a tenant; the rest are the space's actions' and pages'. */
 const TENANT_PERMISSIONS: Readonly<Record<string, string>> = {
-  tenantManage: 'Brings people and domains into the tenant, and takes them out',
-  tenantBrand: "Changes the tenant's brand"
+  tenantManage: 'Adds and removes the tenant’s people and domains',
+  tenantBrand: 'Changes the tenant’s brand'
 };
 
 type Signup = 'off' | 'open' | 'review';
 
 const SIGNUPS: { value: Signup; label: string }[] = [
   { value: 'off', label: 'Only you add them' },
-  { value: 'review', label: 'They sign up, and wait until your people take them' },
-  { value: 'open', label: 'They sign up, and are served at once' }
+  { value: 'review', label: 'They sign up, and wait until your team accepts them' },
+  { value: 'open', label: 'They sign up, and start straight away' }
 ];
 
 const signupOf = (signup: TenantsContract['signup']): Signup => {
@@ -61,7 +61,7 @@ const isSignup = (value: string): value is Signup => SIGNUPS.some(entry => entry
 
 /**
  * How the space serves tenants (`settings.tenants`): the roles their people hold and how a tenant comes in —
- * published and exported with the space like its visitor roles. What each tenant brands is edited beside the
+ * published and exported with the space like its visitor roles. The brand fields of each tenant is edited beside the
  * space's other variables, in Variables → Tenant.
  */
 const TenantContract = ({ contract }: TenantContractProps) => {
@@ -90,7 +90,7 @@ const TenantContract = ({ contract }: TenantContractProps) => {
       <EmptyState
         icon="fa-solid fa-store"
         title="One app, many tenants"
-        description="Serve many tenants from this space — each with its name, logo and colours, its own people and its own address — while every one runs the same pages you build here."
+        description="Serve many tenants from this space. Each has its own name, logo, colours, people and address, and they all use the pages you build here."
         action={
           <Button size="sm" onClick={handleStart}>
             Serve tenants from this space
@@ -105,11 +105,12 @@ const TenantContract = ({ contract }: TenantContractProps) => {
   return (
     <>
       <ViewSection
-        title="How a tenant comes in"
+        title="How tenants join"
         description={
           <>
-            A tenant signs up from your pages with <code>tenant.create</code>, and owns what it creates. One waiting is
-            taken or turned down here, or by whoever holds <code>tenantManage</code> (<code>tenant.setStatus</code>).
+            Tenants sign up from your pages with <code>tenant.create</code>, and whoever signs up owns the tenant.
+            Accept or decline waiting tenants here, or give someone <code>tenantManage</code> (
+            <code>tenant.setStatus</code>).
           </>
         }
       >
@@ -129,7 +130,7 @@ const TenantContract = ({ contract }: TenantContractProps) => {
       </ViewSection>
       <ViewSection
         title="Their people’s roles"
-        description="What someone may do in the tenant they belong to — never in another. Give a role the permissions your pages and actions ask for."
+        description="What people can do in their own tenant, and never in another. Give each role the permissions your pages and actions ask for."
       >
         <RolesEditor
           roles={contract.roles ?? {}}
@@ -145,8 +146,8 @@ const TenantContract = ({ contract }: TenantContractProps) => {
         <TenantPlans contract={contract} save={save} />
       </ViewSection>
       <Notice tone="info">
-        What each tenant brands — {fields === 1 ? '1 field' : `${String(fields)} fields`}, read as{' '}
-        <code>{'{{ tenant.brand.<field> }}'}</code> — is edited in Variables, under Tenant.
+        Edit the brand fields of the tenants ({fields === 1 ? '1 field' : `${String(fields)} fields`}) in Variables,
+        under Tenant. Pages read them as <code>{'{{ tenant.brand.<field> }}'}</code>.
       </Notice>
       {problem && <Notice tone="danger">{problem}</Notice>}
     </>

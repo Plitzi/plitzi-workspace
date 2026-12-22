@@ -51,7 +51,7 @@ const AddDomain = ({ onAdded }: AddDomainProps) => {
       setDomain('');
       onAdded(response.result.domain.domain);
     } else {
-      setProblem(messageOf(response.error, 'The domain was not added.'));
+      setProblem(messageOf(response.error, 'The domain could not be added.'));
     }
   }, [domain, environment, mutate, onAdded]);
 
@@ -67,7 +67,7 @@ const AddDomain = ({ onAdded }: AddDomainProps) => {
     <ViewSection
       id="add-domain"
       title="Add a domain"
-      description="A domain of yours, like shop.example.com. It serves the environment you choose once its DNS records are in place."
+      description="A domain you own, such as shop.example.com. It shows the environment you choose once its DNS records are in place."
     >
       <form className="flex flex-wrap items-end gap-3" aria-label="Add a domain" onSubmit={handleSubmit}>
         <Input

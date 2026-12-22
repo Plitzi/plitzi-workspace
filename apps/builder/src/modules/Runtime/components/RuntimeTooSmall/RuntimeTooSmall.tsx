@@ -20,9 +20,9 @@ const RuntimeTooSmall = ({ tooSmall, sizes }: RuntimeTooSmallProps) => {
 
   return (
     <Notice tone="danger">
-      {which} can never run at this size: it leaves {roomMb} MB for functions beside what the runtime holds, and every
-      call to them fails. {fits && `Choose ${fits.label} or larger above.`}
-      {!fits && 'No size runs them all: ask for smaller functions in their limits.'}
+      {which} can never run at this size. It leaves {roomMb} MB for functions after what the runtime uses, so every call
+      to them fails. {fits && `Choose ${fits.label} or larger above.`}
+      {!fits && 'No size can run them all. Lower the memory in their limits.'}
     </Notice>
   );
 };

@@ -27,7 +27,7 @@ const PublishReason = ({ value, onChange }: PublishReasonProps) => {
         className="border-ui-line bg-ui-panel text-ui-fg focus:border-primary-500 rounded-md border px-2 py-1.5 text-sm outline-none"
         onChange={handleChange}
       />
-      <span className="text-ui-fg-subtle text-[11px]">Shown with this release in the Activity.</span>
+      <span className="text-ui-fg-subtle text-[11px]">Shown with this release in Activity.</span>
     </label>
   );
 };

@@ -35,7 +35,7 @@ const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) =
     }
 
     setDomain('');
-    setSaid({ tone: 'success', text: 'Added. Publish its records, then check it.' });
+    setSaid({ tone: 'success', text: 'Added. Add its DNS records, then check it.' });
     await onChanged();
   }, [domain, environment, mutate, onChanged, tenant.id]);
 
@@ -51,10 +51,10 @@ const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) =
       const { verified, ownership, routing } = response.result;
       setSaid(
         verified
-          ? { tone: 'success', text: `${name} is proven: it serves ${tenant.name} from the next request.` }
+          ? { tone: 'success', text: `${name} is verified. It now shows ${tenant.name}.` }
           : {
               tone: 'caution',
-              text: `${name} is not proven yet: ${ownership.ok ? '' : `its TXT record (${ownership.expected}) was not found. `}${routing.ok ? '' : `It does not point at ${routing.expected} yet. `}DNS can take a while to answer the change.`
+              text: `${name} is not verified yet: ${ownership.ok ? '' : `its TXT record (${ownership.expected}) was not found. `}${routing.ok ? '' : `It does not point to ${routing.expected} yet. `}DNS changes can take a while to appear.`
             }
       );
       await onChanged();
@@ -67,7 +67,7 @@ const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) =
       const response = await mutate('SpaceRemoveTenantDomain', { environment, id: tenant.id, domain: name });
       setSaid(
         response.success
-          ? { tone: 'success', text: `${name} is removed: it serves nothing from the next request.` }
+          ? { tone: 'success', text: `${name} has been removed.` }
           : { tone: 'danger', text: messageOf(response.error, 'The domain was not removed.') }
       );
       await onChanged();
@@ -109,7 +109,7 @@ const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) =
           name={`domain-${tenant.id}`}
           value={domain}
           onChange={setDomain}
-          label="A domain of its own"
+          label="Its own domain"
           placeholder="shop.example.com"
         />
         <Button size="sm" onClick={handleAdd} disabled={domain.trim() === ''}>

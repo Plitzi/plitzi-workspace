@@ -42,21 +42,21 @@ const WithheldPage = () => {
       }
       description={
         guarded.length === 0
-          ? 'A page says who may see it in its own settings, under Access.'
+          ? 'Choose who can see a page in its own settings, under Access.'
           : `${guarded
               .slice(0, 4)
               .map(id => flat[id].definition.label)
-              .join(', ')}${guarded.length > 4 ? '…' : ''}. Each says it in its own settings, under Access.`
+              .join(', ')}${guarded.length > 4 ? '…' : ''}. Change this in each page’s settings, under Access.`
       }
       rows
     >
       <SettingRow
-        label="Shown to whoever may not see one"
-        description="With the same 401 or 403, inside the page’s layout. Saved as you change it."
+        label="Page for visitors without access"
+        description="Shown inside the page’s layout, with the same 401 or 403. Saved as you change it."
         htmlFor="withheldPage"
       >
         <Select size="sm" id="withheldPage" name="withheldPage" value={withheld} onChange={handleChange}>
-          <option value="">Plitzi’s words: sign in, or not for you</option>
+          <option value="">Plitzi’s own page</option>
           {openPages.map(id => (
             <option key={id} value={id}>
               {flat[id].definition.label}

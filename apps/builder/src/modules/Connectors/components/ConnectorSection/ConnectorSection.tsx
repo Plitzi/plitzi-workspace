@@ -4,6 +4,8 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import clsx from 'clsx';
 import { use, useCallback, useMemo } from 'react';
 
+import { ToolButton } from '@pmodules/App/components/ToolGroup';
+
 import ConnectorSectionContext from './ConnectorSectionContext';
 
 import type { ConnectorSectionContextValue } from './ConnectorSectionContext';
@@ -91,14 +93,8 @@ const ConnectorSection = ({
   const rail = RAILS[Math.min(depth, RAILS.length - 1)];
   const tint = HEADER_TINTS[Math.min(depth, HEADER_TINTS.length - 1)];
 
-  const handleToggleHelp = useCallback(
-    (e: MouseEvent) => {
-      // The whole header toggles the section, so the button has to keep its click to itself.
-      e.stopPropagation();
-      setShowHelp(state => !state);
-    },
-    [setShowHelp]
-  );
+  const handleToggleHelp = useCallback(() => setShowHelp(state => !state), [setShowHelp]);
+  const handleKeepClick = useCallback((e: MouseEvent) => e.stopPropagation(), []);
 
   return (
     <ContainerCollapsable className={rail} collapsed={isCollapsed} onChange={setIsCollapsed}>
@@ -134,15 +130,15 @@ const ConnectorSection = ({
         iconExpanded={<Icon icon="fa-solid fa-angle-up" />}
       >
         {description && !isCollapsed && (
-          <Icon
-            className={clsx('cursor-pointer text-xs', {
-              'text-blue-500': showHelp,
-              'text-ui-fg-subtle hover:text-ui-fg': !showHelp
-            })}
-            icon="fa-solid fa-circle-question"
-            title={showHelp ? 'Hide field help' : 'Show field help'}
-            onClick={handleToggleHelp}
-          />
+          // The whole header toggles the section, so the button keeps its click to itself.
+          <span className="flex" onClick={handleKeepClick}>
+            <ToolButton
+              icon="fa-solid fa-circle-question text-xs"
+              title="Field help"
+              active={showHelp}
+              onClick={handleToggleHelp}
+            />
+          </span>
         )}
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content

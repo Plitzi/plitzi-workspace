@@ -19,7 +19,7 @@ describe('what the header says of the space’s maintenance', () => {
     expect(maintenanceWords([entry('main', '2026-12-05T10:00:00.000Z', 'Moving the oven')])).toEqual({
       label: 'Maintenance · the draft',
       title:
-        'Under maintenance: its visitors see its maintenance page and nothing of it runs.\nthe draft — “Moving the oven”'
+        'Under maintenance: visitors see the maintenance page and nothing in the space runs.\nthe draft — “Moving the oven”'
     });
   });
 

@@ -89,7 +89,7 @@ const TextTools = ({ page, objects, colors, fonts, onChange, onEdit }: TextTools
   return (
     <>
       {objects.length === 1 && (
-        <ToolButton tool="edit" icon="fa-solid fa-pen" label="Write its words here (double click)" onUse={handleUse} />
+        <ToolButton tool="edit" icon="fa-solid fa-pen" label="Edit the text here (double-click)" onUse={handleUse} />
       )}
       {fonts.length > 0 && (
         <Select size="xs" className="w-28" aria-label="Font" value={first.look.font ?? ''} onChange={handleFont}>
@@ -100,11 +100,11 @@ const TextTools = ({ page, objects, colors, fonts, onChange, onEdit }: TextTools
           ))}
         </Select>
       )}
-      <ToolButton tool="smaller" icon="fa-solid fa-minus" label="Smaller words" onUse={handleUse} />
-      <span className="text-ui-fg w-6 text-center text-xs tabular-nums" title="Size of its words">
+      <ToolButton tool="smaller" icon="fa-solid fa-minus" label="Smaller text" onUse={handleUse} />
+      <span className="text-ui-fg w-6 text-center text-xs tabular-nums" title="Text size">
         {Math.round(size)}
       </span>
-      <ToolButton tool="larger" icon="fa-solid fa-plus" label="Larger words" onUse={handleUse} />
+      <ToolButton tool="larger" icon="fa-solid fa-plus" label="Larger text" onUse={handleUse} />
       <ToolButton
         tool="bold"
         icon="fa-solid fa-bold"
@@ -112,9 +112,14 @@ const TextTools = ({ page, objects, colors, fonts, onChange, onEdit }: TextTools
         pressed={bold}
         onUse={handleUse}
       />
-      <ToolButton tool="align" icon={ALIGN_ICON[align]} label={`Aligned ${align}: change`} onUse={handleUse} />
+      <ToolButton
+        tool="align"
+        icon={ALIGN_ICON[align]}
+        label={`Aligned ${align}. Change alignment`}
+        onUse={handleUse}
+      />
       <Swatches
-        label="Colour of its words"
+        label="Text colour"
         icon="fa-solid fa-font"
         colors={colors}
         value={first.look.color}

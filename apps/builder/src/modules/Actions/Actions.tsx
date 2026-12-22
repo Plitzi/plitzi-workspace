@@ -2,6 +2,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 
@@ -68,7 +69,9 @@ const Actions = () => {
           <div className="px-3 py-2">
             <h4>Any step that runs this action will stop working. Remove it?</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
 
       if (confirmed) {

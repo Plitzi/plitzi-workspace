@@ -66,7 +66,7 @@ const Channels = () => {
   const handleAdd = useCallback(() => {
     const pattern = newPattern.trim();
     if (!pattern) {
-      setAddProblem('Name the channel first, like "board:{id}" — {id} is the part a page fills in.');
+      setAddProblem('Name the channel first, for example "board:{id}". The page fills in {id}.');
 
       return;
     }
@@ -85,9 +85,9 @@ const Channels = () => {
   return (
     <ViewPage
       title="Realtime"
-      description="Channels carry what happens to every page listening, as it happens: a page opens one with a Channel element, and a server action speaks on it with its Publish On Channel step. A page may open only a channel the space declares here."
+      description="Channels send live updates to every page that listens. A page joins one with a Channel element, and a server action sends to it with the Publish On Channel step. Pages can only join channels listed here."
     >
-      <PlanNotice capability="realtime" meanwhile="Channels can be declared; pages are refused them until then." />
+      <PlanNotice capability="realtime" meanwhile="You can add channels now, but pages cannot join them until then." />
       <ViewSection title="Channels">
         {Object.entries(drafts).map(([pattern, draft]) => (
           <ChannelCard
@@ -100,7 +100,7 @@ const Channels = () => {
           />
         ))}
         {Object.keys(drafts).length === 0 && (
-          <span className="text-ui-fg-subtle text-xs">No channels yet: add one below.</span>
+          <span className="text-ui-fg-subtle text-xs">No channels yet. Add one below.</span>
         )}
         <div className="flex items-end gap-2">
           <Input

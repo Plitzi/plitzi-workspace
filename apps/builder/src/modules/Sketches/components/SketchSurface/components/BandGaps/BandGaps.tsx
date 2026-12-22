@@ -59,7 +59,7 @@ const BandGaps = ({ page, zoom, onChange, onSelect }: BandGapsProps) => {
             zIndex: 2147483000
           }}
         >
-          <BlockPicker label="Put a block here" blocks={SKETCH_BLOCKS} onPick={handlePick} onClose={handleClose} />
+          <BlockPicker label="Add a block here" blocks={SKETCH_BLOCKS} onPick={handlePick} onClose={handleClose} />
         </div>
       )}
     </>

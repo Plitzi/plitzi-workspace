@@ -3,14 +3,14 @@ import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
 import ViewTabs from '@pmodules/App/components/ViewTabs';
-import { fixableCount } from '@pmodules/Space/helpers/spaceIssues';
+import { fixableCount, ISSUE_KIND_LABELS } from '@pmodules/Space/helpers/spaceIssues';
 
 import IssueGroup from './components/IssueGroup';
 import SuggestionGroup from './components/SuggestionGroup';
 import { MUTED, SEVERITY_TEXT, SUGGESTION_TEXT } from './helpers';
 
-import type { IssueKind } from './helpers';
 import type { TSpaceIssues } from '@plitzi/sdk-shared/network';
+import type { IssueKind } from '@pmodules/Space/helpers/spaceIssues';
 
 export type SpaceIssuesProps = {
   issues: TSpaceIssues;
@@ -23,21 +23,21 @@ export type SpaceIssuesProps = {
 };
 
 const KINDS: { id: IssueKind; label: string; tone: string }[] = [
-  { id: 'errors', label: 'Errors', tone: SEVERITY_TEXT.error },
-  { id: 'warnings', label: 'Warnings', tone: SEVERITY_TEXT.warning },
-  { id: 'suggestions', label: 'Suggestions', tone: SUGGESTION_TEXT }
+  { id: 'errors', label: ISSUE_KIND_LABELS.errors, tone: SEVERITY_TEXT.error },
+  { id: 'warnings', label: ISSUE_KIND_LABELS.warnings, tone: SEVERITY_TEXT.warning },
+  { id: 'suggestions', label: ISSUE_KIND_LABELS.suggestions, tone: SUGGESTION_TEXT }
 ];
 
 /** What each list is, in a line under its tab. */
 const ABOUT: Record<IssueKind, string> = {
-  errors: 'What stops a publish: the space would ship broken.',
-  warnings: 'What renders, but most likely not as meant.',
+  errors: 'These stop a publish: visitors would find something broken.',
+  warnings: 'These do not stop a publish, but the page may not look or work as you meant.',
   suggestions:
-    'Nothing here is wrong — each is a shorter, lighter or phone-ready way to the same page. Take one unless the copies are about to diverge.'
+    'Nothing here is wrong. Each is a simpler or lighter way to build the same page, or one that works better on a phone.'
 };
 
 /**
- * Everything the linter found in the saved space, a tab per list — errors first, since they are what stops a publish,
+ * Everything the linter found in the saved space, a tab per list — what stops a publish first,
  * then what renders but most likely not as meant, then the shorter ways to the same page — and in each, a group per
  * code. The tabs and the fix stay put; only the list scrolls.
  */
@@ -58,7 +58,7 @@ const SpaceIssues = ({ issues, intro, onDismiss, onFix }: SpaceIssuesProps) => {
       {clean && (
         <p className={clsx('flex items-center gap-2 text-sm', MUTED)}>
           <i className="fa-solid fa-circle-check text-green-600 dark:text-green-400" />
-          Nothing wrong with the saved space.
+          No problems found in the saved space.
         </p>
       )}
       {(present.length > 0 || (onFix && fixable > 0)) && (

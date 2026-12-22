@@ -17,7 +17,7 @@ import type { BuilderQueriesMap } from '@plitzi/sdk-shared/network';
 const WATCH_MS = 2000;
 
 const DESCRIPTION =
-  'This space’s own server code, run beside it — for what its functions cannot be: a connection kept open, memory that outlives a request, Node and its packages.';
+  'This space’s own server code, for what functions cannot do: keep a connection open, keep data in memory between requests, or use Node and its packages.';
 
 /** What a runtime is only on its way through: while one is in either, the panel keeps asking. */
 const PASSING = new Set<string>(['starting', 'stopping']);
@@ -71,7 +71,7 @@ const Runtime = () => {
         </Button>
       }
     >
-      <PlanNotice capability="runtime" meanwhile="A runtime pushed is kept; it does not start until then." />
+      <PlanNotice capability="runtime" meanwhile="You can push a runtime, but it will not start until then." />
       {isLoading && <span className="text-ui-fg-subtle text-sm">Loading…</span>}
       {!isLoading && environments.length === 0 && (
         <EmptyState icon="fa-solid fa-server" title="No runtime yet" description={DESCRIPTION} />

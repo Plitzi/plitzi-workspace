@@ -17,7 +17,7 @@ describe('a page’s lock', () => {
       'Only for visitors with billing, admin'
     );
     expect(pageProtection({ accessLevel: 'authenticated', unauthorizedBehaviour: 'notFound' })?.says).toBe(
-      'Only for signed-in visitors — a 404 to everyone else'
+      'Only for signed-in visitors. Everyone else gets a 404'
     );
     expect(pageProtection({ accessLevel: 'all' })).toBeUndefined();
     expect(pageProtection({})).toBeUndefined();

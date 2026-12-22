@@ -398,7 +398,7 @@ const useQueueManager = ({
     (e: BeforeUnloadEvent) => {
       if (queue.length > 0 || sending.current) {
         e.preventDefault();
-        e.returnValue = 'Some changes still being saved.';
+        e.returnValue = 'Some changes are still being saved.';
 
         return e;
       }

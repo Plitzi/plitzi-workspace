@@ -28,8 +28,8 @@ const DataHeader = ({ state, files, canSave, isSaving, canDiscard, onSave, onDis
         <span className="text-ui-fg-subtle text-xs tabular-nums">{filesLabel(files)}</span>
       </div>
       <p className="text-ui-fg-muted truncate text-xs">
-        JSON the pages read on the server — <code>query: &apos;/data/&lt;file&gt;&apos;</code> with{' '}
-        <code>runtime: &apos;server&apos;</code> — and never serve.
+        JSON that pages read on the server, with <code>query: &apos;/data/&lt;file&gt;&apos;</code> with{' '}
+        <code>runtime: &apos;server&apos;</code>. The files themselves are never public.
       </p>
     </div>
     <div className="flex shrink-0 items-center gap-2">
@@ -39,7 +39,7 @@ const DataHeader = ({ state, files, canSave, isSaving, canDiscard, onSave, onDis
           size="sm"
           intent="secondary"
           iconPlacement="before"
-          title="Discard every unsaved change and go back to what was last saved"
+          title="Discard all unsaved changes and go back to the last save"
           onClick={onDiscard}
         >
           <i className="fa-solid fa-rotate-left" />

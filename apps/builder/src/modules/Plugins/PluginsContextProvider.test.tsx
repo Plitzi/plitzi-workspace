@@ -27,6 +27,8 @@ import type { ElementRegistry } from '@plitzi/sdk-shared/plugins/react';
 
 // The catalog under test is the elements': the space's components — their chip and their list — read a store these
 // tests do not mount, and a space with none is all they need of it.
+// Adding by a click needs the whole builder; what is checked here is which elements are listed.
+vi.mock('@pmodules/Builder/hooks/useAddElement', () => ({ default: () => () => true }));
 vi.mock('@pmodules/Components', () => ({ default: () => null }));
 vi.mock('@plitzi/sdk-shared/store', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/store')>()),
@@ -88,8 +90,8 @@ const renderBuilder = () => {
   // Registered the way `add` registers one, into the registry the catalog reads.
   contexts.components?.registerDefinition(installed);
   view.rerender(tree());
-  // The catalog shows one category at a time, and the built-in elements' comes first: the plugins' is opened.
-  fireEvent.click(view.getByRole('tab', { name: /Plugins/ }));
+  // Narrowed to the plugins': the catalog starts with every category there is.
+  fireEvent.change(view.getByRole('combobox', { name: 'Category' }), { target: { value: 'Plugins' } });
 
   return { ...view, contexts, mutate, deliver };
 };
@@ -98,7 +100,7 @@ describe('PluginsContextProvider — removing a plugin', () => {
   it('takes its elements out of the open catalog and keeps the other plugins’ stylesheets', async () => {
     const { contexts, getByTitle, queryByTitle, mutate } = renderBuilder();
 
-    expect(getByTitle('Weather card')).toBeTruthy();
+    expect(getByTitle(/^Weather card/)).toBeTruthy();
     expect(contexts.assets?.assets).toHaveProperty(btoa('weather.css'));
     expect(contexts.assets?.assets).toHaveProperty(btoa('clock.css'));
 
@@ -109,8 +111,8 @@ describe('PluginsContextProvider — removing a plugin', () => {
     expect(mutate).toHaveBeenCalledWith('SpaceRemovePlugin', { pluginType: 'weather' });
     expect(contexts.plugins?.plugins).not.toHaveProperty('weather');
     expect(contexts.components?.componentDefinitions.current).not.toHaveProperty('weather');
-    expect(queryByTitle('Weather card')).toBeNull();
-    expect(getByTitle('World clock')).toBeTruthy();
+    expect(queryByTitle(/^Weather card/)).toBeNull();
+    expect(getByTitle(/^World clock/)).toBeTruthy();
     expect(contexts.assets?.assets).not.toHaveProperty(btoa('weather.css'));
     // Every plugin stylesheet used to go with the first plugin removed.
     expect(contexts.assets?.assets).toHaveProperty(btoa('clock.css'));
@@ -132,8 +134,8 @@ describe('PluginsContextProvider — changes from elsewhere', () => {
 
     expect(mutate).not.toHaveBeenCalled();
     expect(contexts.plugins?.plugins).not.toHaveProperty('weather');
-    expect(queryByTitle('Weather card')).toBeNull();
-    expect(getByTitle('World clock')).toBeTruthy();
+    expect(queryByTitle(/^Weather card/)).toBeNull();
+    expect(getByTitle(/^World clock/)).toBeTruthy();
   });
 
   it('stops listening when it unmounts', () => {

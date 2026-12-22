@@ -76,7 +76,7 @@ const CommentThreadCard = ({ thread, focused, showElement = true }: CommentThrea
             <button
               type="button"
               className="text-ui-fg hover:text-primary-700 dark:hover:text-primary-300 flex min-w-0 cursor-pointer items-center gap-1.5 text-left text-sm font-semibold"
-              title="Show it on the canvas as the comment saw it"
+              title="Show it on the canvas as it was when the comment was written"
               onClick={handleShow}
             >
               <i className="fa-solid fa-crosshairs text-ui-fg-subtle text-[11px]" aria-hidden />
@@ -85,7 +85,10 @@ const CommentThreadCard = ({ thread, focused, showElement = true }: CommentThrea
           )}
           {/* A sketch's thread is on a layer or object of the sketch, never in the space's document: not removed. */}
           {!element && !thread.sketchId && (
-            <span className="text-ui-fg-subtle truncate text-sm" title="The element was removed; the thread is kept">
+            <span
+              className="text-ui-fg-subtle truncate text-sm"
+              title="The element was removed, but the thread was kept"
+            >
               “{thread.elementId}” · removed
             </span>
           )}

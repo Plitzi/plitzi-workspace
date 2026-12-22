@@ -6,6 +6,7 @@ import { useState, use, useCallback } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import CopyButton from '@pmodules/App/components/CopyButton';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -135,12 +136,11 @@ const Resource = ({
           <h4>Remove file</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Remove this file?</h4>
           <PluginInUse usage={usage} />
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Remove', id),
+        { size: 'sm' }
       );
 
       if (response) {

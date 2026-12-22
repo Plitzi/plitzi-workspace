@@ -50,7 +50,7 @@ const Integrations = () => {
   const handleAdd = useCallback(async () => {
     const answer = await mutate('SpaceWebhookCreate', { url: url.trim(), events }, true);
     if (!answer.result) {
-      setRefused(refusalOf(answer.error) ?? 'The webhook could not be made.');
+      setRefused(refusalOf(answer.error) ?? 'The webhook could not be created.');
 
       return;
     }
@@ -91,7 +91,7 @@ const Integrations = () => {
   if (!manages) {
     return (
       <ViewPage title="Webhooks & Slack">
-        <Notice tone="info">Where the space&apos;s events are sent is set by who manages the space.</Notice>
+        <Notice tone="info">Only people who manage the space can choose where its events are sent.</Notice>
       </ViewPage>
     );
   }
@@ -99,13 +99,13 @@ const Integrations = () => {
   return (
     <ViewPage
       title="Webhooks & Slack"
-      description="Comments, reviews and publishes sent to your own tools as they happen."
+      description="Send comments, reviews and publishes to your own tools as they happen."
     >
       {refused && <Notice tone="caution">{refused}</Notice>}
       {secret && (
         <Notice tone="success" onClose={handleHide}>
-          The webhook&apos;s secret, shown this once — each send carries <code>X-Plitzi-Signature</code>, the
-          body&apos;s HMAC-SHA256 under it: <code className="break-all">{secret}</code>{' '}
+          The webhook&apos;s secret, shown only once. Each request carries <code>X-Plitzi-Signature</code>, the
+          HMAC-SHA256 of its body signed with this secret: <code className="break-all">{secret}</code>{' '}
           <button type="button" className="cursor-pointer underline" onClick={handleCopy}>
             Copy
           </button>
@@ -113,7 +113,7 @@ const Integrations = () => {
       )}
       <ViewSection
         title="Webhooks"
-        description="An https address receives each event it asks for as JSON, signed; one that does not answer 2xx is tried again for hours."
+        description="Each event you choose is sent to an https address as signed JSON. If the address does not answer with a 2xx, it is retried for several hours."
       >
         {webhooks.length > 0 && (
           <ul className="flex flex-col gap-2">
@@ -136,7 +136,7 @@ const Integrations = () => {
       </ViewSection>
       <ViewSection
         title="Slack"
-        description="Make an incoming webhook in Slack (Apps → Incoming Webhooks) for the channel, and paste it here."
+        description="Create an incoming webhook for the channel in Slack (Apps → Incoming Webhooks) and paste it here."
       >
         {slack !== undefined && <SlackChannel slack={slack} onSave={handleSlack} />}
       </ViewSection>

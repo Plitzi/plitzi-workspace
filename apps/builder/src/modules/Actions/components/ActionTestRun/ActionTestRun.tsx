@@ -24,12 +24,12 @@ export type ActionTestRunProps = {
 const statusTone = (status: string) => (status === 'completed' ? 'success' : 'danger');
 
 const TRIGGER_TITLES: Record<string, string> = {
-  call: 'As a page calling it',
+  call: 'As a call from a page',
   webhook: 'As an inbound webhook',
-  schedule: 'As its schedule firing now',
-  later: 'As a run set for later, due now',
-  render: 'As a page rendering',
-  custom: 'As the trigger this deployment mounts'
+  schedule: 'As a scheduled run, now',
+  later: 'As a delayed run, now',
+  render: 'As a page render',
+  custom: 'As the trigger this deployment sets up'
 };
 
 const failureOf = (result: unknown): string => {
@@ -105,7 +105,7 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
   return (
     <ViewSection
       title="Test run"
-      description="Runs the saved action as its trigger would, and shows every step."
+      description="Runs the saved action as its trigger would and shows every step."
       actions={
         <Button size="xs" iconPlacement="before" disabled={disabled || isRunning || !selected} onClick={handleRun}>
           <Button.Icon icon="fa-solid fa-play" />
@@ -116,8 +116,8 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
       {disabled && disabledReason && <span className="text-ui-fg-subtle text-xs">{disabledReason}</span>}
       {triggers.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
-          This action has no way in yet. Add a trigger step to the flow — that is what decides who may start it and what
-          they may send.
+          Nothing can start this action yet. Add a trigger step to the flow: it decides who can start the action and
+          what they can send.
         </span>
       )}
       {triggers.length > 1 && (
@@ -134,8 +134,8 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
           <Label size="xs">Delivery body (JSON)</Label>
           <TextArea className="w-full font-mono" size="xs" value={body} placeholder="{ }" onChange={setBody} />
           <span className="text-ui-fg-subtle text-xs">
-            The signature is not checked here — there is no sender to sign with. Whether it WOULD verify is what Check
-            against this server answers.
+            The signature is not checked here, because there is no sender to sign the delivery. Use “Check against this
+            server” to find out whether it can be verified.
           </span>
         </div>
       )}

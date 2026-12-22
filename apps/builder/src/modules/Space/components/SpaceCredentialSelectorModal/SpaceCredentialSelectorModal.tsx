@@ -99,7 +99,7 @@ const SpaceCredentialSelectorModal = ({
       <Modal onClick={handleClick} onClose={onClose} id={id} open={open} size="sm" className={{ card: 'w-125' }}>
         <Modal.Header>
           <Modal.HeaderIcon icon="fa-solid fa-key" />
-          Space Credentials
+          Space credentials
         </Modal.Header>
         <Modal.Body gap={4}>
           {creating && (
@@ -118,11 +118,11 @@ const SpaceCredentialSelectorModal = ({
         </Modal.Body>
         {!creating && (
           <Modal.Footer justify="end">
-            <Button onClick={(e: MouseEvent) => void onClose(e)} size="sm">
+            <Button onClick={(e: MouseEvent) => void onClose(e)} size="sm" intent="secondary">
               Cancel
             </Button>
             <Button disabled={!selected || selected === selectedProp} onClick={handleSubmitModal} size="sm">
-              Submit
+              Use this credential
             </Button>
           </Modal.Footer>
         )}

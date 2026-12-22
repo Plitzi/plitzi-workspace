@@ -93,7 +93,7 @@ const Scenarios = () => {
           <Input
             size="xs"
             value={naming}
-            placeholder="Name this case — cart full, step 3…"
+            placeholder="Name this case, e.g. cart full"
             aria-label="Scenario name"
             autoFocus
             onChange={setNaming}
@@ -119,7 +119,7 @@ const Scenarios = () => {
         value={picked}
         onChange={handlePick}
       >
-        <option value="">{scenarios.length > 0 ? 'Apply a saved case…' : 'No saved case yet'}</option>
+        <option value="">{scenarios.length > 0 ? 'Apply a saved case…' : 'No saved cases yet'}</option>
         {scenarios.map(each => (
           <option key={each.name} value={each.name}>
             {each.name}
@@ -127,7 +127,7 @@ const Scenarios = () => {
         ))}
       </select>
       {picked && (
-        <Button size="xs" intent="secondary" title={`Forget "${picked}"`} onClick={handleRemove}>
+        <Button size="xs" intent="secondary" title={`Delete “${picked}”`} onClick={handleRemove}>
           <Button.Icon icon="fa-solid fa-trash-can" />
         </Button>
       )}

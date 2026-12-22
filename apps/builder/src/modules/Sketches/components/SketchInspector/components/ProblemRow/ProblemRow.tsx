@@ -61,12 +61,12 @@ const ProblemRow = ({ problem, where, canIntend, onIntend, onShow }: ProblemRowP
               {entry.fix}
             </span>
           )}
-          {problem.intended && <span className="text-ui-fg-subtle">{`On purpose: ${problem.intended}`}</span>}
+          {problem.intended && <span className="text-ui-fg-subtle">{`Intentional: ${problem.intended}`}</span>}
         </span>
       </div>
       {canIntend && !problem.intended && (
         <Button size="xs" intent="secondary" className="self-end" onClick={handleIntend}>
-          It is on purpose
+          It is intentional
         </Button>
       )}
     </li>

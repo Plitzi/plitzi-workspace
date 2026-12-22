@@ -93,8 +93,8 @@ describe('SiteSettings', () => {
     madeWith({ image: 'data:image/png;base64,AAAA', madeAt: Math.floor(Date.now() / 1000) - 120 });
     const { getByRole, getByText } = renderWith({});
 
-    expect(getByText(/Left empty, links show a picture Plitzi makes of your home page/)).toBeTruthy();
-    fireEvent.click(getByRole('button', { name: /Make it again/ }));
+    expect(getByText(/If you leave it empty, links show a picture of your home page made by Plitzi/)).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: /Update picture/ }));
     expect(make).toHaveBeenCalledTimes(1);
   });
 

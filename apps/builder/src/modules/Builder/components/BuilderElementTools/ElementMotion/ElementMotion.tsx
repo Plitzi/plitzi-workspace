@@ -38,7 +38,7 @@ const ElementMotion = ({ motion, canHoldItems = false, isPage = false, onUpdate 
   const problems = useMemo(() => (Object.keys(written).length === 0 ? [] : motionProblems(written)), [written]);
   const sentence = useMemo(() => {
     if (Object.keys(written).length === 0) {
-      return 'It does not move: it is where it is from the first paint.';
+      return 'It does not move: it is in place from the start.';
     }
 
     return isMotion(written) ? describeMotion(written) : 'It cannot move like this yet:';
@@ -68,7 +68,7 @@ const ElementMotion = ({ motion, canHoldItems = false, isPage = false, onUpdate 
   if (isPage) {
     return (
       <p className="text-ui-fg-subtle m-0 p-2 text-xs">
-        A page does not move — what is in it does. Select a section, a heading or a card to give it motion.
+        A page itself does not move. Select something in it, such as a section, a heading or a card, to give it motion.
       </p>
     );
   }
@@ -77,8 +77,8 @@ const ElementMotion = ({ motion, canHoldItems = false, isPage = false, onUpdate 
     <div className="flex flex-col" aria-label="Motion">
       {still && (
         <span className="border-ui-line text-ui-fg-subtle border-b p-2 text-xs">
-          Your system asks for less motion, so the previews are still — and so is this element for every visitor who
-          asks the same.
+          Your system is set to reduce motion, so the previews do not move. Visitors with the same setting will not see
+          this element move either.
         </span>
       )}
       <MotionSection title="Arrives">

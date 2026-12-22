@@ -30,7 +30,7 @@ const ThreadChanged = ({ thread, label }: ThreadChangedProps) => {
     <button
       type="button"
       className="cursor-pointer rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800 hover:underline dark:bg-amber-500/10 dark:text-amber-300"
-      title="The element changed after this was written: see what changed"
+      title="The element has changed since this was written. See what changed"
       onClick={handleClick}
     >
       <i className="fa-solid fa-code-compare mr-1" aria-hidden />

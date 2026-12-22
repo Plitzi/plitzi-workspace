@@ -123,7 +123,7 @@ class KindMarker extends GutterMarker {
   toDOM(view: EditorView): Node {
     const marker = view.dom.ownerDocument.createElement('span');
     marker.className = `cm-sourceMarker cm-sourceMarker-${this.mark.kind}${this.selected ? ' cm-sourceMarker-selected' : ''}`;
-    marker.title = `${KIND_LABEL[this.mark.kind]} ${this.mark.title} — show it in the panel`;
+    marker.title = `${KIND_LABEL[this.mark.kind]} ${this.mark.title}. Show it in the panel`;
     marker.appendChild(iconOf(view.dom.ownerDocument, KIND_ICON[this.mark.kind]));
     // The marker says which entry it is: nothing is worked out from where the pointer was.
     marker.addEventListener('mousedown', event => {
@@ -201,21 +201,21 @@ class LensWidget extends WidgetType {
         part(
           `${about.cpu}${about.cpuAsked ? '' : ' · default'}`,
           'time',
-          'The CPU a run of it may use — change it in the panel'
+          'The CPU each run can use. Change it in the panel'
         ),
-        part(about.size, 'size', 'The memory a run of it may hold — change it in the panel'),
-        part(usageLabel(about.usedBy), 'usage', 'The actions with a step that runs it')
+        part(about.size, 'size', 'The memory each run can use. Change it in the panel'),
+        part(usageLabel(about.usedBy), 'usage', 'Actions with a step that runs it')
       );
     }
 
     if (about.of === 'route') {
-      lens.append(part(about.address, 'copy', 'Copy the address it answers at', 'fa-regular fa-copy', 'Copied'));
+      lens.append(part(about.address, 'copy', 'Copy its address', 'fa-regular fa-copy', 'Copied'));
     }
 
     if (about.of === 'job') {
       lens.append(
-        part('Open', 'open', 'Show it in the panel: its runs, and who may watch them', 'fa-solid fa-layer-group'),
-        part(about.limit, 'open', 'How long a run of it may take')
+        part('Open', 'open', 'Show its runs in the panel, and who can watch them', 'fa-solid fa-layer-group'),
+        part(about.limit, 'open', 'How long each run can take')
       );
     }
 

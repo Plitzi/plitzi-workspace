@@ -65,7 +65,7 @@ const StepRow = ({ node, position, selected, issue, onSelect }: StepRowProps) =>
           Off
         </span>
       )}
-      {level && <i className={clsx(WARNING_ICON[level], 'shrink-0 text-xs')} title="Something here asks for a look" />}
+      {level && <i className={clsx(WARNING_ICON[level], 'shrink-0 text-xs')} title="Something here needs attention" />}
     </button>
   );
 };

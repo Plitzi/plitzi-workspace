@@ -114,7 +114,7 @@ const Branches = () => {
 
   const create = useCallback(async () => {
     const answer = await mutate('SpaceBranchCreate', { name: name.trim() }, true);
-    setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be made.') : undefined);
+    setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be created.') : undefined);
     if (!answer.error) {
       setName('');
       setMaking(false);
@@ -169,12 +169,12 @@ const Branches = () => {
           <span className="grow">
             {holding ? (
               <>
-                <b>{here}</b> is under review: read only until its reviewers decide. Withdraw the review in Reviews to
-                change it now.
+                <b>{here}</b> is under review and read-only until its reviewers decide. To change it now, withdraw the
+                review in Reviews.
               </>
             ) : (
               <>
-                You are on <b>{here}</b>: what you change stays apart from the draft.
+                You are on <b>{here}</b>. Your changes stay separate from the draft.
               </>
             )}
           </span>
@@ -209,7 +209,7 @@ const Branches = () => {
           </PanelToolbar>
           {!only && hidden > 0 && (
             <p className="text-ui-fg-subtle text-[11px]">
-              The {shown.length} most active of {all.length} are drawn: pick another above to see it alone.
+              The {shown.length} most active of {all.length} are shown. Pick another above to see it on its own.
             </p>
           )}
         </div>
@@ -220,7 +220,7 @@ const Branches = () => {
             tone="info"
             {...(data.gate.upgradeUrl ? { link: { href: data.gate.upgradeUrl, label: 'See the plans' } } : {})}
           >
-            Branches come with {data.gate.requires ?? 'a higher plan'}.
+            Branches are included in {data.gate.requires ?? 'a higher plan'}.
           </Notice>
         </div>
       )}
@@ -230,9 +230,9 @@ const Branches = () => {
           className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-3"
           onSubmit={handleSubmit}
         >
-          <Input size="xs" label="Name it" placeholder="spring-menu" value={name} onChange={handleName} />
+          <Input size="xs" label="Name of the branch" placeholder="spring-menu" value={name} onChange={handleName} />
           <p className="text-ui-fg-subtle text-[11px]">
-            Lowercase words with a dash between them. It starts as the draft is now.
+            Lowercase words separated by hyphens. It starts as a copy of the current draft.
           </p>
           {refused && <Notice tone="caution">{refused}</Notice>}
           <span className="flex justify-end gap-1">
@@ -240,7 +240,7 @@ const Branches = () => {
               Cancel
             </Button>
             <Button size="xs" type="submit" disabled={!name.trim()}>
-              Make the branch
+              Create branch
             </Button>
           </span>
         </form>
@@ -248,8 +248,8 @@ const Branches = () => {
       {all.length === 0 && !making && (
         <div className="flex flex-col items-center pb-4">
           <BranchesIntro />
-          <Button size="xs" disabled={data ? !data.gate.included : true} onClick={handleMaking}>
-            <i className="fa-solid fa-plus text-[10px]" aria-hidden /> Try a change apart
+          <Button size="sm" disabled={data ? !data.gate.included : true} onClick={handleMaking}>
+            <i className="fa-solid fa-plus text-[10px]" aria-hidden /> Try a change separately
           </Button>
         </div>
       )}
@@ -288,7 +288,7 @@ const Branches = () => {
           <p className="text-ui-fg-muted">
             Merged into the draft by @{selected.merged.by}, {new Date(selected.merged.at).toLocaleDateString()} —{' '}
             {selected.changes.length === 1 ? '1 change' : `${String(selected.changes.length)} changes`}. Its comments
-            are on the draft now.
+            are now on the draft.
           </p>
         </div>
       )}

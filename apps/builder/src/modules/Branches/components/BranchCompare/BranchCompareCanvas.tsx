@@ -46,9 +46,9 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
     return (
       <div className="text-ui-fg-muted absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm">
         {failed
-          ? 'The branches could not be read.'
+          ? 'The branches could not be loaded.'
           : branches
-            ? `There is no open branch “${branch}” on this space: it was merged or removed.`
+            ? `There is no open branch “${branch}” on this space. It was merged or removed.`
             : 'Loading the draft and the branch…'}
         {branches && (
           <Button size="xs" intent="secondary" onClick={handleStop}>

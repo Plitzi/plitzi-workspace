@@ -35,16 +35,15 @@ const PublishFlagsForm = ({ onClose, onSubmit }: PublishFlagsFormProps) => {
     <Form form={form} onSubmit={handleSubmit} className="gap-4">
       <Form.Body>
         <Notice tone="info" className="mb-4">
-          Sends the flags as the draft declares them now to the environment. Flags are kept apart from snapshots: no new
-          snapshot is made, the pages the environment serves switch now, and nothing else you are editing goes with
-          them.
+          Sends the draft’s current flags to the environment. Its pages change straight away. No new version is created,
+          and none of your other edits are published.
         </Notice>
         <Form.Select name="environment" label="Environment" size="sm">
           <option value="development">Development</option>
           <option value="staging">Staging</option>
           <option value="production">Production</option>
         </Form.Select>
-        <Form.TextArea name="description" label="Description" placeholder="What changed..." size="sm" />
+        <Form.TextArea name="description" label="Description" placeholder="What changed?" size="sm" />
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm">

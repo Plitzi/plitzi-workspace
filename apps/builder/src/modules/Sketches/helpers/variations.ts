@@ -24,21 +24,21 @@ export const VARIATIONS: readonly {
     label: 'Another colour',
     short: 'Colour',
     icon: 'fa-solid fa-palette',
-    what: 'A copy beside it, its main colour tried in another hue'
+    what: 'A copy beside it with another main colour'
   },
   {
     id: 'mirrored',
     label: 'Mirrored',
     short: 'Mirrored',
     icon: 'fa-solid fa-arrows-left-right',
-    what: 'A copy beside it, laid out the other way round, left to right'
+    what: 'A copy beside it, mirrored from left to right'
   },
   {
     id: 'widths',
     label: 'Tablet and phone',
     short: 'Widths',
     icon: 'fa-solid fa-mobile-screen',
-    what: 'Copies beside it at a tablet’s and a phone’s width, laid out again for each: what has no room is stacked'
+    what: 'Copies beside it at tablet and phone width, each laid out again and stacked where there is no room'
   }
 ];
 
@@ -200,8 +200,8 @@ export const variationOf = (
           ok: false,
           reason:
             value === undefined
-              ? 'The space has no main colour token (primary, brand, accent) to try in another hue.'
-              : `Its main colour is written as ${value}, which only a hex colour is turned from: try a value of ${palette.primary} by hand in “Try another value of”.`
+              ? 'The space has no main colour token (primary, brand or accent) to change.'
+              : `Its main colour is written as ${value}, and only hex colours can be changed automatically. Try a value for ${palette.primary} in “Try another value of”.`
         };
       }
 

@@ -58,8 +58,8 @@ const PreviewPanel = () => {
           type="button"
           title={
             comparing
-              ? 'Reload both — the draft and what it is compared with drawn again together, where they are: what plays as a page arrives plays on both'
-              : "Reload — as a browser's F5: what the page set for this visit is emptied; what it keeps and the variants drawn stay"
+              ? 'Reload both the draft and the version it is compared with'
+              : 'Reload the page, as in a browser. The state it keeps and its variants stay'
           }
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
           onClick={comparing ? reloadComparison : reloadPage}
@@ -71,8 +71,8 @@ const PreviewPanel = () => {
           type="button"
           title={
             comparing
-              ? 'New visitor — both drawn again as a first visit, together: compared, each is one already'
-              : 'New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares'
+              ? 'Show both as a first visit'
+              : 'Show the page as a first visit: no saved state, and new variants for the tests you have not set yourself'
           }
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
           onClick={comparing ? reloadComparison : newVisitor}

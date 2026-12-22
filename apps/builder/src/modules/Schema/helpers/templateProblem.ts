@@ -15,6 +15,6 @@ export const templateProblem = (value: unknown): string | undefined => {
   const { issues } = inspectTemplate(value as string);
 
   return issues.length > 0
-    ? `This template cannot be read as written — ${issues.join('; ')}. It would render something other than what it says.`
+    ? `This template cannot be read: ${issues.join('; ')}. It would not show what you expect.`
     : undefined;
 };

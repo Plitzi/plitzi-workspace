@@ -34,7 +34,7 @@ describe('ParamElements', () => {
     renderPicker(['orders', 'gone']);
 
     expect(screen.getByText('orders · Orders')).toBeTruthy();
-    expect(screen.getByTitle('No element has this id any more')).toBeTruthy();
+    expect(screen.getByTitle('There is no element with this id any more')).toBeTruthy();
   });
 
   it('removes one id and keeps the rest', () => {

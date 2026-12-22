@@ -43,7 +43,7 @@ const StartState = ({ state = {}, locked, onChange }: StartStateProps) => {
   const handleCancel = useCallback(() => setAdding(false), []);
 
   return (
-    <div className="text-ui-fg-muted flex flex-wrap items-center gap-2 text-xs" aria-label="What it starts with">
+    <div className="text-ui-fg-muted flex flex-wrap items-center gap-2 text-xs" aria-label="Starting state">
       <i className="fa-solid fa-flag text-ui-fg-subtle text-[11px]" />
       <span>{entries.length > 0 ? 'Starts with' : 'Starts as a new visitor'}</span>
       {entries.map(([name, each]) => (
@@ -67,7 +67,7 @@ const StartState = ({ state = {}, locked, onChange }: StartStateProps) => {
       {!locked && !adding && (
         <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleOpen}>
           <Button.Icon icon="fa-solid fa-plus" />
-          {entries.length > 0 ? 'Another value' : 'Start with a state'}
+          {entries.length > 0 ? 'Add another value' : 'Start with a state'}
         </Button>
       )}
       {!locked && adding && (

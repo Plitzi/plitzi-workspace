@@ -23,7 +23,7 @@ export const useSaveSnippet = () => {
     async (save: (values: SnippetFormValues) => Promise<SnippetSaved>): Promise<boolean> => {
       const values = await showModal<SnippetFormValues>(
         <Modal.Header>
-          <h4>Save as Snippet</h4>
+          <h4>Save as snippet</h4>
         </Modal.Header>,
         ({ onSubmit, onClose }) => (
           <Modal.Body>
@@ -40,7 +40,7 @@ export const useSaveSnippet = () => {
       if (!outcome.saved) {
         addToast(
           <div>
-            Snippet <b>{values.name}</b> was not saved: {outcome.reason}
+            Snippet <b>{values.name}</b> could not be saved: {outcome.reason}
           </div>,
           { appeareance: 'error', autoDismiss: true, placement: 'top-right' }
         );

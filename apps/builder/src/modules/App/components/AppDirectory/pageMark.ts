@@ -29,8 +29,8 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
     return {
       icon: 'fa-solid fa-file-circle-question',
       title: pageFolderOf(attributes)
-        ? 'The 404 page of its folder: every address in it no other page answers lands here, sent with status 404'
-        : 'The 404 page: every address no other page answers lands here, sent with status 404',
+        ? 'The 404 page of its folder: shown, with status 404, at any address in the folder that has no page'
+        : 'The 404 page: shown, with status 404, at any address that has no page',
       special: true,
       className: 'text-amber-600 dark:text-amber-400'
     };
@@ -39,8 +39,7 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
   if (isMaintenancePage(attributes)) {
     return {
       icon: 'fa-solid fa-screwdriver-wrench',
-      title:
-        'The maintenance page: while the space is under maintenance its visitors land here at every address, sent with status 503',
+      title: 'The maintenance page: shown, with status 503, at every address while the space is under maintenance',
       special: true,
       className: 'text-sky-600 dark:text-sky-400'
     };
@@ -50,7 +49,7 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
     return {
       icon: 'fa-solid fa-plug-circle-exclamation',
       title:
-        'The unavailable page: drawn in a page’s place, sent with status 503, when the space cannot be served — in the cases its settings choose',
+        'The unavailable page: shown in place of a page, with status 503, when the space cannot be served. Its settings say in which cases',
       special: true,
       className: 'text-red-600 dark:text-red-400'
     };
@@ -67,11 +66,11 @@ export const reviewMarkSaid = (status: PageReviewStatus, environment: string | u
   const forWhere = environment ? ` for ${environment}` : '';
   switch (status) {
     case 'approved':
-      return `As the version approved${forWhere} has it — open its review`;
+      return `Same as in the version approved${forWhere}. Open its review`;
     case 'in-review':
-      return `As the version in review${forWhere} has it — open its review`;
+      return `Same as in the version under review${forWhere}. Open its review`;
     case 'draft':
-      return `Changed since the version ${waiting ? 'in review' : 'approved'}${forWhere} — open its review`;
+      return `Changed since the version ${waiting ? 'under review' : 'approved'}${forWhere}. Open its review`;
   }
 };
 
@@ -79,17 +78,17 @@ export const reviewMarkSaid = (status: PageReviewStatus, environment: string | u
 export const REVIEW_MARK: Readonly<Record<PageReviewStatus, { icon: string; title: string; className: string }>> = {
   approved: {
     icon: 'fa-solid fa-circle-check',
-    title: 'As the approved version has it',
+    title: 'Same as in the approved version',
     className: 'text-emerald-600 dark:text-emerald-400'
   },
   'in-review': {
     icon: 'fa-solid fa-hourglass-half',
-    title: 'In review: as the version waiting for approval has it',
+    title: 'Under review: same as in the version waiting for approval',
     className: 'text-amber-600 dark:text-amber-400'
   },
   draft: {
     icon: 'fa-solid fa-pen',
-    title: 'Changed since the version approved or in review',
+    title: 'Changed since the version approved or under review',
     className: 'text-ui-fg-subtle'
   }
 };

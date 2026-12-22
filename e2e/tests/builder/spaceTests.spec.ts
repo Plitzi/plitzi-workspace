@@ -1,6 +1,7 @@
 import { authorSpace, button, e2e, form, formControl, onClick, setState, text } from '@plitzi/sdk-authoring';
 
 import { describeTarget, expect, test } from '../../fixtures';
+import { openPanel } from '../../helpers/panels';
 
 import type { Page } from '@playwright/test';
 
@@ -67,7 +68,7 @@ const canvas = (page: Page) => page.frameLocator('iframe').first();
 const openTests = async (page: Page, origin: string): Promise<void> => {
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Publish')).toBeVisible({ timeout: 60_000 });
-  await page.getByTitle('Tests').click();
+  await openPanel(page, 'Tests');
 };
 
 describeTarget('builder', subject => {
@@ -96,7 +97,7 @@ describeTarget('builder', subject => {
       await expect(canvas(page).locator('[data-plitzi-el="hello"]')).toBeVisible({ timeout: 30_000 });
       await page.getByRole('button', { name: 'New journey' }).click();
 
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await panel.getByLabel('What it checks').fill('A visitor is thanked');
       await panel.getByRole('button', { name: 'Record' }).click();
       await expect(canvas(page).locator('[data-plitzi-el="hello"]')).toBeVisible({ timeout: 30_000 });
@@ -109,7 +110,7 @@ describeTarget('builder', subject => {
       await capture('flow-recorded');
 
       await panel.getByRole('button', { name: 'Play', exact: true }).click();
-      await expect(panel.getByRole('status')).toContainText('Passed: 2 steps', { timeout: 30_000 });
+      await expect(panel.getByRole('status')).toContainText('Passed 2 steps', { timeout: 30_000 });
       await capture('flow-passed');
 
       await panel.getByRole('button', { name: 'Save', exact: true }).click();
@@ -119,18 +120,18 @@ describeTarget('builder', subject => {
 
     test('plays a flow up to the step pressed, and holds the page there', async ({ page, capture }) => {
       await openTests(page, subject.origin);
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await expect(panel.getByLabel('What it checks')).toHaveValue('A visitor says hello and is thanked');
 
       // The second step — the click — pressed: the flow plays to it, and the page holds as it leaves it.
       await panel.getByRole('listitem').nth(1).hover();
-      await panel.getByTitle('Play up to this step, and hold there').nth(1).click();
-      await expect(panel.getByText(/^Held here/)).toBeVisible({ timeout: 30_000 });
+      await panel.getByTitle('Play up to this step and pause').nth(1).click();
+      await expect(panel.getByText(/^Paused/)).toBeVisible({ timeout: 30_000 });
       await expect(canvas(page).locator('[data-plitzi-el="thanks"]')).toBeVisible();
       await capture('flow-held');
 
       await panel.getByRole('button', { name: 'Continue' }).click();
-      await expect(panel.getByRole('status')).toContainText('Passed: 4 steps', { timeout: 30_000 });
+      await expect(panel.getByRole('status')).toContainText('Passed 4 steps', { timeout: 30_000 });
     });
 
     test('opens the flow last chosen again after a reload, and plays at the pause asked for', async ({ page }) => {
@@ -139,7 +140,7 @@ describeTarget('builder', subject => {
       test.slow();
       await openTests(page, subject.origin);
       const flows = page.getByRole('region', { name: 'Journeys' });
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await flows.getByText('A visitor types their name on a phone').click();
       await expect(panel.getByLabel('What it checks')).toHaveValue('A visitor types their name on a phone');
 
@@ -164,7 +165,7 @@ describeTarget('builder', subject => {
       const flows = page.getByRole('region', { name: 'Journeys' });
       await expect(flows.getByText('Live')).toBeVisible();
       await capture('play-all-live');
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await expect(panel.getByText('1 of 3 journeys fail.')).toBeVisible({ timeout: 60_000 });
       await expect(flows.getByText('Passes', { exact: true })).toHaveCount(2);
       await expect(flows.getByText('Fails', { exact: true })).toHaveCount(1);
@@ -176,13 +177,13 @@ describeTarget('builder', subject => {
     test('says what is wrong with a step on the step itself, as it is written', async ({ page }) => {
       await openTests(page, subject.origin);
       await page.getByRole('button', { name: 'New journey' }).click();
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await panel.getByRole('combobox', { name: 'Add a step by hand' }).selectOption('expectPosition');
       await panel.getByRole('button', { name: 'Done' }).click();
 
       // Read as it is written, before it is saved: the step says it is no relation, on itself.
       await expect(panel.getByText(/is no relation/)).toBeVisible();
-      await expect(page.getByRole('tab', { name: /Journeys/ }).getByRole('img', { name: /to look at/ })).toBeVisible();
+      await expect(page.getByRole('tab', { name: /Journeys/ }).getByRole('img', { name: /to check/ })).toBeVisible();
     });
 
     test('stops every flow played in turn when asked, and says where they stand', async ({ page }) => {
@@ -193,7 +194,7 @@ describeTarget('builder', subject => {
       await expect(flows.getByText('Live')).toBeVisible();
       await page.getByRole('button', { name: 'Stop' }).first().click();
 
-      const panel = page.getByRole('region', { name: 'The journey chosen' });
+      const panel = page.getByRole('region', { name: 'Selected journey' });
       await expect(panel.getByText('Stopped.', { exact: true })).toBeVisible({ timeout: 30_000 });
       await expect(flows.getByText('Stopped', { exact: true }).first()).toBeVisible();
       await expect(page.getByRole('button', { name: 'Play all' })).toBeEnabled();
@@ -232,18 +233,18 @@ describeTarget('builder', subject => {
       // The count beside the heading: the journeys kept, of the plan's number.
       await expect(flows.getByText(/^\d+ \/ 3$/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'New journey' })).toBeDisabled();
-      await expect(flows.getByRole('status')).toContainText('The Free plan keeps 3 journeys per space');
+      await expect(flows.getByRole('status')).toContainText('The Free plan includes 3 journeys per space');
       await expect(flows.getByRole('link', { name: 'See the plans' })).toHaveAttribute(
         'href',
         'https://plitzi.test/pricing?plan=site'
       );
 
       // What the plan allows, and what is used of it: the journeys kept, the month's plays and when they come back.
-      const plan = page.getByRole('region', { name: 'What the plan allows' });
+      const plan = page.getByRole('region', { name: 'Plan limits' });
       await expect(plan).toContainText('Free plan');
-      await expect(plan).toContainText(/Journeys kept\s*\d+ of 3/);
+      await expect(plan).toContainText(/Journeys\s*\d+ of 3/);
       await expect(plan).toContainText('2 of 10');
-      await expect(plan).toContainText('8 left · they start again on 1 Nov');
+      await expect(plan).toContainText('8 left · resets on 1 Nov');
     });
 
     test('plays the flows on the server and replays a run step by step', async ({ page, capture }) => {

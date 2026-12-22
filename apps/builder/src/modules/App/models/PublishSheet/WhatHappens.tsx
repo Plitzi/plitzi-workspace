@@ -44,13 +44,13 @@ const willShow = ({
   }
 
   return keepsFirst
-    ? `your current changes, kept as the next ${label} version — and each one kept after it`
-    : `the latest ${label} version${revision === undefined ? '' : ` (v${String(revision)} now)`}, and each one kept after it`;
+    ? `your current changes, saved as the next ${label} version, and each new version after it`
+    : `the latest ${label} version${revision === undefined ? '' : ` (v${String(revision)} now)`}, and each new version after it`;
 };
 
 const nowShows = (target: SpaceTarget, served: SpaceServedVersion | undefined): string => {
   if (!served) {
-    return 'Nothing is published there yet.';
+    return 'Nothing has been published there yet.';
   }
 
   if (served.environment === 'main') {
@@ -93,8 +93,8 @@ const WhatHappens = ({
       {served?.environment === 'main' && environment !== 'main' && (
         <span className="text-ui-fg-subtle text-xs">
           {follows
-            ? `From then on, your edits reach it when you keep them as a new ${ENVIRONMENT_META[environment].label} version — Publish or Save version does.`
-            : 'From then on, your edits wait for your next publish: visitors no longer see them as you save.'}
+            ? `After that, your edits reach it when you save them as a new ${ENVIRONMENT_META[environment].label} version, with Publish or Save version.`
+            : 'After that, visitors see your edits only when you publish again, not as you save.'}
         </span>
       )}
       {served && comparing && <span className="text-ui-fg-subtle text-xs">Comparing with what it shows…</span>}
@@ -121,7 +121,7 @@ const WhatHappens = ({
           )}
         </div>
       )}
-      {checking && <span className="text-ui-fg-subtle text-xs">Asking what it needs…</span>}
+      {checking && <span className="text-ui-fg-subtle text-xs">Checking what it needs…</span>}
       {check && (
         <ul className="text-ui-fg-subtle flex flex-col gap-1 text-xs">
           <li className="flex gap-2">
@@ -135,20 +135,20 @@ const WhatHappens = ({
             <span>
               {needsDeploy
                 ? `Its copy on ${target.providerLabel} is deployed again: ${check.deploy.reasons.join('; ')}.`
-                : `No deploy needed: its copy on ${target.providerLabel} reads the version its domain shows.`}
+                : `No deploy needed: its copy on ${target.providerLabel} already uses the version its domain shows.`}
             </span>
           </li>
           {check.mode === 'spa' && check.serverFeatures.length > 0 && (
             <li className="flex gap-2">
               <i className="fa-solid fa-server mt-0.5 w-3 text-center" aria-hidden />
-              <span>Runs {check.serverFeatures.join(', ')} on Plitzi, from its own address.</span>
+              <span>Runs {check.serverFeatures.join(', ')} on Plitzi, at its own address.</span>
             </li>
           )}
           {needsDeploy && !target.atomic && (
             <li className="flex gap-2">
               <i className="fa-solid fa-triangle-exclamation mt-0.5 w-3 text-center text-amber-500" aria-hidden />
               <span>
-                {target.providerLabel} replaces the files one by one: for a moment a visitor may get some of each.
+                {target.providerLabel} replaces the files one by one, so visitors may briefly get a mix of old and new.
               </span>
             </li>
           )}

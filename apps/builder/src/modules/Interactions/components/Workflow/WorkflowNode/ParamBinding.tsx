@@ -74,7 +74,7 @@ const ParamBinding = ({ nodeId: nodeIdProp = '', id, value = '', onChange }: Par
 
   const finalNodes = useMemo<OptionGroup[]>(
     () => [
-      { label: 'Data Sources', options: fieldsDataSource },
+      { label: 'Data sources', options: fieldsDataSource },
       { label: 'Nodes', options: previewNodes }
     ],
     [fieldsDataSource, previewNodes]
@@ -130,7 +130,7 @@ const ParamBinding = ({ nodeId: nodeIdProp = '', id, value = '', onChange }: Par
       <Select2
         size="xs"
         clearable
-        placeholder="Select a Source"
+        placeholder="Select a source"
         value={node}
         onChange={handleChangeNode}
         options={finalNodes}
@@ -138,7 +138,7 @@ const ParamBinding = ({ nodeId: nodeIdProp = '', id, value = '', onChange }: Par
       {node && (
         <Select2
           size="xs"
-          placeholder="Select a Binding"
+          placeholder="Select a binding"
           value={nodeFullPath}
           onChange={handleChangePath}
           options={pathOptions}

@@ -10,7 +10,7 @@ import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
 const layoutFormSchema = z.object({
-  name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
+  name: z.string().min(3, { message: 'Too short' }).max(20, { message: 'Too long' }),
   pageFolder: z.string().optional(),
   tenant: siteFieldSchema
 });
@@ -29,7 +29,7 @@ export type LayoutFormProps = {
 };
 
 const LayoutForm = ({
-  name = 'New Layout',
+  name = 'New layout',
   pageFolder = '',
   pageFolders,
   tenant,
@@ -59,11 +59,11 @@ const LayoutForm = ({
         {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Create layout
         </Button>
       </Form.Footer>
     </Form>

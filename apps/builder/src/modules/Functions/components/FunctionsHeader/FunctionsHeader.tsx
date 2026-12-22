@@ -41,7 +41,8 @@ const FunctionsHeader = ({
         <span className="text-ui-fg-subtle text-xs tabular-nums">{declaredLabel(declared)}</span>
       </div>
       <p className="text-ui-fg-muted truncate text-xs">
-        Server code in TypeScript: tasks are steps any action runs, routes answer HTTP under <code>/fn</code>.
+        Server code in TypeScript. Tasks are steps that any action can run. Routes answer HTTP requests under{' '}
+        <code>/fn</code>.
       </p>
     </div>
     <div className="flex shrink-0 items-center gap-2">

@@ -23,10 +23,10 @@ export const SOLE_PAGES: Readonly<Record<SolePageType, SolePage>> = {
     name: 'maintenance page',
     icon: 'fa-solid fa-screwdriver-wrench',
     says: [
-      'While the space is under maintenance, its visitors see “{name}” at every address, sent with status 503. ' +
-        'Nothing of the space runs meanwhile, so it stands alone: no layout, form or action — text, pictures and ' +
+      'While the space is under maintenance, visitors see “{name}” at every address, with status 503. ' +
+        'Nothing else in the space runs in the meantime, so the page cannot use a layout, a form or an action: only text, pictures and ' +
         'links to other sites.',
-      'It has no address of its own, and is never indexed. To go under maintenance, publish it there.'
+      'It has no address of its own and search engines never index it. Publish it to the environment you want to put under maintenance.'
     ],
     current: maintenancePageOf
   },
@@ -34,10 +34,10 @@ export const SOLE_PAGES: Readonly<Record<SolePageType, SolePage>> = {
     name: 'unavailable page',
     icon: 'fa-solid fa-plug-circle-exclamation',
     says: [
-      'When the space cannot be served — its server unreachable, its data out of reach, or a provider the page ' +
-        'cannot go without failing — its visitors see “{name}” in the page’s place, at its address, sent with ' +
-        'status 503. Its settings choose which of those it is drawn for.',
-      'It has no data then: no provider of the server on it. It has no address of its own, and is never indexed.'
+      'When the space cannot be served because its server or data cannot be reached, or because a provider the page ' +
+        'needs has failed, visitors see “{name}” in place of the page, at the same address, with ' +
+        'status 503. Its settings say which of these cases it covers.',
+      'It has no data at that moment, so it cannot use a server provider. It has no address of its own and search engines never index it.'
     ],
     current: unavailablePageOf
   }

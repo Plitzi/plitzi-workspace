@@ -68,8 +68,8 @@ const QuotaMeter = () => {
       addToast(
         entry.level === 'over' ? (
           <div>
-            <b>{entry.label}</b> is over its limit ({format(entry.used)} of {format(entry.quota)}). Publishing is
-            refused until it is back under.
+            <b>{entry.label}</b> is over its limit ({format(entry.used)} of {format(entry.quota)}). You cannot publish
+            until it is back under the limit.
           </div>
         ) : (
           <div>
@@ -111,7 +111,7 @@ const QuotaMeter = () => {
       id="header-quota"
       role="button"
       tabIndex={0}
-      title="Elements in this space — click to see where they went"
+      title="Elements in this space. Click to see where they are used"
       className={clsx(
         'flex h-full cursor-pointer items-center gap-1.5 rounded-[5px] px-2 text-xs whitespace-nowrap select-none',
         'hover:bg-ui-hover transition-colors',

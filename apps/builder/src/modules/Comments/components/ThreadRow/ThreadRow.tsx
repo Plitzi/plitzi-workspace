@@ -10,7 +10,7 @@ import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
 export type ThreadRowProps = {
   thread: CommentThread;
-  /** The element it is on, as the canvas names it — or that it is gone. */
+  /** The element it is pinned to, as the canvas names it — or that it is gone. */
   label: string;
   removed: boolean;
   /** It waits on the reader: assigned to them, or naming them. */
@@ -50,7 +50,7 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
             {onLink && (
               <span
                 className="ml-auto inline-flex min-w-0 items-center gap-1 rounded bg-sky-100 px-1.5 py-px text-[11px] font-medium text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"
-                title={`On the review link for ${onLink}: that client sees it`}
+                title={`On the review link for ${onLink}, who can see it`}
               >
                 <i className="fa-solid fa-link text-[9px]" aria-hidden />
                 <span className="truncate">{onLink}</span>
@@ -79,7 +79,7 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
             </span>
           )}
           <span className="text-ui-fg-subtle flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
-            <span className="flex min-w-0 items-center gap-1" title="The element it is on">
+            <span className="flex min-w-0 items-center gap-1" title="The element it is pinned to">
               <i className="fa-solid fa-crosshairs text-[9px]" aria-hidden />
               <span className={clsx('truncate', { 'line-through': removed })}>
                 {label}

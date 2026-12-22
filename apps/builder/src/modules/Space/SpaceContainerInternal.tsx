@@ -51,11 +51,14 @@ const SpaceContainerInternal = ({ children }: SpaceContainerInternalProps) => {
     (params: { goal?: unknown }) => {
       const { goal } = params;
       if (!isGoalName(goal)) {
-        addToast(`reachGoal was given ${JSON.stringify(goal)}, which is not a goal's name: nothing would be counted.`, {
-          appeareance: 'warning',
-          autoDismiss: true,
-          placement: 'top-right'
-        });
+        addToast(
+          `reachGoal was given ${JSON.stringify(goal)}, which is not the name of a goal, so nothing would be counted.`,
+          {
+            appeareance: 'warning',
+            autoDismiss: true,
+            placement: 'top-right'
+          }
+        );
 
         return;
       }

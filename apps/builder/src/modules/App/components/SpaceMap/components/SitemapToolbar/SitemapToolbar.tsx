@@ -55,7 +55,7 @@ const SitemapToolbar = ({
   const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
   const folders = folderCount === 1 ? '1 folder' : `${folderCount} folders`;
   const actions = actionCount === 1 ? '1 action' : `${actionCount} actions`;
-  const matches = matchCount === 0 ? 'No match' : `${matchIndex + 1} of ${matchCount}`;
+  const matches = matchCount === 0 ? 'No matches' : `${matchIndex + 1} of ${matchCount}`;
 
   return (
     <div
@@ -69,7 +69,7 @@ const SitemapToolbar = ({
           placeholder="Find a page or an action"
           value={query}
           onChange={onQueryChange}
-          title="Enter for the next match, Shift+Enter for the previous one"
+          title="Press Enter for the next match, Shift+Enter for the previous one"
         >
           <Input.Icon icon="fa-solid fa-magnifying-glass" />
         </Input>

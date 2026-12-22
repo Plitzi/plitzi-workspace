@@ -20,7 +20,7 @@ export const pageProtection = (attributes: Record<string, unknown>): Protection 
       ? `Only for visitors with ${access.permissions.join(', ')}`
       : 'Only for signed-in visitors';
   // Answered as if it did not exist to everyone else: not even its path is told.
-  const others = notFoundWhenRefused(attributes) ? ' — a 404 to everyone else' : '';
+  const others = notFoundWhenRefused(attributes) ? '. Everyone else gets a 404' : '';
 
   return { says: `${who}${others}`, whole: true };
 };

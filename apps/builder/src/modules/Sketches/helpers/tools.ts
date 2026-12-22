@@ -37,14 +37,14 @@ const LETTERED: readonly (readonly SketchToolEntry[])[] = [
     { tool: 'hand', icon: 'fa-regular fa-hand', label: 'Move the view (or hold space)', key: 'h' }
   ],
   [
-    { tool: 'page', icon: 'fa-regular fa-file', label: 'A page: click where it goes', key: 'p' },
-    { tool: 'layer', icon: 'fa-regular fa-square-plus', label: 'A layer: click on a page', key: 'a' },
-    { tool: 'note', icon: 'fa-regular fa-note-sticky', label: 'A note: click where it goes', key: 'n' }
+    { tool: 'page', icon: 'fa-regular fa-file', label: 'Page: click where to place it', key: 'p' },
+    { tool: 'layer', icon: 'fa-regular fa-square-plus', label: 'Layer: click on a page', key: 'a' },
+    { tool: 'note', icon: 'fa-regular fa-note-sticky', label: 'Note: click where to place it', key: 'n' }
   ],
   KIND_TOOLS.map(entry => ({
     tool: entry.kind,
     icon: entry.icon,
-    label: `${entry.label} — click on a page`,
+    label: `${entry.label}: click on a page`,
     ...(TOOL_KEY_OF[entry.kind] ? { key: TOOL_KEY_OF[entry.kind] } : {})
   }))
 ];

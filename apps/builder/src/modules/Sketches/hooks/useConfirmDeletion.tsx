@@ -1,6 +1,8 @@
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+
 import type { SketchAuthor } from '@plitzi/sdk-shared/sketch';
 
 export type DeletionAsked = {
@@ -27,13 +29,13 @@ const useConfirmDeletion = () => {
   return useCallback(
     async ({ kind, title, by, viewerId, pages, threads = 0 }: DeletionAsked): Promise<boolean> => {
       const whose = by.userId !== viewerId && by.name ? `${by.name} made it. ` : '';
-      const threadsGo = threads === 1 ? 'comment thread goes' : `${String(threads)} comment threads go`;
+      const threadsGo = threads === 1 ? 'comment thread' : `${String(threads)} comment threads`;
       const withIt =
         kind === 'sketch'
-          ? `Its ${pages === 1 ? 'page' : `${String(pages ?? 0)} pages`}, their pictures and comment threads go with it. This cannot be undone.`
+          ? `Its ${pages === 1 ? 'page' : `${String(pages ?? 0)} pages`}, their pictures and their comments will be deleted too. This cannot be undone.`
           : kind === 'page'
-            ? `Its ${threadsGo} with it: ⌘Z brings the page back, not ${threads === 1 ? 'it' : 'them'}.`
-            : `Their pages' ${threadsGo} with them: ⌘Z brings them back, not ${threads === 1 ? 'it' : 'them'}.`;
+            ? `Its ${threadsGo} will be deleted too. ⌘Z brings back the page, but not its comments.`
+            : `The ${threadsGo} on their pages will be deleted too. ⌘Z brings them back, but not the comments.`;
       const asked = kind === 'selection' ? `Delete ${title}?` : `Delete the ${kind} “${title}”?`;
       const answer: unknown = await showDialog(
         <Modal.Header>
@@ -42,9 +44,8 @@ const useConfirmDeletion = () => {
         <Modal.Body>
           <p className="text-sm">{`${whose}${withIt}`}</p>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        true
+        confirmFooter('Delete', true),
+        { size: 'sm' }
       );
 
       return answer === true;

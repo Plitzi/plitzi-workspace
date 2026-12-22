@@ -72,7 +72,7 @@ export const platformFetch = versionedFetch(async (input: URL | RequestInfo, ini
     hearPlatform({
       kind: 'outdated',
       message:
-        isRecord(body) && typeof body.error === 'string' ? body.error : 'This builder is older than Plitzi takes.'
+        isRecord(body) && typeof body.error === 'string' ? body.error : 'This version of the builder is out of date.'
     });
   }
 

@@ -191,7 +191,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
 
   return (
     <section
-      aria-label="The journey chosen"
+      aria-label="Selected journey"
       className={clsx(
         'border-ui-line bg-ui-panel flex shrink-0 flex-col overflow-hidden rounded-xl border',
         // As tall as what it holds, up to a share of the room — the page above keeps the rest; the log of every flow a
@@ -207,7 +207,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 size="sm"
                 name="title"
                 aria-label="What it checks"
-                placeholder="What it checks: a visitor orders a loaf on their phone"
+                placeholder="What it checks, e.g. a visitor orders a loaf on their phone"
                 value={flow.title}
                 disabled={locked}
                 onChange={handleTitle}
@@ -261,7 +261,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 'rounded-md ring-2 ring-amber-400 ring-offset-1 ring-offset-white dark:ring-offset-zinc-900':
                   startWarnings.length > 0
               })}
-              title={startWarnings.join(' ') || 'Who it plays as: a guest, or a test account signed in'}
+              title={startWarnings.join(' ') || 'Who plays it: a guest or a test account'}
               value={flow.as ?? ''}
               disabled={locked}
               onChange={handleAs}
@@ -277,9 +277,9 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
         ) : (
           <>
             <span className="text-ui-fg truncate text-sm font-semibold">
-              {view === 'run' ? 'Every journey, in turn' : 'No journey chosen'}
+              {view === 'run' ? 'All journeys, one by one' : 'No journey selected'}
             </span>
-            {view === 'run' && <span className="text-ui-fg-subtle truncate text-xs">— each as a new visitor</span>}
+            {view === 'run' && <span className="text-ui-fg-subtle truncate text-xs">Each as a new visitor</span>}
           </>
         )}
         <span
@@ -360,8 +360,8 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
             className="text-ui-fg-muted flex items-center gap-1.5 text-xs"
             title={
               playingAll
-                ? 'Playing them all waits for no step: the pause is for watching one journey.'
-                : 'How long a play waits between two steps, so each can be seen working on the page. 0 plays them at once.'
+                ? 'The pause only applies when you play a single journey.'
+                : 'How long to wait between steps, so that you can follow them on the page. With 0 there is no wait.'
             }
           >
             <i className="fa-solid fa-stopwatch text-ui-fg-subtle" />
@@ -401,16 +401,16 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
             size="xs"
             intent={checking ? 'primary' : 'secondary'}
             disabled={mode === 'playing' || !mayTest}
-            title="Click something on the page that must show"
+            title="Click something that must be on the page"
             onClick={handleCheck}
           >
             <Button.Icon icon="fa-solid fa-circle-check" />
-            {checking ? 'Pick on the page…' : 'Add a check'}
+            {checking ? 'Choose on the page…' : 'Add a check'}
           </Button>
           {!locked && (
             <div className="w-52">
               <Select size="xs" name="add" value="" aria-label="Add a step by hand" onChange={handleAddByHand}>
-                <option value="">+ Add a step by hand…</option>
+                <option value="">+ Add a step manually…</option>
                 {Object.entries(STEP_KINDS).map(([kind, each]) => (
                   <option key={kind} value={kind}>
                     {each.label}
@@ -495,7 +495,8 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 <ul className="flex flex-col gap-0.5">
                   {placed.page.map(said => (
                     <li key={said}>
-                      <b className="font-semibold">Starts on {flow.page}:</b> {said} Choose one of its pages above.
+                      <b className="font-semibold">Starts on {flow.page}:</b> {said} Choose one of the space’s pages
+                      above.
                     </li>
                   ))}
                   {placed.device.map(said => (
@@ -506,7 +507,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                   {placed.other.map(said => (
                     <li key={said}>{said}</li>
                   ))}
-                  <li className="text-amber-700 dark:text-amber-300">A snapshot waits until it is fixed.</li>
+                  <li className="text-amber-700 dark:text-amber-300">You cannot save a version until it is fixed.</li>
                 </ul>
               </div>
             )}
@@ -523,7 +524,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                     </li>
                   ))}
                   <li className="text-amber-700 dark:text-amber-300">
-                    It still plays, and a snapshot does not wait on it.
+                    It still plays, and does not stop you from saving a version.
                   </li>
                 </ul>
               </div>
@@ -533,7 +534,8 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 role="status"
                 className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-200 rounded-md px-2.5 py-1.5 text-xs"
               >
-                Held here: the page above is as this step leaves it. Next step plays one more; Continue plays the rest.
+                Paused. The page above shows the result of this step. Next step plays one more, and Continue plays the
+                rest.
               </div>
             )}
             <StartState state={flow.given?.state} locked={locked} onChange={handleGiven} />
@@ -542,7 +544,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 <span className="text-ui-fg text-sm font-medium">No steps yet</span>
                 <span className="text-ui-fg-subtle text-xs">
                   Press <b>Record</b> and use the page as a visitor would, then <b>Add a check</b> and click what must
-                  show.
+                  be shown.
                 </span>
               </div>
             ) : (
@@ -566,7 +568,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
         </div>
       ) : (
         <div className="text-ui-fg-subtle flex grow items-center justify-center px-6 text-center text-sm">
-          Choose a journey to see it played on the page — or start a new one and write it by using the page.
+          Choose a journey to play it on the page, or start a new one and record it by using the page.
         </div>
       )}
     </section>

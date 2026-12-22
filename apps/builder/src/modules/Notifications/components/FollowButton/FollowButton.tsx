@@ -44,7 +44,11 @@ const FollowButton = ({ target }: FollowButtonProps) => {
       type="button"
       className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer px-1 text-[11px]"
       aria-pressed={following}
-      title={following ? 'You hear when someone changes it: stop following' : 'Hear when someone else changes it'}
+      title={
+        following
+          ? 'You are notified when someone changes it. Stop following'
+          : 'Get notified when someone else changes it'
+      }
       onClick={handleToggle}
     >
       <i className={following ? 'fa-solid fa-bell mr-1' : 'fa-regular fa-bell mr-1'} aria-hidden />

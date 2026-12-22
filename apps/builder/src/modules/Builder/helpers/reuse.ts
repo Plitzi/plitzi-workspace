@@ -5,6 +5,6 @@
  * What tells them apart is what happens after: a component stays linked, a snippet is a copy.
  */
 export const REUSE = {
-  component: { icon: 'fa-solid fa-cube', hint: 'reusable, and editing it updates every instance' },
-  snippet: { icon: 'fa-solid fa-object-group', hint: 'a copy to drop anywhere, not linked to where it came from' }
+  component: { icon: 'fa-solid fa-cube', hint: 'reusable: editing it updates every instance' },
+  snippet: { icon: 'fa-solid fa-object-group', hint: 'a copy to use anywhere, not linked to the original' }
 } as const;

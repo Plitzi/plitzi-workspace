@@ -17,12 +17,12 @@ const NO_STATE: Record<string, unknown> = {};
 type Mode = 'table' | 'json';
 
 /** What the signs in each column say, on its heading: a legend over the list took five lines of a narrow panel. */
-const KEY_MEANS = '{3}: an object of 3 keys · [3]: a list of 3 · a folder: paths under it the space names';
+const KEY_MEANS = '{3}: an object with 3 keys · [3]: a list of 3 · a folder: it has paths under it';
 const KEPT_MEANS =
-  "Kept between visits, as the space's settings say. A check: kept · a server: the server draws it too · a globe: the browser keeps it · a dash: not kept";
+  "Whether it is kept between visits, set in the space's settings. Check: kept · server: also used by the server · globe: kept for the browser · dash: not kept";
 
 const MODES: { mode: Mode; label: string; hint: string }[] = [
-  { mode: 'table', label: 'Table', hint: 'A row per key; unfolded, the paths under it' },
+  { mode: 'table', label: 'Table', hint: 'One row per key. Expand it to see the paths under it' },
   { mode: 'json', label: 'JSON', hint: 'The whole state as JSON' }
 ];
 
@@ -131,7 +131,7 @@ const StateTab = () => {
             <span className="cursor-help text-center" title={KEPT_MEANS}>
               Kept
             </span>
-            <span className="text-right" title="How many elements read it / write it">
+            <span className="text-right" title="Elements that read it / write it">
               R / W
             </span>
           </div>
@@ -150,7 +150,7 @@ const StateTab = () => {
           {loose.length > 0 && (
             <section className="mt-2 flex flex-col">
               <h6 className="text-ui-fg-subtle flex h-7 items-center justify-between px-2 text-[11px] font-semibold tracking-wider uppercase">
-                In the state, named by nothing
+                In the state, but not used
                 <span className="font-normal tabular-nums">{loose.length}</span>
               </h6>
               {loose.map(row)}
@@ -171,7 +171,7 @@ const StateTab = () => {
             </h6>
             {changes.length === 0 && (
               <p className="text-ui-fg-subtle px-2 pb-2 text-xs">
-                Use the page on the canvas: what it changes shows here.
+                Use the page on the canvas, and its changes appear here.
               </p>
             )}
             {changes.map(change => (

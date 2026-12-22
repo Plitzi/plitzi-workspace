@@ -66,7 +66,7 @@ const AskAgent = ({ sketch, page }: AskAgentProps) => {
         size="xs"
         intent="secondary"
         iconPlacement="before"
-        title="Ask an agent to draw it here: it joins as a collaborator"
+        title="Ask an agent to draw it here, as a collaborator"
         aria-label="Ask an agent"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -87,7 +87,7 @@ const AskAgent = ({ sketch, page }: AskAgentProps) => {
           <TextArea
             size="sm"
             rows={3}
-            aria-label="What it should make"
+            aria-label="What it should create"
             placeholder="A pricing page with three plans and a comparison, in our colours…"
             value={ask}
             autoFocus
@@ -104,13 +104,15 @@ const AskAgent = ({ sketch, page }: AskAgentProps) => {
             </Button>
             {copied !== undefined && (
               <span className="text-ui-fg-subtle text-xs" aria-live="polite">
-                {copied ? 'Copied: paste it in your agent.' : 'The browser did not copy it: select it above.'}
+                {copied
+                  ? 'Copied. Paste it in your agent.'
+                  : 'The browser could not copy it. Select it above and copy it.'}
               </span>
             )}
           </div>
           <p className="text-ui-fg-subtle text-xs">
-            Not connected yet? Agent, in the header, sets it up once. It joins as a collaborator: what it draws is
-            played here as a cursor, and stays a sketch until you choose a page.
+            Not connected yet? Set it up once with Agent, in the header. It joins as a collaborator, and you see its
+            cursor as it draws. Its work stays in the sketch until you choose a page.
           </p>
         </div>
       )}

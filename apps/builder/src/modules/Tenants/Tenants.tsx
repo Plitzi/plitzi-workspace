@@ -32,9 +32,12 @@ const Tenants = () => {
   return (
     <ViewPage
       title="Tenants"
-      description="Serve many tenants from this space: each with its brand, its own people and its own address, every one on the pages you build here."
+      description="Serve many tenants from this space. Each has its own brand, people and address, and they all use the pages you build here."
     >
-      <PlanNotice capability="tenants" meanwhile="Tenants keep being served; a new one is refused until then." />
+      <PlanNotice
+        capability="tenants"
+        meanwhile="Existing tenants keep working, but you cannot add new ones until then."
+      />
       {checked && !checked.ok && <Notice tone="danger">{checked.problem}</Notice>}
       {/* Once it serves them, the tenants come first: they are what a person comes here for. */}
       {contract && tenancy?.enabled && <TenantList contract={contract} />}

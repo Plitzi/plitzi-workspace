@@ -18,7 +18,7 @@ const PageHeader = () => {
     <button
       type="button"
       className="focus-visible:ring-primary-500 flex h-8 w-31.5 min-w-16 shrink cursor-pointer items-center gap-1 rounded-md text-left text-xs outline-none select-none focus-visible:ring-2"
-      title={`${pageLabel} — open the pages`}
+      title={`${pageLabel}. Open the Pages panel`}
       onClick={handleClick}
     >
       {!isHome && <i className="fa-solid fa-file" />}

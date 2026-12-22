@@ -57,7 +57,7 @@ const ReviewDecision = ({ reviewId, onDecided }: ReviewDecisionProps) => {
         size="xs"
         rows={2}
         aria-label="Your note"
-        placeholder="A word with your verdict — what should change, when you ask for changes; why, when you reject it"
+        placeholder="A note with your decision: what should change, or why you reject it"
         value={note}
         onChange={handleNote}
       />
@@ -69,7 +69,7 @@ const ReviewDecision = ({ reviewId, onDecided }: ReviewDecisionProps) => {
           size="xs"
           intent="secondary"
           disabled={sending || !note.trim()}
-          title={note.trim() ? undefined : 'Say what should change first'}
+          title={note.trim() ? undefined : 'First write what should change'}
           onClick={handleChanges}
         >
           Ask for changes

@@ -64,7 +64,7 @@ describe('branches in the builder', () => {
       href: 'https://app.test/spaces/7/update?panel=layers'
     });
     expect(closedNotice(draftUrlAfter('https://app.test/x?branch=old', { name: 'old', how: 'gone' }))?.text).toBe(
-      'The branch old is not open any more: it was merged or removed. You are on the draft now.'
+      'The branch old is no longer open. It was merged or removed. You are on the draft now.'
     );
     expect(closedNotice('https://app.test/spaces/7/update')).toBeUndefined();
   });
@@ -337,9 +337,9 @@ describe('the branch graph', () => {
 
 describe('overlapsSaid', () => {
   it('counts the branches changing the same in a short line, every name said on hover', () => {
-    expect(overlapsSaid(['menu'])).toBe('Changes the same as menu');
-    expect(overlapsSaid(['a', 'b', 'c'])).toBe('Changes the same as 3 branches: a, b, c');
-    expect(overlapsNamed(['a', 'b'])).toBe('a, b. Whichever merges second chooses what stays.');
+    expect(overlapsSaid(['menu'])).toBe('Changes the same things as menu');
+    expect(overlapsSaid(['a', 'b', 'c'])).toBe('Changes the same things as 3 branches: a, b, c');
+    expect(overlapsNamed(['a', 'b'])).toBe('a, b. Whoever merges second chooses what to keep.');
   });
 });
 

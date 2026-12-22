@@ -37,27 +37,27 @@ const TriggerChip = ({ trigger }: { trigger: SpaceMapTrigger }) => {
       );
     case 'webhook':
       return trigger.signed ? (
-        <SitemapChip icon="fa-solid fa-lock" title="Its sender is checked by a signature">
+        <SitemapChip icon="fa-solid fa-lock" title="The sender is checked by its signature">
           {`Webhook${off}`}
         </SitemapChip>
       ) : (
         <SitemapChip
           icon="fa-solid fa-lock-open"
           className={CAUTION}
-          title="No signature checked: anybody who learns its address can run it"
+          title="No signature is checked: anyone who knows the address can run it"
         >
           {`Webhook${off}`}
         </SitemapChip>
       );
     case 'render':
       return (
-        <SitemapChip icon="fa-solid fa-server" title="Read while a page is built">
+        <SitemapChip icon="fa-solid fa-server" title="Runs while a page is built">
           {`Page data${off}`}
         </SitemapChip>
       );
     case 'later':
       return (
-        <SitemapChip icon="fa-regular fa-hourglass" title="Started for later — by a hook or by another run">
+        <SitemapChip icon="fa-regular fa-hourglass" title="Scheduled by a hook or by another run">
           {`Later${off}`}
         </SitemapChip>
       );
@@ -65,7 +65,7 @@ const TriggerChip = ({ trigger }: { trigger: SpaceMapTrigger }) => {
       return <SitemapChip icon="fa-solid fa-gears">{`${trigger.name ?? 'Custom'}${off}`}</SitemapChip>;
     case 'call':
       return (
-        <SitemapChip icon="fa-solid fa-bolt" title="Who may run it">
+        <SitemapChip icon="fa-solid fa-bolt" title="Who can run it">
           {`${ACCESS_SAID[trigger.access ?? ''] ?? 'Called'}${off}`}
         </SitemapChip>
       );
@@ -120,7 +120,9 @@ const MapActionNode = ({ entry, selected, onOpen }: MapActionNodeProps) => {
         </div>
         {onOpen && (
           <div
-            className={clsx('flex shrink-0 items-center', { 'opacity-0 group-hover:opacity-100': !selected })}
+            className={clsx('flex shrink-0 items-center', {
+              'opacity-0 group-hover:opacity-100 focus-within:opacity-100': !selected
+            })}
             onPointerDown={keepPress}
           >
             <button type="button" className={ACTION} title="Open its editor" onClick={handleOpen}>
@@ -135,7 +137,7 @@ const MapActionNode = ({ entry, selected, onOpen }: MapActionNodeProps) => {
           <TriggerChip key={`${trigger.type}-${String(index)}`} trigger={trigger} />
         ))}
         {action.hooks.length > 0 && (
-          <SitemapChip icon="fa-regular fa-bell" title="The tenant events the space hands to it">
+          <SitemapChip icon="fa-regular fa-bell" title="The tenant events that run it">
             {action.hooks.join(', ')}
           </SitemapChip>
         )}

@@ -24,8 +24,8 @@ const FIGURE: Record<QuotaLevel, string> = {
 const METRIC: Record<QuotaReading['metric'], string> = { elements: 'Elements', views: 'Page views' };
 
 const SCOPES: { scope: QuotaReading['scope']; title: string; hint: string }[] = [
-  { scope: 'space', title: 'This space', hint: 'What this space holds and its visitors spent' },
-  { scope: 'account', title: 'The account', hint: 'Every space of the account, this one included' }
+  { scope: 'space', title: 'This space', hint: 'What this space holds and what its visitors have used' },
+  { scope: 'account', title: 'The account', hint: 'Every space in the account, including this one' }
 ];
 
 /** How many rows a ranking shows before it is asked for the rest: the heaviest, which are the ones that matter. */
@@ -156,7 +156,7 @@ const QuotaBreakdown = ({ readings, spaceId, liveElements }: QuotaBreakdownProps
           {refillsPeriodically(readings) && (
             <>
               <span aria-hidden>·</span>
-              <span>Page views start again on {dayOf(usage.periodEndsAt)}</span>
+              <span>Page views reset on {dayOf(usage.periodEndsAt)}</span>
             </>
           )}
         </p>
@@ -196,14 +196,14 @@ const QuotaBreakdown = ({ readings, spaceId, liveElements }: QuotaBreakdownProps
             )
           }
         >
-          {loading && <p className="text-ui-fg-subtle text-[11px]">Reading this space’s page views…</p>}
+          {loading && <p className="text-ui-fg-subtle text-[11px]">Loading this space’s page views…</p>}
           {error && (
             <p className="text-[11px] text-amber-600 dark:text-amber-400">
-              This space’s page views could not be read ({error}). The figures above are not affected.
+              This space’s page views could not be loaded ({error}). The figures above are not affected.
             </p>
           )}
           {usage && usage.pages.length === 0 && (
-            <p className="text-ui-fg-subtle text-[11px]">No page has been visited this period.</p>
+            <p className="text-ui-fg-subtle text-[11px]">No page views in this period.</p>
           )}
           {usage && usage.pages.length > 0 && (
             <Ranking rows={usage.pages.map(page => ({ name: page.path, value: page.views }))} mono />
@@ -211,7 +211,7 @@ const QuotaBreakdown = ({ readings, spaceId, liveElements }: QuotaBreakdownProps
           {usage && spaceViews !== undefined && usage.pagesTotal < spaceViews && (
             <p className="text-ui-fg-subtle border-ui-line border-t pt-2 text-[11px]">
               The pages add up to {format(usage.pagesTotal)} of {format(spaceViews)}: data refreshes and server actions
-              are counted for the space, not for a page.
+              count towards the space, not a page.
             </p>
           )}
         </Panel>

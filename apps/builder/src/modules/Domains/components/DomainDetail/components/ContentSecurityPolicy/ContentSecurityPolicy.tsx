@@ -67,7 +67,7 @@ const ContentSecurityPolicy = ({
       {
         value: 'inherit',
         label: 'Plitzi’s default',
-        description: `${CSP_MODE_WORDS[defaultMode].label} now, and whatever Plitzi holds a domain to later.`
+        description: `${CSP_MODE_WORDS[defaultMode].label} for now. It follows Plitzi’s default if that changes.`
       },
       ...CSP_MODES.map(each => ({
         value: each,
@@ -109,10 +109,10 @@ const ContentSecurityPolicy = ({
       setMode(saved.cspMode ?? 'inherit');
       setFields(fieldsOf(saved.contentSecurity));
       setUpgrade(saved.contentSecurity.upgradeInsecureRequests === true);
-      setSaid({ tone: 'success', words: `Saved. ${domain} is held to it now.` });
+      setSaid({ tone: 'success', words: `Saved. It now applies to ${domain}.` });
       onSaved();
     } else {
-      setSaid({ tone: 'danger', words: messageOf(response.error, 'It was not saved.') });
+      setSaid({ tone: 'danger', words: messageOf(response.error, 'It could not be saved.') });
     }
   }, [asked, domain, mode, mutate, onSaved]);
 
@@ -122,11 +122,13 @@ const ContentSecurityPolicy = ({
     <ViewSection
       id="content-security-policy"
       title="Content-Security-Policy"
-      description="What this domain’s pages may run and load, and whether what breaks it is reported or refused. Each domain has its own: what one loads never decides another’s."
+      description="What this domain’s pages can run and load, and whether anything else is reported or blocked. Each domain has its own policy."
       rows
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-ui-fg-subtle text-xs">Applies to the published site at once; no publish needed.</span>
+          <span className="text-ui-fg-subtle text-xs">
+            Applies to the published site straight away, without publishing.
+          </span>
           <Button size="sm" disabled={saving || !changed} onClick={handleSaveClick}>
             {saving ? 'Saving…' : 'Save'}
           </Button>
@@ -136,29 +138,30 @@ const ContentSecurityPolicy = ({
       <div className="flex flex-col gap-3 px-5 py-4">
         <ChoiceCards
           name="cspMode"
-          label={`Content-Security-Policy mode of ${domain}`}
+          label={`Content-Security-Policy mode for ${domain}`}
           options={options}
           value={mode}
           onChange={handleMode}
         />
         {chosen === 'enforce' && wouldRefuse > 0 && (
           <Notice tone="caution">
-            {`${String(wouldRefuse)} ${wouldRefuse === 1 ? 'thing' : 'things'} reported on ${domain} this week would be refused: check the list below before you enforce it.`}
+            {`${String(wouldRefuse)} ${wouldRefuse === 1 ? 'thing' : 'things'} reported on ${domain} this week would be blocked. Check the list below before you enforce the policy.`}
           </Notice>
         )}
       </div>
-      <SettingGroup title="What its pages may run and load">
+      <SettingGroup title="What its pages can run and load">
         <span className="text-ui-fg-subtle px-5 pt-2 text-xs leading-relaxed">
-          Beside this domain itself — addresses (https://cdn.example.com, *.example.com), data:, blob: or
-          &apos;none&apos;. Listing scripts replaces Plitzi’s trust in what the site’s own scripts load: add every
-          script source the pages use; Plitzi keeps its own. Empty, each says what Plitzi sends.
+          Add sources besides this domain: addresses (https://cdn.example.com, *.example.com), data:, blob: or
+          &apos;none&apos;. If you list script sources, list every one the pages use, because scripts loaded by your own
+          scripts are no longer trusted automatically. Plitzi’s own sources are always included. Leave a field empty to
+          use Plitzi’s value.
         </span>
         {CONTENT_SECURITY_DIRECTIVES.map(directive => (
           <SourceField key={directive} directive={directive} value={fields[directive] ?? ''} onChange={handleField} />
         ))}
         <SettingRow
           label="Upgrade http requests to https"
-          description="Every http: address a page asks for is asked over https instead — an old image or script link included."
+          description="Every http: address on a page is loaded over https instead, including old image and script links."
           htmlFor="upgradeInsecureRequests"
         >
           <div className="flex justify-end">

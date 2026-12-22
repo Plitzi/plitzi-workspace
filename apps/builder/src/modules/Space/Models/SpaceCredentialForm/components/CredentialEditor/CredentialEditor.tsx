@@ -41,10 +41,10 @@ const CredentialEditor = ({ provider, name, editing, onChangeProvider, onClose, 
             <ProviderSummary provider={provider} onChange={onChangeProvider} />
             {editing && (
               <span className="text-ui-fg-subtle text-xs">
-                Its values are never shown back. Enter them all again: saving replaces every one.
+                Saved values are never shown. Enter them all again, because saving replaces every one.
               </span>
             )}
-            <Form.Input name="name" label="Name" size="xs" placeholder="What you will know it by" />
+            <Form.Input name="name" label="Name" size="xs" placeholder="A name to recognise it by" />
             {open && <NamedValues />}
             {!open && <CredentialFields provider={provider} />}
           </div>

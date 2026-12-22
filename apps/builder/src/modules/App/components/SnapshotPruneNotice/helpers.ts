@@ -17,5 +17,5 @@ export const pruneSentence = (prune: NextPrune): string => {
 
   const kept = prune.keep === 0 ? 'keeps no unpublished versions' : `keeps ${String(prune.keep)} unpublished versions`;
 
-  return `This space's plan ${kept}: saving this one removes ${prune.removes.map(snapshotName).join(', ')}. A version a domain shows is always kept.`;
+  return `This space's plan ${kept}. Saving this one removes ${prune.removes.map(snapshotName).join(', ')}. Versions shown on a domain are always kept.`;
 };

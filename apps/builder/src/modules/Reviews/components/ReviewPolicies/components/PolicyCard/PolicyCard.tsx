@@ -127,7 +127,7 @@ const PolicyCard = ({ environment, policy, editable, last, onChange }: PolicyCar
             </div>
             <label htmlFor={`client-approval-${environment}`} className="flex cursor-pointer items-center gap-2">
               <span className="flex min-w-0 grow flex-col">
-                <span className="text-ui-fg text-[11px] font-medium">The client approves too</span>
+                <span className="text-ui-fg text-[11px] font-medium">The client must also approve</span>
                 <span className="text-ui-fg-subtle text-[11px]">From a review link, without an account.</span>
               </span>
               <Switch

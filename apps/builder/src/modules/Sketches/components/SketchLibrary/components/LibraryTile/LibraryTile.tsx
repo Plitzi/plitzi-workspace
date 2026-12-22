@@ -42,7 +42,7 @@ const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, actions,
       <button
         type="button"
         draggable
-        title={`${what} — click to put it down, or drag it where it goes`}
+        title={`${what}. Click to add, or drag it to a place`}
         className="hover:bg-ui-hover flex w-full cursor-grab flex-col gap-1.5 rounded-lg p-1.5 text-left"
         onClick={handlePick}
         onDragStart={handleDragStart}
@@ -55,9 +55,9 @@ const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, actions,
       {onStar && (
         <button
           type="button"
-          aria-label={starred ? `Unstar ${title}` : `Star ${title}: it shows first`}
+          aria-label={starred ? `Unstar ${title}` : `Star ${title} to show it first`}
           aria-pressed={starred}
-          title={starred ? 'Starred: it shows first' : 'Star it: it shows first'}
+          title={starred ? 'Starred: shown first' : 'Star it to show it first'}
           className={clsx(
             'bg-ui-panel absolute top-2.5 right-2.5 flex size-6 cursor-pointer items-center justify-center rounded-md text-xs shadow-sm',
             {

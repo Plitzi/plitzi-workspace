@@ -61,7 +61,7 @@ const MaintenanceRow = ({ entry, working, onBegin, onEnd }: MaintenanceRowProps)
       {!since && (
         <div className="flex flex-col gap-2">
           <label className="text-ui-fg-muted flex flex-col gap-1 text-xs">
-            What visitors are told
+            Message to visitors
             <input
               type="text"
               value={said}
@@ -72,7 +72,7 @@ const MaintenanceRow = ({ entry, working, onBegin, onEnd }: MaintenanceRowProps)
           </label>
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-ui-fg-muted flex flex-col gap-1 text-xs">
-              Expected back, your time
+              Expected back (your time)
               <input
                 type="datetime-local"
                 value={ends}

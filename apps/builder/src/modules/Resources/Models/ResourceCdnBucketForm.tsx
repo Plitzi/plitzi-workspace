@@ -24,6 +24,8 @@ export type ResourceCdnBucketFormProps = {
   region?: string;
   visibility?: CdnVisibility;
   domain?: string;
+  /** What its button does, in words: making one, or saving the one there is. */
+  submitLabel?: string;
   onClose?: (e?: MouseEvent) => void;
   onSubmit?: (e: MouseEvent | undefined, values: ResourceCdnBucketFormValues) => void;
 };
@@ -36,6 +38,7 @@ const ResourceCdnBucketForm = ({
   region = '',
   visibility = 'public',
   domain = '',
+  submitLabel = 'Add bucket',
   onSubmit,
   onClose
 }: ResourceCdnBucketFormProps) => {
@@ -55,11 +58,11 @@ const ResourceCdnBucketForm = ({
         <CdnBucketFields provider={provider} visibility={watchVisibility} />
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          {submitLabel}
         </Button>
       </Form.Footer>
     </Form>

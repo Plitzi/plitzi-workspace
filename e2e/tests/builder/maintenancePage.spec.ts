@@ -18,7 +18,7 @@ const space = () =>
   });
 
 const MAINTENANCE =
-  'The maintenance page: while the space is under maintenance its visitors land here at every address, sent with status 503';
+  'The maintenance page: shown, with status 503, at every address while the space is under maintenance';
 
 describeTarget('builder', subject => {
   test.use({ mockSpace: space() });
@@ -42,8 +42,8 @@ describeTarget('builder', subject => {
 
     await row('Later').hover();
     await row('Later').getByRole('button', { name: 'Use as maintenance page' }).click();
-    await expect(page.getByText(/Closed.{1,2} the maintenance page until now, goes back to being/)).toBeVisible();
-    await page.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(page.getByText(/Closed.{1,2} the maintenance page until now, becomes an ordinary page again/)).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Use as maintenance page' }).click();
 
     await expect(row('Later').getByRole('img', { name: MAINTENANCE })).toBeVisible();
     await expect(badge).toHaveCount(1);

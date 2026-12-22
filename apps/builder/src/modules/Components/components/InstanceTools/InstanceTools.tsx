@@ -6,6 +6,7 @@ import { useCallback, use, useMemo } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { componentNamed } from '@plitzi/sdk-schema';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 
 import SlotRow from './SlotRow';
 import { componentLabel } from '../../helpers';
@@ -51,10 +52,12 @@ const InstanceTools = ({ instanceId, componentId }: InstanceToolsProps) => {
       </Modal.Header>,
       <Modal.Body className="p-4">
         <h4>
-          Replace this instance with a copy of what it renders? The copy is this page’s own: editing the component will
-          not change it any more.
+          Replace this instance with a copy of its content? The copy belongs to this page: editing the component will no
+          longer change it.
         </h4>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Detach', true, 'primary'),
+      { size: 'sm' }
     );
 
     if (confirmed) {

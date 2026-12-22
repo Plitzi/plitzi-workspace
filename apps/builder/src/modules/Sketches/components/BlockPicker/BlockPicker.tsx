@@ -79,7 +79,7 @@ const BlockPicker = ({ label, blocks, onPick, onClose }: BlockPickerProps) => {
         {shown.map(block => (
           <BlockOption key={block.id} id={block.id} title={block.title} what={block.what} onPick={onPick} />
         ))}
-        {shown.length === 0 && <p className="text-ui-fg-subtle px-2 py-3 text-xs">No block says that.</p>}
+        {shown.length === 0 && <p className="text-ui-fg-subtle px-2 py-3 text-xs">No matching blocks.</p>}
       </div>
     </div>
   );

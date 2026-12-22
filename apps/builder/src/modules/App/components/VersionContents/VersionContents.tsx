@@ -24,9 +24,9 @@ const VersionContents = ({ environment, revision, title }: VersionContentsProps)
   return (
     <section className="border-ui-line flex flex-col gap-2 rounded-md border p-3">
       <h5 className={`text-[11px] font-bold tracking-wider uppercase ${MUTED}`}>{title}</h5>
-      {loading && <p className={`text-xs ${MUTED}`}>Reading what it holds…</p>}
+      {loading && <p className={`text-xs ${MUTED}`}>Loading its contents…</p>}
       {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">What it holds could not be read ({error.message}).</p>
+        <p className="text-xs text-red-600 dark:text-red-400">Its contents could not be loaded ({error.message}).</p>
       )}
       {contents && (
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
@@ -44,7 +44,8 @@ const VersionContents = ({ environment, revision, title }: VersionContentsProps)
         </dl>
       )}
       <p className={`text-[11px] ${MUTED}`}>
-        Not frozen with it — every version shares them: the space’s files on its CDN, its variables and credentials.
+        Shared by every version, so not saved with this one: the space’s files on its CDN, its variables and its
+        credentials.
       </p>
     </section>
   );

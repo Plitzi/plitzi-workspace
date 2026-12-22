@@ -288,7 +288,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     async (label: string, branch?: string) => {
       const answer = await mutate('SpaceReviewLinkCreate', branch === undefined ? { label } : { label, branch }, true);
       if (!answer.result) {
-        refused(answer.error, 'The review link could not be made.');
+        refused(answer.error, 'The review link could not be created.');
 
         return undefined;
       }
@@ -324,7 +324,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
         threadsDeleted > 0
           ? `Link revoked, and its ${String(threadsDeleted)} ${threadsDeleted === 1 ? 'thread' : 'threads'} deleted`
           : threadsKept > 0
-            ? `Link revoked: its ${String(threadsKept)} ${threadsKept === 1 ? 'thread is' : 'threads are'} the team’s now`
+            ? `Link revoked: its ${String(threadsKept)} ${threadsKept === 1 ? 'thread is' : 'threads are'} kept for the team only`
             : 'Link revoked',
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );

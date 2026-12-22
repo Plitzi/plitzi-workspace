@@ -11,7 +11,7 @@ import StepSource from './steps/StepSource';
 import StepTransformers from './steps/StepTransformers';
 import StepWhen from './steps/StepWhen';
 
-import type { Element, ElementBinding, SourceField, SourceMeta } from '@plitzi/sdk-shared';
+import type { BindingCategory, Element, ElementBinding, SourceField, SourceMeta } from '@plitzi/sdk-shared';
 export const bindingForm = z.object({
   id: z.string(),
   source: z.string(),
@@ -31,7 +31,7 @@ export type BindingSchema = z.infer<typeof bindingForm>;
 
 export type BindingFormProps = {
   element: Element;
-  category?: string;
+  category: BindingCategory;
   attributes?: { label: string; path: string }[];
   sources: Record<string, SourceMeta>;
   value?: ElementBinding;
@@ -49,7 +49,7 @@ const parseSource = (combined: string) => {
   return { source: combined, path: '' };
 };
 
-const BindingForm = ({ element, category = '', attributes, sources, value, onClose }: BindingFormProps) => {
+const BindingForm = ({ element, category, attributes, sources, value, onClose }: BindingFormProps) => {
   const parsedSource = useMemo(() => (value?.source ? parseSource(value.source) : undefined), [value?.source]);
   const form = useForm({
     defaultValues: {
@@ -130,7 +130,7 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
             {step === 4 && <StepPreview sources={sources} fields={fields} category={category} />}
           </>
         )}
-        {loading && 'Loading all sources...'}
+        {loading && 'Loading sources…'}
       </Form.Body>
       <Form.Footer justify="between">
         <div className="flex items-center gap-2">

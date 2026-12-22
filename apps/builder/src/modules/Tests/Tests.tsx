@@ -3,6 +3,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 
@@ -120,9 +121,11 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
-            <h4>“{title}” stops being checked at the next snapshot. Remove it?</h4>
+            <h4>“{title}” will no longer be checked from the next version on. Remove it?</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
       if (sure) {
         await save(withUnitTest(studio.tests, undefined, id));
@@ -147,7 +150,7 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <div className="shrink-0 px-5 pt-4">
+      <div className="w-fit max-w-full shrink-0 px-5 pt-4">
         <ViewTabs
           tabs={TABS.map(each => ({
             ...each,
@@ -156,11 +159,11 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
                   mark: (
                     <i
                       role="img"
-                      aria-label={`${String(needsLook[each.id])} to look at`}
+                      aria-label={`${String(needsLook[each.id])} to check`}
                       title={
                         needsLook[each.id] === 1
-                          ? '1 test here needs a look'
-                          : `${String(needsLook[each.id])} tests here need a look`
+                          ? '1 test here needs attention'
+                          : `${String(needsLook[each.id])} tests here need attention`
                       }
                       className="fa-solid fa-circle-exclamation text-xs text-amber-500"
                     />
@@ -188,7 +191,7 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
       ) : (
         <ViewPage
           className="gap-8"
-          description="One element in a given situation — shown or hidden, the words it reads, the look it wears — checked in an instant on every save. A snapshot or a publish waits for them, as it waits for the journeys."
+          description="Check one element in a given situation: if it is shown, its text or its style. Checks run on every save, in an instant. As with journeys, they must pass before you save a version or publish."
         >
           {isLoading && <div className="text-ui-fg-subtle text-sm">Loading…</div>}
           {answer && <TestsSummary answer={answer} problems={problems} />}

@@ -63,7 +63,7 @@ const useKeepLatest = ({
     }
 
     if (!kept.result) {
-      onFailure(errorOf(kept.error, 'Your changes were not kept as a version.'));
+      onFailure(errorOf(kept.error, 'Your changes could not be saved as a version.'));
 
       return undefined;
     }

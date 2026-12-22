@@ -13,7 +13,7 @@ const useMayTest = (): { mayTest: boolean; why?: string } => {
 
   return {
     mayTest: false,
-    why: `Your role here${access ? ` (${access.label})` : ''} reads the tests and plays them in the builder; writing them, or playing them on the server, takes Can test or above — ask an administrator of the space.`
+    why: `Your role here${access ? ` (${access.label})` : ''} can see the tests and play them in the builder. To edit them or run them on the server, ask an administrator of the space for the Can test role or higher.`
   };
 };
 

@@ -43,7 +43,7 @@ const targetsOf = (cdns: Cdn[]) =>
       }))
   );
 
-const SnippetForm = ({ name = 'New Snippet', description = '', onSubmit, onClose }: SnippetFormProps) => {
+const SnippetForm = ({ name = 'New snippet', description = '', onSubmit, onClose }: SnippetFormProps) => {
   const form = useForm({ defaultValues: { name, description, target: '' }, config: { schema: snippetFormSchema } });
   const { data, isLoading } = useGraphQL('SpaceCdns', data => data?.SpaceCdns.edges);
   const targets = useMemo(() => targetsOf(data ?? []), [data]);
@@ -61,7 +61,7 @@ const SnippetForm = ({ name = 'New Snippet', description = '', onSubmit, onClose
       <Form.Body>
         <Form.Input name="name" label="Snippet name" placeholder="Snippet name" />
         <Form.TextArea name="description" label="Snippet description" placeholder="Snippet description" />
-        <Form.Select loading={isLoading} name="target" placeholder="Select a bucket" label="CDN Bucket">
+        <Form.Select loading={isLoading} name="target" placeholder="Select a bucket" label="CDN bucket">
           {targets.map(target => (
             <option key={target.value} value={target.value}>
               {target.label}
@@ -70,11 +70,11 @@ const SnippetForm = ({ name = 'New Snippet', description = '', onSubmit, onClose
         </Form.Select>
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" disabled={isLoading} size="sm">
-          Submit
+          Save snippet
         </Button>
       </Form.Footer>
     </Form>

@@ -36,7 +36,8 @@ describe('IssueItem', () => {
           message: 'Lands on nothing',
           elementId: 'hello',
           fixable: false,
-          fix: null
+          fix: null,
+          plain: null
         }}
         onDismiss={onDismiss}
       />
@@ -57,7 +58,8 @@ describe('IssueItem', () => {
           message: 'Lands on nothing',
           elementId: 'gone',
           fixable: false,
-          fix: null
+          fix: null,
+          plain: null
         }}
         onDismiss={vi.fn()}
       />
@@ -70,7 +72,14 @@ describe('IssueItem', () => {
   it('shows an issue about the whole space with no element at all', () => {
     const { getByText, queryByRole } = render(
       <IssueItem
-        issue={{ code: 'colour-without-dark', message: 'No dark value', elementId: null, fixable: false, fix: null }}
+        issue={{
+          code: 'colour-without-dark',
+          message: 'No dark value',
+          elementId: null,
+          fixable: false,
+          fix: null,
+          plain: null
+        }}
         onDismiss={vi.fn()}
       />
     );

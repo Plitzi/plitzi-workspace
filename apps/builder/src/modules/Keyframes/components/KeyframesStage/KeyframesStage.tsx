@@ -99,7 +99,7 @@ const KeyframesStage = ({ name, frames, selected, onSelect, onAdd }: KeyframesSt
         <button
           type="button"
           aria-pressed={alternate}
-          title="Back and forth: every other play runs backwards"
+          title="Back and forth: every second play runs backwards"
           className={clsx(
             'hover:bg-ui-hover flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded',
             alternate ? 'text-violet-500' : 'text-ui-fg-subtle'
@@ -124,7 +124,7 @@ const KeyframesStage = ({ name, frames, selected, onSelect, onAdd }: KeyframesSt
           intent="secondary"
           disabled={taken !== undefined}
           aria-label={`Add a frame at ${String(at)}%`}
-          title={taken === undefined ? `Add a frame at ${String(at)}%` : `The frame at ${taken} is here`}
+          title={taken === undefined ? `Add a frame at ${String(at)}%` : `There is already a frame at ${taken}`}
           onClick={handleAdd}
         >
           <i className="fa-solid fa-plus text-[10px]" aria-hidden /> Frame

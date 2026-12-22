@@ -34,14 +34,16 @@ describe('getNodeWarnings', () => {
   it('flags a utility that carries a real (host) target as a warning (still runs)', () => {
     const n = node({ type: 'utility', action: 'delayTime', elementId: 'nice-work-btn' });
     const warnings = getNodeWarnings(n, findNodeDefinition(n, definitions));
-    expect(warnings.some(w => w.message.includes('utility runs on no element') && w.level === 'warning')).toBe(true);
+    expect(warnings.some(w => w.message.includes('utility does not act on an element') && w.level === 'warning')).toBe(
+      true
+    );
     expect(worstLevel(warnings)).toBe('warning');
   });
 
   it('flags an unrecognized action as danger (will not run)', () => {
     const n = node({ type: 'callback', action: 'bogusAction', elementId: 'nice-work-btn' });
     const warnings = getNodeWarnings(n, findNodeDefinition(n, definitions));
-    expect(warnings.some(w => w.message.includes('not recognized') && w.level === 'danger')).toBe(true);
+    expect(warnings.some(w => w.message.includes('not recognised') && w.level === 'danger')).toBe(true);
     expect(worstLevel(warnings)).toBe('danger');
   });
 

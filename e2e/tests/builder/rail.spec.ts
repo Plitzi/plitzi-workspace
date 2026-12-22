@@ -1,4 +1,5 @@
 import { describeTarget, expect, test } from '../../fixtures';
+import { openPanel } from '../../helpers/panels';
 
 /**
  * The builder's rail. A click on one of its buttons added that panel as a closed strip under the open **Elements**:
@@ -9,7 +10,7 @@ import { describeTarget, expect, test } from '../../fixtures';
 /** Each rail button by its name, and the title its panel opens with. */
 const PANELS: readonly (readonly [string, string])[] = [
   ['Pages', 'Pages'],
-  ['Variables and Feature Flags', 'Variables'],
+  ['Variables and Feature flags', 'Variables'],
   ['Assets', 'Assets'],
   ['Layers', 'Layers'],
   ['Usages', 'Usages'],
@@ -24,9 +25,9 @@ describeTarget('builder', subject => {
     await expect(page.getByRole('button', { name: 'Elements', exact: true })).toBeVisible({ timeout: 60_000 });
 
     for (const [name, title] of PANELS) {
+      await openPanel(page, name);
       const button = page.getByRole('button', { name, exact: true });
       await expect(button, `the rail names ${name}`).toBeVisible();
-      await button.click();
 
       // The panel open, its header naming it: an accordion item expanded, its content drawn.
       const panel = page.locator('[aria-expanded="true"]').filter({ has: page.getByText(title, { exact: true }) });

@@ -76,7 +76,7 @@ describe('SignInSettings', () => {
     expect(radio(container, 'site').checked).toBe(true);
     fireEvent.click(radio(container, 'api'));
     expect(emit).not.toHaveBeenCalled();
-    expect(getByText('Your API’s sign-in address is needed.')).toBeTruthy();
+    expect(getByText('Add your API’s sign-in address.')).toBeTruthy();
   });
 
   it('writes your own API as one: the provider, the old addresses cleared, the new ones, and the accounts off', async () => {
@@ -122,7 +122,7 @@ describe('SignInSettings', () => {
     expect(radio(container, 'site').checked).toBe(true);
     fireEvent.click(radio(container, 'api'));
     expect((container.querySelector('[name="loginUrl"]') as HTMLInputElement).value).toBe('');
-    expect(getByText('Your API’s sign-in address is needed.')).toBeTruthy();
+    expect(getByText('Add your API’s sign-in address.')).toBeTruthy();
   });
 
   it('keeps the schema as it was when the accounts are refused, and says why', async () => {

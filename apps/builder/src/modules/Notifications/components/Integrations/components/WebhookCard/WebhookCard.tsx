@@ -86,7 +86,7 @@ const WebhookCard = ({ webhook, onChanged, onSecret }: WebhookCardProps) => {
           Send a test
         </Button>
         <Button size="xs" intent="secondary" onClick={handleTurn}>
-          Turn secret
+          Replace secret
         </Button>
         <Button size="xs" intent="secondary" onClick={handleRemove}>
           Remove

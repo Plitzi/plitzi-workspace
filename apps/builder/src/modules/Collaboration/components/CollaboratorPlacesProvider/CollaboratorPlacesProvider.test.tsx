@@ -132,7 +132,7 @@ const Probe = () => {
   return null;
 };
 
-const setZoom = vi.fn();
+const followZoom = vi.fn();
 const openPanel = vi.fn();
 /** The space's events the builder is told, by name: what an agent's write on a sketch arrives as. */
 const spaceEvents = new Map<string, (data: unknown) => void>();
@@ -149,7 +149,7 @@ const go = vi.fn();
 const viewing = { viewerId: 7 as number | null };
 const tree = (followAfterMove?: string) => (
   <CommentsContext value={{ viewerId: viewing.viewerId } as unknown as CommentsContextValue}>
-    <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
+    <AppContext value={{ zoom: 1, followZoom } as unknown as AppContextValue}>
       <WorkingPlaceContext
         value={{
           go,
@@ -188,7 +188,7 @@ beforeEach(() => {
   spaceEvents.clear();
   kept.openSketch = '';
   kept.sketchesOpened = [];
-  setZoom.mockClear();
+  followZoom.mockClear();
   addToast.mockClear();
   kept.acrossPages = true;
   kept.followAgents = true;
@@ -219,7 +219,7 @@ describe('CollaboratorPlacesProvider', () => {
       zoom: 0.5
     });
 
-    expect(setZoom).not.toHaveBeenCalled();
+    expect(followZoom).not.toHaveBeenCalled();
 
     act(() => places.follow('ana'));
     deliver(RTEvent.MOUSE, {
@@ -233,7 +233,7 @@ describe('CollaboratorPlacesProvider', () => {
       zoom: 0.5
     });
 
-    expect(setZoom).toHaveBeenCalledWith(0.5);
+    expect(followZoom).toHaveBeenCalledWith(0.5);
   });
 
   it('follows a collaborator: opens the page they have open and asks the canvas to show them on it', () => {
@@ -426,7 +426,7 @@ describe('CollaboratorPlacesProvider', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(places.asked).toBeUndefined();
     expect(addToast).toHaveBeenCalledWith(
-      'Ana Ruiz is editing Main layout, which is not a page: open it to see them there',
+      'Ana Ruiz is editing Main layout, which is not a page. Open it to see them there',
       expect.anything()
     );
   });

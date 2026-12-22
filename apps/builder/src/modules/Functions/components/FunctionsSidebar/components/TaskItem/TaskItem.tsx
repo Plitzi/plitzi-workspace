@@ -38,7 +38,7 @@ const TaskItem = ({ name, title, cpu, usedBy, place, selected, unsaved, onSelect
         {cpu.asked && (
           <span
             className="bg-primary-100 text-primary-800 dark:bg-primary-500/20 dark:text-primary-200 shrink-0 rounded-sm px-1 font-mono text-[11px]"
-            title="CPU it asked for"
+            title="CPU limit"
           >
             {timeLabel(cpu.ms)}
           </span>
@@ -54,7 +54,7 @@ const TaskItem = ({ name, title, cpu, usedBy, place, selected, unsaved, onSelect
         {unsaved && (
           <span
             className="shrink-0 text-[11px] font-medium text-amber-700 dark:text-amber-400"
-            title="Written, not saved yet: save to run it"
+            title="Not saved yet. Save to run it"
           >
             not saved
           </span>

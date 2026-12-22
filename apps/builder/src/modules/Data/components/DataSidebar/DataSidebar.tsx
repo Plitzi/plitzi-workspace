@@ -48,7 +48,7 @@ const DataSidebar = ({
     <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
       <PanelSearch value={query} onChange={setQuery} placeholder="Find a file" />
       {searching && shownFiles.length === 0 && (
-        <span className="text-ui-fg-subtle px-1 text-xs">No file is called that.</span>
+        <span className="text-ui-fg-subtle px-1 text-xs">No matching files.</span>
       )}
       <SidebarSection
         collapsible
@@ -81,8 +81,8 @@ const DataSidebar = ({
         </div>
       </SidebarSection>
       <p className="text-ui-fg-subtle px-1 text-[11px] leading-relaxed">
-        A provider reads a file as <code>/data/&lt;path&gt;</code> on the server; what it reads is in the page it
-        renders. Data a page must not carry belongs in a server action: a function reads it with{' '}
+        A provider reads a file as <code>/data/&lt;path&gt;</code> on the server, and what it reads becomes part of the
+        page. Keep private data in a server action: a function reads it with{' '}
         <code>ctx.data(&apos;&lt;path&gt;&apos;)</code>, typed by <code>@data/&lt;path&gt;</code>.
       </p>
     </aside>

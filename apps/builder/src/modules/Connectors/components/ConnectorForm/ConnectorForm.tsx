@@ -106,7 +106,7 @@ const ConnectorForm = ({ connector, onSubmit, onCancel }: ConnectorFormProps) =>
       onBack={onCancel}
       backLabel="Connectors"
       title={name || connector?.name || 'New connector'}
-      description="The endpoints your CMS answers on. The credential it authenticates with stays on the server."
+      description="The endpoints of your CMS. Its credential stays on the server."
       actions={
         <>
           <Button

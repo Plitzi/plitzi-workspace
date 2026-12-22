@@ -29,7 +29,7 @@ const ChangeList = ({ lines, className }: ChangeListProps) => {
         onClick={handleToggle}
       >
         <i className={clsx('fa-solid text-[8px]', open ? 'fa-chevron-down' : 'fa-chevron-right')} aria-hidden />
-        {lines.length === 1 ? 'What it changes: 1 change' : `What it changes: ${String(lines.length)} changes`}
+        {lines.length === 1 ? '1 change' : `${String(lines.length)} changes`}
       </button>
       {open && (
         <ul aria-label="What it changes" className="border-ui-line flex list-disc flex-col gap-0.5 border-l pl-5">

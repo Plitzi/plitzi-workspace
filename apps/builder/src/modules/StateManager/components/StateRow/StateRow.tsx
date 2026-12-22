@@ -70,7 +70,7 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
           {subPaths.length > 0 && (
             <span
               className="text-ui-fg-subtle flex shrink-0 items-center gap-0.5 text-[11px]"
-              title={`The space names ${String(subPaths.length)} path${subPaths.length === 1 ? '' : 's'} under it: ${subPaths.map(sub => sub.path).join(', ')}`}
+              title={`The space uses ${String(subPaths.length)} path${subPaths.length === 1 ? '' : 's'} under it: ${subPaths.map(sub => sub.path).join(', ')}`}
             >
               <i className="fa-solid fa-folder-tree text-[9px]" aria-hidden />
               {subPaths.length}
@@ -104,7 +104,7 @@ const StateRow = ({ use, value, persistence, subPaths, lastOf, onChange, onChang
           )}
           {subPaths.length > 0 && (
             <span className="text-ui-fg-subtle pt-1 pr-2 pl-7 text-[11px] font-semibold tracking-wider uppercase">
-              Under it, as the space names it
+              Paths under it
             </span>
           )}
           {subPaths.map(sub => (

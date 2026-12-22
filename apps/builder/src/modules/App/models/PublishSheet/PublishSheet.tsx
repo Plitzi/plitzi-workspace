@@ -44,6 +44,7 @@ import useLatestSnapshots from '../../hooks/useLatestSnapshots';
 import useOpenSettings from '../../hooks/useOpenSettings';
 import useSpaceTargets from '../../hooks/useSpaceTargets';
 
+import type { SheetView } from './SheetTabs';
 import type { PublishedEnvironment } from '../../helpers/environments';
 import type { Environment, SpaceServedVersion, SpaceTarget } from '@plitzi/sdk-shared';
 
@@ -58,12 +59,7 @@ export type PublishSheetProps = {
   onClose: () => void;
 };
 
-type View =
-  | { name: 'publish' }
-  | { name: 'history' }
-  | { name: 'maintenance' }
-  | { name: 'deploy'; deployId: number; said: string }
-  | { name: 'done'; said: string };
+type View = { name: SheetView } | { name: 'deploy'; deployId: number; said: string } | { name: 'done'; said: string };
 
 /** The domain to open on: one asked for, one the snapshot's environment shows, one showing a version, any. */
 const firstDomain = (domains: readonly SpaceTarget[], environment: Environment | undefined, asked?: string) =>
@@ -279,7 +275,7 @@ const PublishSheet = ({
       if (response.result) {
         setView({ name: 'done', said: `${target.domain} will show ${shown} on ${momentWords(at)}.` });
       } else {
-        setFailure(errorOf(response.error, 'It was not set for later.'));
+        setFailure(errorOf(response.error, 'It could not be scheduled.'));
       }
 
       return;
@@ -302,7 +298,7 @@ const PublishSheet = ({
     setWorking(false);
     await afterWrite();
     if (!response.result) {
-      setFailure(errorOf(response.error, 'It was not published.'));
+      setFailure(errorOf(response.error, 'It could not be published.'));
 
       return;
     }
@@ -346,7 +342,7 @@ const PublishSheet = ({
     setWorking(false);
     await afterWrite();
     if (!response.result) {
-      setFailure(errorOf(response.error, 'It was not rolled back.'));
+      setFailure(errorOf(response.error, 'It could not be rolled back.'));
 
       return;
     }
@@ -354,7 +350,7 @@ const PublishSheet = ({
     const said = `${target.domain} shows ${versionName(back)} again.`;
     setView(
       response.result.deployId
-        ? { name: 'deploy', deployId: response.result.deployId, said: `${said} Its copy is being shipped again:` }
+        ? { name: 'deploy', deployId: response.result.deployId, said: `${said} Its copy is being deployed again:` }
         : { name: 'done', said }
     );
   }, [afterWrite, mutate, rollingBackTo, target]);
@@ -377,7 +373,7 @@ const PublishSheet = ({
         said: `${target.domain} is deployed again${kind === 'redeploy' ? ' with the newest versions' : ''}:`
       });
     } else {
-      setFailure(errorOf(response.error, 'It was not deployed.'));
+      setFailure(errorOf(response.error, 'It could not be deployed.'));
     }
   }, [mutate, refreshTargets, target]);
 
@@ -410,10 +406,8 @@ const PublishSheet = ({
     },
     [onClose, openSettings]
   );
-  const handleShowPublish = useCallback(() => setView({ name: 'publish' }), []);
+  const handleView = useCallback((name: SheetView) => setView({ name }), []);
 
-  const handleShowHistory = useCallback(() => setView({ name: 'history' }), []);
-  const handleShowMaintenance = useCallback(() => setView({ name: 'maintenance' }), []);
   const handleEnvironment = useCallback((value: Environment) => {
     setPickedEnvironment(value);
     setPickedRevision(undefined);
@@ -489,7 +483,7 @@ const PublishSheet = ({
 
   // The space's maintenance, an environment at a time: nothing of a domain to choose, only the environments.
   if (view.name === 'maintenance') {
-    return <MaintenanceSheet onPublish={handleShowPublish} onHistory={handleShowHistory} onClose={onClose} />;
+    return <MaintenanceSheet onView={handleView} onClose={onClose} />;
   }
 
   return (
@@ -497,13 +491,13 @@ const PublishSheet = ({
       footer={
         <SheetFooter
           {...(rollback && !rollingBackTo ? { rollbackLabel } : {})}
-          rollbackTitle={`What ${target?.domain ?? 'the domain'} showed right before its latest publish`}
+          rollbackTitle={`What ${target?.domain ?? 'the domain'} showed before its latest publish`}
           publishing={publishing && target !== undefined}
           schedule={{ lockedBy: scheduleLocked?.requires, shown: canSchedule && !scheduling }}
           action={{
             words: working
               ? keepsFirst
-                ? 'Keeping your changes…'
+                ? 'Saving your changes…'
                 : 'Publishing…'
               : scheduling
                 ? 'Schedule'
@@ -520,12 +514,7 @@ const PublishSheet = ({
         />
       }
     >
-      <SheetTabs
-        view={publishing ? 'publish' : 'history'}
-        onPublish={handleShowPublish}
-        onHistory={handleShowHistory}
-        onMaintenance={handleShowMaintenance}
-      />
+      <SheetTabs view={publishing ? 'publish' : 'history'} onView={handleView} />
 
       <DomainList
         own={

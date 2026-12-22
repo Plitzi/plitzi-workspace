@@ -109,7 +109,7 @@ describe('SpaceMap', () => {
     expect(screen.getByText('1 of 1')).toBeDefined();
 
     fireEvent.change(search, { target: { value: 'nothing here' } });
-    expect(screen.getByText('No match')).toBeDefined();
+    expect(screen.getByText('No matches')).toBeDefined();
   });
 
   describe('with what the pages run', () => {
@@ -159,20 +159,20 @@ describe('SpaceMap', () => {
       render(<SpaceMap pages={pages} pageFolders={folders} map={map} />);
       await act(() => Promise.resolve());
 
-      for (const frame of ['Run by pages', 'On a clock', 'From outside']) {
+      for (const frame of ['Run by pages', 'On a schedule', 'From outside']) {
         expect(screen.getByText(frame)).toBeDefined();
       }
 
       // Its frame, its layer and its cards in the legend: one name for all three.
-      expect(screen.getAllByText('What actions reach')).toHaveLength(3);
+      expect(screen.getAllByText('What actions use')).toHaveLength(3);
 
       expect(screen.getByText('0 3 * * *')).toBeDefined();
       // An unsigned webhook is said to be one.
-      expect(screen.getByTitle('No signature checked: anybody who learns its address can run it')).toBeDefined();
+      expect(screen.getByTitle('No signature is checked: anyone who knows the address can run it')).toBeDefined();
       expect(screen.getByText('2 pages · 1 folder · 3 actions')).toBeDefined();
       // Until a card is pointed at or selected no arrow is drawn — a large space would draw hundreds; asked for, every one.
       expect(links()).toEqual([]);
-      fireEvent.click(screen.getByLabelText(/Every arrow at once/));
+      fireEvent.click(screen.getByLabelText(/All arrows at once/));
       // The page runs the action, the page leads to the post, one action writes the kept data and one reads it.
       expect(links().sort()).toEqual(['neutral:normal', 'primary:normal', 'success:normal', 'warning:normal']);
 
@@ -180,7 +180,7 @@ describe('SpaceMap', () => {
       fireEvent.click(screen.getByLabelText('Leads to'));
       expect(links().sort()).toEqual(['primary:normal', 'success:normal', 'warning:normal']);
       fireEvent.click(screen.getByLabelText('Leads to'));
-      fireEvent.click(screen.getByLabelText(/Every arrow at once/));
+      fireEvent.click(screen.getByLabelText(/All arrows at once/));
     });
 
     it('brings a selected card’s links forward and dims what it has nothing to do with', async () => {
@@ -227,14 +227,14 @@ describe('SpaceMap', () => {
       render(<SpaceMap pages={pages} pageFolders={folders} map={map} onOpenAction={onOpenAction} />);
       await act(() => Promise.resolve());
 
-      fireEvent.click(screen.getByLabelText(/Every arrow at once/));
-      fireEvent.click(screen.getByLabelText(/Actions that run alone/));
-      expect(screen.queryByText('On a clock')).toBeNull();
+      fireEvent.click(screen.getByLabelText(/All arrows at once/));
+      fireEvent.click(screen.getByLabelText(/Actions that run on their own/));
+      expect(screen.queryByText('On a schedule')).toBeNull();
       expect(screen.queryByText('Nightly sweep')).toBeNull();
       // The nightly sweep's read of the kept data went with it.
       expect(links()).not.toContain('success:normal');
-      fireEvent.click(screen.getByLabelText(/Every arrow at once/));
-      fireEvent.click(screen.getByLabelText(/Actions that run alone/));
+      fireEvent.click(screen.getByLabelText(/All arrows at once/));
+      fireEvent.click(screen.getByLabelText(/Actions that run on their own/));
 
       fireEvent.doubleClick(screen.getByText('Subscribe'));
       expect(onOpenAction).toHaveBeenCalledWith('subscribe');
@@ -276,8 +276,10 @@ describe('SpaceMap', () => {
       render(<SpaceMap pages={pages} pageFolders={folders} map={map} />);
       await act(() => Promise.resolve());
 
-      fireEvent.click(screen.getByText('1 reference to nothing'));
-      fireEvent.click(screen.getByText('runs the action “checkout”, which the space does not have', { exact: false }));
+      fireEvent.click(screen.getByText('1 broken reference'));
+      fireEvent.click(
+        screen.getByText('runs the action “checkout”, which does not exist in the space', { exact: false })
+      );
 
       expect(screen.getByTitle('/blog/post').closest('[data-tree-canvas-node]')?.getAttribute('aria-selected')).toBe(
         'true'
@@ -299,7 +301,7 @@ describe('SpaceMap', () => {
       expect(screen.getByTitle('/blog/post')).toBeDefined();
       expect(screen.queryByText('Nightly sweep')).toBeNull();
       expect(screen.queryByText('Paid')).toBeNull();
-      expect(screen.queryByText('On a clock')).toBeNull();
+      expect(screen.queryByText('On a schedule')).toBeNull();
 
       // Kept alone, it is fitted in view: the author's zoom is undone.
       expect(screen.getByText('100%')).toBeDefined();

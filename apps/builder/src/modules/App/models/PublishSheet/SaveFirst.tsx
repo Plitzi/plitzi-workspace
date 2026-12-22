@@ -47,7 +47,7 @@ const SaveFirst = ({
     return (
       <span className="text-ui-fg-subtle flex items-center gap-1.5 text-xs">
         <i className="fa-solid fa-check text-emerald-500" aria-hidden />
-        What is in the editor is already {label} v{latest.revision}.
+        Your current draft is already {label} v{latest.revision}.
       </span>
     );
   }
@@ -60,12 +60,12 @@ const SaveFirst = ({
           checked={checked}
           label={
             <span className="ml-1.5 flex flex-col gap-0.5 font-normal">
-              <span className="text-ui-fg text-sm">Keep your current changes as a new {label} version first</span>
+              <span className="text-ui-fg text-sm">Save your current changes as a new {label} version first</span>
               <span className="text-ui-fg-subtle text-xs">
                 {changes ? `${countOf(changes.total)} since v${String(latest.revision)}. ` : ''}
                 {checked
-                  ? 'They go out with this publish.'
-                  : `Unchecked, it shows v${String(latest.revision)}; your changes wait in the editor.`}
+                  ? 'They are included in this publish.'
+                  : `If unchecked, it shows v${String(latest.revision)} and your changes stay in the draft.`}
               </span>
             </span>
           }
@@ -73,7 +73,7 @@ const SaveFirst = ({
         />
       ) : (
         <span className="text-ui-fg text-sm">
-          {label} has no versions yet: your current changes are kept as its first.
+          {label} has no versions yet. Your current changes will be saved as the first one.
         </span>
       )}
       {checked && (

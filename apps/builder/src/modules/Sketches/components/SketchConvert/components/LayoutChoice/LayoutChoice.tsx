@@ -36,7 +36,7 @@ const LayoutChoice = ({ id, label, value, positioned, onChange }: LayoutChoicePr
       </Select>
       {positioned && (
         <span className="text-xs text-amber-700 dark:text-amber-300">
-          Kept positioned: it will not adapt to a phone
+          Fixed positions: it will not adapt to a phone
         </span>
       )}
     </li>

@@ -29,7 +29,9 @@ const ValueJson = ({ value, onChange }: ValueJsonProps) => {
         onChange={e => setDraft(e.target.value)}
         onBlur={handleBlur}
       />
-      {invalid && <span className="text-[11px] text-red-600 dark:text-red-400">Not valid JSON: not applied.</span>}
+      {invalid && (
+        <span className="text-[11px] text-red-600 dark:text-red-400">Not applied, because the JSON is not valid.</span>
+      )}
     </div>
   );
 };

@@ -30,6 +30,6 @@ describe('a block’s code', () => {
     const cut = readBlockCode('plitzi-block:%%%');
 
     expect(notOne.ok ? '' : notOne.reason).toContain('plitzi-block:');
-    expect(cut.ok ? '' : cut.reason).toContain('cut short');
+    expect(cut.ok ? '' : cut.reason).toContain('incomplete');
   });
 });

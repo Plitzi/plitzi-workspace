@@ -41,11 +41,11 @@ const ResourceCdnAccountForm = ({ name, provider, endpoint = '', onSubmit, onClo
         <CdnAccountFields provider={watchProvider} onChangeProvider={handleChangeProvider} />
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Save
         </Button>
       </Form.Footer>
     </Form>

@@ -20,9 +20,9 @@ const ClientGuide = () => {
   return (
     <ViewPage
       title="Editing guide"
-      description="What someone with a role changes, and how — written from the role itself."
+      description="What someone with a role can change, and how. It is written from the role’s permissions."
     >
-      <Select size="xs" label="For someone who is" value={role} onChange={handleRole}>
+      <Select size="xs" label="For someone with the role" value={role} onChange={handleRole}>
         {(data?.roles ?? [{ name: 'spaceContentEditor', label: 'Can edit content' }]).map(each => (
           <option key={each.name} value={each.name}>
             {each.label}

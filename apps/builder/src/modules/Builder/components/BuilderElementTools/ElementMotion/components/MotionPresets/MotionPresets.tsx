@@ -65,7 +65,7 @@ const MotionPresets = ({ kind, title, none, presets, value, still, onChange }: M
             </span>
             {isEmphasised(kind, shown) && (
               <span
-                title={`Shown ${String(LOOP_PREVIEW_EMPHASIS)}× stronger here than on the page, where it is meant to be barely noticed`}
+                title={`Shown ${String(LOOP_PREVIEW_EMPHASIS)}× stronger here than on the page, where it should be barely noticeable`}
                 className="bg-ui-active text-ui-fg-muted absolute top-1 right-1 rounded px-1 text-[11px] leading-4"
               >
                 {LOOP_PREVIEW_EMPHASIS}× here
@@ -80,7 +80,7 @@ const MotionPresets = ({ kind, title, none, presets, value, still, onChange }: M
         <div
           role="radiogroup"
           aria-label={title}
-          className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] content-start gap-1"
+          className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] content-start gap-1"
         >
           <MotionPresetChip
             value=""

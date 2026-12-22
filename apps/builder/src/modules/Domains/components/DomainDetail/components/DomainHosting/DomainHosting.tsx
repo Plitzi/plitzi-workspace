@@ -23,14 +23,18 @@ export type DomainHostingProps = {
 };
 
 const MODES: ChoiceCardsOption<DeployMode>[] = [
-  { value: 'ssr', label: MODE_WORDS.ssr, description: 'Plitzi serves every page, rendered on its servers' },
-  { value: 'spa', label: MODE_WORDS.spa, description: 'A page that loads the space from Plitzi, on a host of yours' },
+  { value: 'ssr', label: MODE_WORDS.ssr, description: 'Plitzi renders and serves every page' },
+  {
+    value: 'spa',
+    label: MODE_WORDS.spa,
+    description: 'A single page on your own host that loads the space from Plitzi'
+  },
   {
     value: 'static',
     label: MODE_WORDS.static,
-    description: 'Every page as HTML on a host of yours, deployed with each revision'
+    description: 'Every page as HTML on your own host, deployed with each version'
   },
-  { value: 'selfHosted', label: MODE_WORDS.selfHosted, description: 'A server of yours running @plitzi/sdk-server' }
+  { value: 'selfHosted', label: MODE_WORDS.selfHosted, description: 'Your own server running @plitzi/sdk-server' }
 ];
 
 /**
@@ -152,7 +156,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
     <ViewSection
       id="domain-hosting"
       title="Where it is served"
-      description="Plitzi’s servers, or a copy of the site on a provider of yours, deployed with each publish."
+      description="Plitzi’s servers, or a copy of the site on your own provider, deployed with each publish."
       footer={
         <div className="flex w-full justify-end">
           <Button size="sm" disabled={saving || !changed} onClick={handleSaveClick}>
@@ -178,7 +182,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
 
       {mode !== 'ssr' && provider && !provider.atomic && (
         <Notice tone="caution">
-          {`${provider.label} replaces the files one by one: while a deploy uploads, a visitor may get some of each version.`}
+          {`${provider.label} replaces the files one by one, so visitors may get a mix of old and new files during a deploy.`}
         </Notice>
       )}
 
@@ -193,7 +197,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
       )}
       {credentialKind && credentials.length === 0 && (
         <Notice tone="caution">
-          {`The space has no ${provider?.label ?? ''} credential yet: add one in Resources → Credentials, then come back.`}
+          {`The space has no ${provider?.label ?? ''} credential yet. Add one in Resources → Credentials, then come back.`}
         </Notice>
       )}
 
@@ -208,7 +212,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
       )}
       {signIn?.kind === 'bucket' && buckets.length === 0 && (
         <Notice tone="caution">
-          {`The space has no public ${signIn.cdn.toUpperCase()} bucket: add one in Resources → CDNs.`}
+          {`The space has no public ${signIn.cdn.toUpperCase()} bucket. Add one in Resources → CDNs.`}
         </Notice>
       )}
 

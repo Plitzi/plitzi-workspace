@@ -54,8 +54,8 @@ describe('the keyframes panel', () => {
 
   it('names a new one apart from those there are, and says what a name or an offset may not be', () => {
     expect(freshName(['fade-in', 'fade-in-2'])).toBe('fade-in-3');
-    expect(nameProblem('1spin', [])).toContain('not starting with a digit');
-    expect(nameProblem('plitzi-spin', [])).toContain('platform');
+    expect(nameProblem('1spin', [])).toContain('cannot start with a digit');
+    expect(nameProblem('plitzi-spin', [])).toContain('reserved');
     expect(nameProblem('spin', ['spin'])).toContain('already');
     expect(nameProblem('spin', [])).toBeUndefined();
     expect(offsetProblem('halfway', [])).toContain('percentage');

@@ -6,6 +6,7 @@ import { use, useCallback, useMemo, useState } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import Notice from '@pmodules/App/components/Notice';
+import RowAction from '@pmodules/App/components/RowAction';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { mainPluginOf } from '../../helpers';
@@ -179,14 +180,7 @@ const ResourceDirectory = ({
         iconExpanded={<Icon size="sm" icon="fa-solid fa-angle-down" />}
       >
         {!isDefault && canRemove && (
-          <Icon
-            intent="danger"
-            icon="fas fa-trash-alt"
-            size="xs"
-            className="hidden cursor-pointer group-hover:block"
-            title="Remove"
-            onClick={handleClickRemoveDirectory}
-          />
+          <RowAction danger icon="fas fa-trash-alt" title="Remove" onClick={handleClickRemoveDirectory} />
         )}
         <span className="text-ui-fg-subtle text-[11px] tabular-nums">{items.length}</span>
       </ContainerCollapsable.Header>
@@ -217,7 +211,7 @@ const ResourceDirectory = ({
         {!isDefault && items.length === 0 && (
           <Notice tone="caution">
             <span className="text-xs leading-3">
-              No resources in this directory. Drag and drop resources here or this folder will be removed automatically
+              This folder is empty. Drag files here, or it will be removed automatically
             </span>
           </Notice>
         )}

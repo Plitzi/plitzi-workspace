@@ -50,7 +50,7 @@ const ExperimentRow = ({ name, weights, shown, picked, onShow }: ExperimentRowPr
       onChange={handleChange}
       size="xs"
     >
-      <option value={DRAW}>Drawn by its shares{now}</option>
+      <option value={DRAW}>Chosen by its shares{now}</option>
       {weights.map((weight, index) => {
         const variant = variantAt(index);
 

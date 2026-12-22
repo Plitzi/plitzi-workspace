@@ -16,10 +16,10 @@ const SecuritySettings = () => {
     <ViewPage
       narrow
       title="Security"
-      description="What browsers hold each address of your site to, and what it tells whoever looks for a flaw."
+      description="The security rules browsers apply to each address of your site, and where to report a flaw."
     >
       {error !== undefined && !security && (
-        <Notice tone="danger">The site’s security could not be read. Reload the builder to try again.</Notice>
+        <Notice tone="danger">The site’s security could not be loaded. Reload the builder to try again.</Notice>
       )}
       {security && <DomainsSecurity plitziMode={security.plitziCspMode} defaultMode={security.serverCspMode} />}
       <SiteSecurityFiles />

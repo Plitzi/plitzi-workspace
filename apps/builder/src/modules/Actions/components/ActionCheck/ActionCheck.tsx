@@ -32,7 +32,7 @@ const ActionCheck = ({ actionId = '', nodes = {} }: ActionCheckProps) => {
   return (
     <ViewSection
       title="Check against this server"
-      description="Whether every task, credential, connector and schedule it names is here."
+      description="Checks that every task, credential, connector and schedule it uses is available here."
       actions={
         <Button size="xs" intent="secondary" disabled={isLoading} onClick={handleRecheck}>
           {isLoading ? 'Checking…' : 'Re-check'}
@@ -40,16 +40,13 @@ const ActionCheck = ({ actionId = '', nodes = {} }: ActionCheckProps) => {
       }
     >
       {!data && !isLoading && (
-        <span className="text-ui-fg-subtle text-xs">
-          Nothing checked yet — the answer arrives with the saved action.
-        </span>
+        <span className="text-ui-fg-subtle text-xs">Not checked yet. Save the action to see the result.</span>
       )}
       {data && issues.length === 0 && (
         <Notice tone="success">
           <span className="text-xs">
-            Every task, credential, connector and schedule this flow names is available on this server. It can still
-            fail on what only a real run reaches — a provider that is down, a statement that is wrong — but nothing
-            about its configuration is missing.
+            Every task, credential, connector and schedule this flow uses is available on this server. A real run can
+            still fail, for example if a provider is down or a statement is wrong, but its configuration is complete.
           </span>
         </Notice>
       )}
@@ -66,7 +63,7 @@ const ActionCheck = ({ actionId = '', nodes = {} }: ActionCheckProps) => {
       ))}
       {errors.length > 0 && (
         <span className="text-ui-fg-subtle text-xs">
-          A run started by a page, a webhook or a schedule will fail on these until they are fixed.
+          Until these are fixed, any run started by a page, a webhook or a schedule will fail.
         </span>
       )}
     </ViewSection>

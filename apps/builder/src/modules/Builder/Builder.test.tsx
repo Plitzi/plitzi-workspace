@@ -34,13 +34,13 @@ const Builder$ = ({ pages }: { pages: string[] }) => (
 describe('Builder — from no page to the first and back', () => {
   it('draws the canvas once there is a page and the empty state once there is none, opening no panel itself', () => {
     const { rerender } = render(<Builder$ pages={[]} />);
-    expect(screen.getByText('Please add your first page')).toBeTruthy();
+    expect(screen.getByText('Add your first page')).toBeTruthy();
 
     rerender(<Builder$ pages={['home']} />);
     expect(screen.getByTestId('canvas')).toBeTruthy();
     expect(addPopup).not.toHaveBeenCalled();
 
     rerender(<Builder$ pages={[]} />);
-    expect(screen.getByText('Please add your first page')).toBeTruthy();
+    expect(screen.getByText('Add your first page')).toBeTruthy();
   });
 });

@@ -32,7 +32,7 @@ const StateJson = ({ state, onApply }: StateJsonProps) => {
       // An object whose keys are the state's own, as JSON.parse just read it.
       onApply(parsed as Record<string, unknown>);
     } catch {
-      addToast('The state is not a JSON object — fix it and apply it again', {
+      addToast('The state is not a JSON object. Fix it and apply it again', {
         appeareance: 'error',
         autoDismiss: true,
         placement: 'top-right'

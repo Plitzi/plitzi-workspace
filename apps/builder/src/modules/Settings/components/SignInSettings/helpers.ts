@@ -14,18 +14,19 @@ export const SIGN_IN_MODES: readonly (ChoiceCardsOption<SignInMode> & { label: s
   {
     value: 'plitzi',
     label: 'Plitzi accounts',
-    description: '“Sign in with Plitzi”, for your team and the people you give a role to by email.'
+    description: '“Sign in with Plitzi”, for your team and anyone you give a role to by email.'
   },
   {
     value: 'site',
     label: 'Your site’s accounts',
-    description: 'People make an account on your site with their email. Plitzi keeps them, sealed for this site.',
+    description:
+      'People create an account on your site with their email. Plitzi stores the accounts, encrypted and only for this site.',
     recommended: true
   },
   {
     value: 'api',
     label: 'Your own API',
-    description: 'Your server checks the password; the site keeps the session. For accounts you already have.'
+    description: 'For accounts you already have. Your server checks the password, and the site keeps the session.'
   }
 ];
 
@@ -93,32 +94,32 @@ export const API_ADDRESSES: readonly ApiField[] = [
   {
     setting: 'userUrl',
     label: 'Profile',
-    description: 'Answers who is signed in.',
+    description: 'Returns who is signed in.',
     placeholder: '{{baseUrl}}/auth/me'
   },
   { setting: 'logoutUrl', label: 'Sign-out', description: 'Ends the session.', placeholder: '{{baseUrl}}/auth/logout' },
   {
     setting: 'refreshUrl',
     label: 'Renew',
-    description: 'Optional — a new session before the old one ends.',
+    description: 'Optional. Gets a new session before the old one expires.',
     placeholder: '{{baseUrl}}/auth/refresh'
   },
   {
     setting: 'revokeUrl',
     label: 'Sign out everywhere',
-    description: 'Optional — ends the person’s sessions on every device.',
+    description: 'Optional. Ends the person’s sessions on every device.',
     placeholder: '{{baseUrl}}/auth/revoke'
   },
   {
     setting: 'mfaUrl',
     label: 'Second factor',
-    description: 'Optional — completes a sign-in that asked for a code.',
+    description: 'Optional. Completes a sign-in that asks for a code.',
     placeholder: '{{baseUrl}}/auth/mfa'
   },
   {
     setting: 'sessionExchangeUrl',
     label: 'Session exchange',
-    description: 'Optional — for a sign-in that happens in the browser.',
+    description: 'Optional. For a sign-in that happens in the browser.',
     placeholder: '{{baseUrl}}/auth/exchange'
   }
 ];
@@ -126,23 +127,23 @@ export const API_ADDRESSES: readonly ApiField[] = [
 /** Where each value is in the API's answer — the defaults are what most APIs answer. */
 export const API_PATHS: readonly ApiField[] = [
   { setting: 'detailsPath', label: 'The person', description: 'Their name, email…', placeholder: 'details' },
-  { setting: 'tokenPath', label: 'The token', description: 'What each request carries.', placeholder: 'access_token' },
+  { setting: 'tokenPath', label: 'The token', description: 'Sent with each request.', placeholder: 'access_token' },
   {
     setting: 'refreshTokenPath',
-    label: 'The renew token',
-    description: 'What Renew sends.',
+    label: 'The refresh token',
+    description: 'Sent to renew the session.',
     placeholder: 'refresh_token'
   },
   {
     setting: 'expirationTimePath',
-    label: 'When the token ends',
-    description: 'A time, in the answer.',
+    label: 'When the token expires',
+    description: 'A time in the response.',
     placeholder: 'expire_at'
   },
   {
     setting: 'refreshExpirationTimePath',
-    label: 'When the renew token ends',
-    description: 'A time, in the answer.',
+    label: 'When the refresh token expires',
+    description: 'A time in the response.',
     placeholder: 'refresh_expire_at'
   }
 ];
@@ -197,17 +198,17 @@ export const consequenceOf = (saved: SignInDraft, draft: SignInDraft, guardedPag
 
   if (draft.mode === 'none') {
     return guardedPages > 0
-      ? `Nobody can sign in, so the ${String(guardedPages)} page${guardedPages === 1 ? '' : 's'} that need it can’t be reached.`
+      ? `Nobody can sign in, so the ${String(guardedPages)} page${guardedPages === 1 ? '' : 's'} that need it can’t be opened.`
       : 'Nobody can sign in. Your pages stay as they are.';
   }
 
   if (saved.mode === 'site') {
-    return 'Your site’s accounts are kept, for when you come back to them; they can’t sign in meanwhile.';
+    return 'Your site’s accounts are kept in case you come back to them, but they can’t sign in meanwhile.';
   }
 
   if (draft.mode === 'site') {
-    return 'From the next request, your site signs its people in with its own accounts, on its own /auth.';
+    return 'Your site now signs people in with its own accounts, on its own /auth.';
   }
 
-  return 'Whoever is signed in now signs in again the new way.';
+  return 'Everyone who is signed in has to sign in again.';
 };

@@ -30,7 +30,7 @@ const Sketches = () => {
   const allowance = list?.usage.allowance.sketches;
   const full =
     list && allowance !== null && allowance !== undefined && list.usage.sketches >= allowance
-      ? `The space holds ${String(list.usage.sketches)} of ${String(allowance)} sketches its plan includes`
+      ? `This space has ${String(list.usage.sketches)} of ${String(allowance)} sketches included in its plan`
       : undefined;
 
   const handleCreate = useCallback(async () => {

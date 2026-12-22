@@ -21,7 +21,7 @@ export type InspectorIssuesProps = {
 };
 
 /**
- * What reads wrong where the inspector is, one card each: what, how to fix it, and — for a check of how it reads or
+ * Problems where the inspector is, one card each: what, how to fix it, and — for a check of how it reads or
  * converts — that it is so on purpose. A page lists its own and those of everything on it, each a click from its
  * layer; a page sitting on another says so first, with the move that takes it clear.
  */
@@ -33,9 +33,7 @@ const InspectorIssues = ({ page, sketch, pages, nodeId, problems, change }: Insp
     (problem: SketchIssue) => {
       const target = problem.nodeId ?? nodeId;
       if (target !== undefined) {
-        change([
-          { op: 'update', pageId: page.id, id: target, intents: { [problem.code]: 'on purpose, said by a person' } }
-        ]);
+        change([{ op: 'update', pageId: page.id, id: target, intents: { [problem.code]: 'marked as intentional' } }]);
       }
     },
     [change, nodeId, page.id]
@@ -49,11 +47,11 @@ const InspectorIssues = ({ page, sketch, pages, nodeId, problems, change }: Insp
       {problems.length === 0 && (
         <p className="text-ui-fg-subtle flex items-center gap-2 text-xs">
           <i className="fa-solid fa-check text-emerald-600 dark:text-emerald-400" aria-hidden />
-          {nodeId === undefined ? 'Nothing on this page to look at.' : 'Nothing to look at here.'}
+          {nodeId === undefined ? 'No problems on this page.' : 'No problems here.'}
         </p>
       )}
       {problems.length > 0 && (
-        <ul className="flex flex-col gap-2" aria-label="What reads wrong">
+        <ul className="flex flex-col gap-2" aria-label="Problems">
           {problems.map(problem => {
             const on =
               problem.nodeId && Object.hasOwn(page.nodes, problem.nodeId) ? page.nodes[problem.nodeId] : undefined;

@@ -13,7 +13,7 @@ describe('NodeBodyParam', () => {
   it('says what the runtime would read past while the template is being written', () => {
     const { getByText } = renderParam('{{ state.name matches "^A" }}');
 
-    expect(getByText(/This template cannot be read as written/)).toBeTruthy();
+    expect(getByText(/This template cannot be read/)).toBeTruthy();
   });
 
   it('says it in a plain text param too', () => {
@@ -25,6 +25,6 @@ describe('NodeBodyParam', () => {
   it('says nothing about a template the runtime reads', () => {
     const { queryByText } = renderParam('{{ state.name|upper }}');
 
-    expect(queryByText(/cannot be read as written/)).toBeNull();
+    expect(queryByText(/This template cannot be read/)).toBeNull();
   });
 });

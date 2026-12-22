@@ -67,7 +67,7 @@ describe('the words the panel says it in', () => {
   });
 
   it('says who may watch a job', () => {
-    expect(watchLabel(undefined)).toBe('Only whoever started it');
+    expect(watchLabel(undefined)).toBe('Only the person who started it');
     expect(watchLabel({ mode: 'session' })).toBe('Anyone signed in to the space');
     expect(watchLabel({ mode: 'role', permissions: ['spaceView', 'reports'] })).toBe(
       'Whoever holds spaceView, reports'

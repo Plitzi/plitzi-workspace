@@ -6,7 +6,7 @@ import { VARIATIONS } from '../../../../helpers/variations';
 import type { SketchVariation } from '../../../../helpers/variations';
 
 export type AnotherTakeProps = {
-  /** Another take made beside the page — or why it cannot be. */
+  /** Variations made beside the page — or why it cannot be. */
   onVary: (variation: SketchVariation) => string | undefined;
 };
 
@@ -30,15 +30,15 @@ const TakeButton = ({ id, label, short, icon, what, onTake }: TakeButtonProps) =
   );
 };
 
-/** Another take on the page, made beside it to compare: in another colour, or mirrored. */
+/** Variations on the page, made beside it to compare: in another colour, or mirrored. */
 const AnotherTake = ({ onVary }: AnotherTakeProps) => {
   const [refused, setRefused] = useState<string>();
 
   const handleTake = useCallback((id: SketchVariation) => setRefused(onVary(id)), [onVary]);
 
   return (
-    <section aria-label="Another take" className="flex flex-col gap-1.5">
-      <h4 className="text-ui-fg text-xs font-semibold">Another take</h4>
+    <section aria-label="Variations" className="flex flex-col gap-1.5">
+      <h4 className="text-ui-fg text-xs font-semibold">Variations</h4>
       <div className="grid grid-cols-3 gap-1">
         {VARIATIONS.map(variation => (
           <TakeButton key={variation.id} {...variation} onTake={handleTake} />

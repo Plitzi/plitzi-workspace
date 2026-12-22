@@ -16,7 +16,7 @@ const ValuesInput = ({ value, error, onChange }: ValuesInputProps) => {
     <div className="flex flex-col gap-1">
       <KVInput value={value} label="Values" size="xs" error={error} onChange={handleChange} />
       <span className="text-ui-fg-subtle text-xs">
-        A connector or a flow reads each by its name: a value named token is {'{{credential.token}}'}.
+        Connectors and flows use each value by its name. A value named “token” is {'{{credential.token}}'}.
       </span>
     </div>
   );

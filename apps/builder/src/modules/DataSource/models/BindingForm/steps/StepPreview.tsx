@@ -3,16 +3,17 @@ import Heading from '@plitzi/plitzi-ui/Heading';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo } from 'react';
 
+import { CATEGORY_NAMES } from '@pmodules/DataSource/helpers/categoryNames';
 import whenString from '@pmodules/DataSource/helpers/whenString';
 
 import transformerString from '../../../helpers/transformerString';
 
 import type { BindingSchema } from '../BindingForm';
 import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
-import type { SourceField, SourceMeta } from '@plitzi/sdk-shared';
+import type { BindingCategory, SourceField, SourceMeta } from '@plitzi/sdk-shared';
 
 export type StepPreviewProps = {
-  category?: string;
+  category: BindingCategory;
   fields?: SourceField[];
   sources?: Record<string, SourceMeta>;
 };
@@ -44,7 +45,7 @@ const StepPreview = ({ category, fields, sources }: StepPreviewProps) => {
         </div>
         <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={to}>
           <div className="font-bold">To:</div>
-          <div className="ml-1 truncate capitalize">{`${category} ${to}`}</div>
+          <div className="ml-1 truncate">{`${CATEGORY_NAMES[category]} · ${to}`}</div>
         </div>
         <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={transformerName}>
           <div className="font-bold">Transformers:</div>

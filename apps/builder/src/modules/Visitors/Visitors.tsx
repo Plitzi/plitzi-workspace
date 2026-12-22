@@ -18,11 +18,11 @@ const Visitors = () => {
     <ViewPage
       narrow
       title="People & roles"
-      description="What a signed-in person may do on your site: the roles it declares, and the people you give them to by email."
+      description="What signed-in people can do on your site. Create roles, and give them to people by email."
     >
       <PlanNotice
         capability="visitors"
-        meanwhile="Roles and grants are kept; signed-in visitors hold none of them until then."
+        meanwhile="Roles are kept, but signed-in visitors do not have them until then."
       />
       <VisitorRoles roles={roles} />
       <VisitorGrants roles={Object.keys(roles)} />

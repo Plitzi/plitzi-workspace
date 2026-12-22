@@ -61,7 +61,7 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
           title={
             link.branch === undefined
               ? 'Opens the draft'
-              : `Opens the branch ${link.branch}: its threads are the branch’s`
+              : `Opens the branch ${link.branch}. Its threads belong to the branch`
           }
         >
           {link.branch === undefined ? (
@@ -78,7 +78,7 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
             <CopyButton value={link.url} title={`Copy the link for ${link.label}`} />
             <HeaderMenu
               id={`review-link-${link.id}-menu`}
-              label={`More for the link for ${link.label}`}
+              label={`More actions for ${link.label}’s link`}
               trigger={<i className="fa-solid fa-ellipsis" aria-hidden />}
               triggerClassName="text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex h-6 w-6 cursor-pointer items-center justify-center rounded"
               align="end"
@@ -90,7 +90,7 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
                           {
                             id: `review-link-${link.id}-threads`,
                             label: 'Show its threads',
-                            detail: 'In Threads, this link’s alone',
+                            detail: 'Only this link’s, in Threads',
                             icon: 'fa-regular fa-comments',
                             onSelect: handleShowThreads
                           }
@@ -103,7 +103,7 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
                     {
                       id: `review-link-${link.id}-revoke`,
                       label: 'Revoke…',
-                      detail: 'Its address stops opening anything',
+                      detail: 'The link stops working',
                       icon: 'fa-solid fa-ban',
                       onSelect: handleAskRevoke
                     }
@@ -136,18 +136,18 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
       {revoking && (
         <div className="flex flex-col gap-2 rounded bg-red-50 p-2 text-[11px] text-red-900 dark:bg-red-500/10 dark:text-red-200">
           <span>
-            Its address stops opening {link.branch === undefined ? 'the draft' : `the branch ${link.branch}`} for{' '}
+            The link will no longer open {link.branch === undefined ? 'the draft' : `the branch ${link.branch}`} for{' '}
             {link.label}.
             {link.threads > 0
-              ? ` Its ${String(link.threads)} ${link.threads === 1 ? 'thread' : 'threads'} can stay, for the team only, or go with it.`
-              : ' Nothing is on it yet.'}
+              ? ` Its ${String(link.threads)} ${link.threads === 1 ? 'thread' : 'threads'} can stay, for the team only, or be deleted with it.`
+              : ' It has no threads yet.'}
           </span>
           <span className="flex flex-wrap justify-end gap-1">
             <Button size="xs" intent="secondary" disabled={busy} onClick={handleKeep}>
               Keep it open
             </Button>
             <Button size="xs" intent="secondary" disabled={busy} onClick={handleRevokeKeep}>
-              {link.threads > 0 ? 'Revoke, keep its threads' : 'Revoke'}
+              {link.threads > 0 ? 'Revoke and keep its threads' : 'Revoke'}
             </Button>
             {link.threads > 0 && (
               <Button size="xs" intent="danger" disabled={busy} onClick={handleRevokeDelete}>

@@ -16,19 +16,19 @@ export const CARD_TONES: Record<CardTone, { label: string; card: string; icon: s
     swatch: 'border-ui-line-strong bg-ui-panel dark:bg-ui-raised'
   },
   runs: {
-    label: 'An action pages run',
+    label: 'An action that pages run',
     card: 'border-primary-300 bg-primary-50 hover:border-primary-400 dark:border-primary-400/40 dark:bg-primary-400/10 dark:hover:border-primary-400/70',
     icon: 'bg-primary-500 text-white dark:bg-primary-400 dark:text-zinc-950',
     swatch: 'border-primary-300 bg-primary-100 dark:border-primary-400/60 dark:bg-primary-400/25'
   },
   alone: {
-    label: 'An action that runs alone',
+    label: 'An action that runs on its own',
     card: 'border-sky-300 bg-sky-50 hover:border-sky-400 dark:border-sky-400/40 dark:bg-sky-400/10 dark:hover:border-sky-400/70',
     icon: 'bg-sky-500 text-white dark:bg-sky-400 dark:text-zinc-950',
     swatch: 'border-sky-300 bg-sky-100 dark:border-sky-400/60 dark:bg-sky-400/25'
   },
   reach: {
-    label: 'What actions reach',
+    label: 'What actions use',
     card: 'border-emerald-300 bg-emerald-50 hover:border-emerald-400 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:hover:border-emerald-400/70',
     icon: 'bg-emerald-500 text-white dark:bg-emerald-400 dark:text-zinc-950',
     swatch: 'border-emerald-300 bg-emerald-100 dark:border-emerald-400/60 dark:bg-emerald-400/25'

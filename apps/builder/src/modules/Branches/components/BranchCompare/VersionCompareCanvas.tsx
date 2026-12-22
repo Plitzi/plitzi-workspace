@@ -96,7 +96,7 @@ const VersionCompareCanvas = ({ comparing }: VersionCompareCanvasProps) => {
     return (
       <div className="text-ui-fg-muted absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm">
         {read === 'failed'
-          ? `${version.title} could not be read: it may be gone.`
+          ? `${version.title} could not be loaded. It may no longer exist.`
           : `Loading the draft and ${version.title}…`}
         {read === 'failed' && (
           <Button size="xs" intent="secondary" onClick={handleStop}>

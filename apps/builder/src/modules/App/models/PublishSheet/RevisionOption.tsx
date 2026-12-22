@@ -51,7 +51,7 @@ const RevisionOption = ({ snapshot, chosen, domain, onPick }: RevisionOptionProp
         href={snapshot.previewUrl}
         target="_blank"
         rel="noreferrer noopener"
-        title={`Preview v${String(snapshot.revision)} at its own address — only whoever has the link can open it`}
+        title={`Preview v${String(snapshot.revision)} at its own address. Only people with the link can open it`}
         className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 flex shrink-0 items-center rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2"
       >
         Preview

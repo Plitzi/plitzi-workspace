@@ -53,7 +53,11 @@ const SimulatedTime = () => {
         value={text}
         onChange={handleChange}
       />
-      {unread && <span className="text-ui-fg-subtle px-1 text-[11px]">Not read: write it as 2026-12-01T09:00.</span>}
+      {unread && (
+        <span className="text-ui-fg-subtle px-1 text-[11px]">
+          This date is not valid. Write it as 2026-12-01T09:00.
+        </span>
+      )}
       {simulatedAt !== undefined && (
         <Button size="xs" intent="secondary" onClick={handleNow}>
           Back to now

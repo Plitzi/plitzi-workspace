@@ -18,6 +18,7 @@ import BuilderBreadcrumb from '../BuilderBreadcrumb';
 import ElementContentSettings from './ElementContentSettings';
 import ElementDefinitionSettings from './ElementDefinitionSettings';
 import ElementMotion from './ElementMotion';
+import ElementPageSettings from './ElementPageSettings';
 import ElementSettings from './ElementSettings';
 import NothingSelected from './NothingSelected';
 import useElementEdits from '../../hooks/useElementEdits';
@@ -156,13 +157,10 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
           />
         )}
         {selected === 'settings' && (
-          <div className="flex grow basis-0 flex-col gap-2 px-2">
+          <div className="flex flex-col gap-2 px-2">
             <ElementDefinitionSettings
               key={elementSelected}
               definition={definition}
-              canHoldItems={Array.isArray(declared?.items)}
-              declaredLoadStrategy={declared?.loadStrategy}
-              flagNames={flagNames}
               id={element.id}
               getNameConflict={getNameConflict}
               onUpdate={edit}
@@ -174,6 +172,14 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
               type={type}
               runtime={definition.runtime}
               handleChange={edit}
+            />
+            <ElementPageSettings
+              key={`page-${element.id}`}
+              definition={definition}
+              canHoldItems={Array.isArray(declared?.items)}
+              declaredLoadStrategy={declared?.loadStrategy}
+              flagNames={flagNames}
+              onUpdate={edit}
             />
           </div>
         )}

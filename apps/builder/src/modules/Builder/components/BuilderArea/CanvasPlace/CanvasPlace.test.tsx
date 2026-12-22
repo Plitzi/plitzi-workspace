@@ -64,7 +64,7 @@ describe('CanvasPlace', () => {
   it('says a branch under review is read only', () => {
     draw({ branch: 'autumn', held: true });
 
-    expect(screen.getByText('In review')).toBeTruthy();
+    expect(screen.getByText('Under review')).toBeTruthy();
   });
 
   it('goes up a level at a time: out of the layout to its page, before out of the branch', () => {

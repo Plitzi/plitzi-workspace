@@ -31,7 +31,7 @@ const SitemapChip = ({ icon, className, title, children }: SitemapChipProps) => 
 /** Who may open the page — and, when it sends everybody else elsewhere, where. */
 export const SitemapAccessChip = ({ page }: { page: SitemapPage }) => {
   const access = ACCESS_LEVELS[page.access];
-  const title = page.redirectTo ? `Anybody else is sent to ${page.redirectTo}` : undefined;
+  const title = page.redirectTo ? `Everyone else is sent to ${page.redirectTo}` : undefined;
   const label = page.redirectTo ? `${access.label} ↪` : access.label;
 
   return (

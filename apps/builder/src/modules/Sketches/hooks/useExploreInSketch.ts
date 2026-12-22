@@ -93,12 +93,12 @@ const useExploreInSketch = (): ExploreInSketch => {
       const sketchPageId = newSketchNodeId('page');
       const drawn = sketchNodesFromSpace({ flat, rootId: elementId, pageId: sketchPageId, measured });
       if (drawn.nodes.length === 0) {
-        return 'Nothing of it is drawn on the canvas to take: open the page and try again.';
+        return 'It is not on the canvas. Open its page and try again.';
       }
 
       const place = isPage ? undefined : placeOnPage(canvas, elementId, pageId);
       if (!isPage && !place) {
-        return 'The part is not on the canvas: open its page and try again.';
+        return 'It is not on the canvas. Open its page and try again.';
       }
 
       const taken = sketchTakenOf(flat, [elementId, ...descendants(flat, elementId)], drawn.nodes, Date.now());
@@ -132,14 +132,14 @@ const useExploreInSketch = (): ExploreInSketch => {
       const { flat, rootId } = component;
       const find = componentNodes(canvas, rootId);
       if (!find) {
-        return 'The component is not drawn on the canvas: open a page that places it, or the component itself.';
+        return 'The component is not on the canvas. Open a page that uses it, or the component itself.';
       }
 
       const measured = measureInCanvas(canvas, flat, rootId, rootId, space.colors, find);
       const sketchPageId = newSketchNodeId('page');
       const drawn = sketchNodesFromSpace({ flat, rootId, pageId: sketchPageId, measured });
       if (drawn.nodes.length === 0) {
-        return 'The component is not drawn on the canvas: open a page that places it, or the component itself.';
+        return 'The component is not on the canvas. Open a page that uses it, or the component itself.';
       }
 
       const taken = sketchTakenOf(flat, [rootId, ...descendants(flat, rootId)], drawn.nodes, Date.now());

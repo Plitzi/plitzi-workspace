@@ -19,7 +19,7 @@ export type DomainDnsProps = {
 /** What a check found, in a sentence: connected, or which record is not there yet. */
 const checkWords = (verification: SpaceDomainVerification): { tone: 'success' | 'caution'; words: string } => {
   if (verification.ownership.ok && verification.routing.ok) {
-    return { tone: 'success', words: 'Both records are there: the domain is connected.' };
+    return { tone: 'success', words: 'Both records were found. The domain is connected.' };
   }
 
   if (!verification.ownership.ok) {
@@ -27,14 +27,14 @@ const checkWords = (verification: SpaceDomainVerification): { tone: 'success' | 
       tone: 'caution',
       words:
         verification.ownership.outcome === 'unknown'
-          ? 'The DNS could not be asked right now. Try again in a minute.'
-          : 'The TXT record is not there yet. Records can take a few minutes, sometimes hours, to be seen.'
+          ? 'The DNS could not be checked right now. Try again in a minute.'
+          : 'The TXT record was not found yet. Records can take a few minutes, or sometimes hours, to appear.'
     };
   }
 
   return {
     tone: 'caution',
-    words: 'The domain is proven yours, but it does not point at Plitzi yet: add its CNAME or A record.'
+    words: 'The domain is verified as yours, but does not point to Plitzi yet. Add its CNAME or A record.'
   };
 };
 
@@ -56,7 +56,7 @@ const DomainDns = ({ target, onChecked }: DomainDnsProps) => {
       setSaid(checkWords(response.result.verification));
       onChecked();
     } else {
-      setSaid({ tone: 'danger', words: messageOf(response.error, 'Its records were not checked.') });
+      setSaid({ tone: 'danger', words: messageOf(response.error, 'Its records could not be checked.') });
     }
   }, [mutate, onChecked, target.domain]);
 
@@ -66,7 +66,7 @@ const DomainDns = ({ target, onChecked }: DomainDnsProps) => {
     <ViewSection
       id="domain-dns"
       title="DNS records"
-      description="Add these at the company that holds your domain. The domain is served once both are seen."
+      description="Add these at the company where you bought your domain. The domain works once both are found."
       actions={
         <Button size="sm" intent="secondary" disabled={checking} onClick={handleCheckClick}>
           {checking ? 'Checking…' : 'Check DNS now'}
@@ -75,11 +75,11 @@ const DomainDns = ({ target, onChecked }: DomainDnsProps) => {
     >
       {target.verified && target.dns.graceExpiresAt !== null && (
         <Notice tone="caution">
-          {`Its records were not seen lately. It is served until ${new Date(target.dns.graceExpiresAt * 1000).toUTCString()}; put them back before then.`}
+          {`Its records were not found recently. It will keep working until ${new Date(target.dns.graceExpiresAt * 1000).toUTCString()}. Add them again before then.`}
         </Notice>
       )}
       {target.dns.required.length === 0 && (
-        <span className="text-ui-fg-subtle text-xs">Nothing to add: Plitzi holds this domain’s records.</span>
+        <span className="text-ui-fg-subtle text-xs">Nothing to add: Plitzi manages this domain’s records.</span>
       )}
       {target.dns.required.length > 0 && (
         <div className="overflow-x-auto">

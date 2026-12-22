@@ -23,15 +23,15 @@ const AgentSettings = () => {
       <AgentSwitch
         id="agent-watch-build"
         label="Watch it build"
-        says="The changes of the one you follow arrive one by one, its cursor on each; anyone else's at once. Off, all at once."
+        says="Changes by the agent you follow appear one by one, with its cursor on each. Everyone else's appear at once. Turn this off to see them all at once."
         checked={watchBuild}
         onChange={setWatchBuild}
       />
       {watchBuild && <AgentPace id="agent-replay-pace" pace={replayPaceOf(keptPace)} onChange={setPace} />}
       <AgentSwitch
         id="agent-follow-joins"
-        label="Follow yours when it joins"
-        says="An agent working for you: the canvas goes where it works, unless you follow someone already. Another member's is never followed on its own. Stop with its avatar, or Esc."
+        label="Follow my agent when it joins"
+        says="The canvas goes where your agent works, unless you are already following someone. Other members' agents are never followed automatically. To stop, click its avatar or press Esc."
         checked={followAgents}
         onChange={setFollowAgents}
       />

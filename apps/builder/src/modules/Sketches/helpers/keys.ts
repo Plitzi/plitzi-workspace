@@ -28,12 +28,12 @@ export const SKETCH_ACTION_SAID: Readonly<Record<SketchAction, { label: string; 
   delete: { label: 'Delete', keys: '⌫' },
   'copy-style': { label: 'Copy style', keys: '⌥⌘C' },
   'paste-style': { label: 'Paste style', keys: '⌥⌘V' },
-  group: { label: 'Make a layer of it', keys: '⌘G' },
-  ungroup: { label: 'Undo the layer', keys: '⇧⌘G' },
+  group: { label: 'Turn into a layer', keys: '⌘G' },
+  ungroup: { label: 'Ungroup the layer', keys: '⇧⌘G' },
   front: { label: 'Bring to front', keys: '⌘]' },
   back: { label: 'Send to back', keys: '⌘[' },
   all: { label: 'Select all', keys: '⌘A' },
-  deselect: { label: 'Let go', keys: 'Esc' }
+  deselect: { label: 'Deselect', keys: 'Esc' }
 };
 
 /** What a key pressed on the sketch asks for. */

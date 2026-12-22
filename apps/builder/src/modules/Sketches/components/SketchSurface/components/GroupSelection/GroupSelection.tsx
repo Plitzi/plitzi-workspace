@@ -121,7 +121,7 @@ const GroupSelection = ({
         {...SKETCH_UI}
         ref={box}
         role="group"
-        aria-label={`${said} selected: drag to move them together`}
+        aria-label={`${said} selected. Drag to move them together`}
         className="absolute cursor-move outline-sky-500 outline-dashed"
         style={{
           left: around.x + dx,

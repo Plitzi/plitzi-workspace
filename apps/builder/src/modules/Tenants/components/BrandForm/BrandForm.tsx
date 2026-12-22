@@ -99,7 +99,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
               value=""
               disabled
               label={field.label}
-              placeholder={`Comes with the ${plansWith(contract, field.feature)} plan`}
+              placeholder={`Included in the ${plansWith(contract, field.feature)} plan`}
             />
           ) : field.type === 'choice' ? (
             <Select
@@ -111,7 +111,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
               label={field.label}
             >
               <option value="">
-                The default — {field.options.find(option => option.value === field.default)?.label ?? field.default}
+                Default: {field.options.find(option => option.value === field.default)?.label ?? field.default}
               </option>
               {field.options.map(option => (
                 <option key={option.value} value={option.value}>
@@ -128,7 +128,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
               onChange={handleChange(key)}
               label={field.label}
             >
-              <option value="">{field.default ? `The default — ${field.default}` : 'None'}</option>
+              <option value="">{field.default ? `Default: ${field.default}` : 'None'}</option>
               {field.options.map(option => (
                 <option key={option} value={option}>
                   {option}
@@ -143,7 +143,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
               type={inputTypeOf(field.type)}
               value={draft[key] ?? ''}
               onChange={handleChange(key)}
-              label={field.pii ? `${field.label} (personal, sealed)` : field.label}
+              label={field.pii ? `${field.label} (personal, encrypted)` : field.label}
               placeholder={field.default ?? (field.type === 'image' ? '/assets/logo.svg or https://…' : '')}
             />
           )}
@@ -166,7 +166,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
         <Button size="sm" onClick={handleSave} disabled={changed === 0}>
           Save brand
         </Button>
-        {saved && <span className="text-ui-fg-subtle text-xs">Saved: its pages show it from the next request.</span>}
+        {saved && <span className="text-ui-fg-subtle text-xs">Saved. Its pages now show it.</span>}
       </div>
       {problems.length > 0 && <Notice tone="danger">Nothing was saved. {problems.join(' ')}</Notice>}
     </div>

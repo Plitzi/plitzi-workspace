@@ -3,6 +3,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useState } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CommentsContext from '../../../../CommentsContext';
@@ -32,13 +33,12 @@ const ThreadRevert = ({ thread }: ThreadRevertProps) => {
       </Modal.Header>,
       <Modal.Body>
         <p>
-          The {count === 1 ? 'change' : `${String(count)} changes`} made for it are undone in one save: each element
-          goes back to how it was before, and what was added for it is taken out. The thread opens again.
+          The {count === 1 ? 'change' : `${String(count)} changes`} made for it are undone in one step. Each element
+          goes back to how it was, and anything added is removed. The thread is reopened.
         </p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
+      confirmFooter('Undo the changes', true, 'primary'),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;

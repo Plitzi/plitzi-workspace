@@ -84,23 +84,23 @@ export const NEW_FRAMES: KeyframesFrames = { from: { opacity: '0' }, to: { opaci
 /** What is wrong with a name for a keyframes, in words — none when CSS and the space take it. */
 export const nameProblem = (name: string, taken: readonly string[]): string | undefined => {
   if (!isKeyframesName(name)) {
-    return 'Letters, digits, - and _, not starting with a digit, and not a word CSS keeps (none, initial…).';
+    return 'Use letters, digits, - and _. It cannot start with a digit or be a word reserved by CSS (none, initial…).';
   }
 
   if (name.startsWith(SDK_KEYFRAMES_PREFIX)) {
-    return `Names starting with ${SDK_KEYFRAMES_PREFIX} are the platform's own.`;
+    return `Names starting with ${SDK_KEYFRAMES_PREFIX} are reserved for Plitzi.`;
   }
 
-  return taken.includes(name) ? 'The space has keyframes by that name already.' : undefined;
+  return taken.includes(name) ? 'The space already has keyframes with that name.' : undefined;
 };
 
 /** What is wrong with a frame's offset — none for `from`, `to`, a percentage up to 100% or several of them. */
 export const offsetProblem = (offset: string, taken: readonly string[]): string | undefined => {
   if (!isFrameSelector(offset)) {
-    return 'from, to or a percentage up to 100% — several by commas (0%, 100%).';
+    return 'Write from, to or a percentage up to 100%. Separate several with commas (0%, 100%).';
   }
 
-  return taken.includes(offset) ? 'There is a frame at that offset already.' : undefined;
+  return taken.includes(offset) ? 'There is already a frame at that position.' : undefined;
 };
 
 /** Where each selector of a frame plays, as a percentage: `from` is 0, `to` 100, and `0%, 100%` both. */

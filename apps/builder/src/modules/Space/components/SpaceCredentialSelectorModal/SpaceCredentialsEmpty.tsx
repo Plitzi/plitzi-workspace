@@ -10,7 +10,7 @@ const SpaceCredentialsEmpty = ({ children }: SpaceCredentialsEmptyProps) => (
   <EmptyState
     icon="fa-solid fa-key"
     title="No credentials yet"
-    description="Add the first one: it is encrypted at rest and only ever resolved on the server."
+    description="Add the first one. It is encrypted, and only read on the server."
     action={children}
   />
 );

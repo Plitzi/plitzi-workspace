@@ -53,7 +53,7 @@ const TenantList = ({ contract }: TenantListProps) => {
       ownerEmail: ownerEmail.trim() || null
     });
     if (!response.success) {
-      setProblem(messageOf(response.error, 'The tenant was not created.'));
+      setProblem(messageOf(response.error, 'The tenant could not be created.'));
 
       return;
     }
@@ -87,7 +87,7 @@ const TenantList = ({ contract }: TenantListProps) => {
     <ViewSection
       id="tenant-list"
       title="Your tenants"
-      description="Each environment keeps its own: the draft’s are the ones you try here, production’s are your customers."
+      description="Each environment has its own tenants. Use the draft’s to try things here. Production’s are your customers."
       rows
       actions={
         <>
@@ -123,7 +123,7 @@ const TenantList = ({ contract }: TenantListProps) => {
               type="email"
               value={ownerEmail}
               onChange={setOwnerEmail}
-              label="Its owner (optional, invited)"
+              label="Its owner’s email (optional)"
               placeholder="owner@acme.com"
             />
             <Button size="sm" onClick={handleCreate} disabled={slug.trim() === '' || name.trim() === ''}>
@@ -142,8 +142,8 @@ const TenantList = ({ contract }: TenantListProps) => {
         <EmptyState
           size="panel"
           icon="fa-solid fa-store"
-          title="No tenant in this environment yet"
-          description="Add the first one with Add a tenant, or let one sign itself up from your pages."
+          title="No tenants in this environment yet"
+          description="Add the first one with Add a tenant, or let tenants sign up from your pages."
         />
       )}
       {data?.tenants.map(tenant => (

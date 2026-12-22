@@ -1,9 +1,9 @@
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
-import ShortcutsHelp from './components/ShortcutsHelp';
 import { isHelpShortcut, isPanelsShortcut } from './helpers';
 import ShortcutsContext from './ShortcutsContext';
+import ShortcutsHelpContext from './ShortcutsHelpContext';
 
 import type { ShortcutsContextValue } from './ShortcutsContext';
 import type { ReactNode } from 'react';
@@ -19,15 +19,11 @@ type HiddenPanels = { left: string[]; right: string[] };
  * side panels. Inside the popup provider, whose panels it hides and brings back.
  */
 const ShortcutsProvider = ({ children }: ShortcutsProviderProps) => {
-  const [helpOpen, setHelpOpen] = useState(false);
+  const { openHelp, toggleHelp } = use(ShortcutsHelpContext);
   const left = usePopup('left');
   const right = usePopup('right');
   // What was open when the panels were hidden, so the same toggle brings back exactly that.
   const hiddenRef = useRef<HiddenPanels | undefined>(undefined);
-
-  const openHelp = useCallback(() => setHelpOpen(true), []);
-
-  const handleCloseHelp = useCallback(() => setHelpOpen(false), []);
 
   const togglePanels = useCallback(() => {
     // Anything open is hidden, even a panel opened by hand after the last hide: the toggle never fights the person.
@@ -59,10 +55,10 @@ const ShortcutsProvider = ({ children }: ShortcutsProviderProps) => {
 
       if (isHelpShortcut(e)) {
         e.preventDefault();
-        setHelpOpen(state => !state);
+        toggleHelp();
       }
     },
-    [togglePanels]
+    [toggleHelp, togglePanels]
   );
 
   useEffect(() => {
@@ -73,12 +69,7 @@ const ShortcutsProvider = ({ children }: ShortcutsProviderProps) => {
 
   const value = useMemo<ShortcutsContextValue>(() => ({ openHelp, togglePanels }), [openHelp, togglePanels]);
 
-  return (
-    <ShortcutsContext value={value}>
-      {children}
-      <ShortcutsHelp open={helpOpen} onClose={handleCloseHelp} />
-    </ShortcutsContext>
-  );
+  return <ShortcutsContext value={value}>{children}</ShortcutsContext>;
 };
 
 export default ShortcutsProvider;

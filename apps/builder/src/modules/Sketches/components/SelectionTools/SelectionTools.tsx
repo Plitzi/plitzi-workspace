@@ -46,7 +46,7 @@ type Tool =
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
 /**
- * What is selected's own tools, floating over it as Figma's and Pizarra's — so the inspector is seldom needed: for words,
+ * Selection's own tools, floating over it as Figma's and Pizarra's — so the inspector is seldom needed: for words,
  * their words written in place, font, size, weight, alignment and colour; for a ground, its fill and corners; for all,
  * duplicate, make a layer of it (or undo the layer), bring to front or send to back, lock, hide, delete. Drawn at the
  * screen's size whatever the zoom, gone while it moves.
@@ -166,7 +166,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
     <div
       {...SKETCH_UI}
       role="toolbar"
-      aria-label="What is selected"
+      aria-label="Selection"
       className="border-ui-line bg-ui-panel absolute flex w-max origin-bottom items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
       style={{
         left: box.x + box.width / 2,
@@ -202,7 +202,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         <ToolButton<Tool>
           tool="group"
           icon="fa-regular fa-object-group"
-          label="Make a layer of it (⌘G)"
+          label="Turn it into a layer (⌘G)"
           onUse={handleUse}
         />
       )}
@@ -211,19 +211,19 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           <ToolButton<Tool>
             tool="column"
             icon="fa-solid fa-grip-lines"
-            label="Lay them out in a column, once: each stays free"
+            label="Arrange them in a column. Each one can still be moved"
             onUse={handleUse}
           />
           <ToolButton<Tool>
             tool="row"
             icon="fa-solid fa-grip-lines-vertical"
-            label="Lay them out in a row, once: each stays free"
+            label="Arrange them in a row. Each one can still be moved"
             onUse={handleUse}
           />
           <ToolButton<Tool>
             tool="grid"
             icon="fa-solid fa-table-cells"
-            label="Lay them out in a grid, once: each stays free"
+            label="Arrange them in a grid. Each one can still be moved"
             onUse={handleUse}
           />
           <Divider />
@@ -233,7 +233,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         <ToolButton<Tool>
           tool="swap"
           icon="fa-solid fa-shuffle"
-          label="Swap for another block, in its place"
+          label="Swap for another block"
           pressed={swapping}
           onUse={handleUse}
         />
@@ -242,7 +242,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         <ToolButton
           tool="ungroup"
           icon="fa-regular fa-object-ungroup"
-          label="Undo the layer, keeping what it holds (⇧⌘G)"
+          label="Ungroup the layer (⇧⌘G)"
           onUse={handleUse}
         />
       )}
@@ -253,7 +253,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
       <ToolButton
         tool="lock"
         icon={locked ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'}
-        label={locked ? 'Unlock: it moves again' : 'Lock: it stays where it is'}
+        label={locked ? 'Unlock, so that it can be moved' : 'Lock its position'}
         pressed={locked}
         onUse={handleUse}
       />
@@ -271,14 +271,14 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
       <ToolButton
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete (⌫) — ⌘Z brings it back"
+        label="Delete (⌫). ⌘Z brings it back"
         danger
         onUse={handleUse}
       />
       {band && swapping && (
         <div className="absolute top-full left-1/2 mt-1.5 -translate-x-1/2">
           <BlockPicker
-            label="Swap it for"
+            label="Swap for"
             blocks={swapsFor(band, page.width, space)}
             onPick={handleSwap}
             onClose={handleCloseSwap}

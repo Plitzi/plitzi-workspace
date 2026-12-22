@@ -5,16 +5,17 @@ import { use, useRef, useCallback, useEffect, useImperativeHandle } from 'react'
 
 import { FlatMap } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
-import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { elementOf, nodeOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
 import useCollaboratorCursor from '@pmodules/Collaboration/hooks/useCollaboratorCursor';
-import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
-import { isHelpShortcut, isPanelsShortcut, ShortcutsContext } from '@pmodules/Shortcuts';
+import { isDuplicateShortcut, isHelpShortcut, isPanelsShortcut, ShortcutsContext } from '@pmodules/Shortcuts';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
 
-import { processPaste } from '../../BuilderHelper';
+import { sharedZoom } from '../../helpers/canvasView';
+import { isEditingText, selectWhenEdited } from '../../helpers/editingText';
+import useDuplicate from '../../hooks/useDuplicate';
+import usePaste from '../../hooks/usePaste';
 import BuilderSearchContext from '../BuilderSearch/BuilderSearchContext';
 import { isSearchShortcut } from '../BuilderSearch/helpers';
 
@@ -26,7 +27,6 @@ export type BuilderAreaTrackingProps = {
   className?: string;
   iframeDOM?: HTMLIFrameElement | null;
   isActive?: boolean;
-  zoom?: number;
   previewMode?: boolean;
 };
 
@@ -37,7 +37,6 @@ const BuilderAreaTracking = ({
   iframeDOM,
   isActive = false,
   previewMode = false,
-  zoom = 1,
   ...otherProps
 }: BuilderAreaTrackingProps) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -45,10 +44,10 @@ const BuilderAreaTracking = ({
   const {
     multiPagesMode,
     builderHandler,
+    builderElementPermissions,
     baseContext: { baseElementId },
     baseElementIdOriginal,
-    builderSetBaseContext,
-    builderDropElement
+    builderSetBaseContext
   } = use(BuilderContext);
   const [[elementHovered, setHovered, elementSelected, setSelected]] = useBuilderStore([
     'elementHovered',
@@ -57,11 +56,11 @@ const BuilderAreaTracking = ({
     'setSelected'
   ]);
   const [getSchema, getStyle] = useBuilderStoreGetter(['schema', 'style']);
-  const { displayBorderComponents } = use(AppContext);
+  const { displayBorderComponents, zoom } = use(AppContext);
   const { addToast } = useToast();
   const { canRedo, canUndo, undoableRedo, undoableUndo } = use(UndoableContext);
-  const { mutate } = useBuilderNetwork();
-  const { componentDefinitions } = use(ComponentContext);
+  const paste = usePaste();
+  const { duplicate } = useDuplicate();
   const { openSearch } = use(BuilderSearchContext);
   const { openHelp, togglePanels } = use(ShortcutsContext);
 
@@ -121,13 +120,28 @@ const BuilderAreaTracking = ({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (isEditingText(e.target)) {
+        return;
+      }
+
+      if (isDuplicateShortcut(e)) {
+        // The browser would bookmark the builder.
+        if (duplicate(elementSelected)) {
+          e.preventDefault();
+        }
+
+        return;
+      }
+
       switch (e.key) {
         case 'Delete':
         case 'Backspace': {
           if (
             !elementSelected ||
             elementSelected === baseElementId ||
-            !getSchema(`flat.${elementSelected}`, undefined)
+            !getSchema(`flat.${elementSelected}`, undefined) ||
+            // A part its type keeps — a dropdown's panel — has no bin on the canvas either.
+            builderElementPermissions(getSchema(`flat.${elementSelected}`)).canDelete === false
           ) {
             break;
           }
@@ -225,10 +239,12 @@ const BuilderAreaTracking = ({
     },
     [
       elementSelected,
+      duplicate,
       baseElementId,
       getSchema,
       iframeDOM?.contentWindow?.document.body,
       builderHandler,
+      builderElementPermissions,
       baseElementIdOriginal,
       setSelected,
       builderSetBaseContext,
@@ -244,7 +260,7 @@ const BuilderAreaTracking = ({
 
   const handleCopy = useCallback(
     (e: ClipboardEvent) => {
-      if (!elementSelected) {
+      if (!elementSelected || isEditingText(e.target)) {
         return;
       }
 
@@ -265,54 +281,27 @@ const BuilderAreaTracking = ({
         })
       );
 
-      addToast('Element copied into the clipboard', { appeareance: 'info', autoDismiss: true, placement: 'top-right' });
+      addToast('Element copied', { appeareance: 'info', autoDismiss: true, placement: 'top-right' });
       e.preventDefault();
     },
     [elementSelected, baseElementId, getSchema, getStyle, iframeDOM?.contentWindow?.document.body, addToast]
   );
 
   const handlePaste = useCallback(
-    async (e: ClipboardEvent) => {
+    (e: ClipboardEvent) => {
+      if (isEditingText(e.target)) {
+        return;
+      }
+
       if (
-        !iframeDOM?.contentWindow?.document.body.contains(nodeOf(e.target)) &&
-        document.body !== e.target &&
-        !elementOf(e.target)?.closest('.builder__tree') &&
-        !elementOf(e.target)?.closest('.builder__breadcrumb')
+        iframeDOM?.contentWindow?.document.body.contains(nodeOf(e.target)) ||
+        document.body === e.target ||
+        elementOf(e.target)?.closest('.builder__breadcrumb')
       ) {
-        return;
-      }
-
-      if (!elementSelected) {
-        return;
-      }
-
-      const result = await processPaste(e.clipboardData, {
-        mutate,
-        builderDropElement,
-        elementSelected,
-        componentDefinitions: componentDefinitions.current,
-        baseElementId,
-        builderHandler
-      });
-
-      if (!result) {
-        addToast('Cant drop it here. Try another spot!', {
-          appeareance: 'error',
-          autoDismiss: true,
-          placement: 'top-right'
-        });
+        void paste(e.clipboardData);
       }
     },
-    [
-      elementSelected,
-      addToast,
-      baseElementId,
-      builderDropElement,
-      builderHandler,
-      componentDefinitions,
-      mutate,
-      iframeDOM
-    ]
+    [iframeDOM, paste]
   );
 
   useEffect(() => {
@@ -325,6 +314,7 @@ const BuilderAreaTracking = ({
     if (iframeDOM && iframeDOM.contentWindow) {
       iframeDOM.contentWindow.document.addEventListener('copy', handleCopy);
       iframeDOM.contentWindow.document.addEventListener('paste', handlePaste);
+      iframeDOM.contentWindow.document.addEventListener('focusin', selectWhenEdited);
     }
 
     return () => {
@@ -333,6 +323,7 @@ const BuilderAreaTracking = ({
       if (iframeDOM && iframeDOM.contentWindow) {
         iframeDOM.contentWindow.document.removeEventListener('copy', handleCopy);
         iframeDOM.contentWindow.document.removeEventListener('paste', handlePaste);
+        iframeDOM.contentWindow.document.removeEventListener('focusin', selectWhenEdited);
       }
     };
   }, [iframeDOM, handleCopy, handlePaste, previewMode]);
@@ -355,7 +346,11 @@ const BuilderAreaTracking = ({
     };
   }, [previewMode, handleKeyDown, iframeDOM, multiPagesMode]);
 
-  const { bind } = useCollaboratorCursor({ rootId: baseElementId, zoom, enabled: isActive });
+  const { bind } = useCollaboratorCursor({
+    rootId: baseElementId,
+    zoom: sharedZoom(zoom),
+    enabled: isActive
+  });
 
   return (
     <div
@@ -365,7 +360,6 @@ const BuilderAreaTracking = ({
         'builder--display-component-border display-component-border--white':
           displayBorderComponents === 'white' && !previewMode
       })}
-      style={{ zoom }}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
       onClick={handleClickElements}

@@ -62,9 +62,9 @@ const TenantBilling = ({ contract, save, credentials }: TenantBillingProps) => {
         name="billing-provider"
         value={billing?.provider ?? ''}
         onChange={handleProvider}
-        label="Tenants pay for a priced plan through"
+        label="Tenants pay for plans through"
       >
-        <option value="">Nothing: the space’s people put a tenant on a plan</option>
+        <option value="">Nothing: your team chooses the plan of each tenant</option>
         {BILLING_PROVIDERS.map(provider => (
           <option key={provider} value={provider}>
             {CREDENTIAL_KINDS[provider].label}
@@ -89,13 +89,14 @@ const TenantBilling = ({ contract, save, credentials }: TenantBillingProps) => {
       )}
       {billing && offered.length === 0 && (
         <Notice tone="caution">
-          The space has no {CREDENTIAL_KINDS[billing.provider].label} credential: add one in Credentials, then choose it
+          The space has no {CREDENTIAL_KINDS[billing.provider].label} credential. Add one in Credentials, then choose it
           here.
         </Notice>
       )}
       {billing && !priced && (
         <span className="text-ui-fg-subtle text-xs">
-          Give a plan a price below: a tenant on its page subscribes to it, and is on it once the provider says it paid.
+          Give a plan a price below. Tenants subscribe to it from their page, and get it once the provider confirms the
+          payment.
         </span>
       )}
     </div>

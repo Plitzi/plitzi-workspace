@@ -1,9 +1,10 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Flex from '@plitzi/plitzi-ui/Flex';
-import Icon from '@plitzi/plitzi-ui/Icon';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import { useCallback } from 'react';
+
+import RowAction from '@pmodules/App/components/RowAction';
 
 import { TYPES, isPropType } from './helpers';
 
@@ -72,31 +73,23 @@ const PropRow = ({ index, entry, problem, onChange, onRemove }: PropRowProps) =>
           size="xs"
           className="mb-1.5"
         />
-        <Icon
-          icon="fas fa-trash-alt"
-          onClick={handleRemove}
-          title="Remove this prop"
-          size="xs"
-          cursor="pointer"
-          intent="danger"
-          className="mb-2"
-        />
+        <RowAction danger icon="fas fa-trash-alt" title="Remove this prop" onClick={handleRemove} />
       </div>
       {name && !problem && <span className="text-ui-fg-subtle font-mono text-[11px]">{`{{ props.${name} }}`}</span>}
       {problem && <span className="text-xs text-red-500">{problem}</span>}
-      {/* What it is for, and — for a choice — its options beside it. */}
+      {/* Description, and — for a choice — its options beside it. */}
       <div className={prop.type === 'select' ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
         <Input
           value={prop.description}
-          label="What it is for"
-          placeholder="Shown to whoever fills it in"
+          label="Description"
+          placeholder="Shown to people who fill it in"
           onChange={handleDescription}
           size="xs"
         />
         {prop.type === 'select' && (
           <Input
             value={(prop.options ?? []).join(', ')}
-            label="Choices, comma separated"
+            label="Choices, comma-separated"
             onChange={handleOptions}
             size="xs"
           />

@@ -631,7 +631,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         {document.unreadable.length > 0 && (
           <Notice tone="caution" className="absolute top-14 left-3 z-10 max-w-md">
             <span>
-              {`${document.unreadable.length === 1 ? 'A page' : `${String(document.unreadable.length)} pages`} of this sketch could not be read — kept in a shape this version does not know. Nothing else is saved to the sketch until ${document.unreadable.length === 1 ? 'it is' : 'they are'} deleted. `}
+              {`${document.unreadable.length === 1 ? 'A page' : `${String(document.unreadable.length)} pages`} of this sketch could not be read, because this version does not support its format. Nothing else can be saved until ${document.unreadable.length === 1 ? 'it is' : 'they are'} deleted. `}
               <button type="button" className="cursor-pointer underline" onClick={handleDeleteUnreadable}>
                 Delete {document.unreadable.length === 1 ? 'it' : 'them'}
               </button>
@@ -640,12 +640,12 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         )}
         {document.status === 'missing' && (
           <Notice tone="caution" className="absolute bottom-3 left-3 z-10">
-            This sketch is no longer there: someone deleted it.
+            Someone deleted this sketch.
           </Notice>
         )}
         {document.status === 'failed' && (
           <Notice tone="danger" className="absolute bottom-3 left-3 z-10">
-            The sketch could not be read.
+            The sketch could not be loaded.
           </Notice>
         )}
         <p className="sr-only" aria-live="polite">

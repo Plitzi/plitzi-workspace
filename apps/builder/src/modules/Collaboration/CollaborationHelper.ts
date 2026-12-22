@@ -11,7 +11,7 @@ import type {
  * The coordinate protocol between collaborators, both ends of it in one place.
  *
  * A pointer cannot travel as a coordinate. Peers differ in window size, zoom level and scroll offset, and the
- * canvas lays the page out at whatever width it is given — a zoomed builder lays it out narrower — so the same
+ * canvas lays the page out as wide as the room beside the panels, from a desktop's width up — so the same
  * pixel, and the same fraction of the viewport, is a different place on each screen. It travels anchored to an
  * element instead: a ratio inside the box of the element nearest the pointer, plus a pixel delta when the
  * pointer is outside that box. The receiver resolves the anchor against its own DOM, in the same canvas space
@@ -26,7 +26,6 @@ export type CollaboratorCursorContext = {
   rootId: string;
   containerDOM?: HTMLElement | null;
   iframeDOM?: HTMLIFrameElement | null;
-  zoom?: number;
 };
 
 // A candidate has to beat the anchor in use by this many pixels to replace it. Without the margin the anchor
@@ -120,7 +119,7 @@ const preferPreviousAnchor = (
  */
 const readCursorAnchor = (
   event: PointerEvent,
-  { selector, previous, scale = 1 }: { selector: string; previous?: HTMLElement | null; scale?: number }
+  { selector, previous }: { selector: string; previous?: HTMLElement | null }
 ) => {
   const start = elementOf(event.target)?.closest<HTMLElement>(selector);
 
@@ -156,8 +155,8 @@ const readCursorAnchor = (
     anchorId,
     x,
     y,
-    dx: ((ratioX - x) * rect.width) / scale,
-    dy: ((ratioY - y) * rect.height) / scale
+    dx: (ratioX - x) * rect.width,
+    dy: (ratioY - y) * rect.height
   };
 
   return { anchorDOM, position };
@@ -172,19 +171,19 @@ const cursorAnchorOf = (
   undefined;
 
 /**
- * Receiver: places an anchored position on this canvas, in unzoomed content pixels — the space `processContainer`
+ * Receiver: places an anchored position on this canvas, in the page's own pixels — the space `processContainer`
  * gives the overlays.
  */
 const resolveCursorPosition = (
   { anchorId, x, y, dx = 0, dy = 0 }: Partial<CollaboratorCursorAnchor> & CollaboratorCursorPosition,
-  { rootId, containerDOM, iframeDOM, zoom = 1 }: CollaboratorCursorContext
+  { rootId, containerDOM, iframeDOM }: CollaboratorCursorContext
 ): CollaboratorCursorPosition | undefined => {
   const anchorDOM = cursorAnchorOf(anchorId, { rootId, containerDOM });
   if (!anchorDOM) {
     return undefined;
   }
 
-  const box = processContainer(anchorDOM, iframeDOM, zoom);
+  const box = processContainer(anchorDOM, iframeDOM);
   if (!box) {
     return undefined;
   }

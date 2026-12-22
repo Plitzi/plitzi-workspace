@@ -46,7 +46,7 @@ const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
         firstName={firstName}
         surName={surName}
         agent={agent !== undefined}
-        title={followed ? `Following ${title} — press to stop (Esc)` : `${title} — follow them`}
+        title={followed ? `Following ${title}. Click to stop (Esc)` : `${title} — follow them`}
       />
       {followed && (
         <span className="text-primary-700 dark:text-primary-200 flex items-center gap-1 text-xs font-semibold whitespace-nowrap">

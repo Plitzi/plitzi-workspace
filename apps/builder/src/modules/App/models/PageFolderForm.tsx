@@ -13,7 +13,7 @@ const pageFolderFormSchema = z.object({
   name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
   // Empty, the folder only groups its pages: it adds nothing to their address.
   slug: z.string().regex(/^([a-z][a-z0-9_-]+)?$/i, {
-    message: 'Letters, numbers, _ and -, starting with a letter — or leave it empty'
+    message: 'Start with a letter, then letters, numbers, _ and -. You can also leave it empty'
   }),
   parentId: z.string().optional(),
   tenant: siteFieldSchema
@@ -38,17 +38,20 @@ export type PageFolderFormProps = {
   tenant?: PageTenant;
   servesBusinesses?: boolean;
   pageFolders?: PageFolder[];
+  /** What its button does, in words: making one, or saving the one there is. */
+  submitLabel?: string;
   onClose?: (e?: MouseEvent) => void;
   onSubmit?: (e: MouseEvent | undefined, values: PageFolderFormValues) => void;
 };
 
 const PageFolderForm = ({
-  name = 'New Folder',
+  name = 'New folder',
   slug = 'new-folder',
   parentId = '',
   tenant,
   servesBusinesses = false,
   pageFolders,
+  submitLabel = 'Create folder',
   onClose,
   onSubmit
 }: PageFolderFormProps) => {
@@ -76,7 +79,7 @@ const PageFolderForm = ({
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
         <Form.Input name="name" label="Folder name" onChange={handleChangeName} size="sm" />
-        <Form.Input name="slug" label="Folder slug / path" placeholder="Empty: it only groups its pages" size="sm" />
+        <Form.Input name="slug" label="Address" placeholder="Leave empty to only group its pages" size="sm" />
         <Form.Select name="parentId" label="Parent folder" placeholder="None" size="sm">
           {pageFolders &&
             Object.values(pageFolders).map(({ id, name }) => (
@@ -88,11 +91,11 @@ const PageFolderForm = ({
         {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          {submitLabel}
         </Button>
       </Form.Footer>
     </Form>

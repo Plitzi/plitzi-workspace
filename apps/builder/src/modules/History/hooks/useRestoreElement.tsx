@@ -3,6 +3,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import ActivityRefreshContext from '../ActivityRefreshContext';
@@ -35,13 +36,12 @@ const useRestoreElement = () => {
           <Modal.Body>
             <p>
               “{elementId}” was inside {first.missing.map(id => `“${id}”`).join(', ')}, which{' '}
-              {first.missing.length === 1 ? 'is' : 'are'} gone too. They come back as they were, holding only what leads
-              to it.
+              {first.missing.length === 1 ? 'is' : 'are'} gone too. They will come back with it, without the other
+              elements they held.
             </p>
           </Modal.Body>,
-          undefined,
-          { size: 'sm' },
-          true
+          confirmFooter('Restore', true, 'primary'),
+          { size: 'sm' }
         );
         if (!confirmed) {
           return;

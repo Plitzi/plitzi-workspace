@@ -16,5 +16,5 @@ export const paceLabel = (pace: ReplayPace): string => (pace === 'auto' ? 'Auto'
 /** What the pace chosen does, with what a whole page — about a hundred pieces — then takes. */
 export const paceSays = (pace: ReplayPace): string =>
   pace === 'auto'
-    ? 'Each piece arrives at a pace set by the size of the change: a whole page in a few seconds.'
-    : `Each piece arrives ${String(pace)} ms after the one before: a page of a hundred takes about ${String(Math.round(pace / 10))} s.`;
+    ? 'The pace depends on the size of the change: a whole page appears in a few seconds.'
+    : `Each element appears ${String(pace)} ms after the last: a page of a hundred takes about ${String(Math.round(pace / 10))} s.`;

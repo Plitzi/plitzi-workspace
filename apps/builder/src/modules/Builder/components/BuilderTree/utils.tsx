@@ -5,7 +5,7 @@ import { builderVariantOf, chooseByOf, VARIANT_ITEM_TYPE, VARIANTS_TYPE } from '
 
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
 
-type Node = { id: string; label: string; hint?: string; icon: string; parentId?: string; items?: Node[] };
+export type Node = { id: string; label: string; hint?: string; icon: string; parentId?: string; items?: Node[] };
 
 /** The icon of the variant the canvas shows while editing: in the active colour, over the theme's muted one. */
 const SHOWN_ICON = 'text-primary-600! dark:text-primary-300!';
@@ -45,6 +45,33 @@ const variantRow = (
   return shown
     ? { icon: `${icon} ${SHOWN_ICON}`, hint: `${mark} · on screen` }
     : { icon: `${icon} ${OFF_ICON}`, hint: mark };
+};
+
+/** How many rows a tree nobody has opened yet may start with: what the panel shows without scrolling. */
+const FIRST_ROWS = 24;
+
+/**
+ * The branches a page nobody has opened yet starts with open: level by level from its root while the rows fit the
+ * panel — a small page whole, a large one down to its sections.
+ */
+export const firstLevelsOf = (root: Node, rows = FIRST_ROWS): Record<string, boolean> => {
+  const opened: Record<string, boolean> = {};
+  let level = [root];
+  let shown = 1;
+  for (;;) {
+    const branches = level.filter(node => node.items?.length);
+    const next = branches.flatMap(node => node.items ?? []);
+    shown += next.length;
+    // The root's own children are always shown: closed, the tree is one row that says nothing.
+    if (next.length === 0 || (shown > rows && level[0] !== root)) {
+      return opened;
+    }
+
+    branches.forEach(node => {
+      opened[node.id] = true;
+    });
+    level = next;
+  }
 };
 
 export const recursiveMap = (

@@ -3,8 +3,11 @@ import clsx from 'clsx';
 import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { elementOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+
+import { holdsChildren } from '../../helpers/holdsChildren';
 
 import type { DropPosition, Element as PlitziElement } from '@plitzi/sdk-shared';
 import type { CSSProperties, RefObject } from 'react';
@@ -12,11 +15,11 @@ import type { CSSProperties, RefObject } from 'react';
 export type BuilderOverlayDragProps = {
   refIframe: RefObject<HTMLIFrameElement | null>;
   sizeOffset?: number;
-  zoom?: number;
 };
 
-const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOverlayDragProps) => {
+const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2 }: BuilderOverlayDragProps) => {
   const [flat] = useBuilderStore('schema.flat');
+  const { componentDefinitions } = use(ComponentContext);
   const elementDOM = useRef<Element | undefined | null>(null);
   const [, setRerender] = useState(false);
   const {
@@ -101,7 +104,7 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOver
 
       const { id } = target.dataset;
       const dataType = typeArr[1];
-      let { clientX: x, clientY: y } = e;
+      const { clientX: x, clientY: y } = e;
       if (!dragMetadata.current.element || dragMetadata.current.element.id !== id) {
         const element = flat[id];
         const clientRect = target.getBoundingClientRect();
@@ -126,17 +129,12 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOver
 
       let { itemsAllowed, itemsNotAllowed } = builderElementPermissions(element);
       const {
-        definition: { type: elementType, items }
+        definition: { type: elementType }
       } = element;
 
       const { width, height } = clientRect;
-      if (zoom !== 1) {
-        x /= zoom;
-        y /= zoom;
-      }
-
       let newDropPosition: DropPosition = 'inside';
-      if (items) {
+      if (holdsChildren(element, componentDefinitions.current)) {
         if (x < clientRect.x + width * 0.1) {
           // left
           newDropPosition = 'left';
@@ -186,7 +184,7 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOver
         setRerenderDebounced(state => !state);
       }
     },
-    [flat, builderElementPermissions, setRerenderDebounced, zoom]
+    [flat, builderElementPermissions, componentDefinitions, setRerenderDebounced]
   );
 
   const handleDrop = useCallback(
@@ -256,7 +254,7 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOver
         iframeDOM.contentWindow.removeEventListener('dragleave', handleDragLeave);
       }
     };
-  }, [refIframe, flat, builderDropElement, baseElementId, zoom, handleDragOver, handleDrop, handleDragLeave]);
+  }, [refIframe, flat, builderDropElement, baseElementId, handleDragOver, handleDrop, handleDragLeave]);
 
   const { dropPosition, element, dropAllowed } = dragMetadata.current;
   if (!element) {
@@ -303,10 +301,10 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2, zoom = 1 }: BuilderOver
       style={{ width, height, transform: `translate3d(${x}px,${y}px, 5px)`, ...extraStyle }}
     >
       {dropPosition === 'inside' && (
-        <div className="overlay__drop-message-container" style={{ transform: `scale(${1 / zoom})` }}>
+        <div className="overlay__drop-message-container">
           <div className="overlay__drop-message">
-            {!dropAllowed && 'Not Allowed'}
-            {dropAllowed && 'Drop Here'}
+            {!dropAllowed && 'Not allowed here'}
+            {dropAllowed && 'Drop here'}
           </div>
         </div>
       )}

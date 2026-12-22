@@ -2,7 +2,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { useSpaceKeyframes } from '@plitzi/sdk-style/builder';
+import { confirmFooter, useSpaceKeyframes } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
@@ -82,15 +82,15 @@ const Keyframes = () => {
         <Modal.Body>
           {playing.length > 0 && (
             <p>
-              {playing.join(', ')} still play it by name, and will play nothing once it is gone: change their animation
-              — a class&apos;s in Style → Effects → Animations, the space&apos;s CSS in Advanced style.
+              {playing.join(', ')} {playing.length === 1 ? 'still uses' : 'still use'} it, and will not animate once it
+              is deleted. Change their animation first: for a class, in Style → Effects → Animations; for the
+              space&apos;s CSS, in Advanced style.
             </p>
           )}
-          {playing.length === 0 && <p>Nothing plays it: no class, nor the space&apos;s CSS.</p>}
+          {playing.length === 0 && <p>Nothing uses it: no class, and not the space&apos;s CSS.</p>}
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        name
+        confirmFooter('Delete', name),
+        { size: 'sm' }
       );
       if (confirmed) {
         removeKeyframes(name);
@@ -108,7 +108,7 @@ const Keyframes = () => {
           size="panel"
           icon="fa-solid fa-wave-square"
           title="No keyframes yet"
-          description="Keyframes are an animation's steps — a fade, a spin, a slide — played by any class by name in its Animations."
+          description="Keyframes are the steps of an animation, such as a fade, a spin or a slide. Any class can use them in its Animations."
         />
       )}
       {names.map(name => (
@@ -140,8 +140,8 @@ const Keyframes = () => {
             Written in the space&apos;s CSS
           </h4>
           <p className="text-ui-fg-muted m-0 px-2 text-[11px]">
-            Played as the rest. Moved here, they are edited frame by frame; the ones it cannot read stay in Advanced
-            style.{branch && ' That CSS is the draft’s: move them in from the draft.'}
+            They work like the others. Move them here to edit them frame by frame. Any that cannot be read stay in
+            Advanced style.{branch && ' That CSS belongs to the draft, so move them from the draft.'}
           </p>
           {handWritten.map(rule => (
             <HandWrittenRow

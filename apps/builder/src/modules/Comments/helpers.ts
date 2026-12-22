@@ -2,6 +2,7 @@ import { CombinedGraphQLErrors } from '@apollo/client/core';
 
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import { STYLE_STATE_LABELS } from '@plitzi/sdk-shared/style';
+import { frameScaleOf } from '@pmodules/Builder/helpers/canvasView';
 import { agentTitle } from '@pmodules/Collaboration/CollaborationHelper';
 
 import type { Element, Schema } from '@plitzi/sdk-shared';
@@ -202,8 +203,7 @@ export const revertedMessage = ({
   notUndone: string[];
 }): string =>
   [
-    `Undone: ${String(restored.length)} given back` +
-      (removed.length > 0 ? `, ${String(removed.length)} taken out` : ''),
+    `Undone: ${String(restored.length)} restored` + (removed.length > 0 ? `, ${String(removed.length)} removed` : ''),
     skipped.length > 0 ? `${String(skipped.length)} could not be` : '',
     notUndone.length > 0 ? `not undone: ${notUndone.join(', ')}` : ''
   ]
@@ -394,20 +394,21 @@ const POPOVER_SIZE = { width: 320, height: 360 };
 
 /**
  * Where an element's comment popover stands on screen: beside the element's top right corner, the iframe's place added
- * (the element's box is the iframe's own), kept inside the window.
+ * (the element's box is the iframe's own, in the page's pixels), kept inside the window.
  */
 export const popoverPlace = (
   frame: Pick<DOMRect, 'left' | 'top'>,
   element: Pick<DOMRect, 'right' | 'top' | 'left'>,
-  window: { width: number; height: number }
+  window: { width: number; height: number },
+  scale = 1
 ): { left: number; top: number } => {
-  const right = frame.left + element.right + POPOVER_GAP;
+  const right = frame.left + element.right * scale + POPOVER_GAP;
   const left =
     right + POPOVER_SIZE.width <= window.width - POPOVER_GAP
       ? right
-      : Math.max(POPOVER_GAP, frame.left + element.left - POPOVER_SIZE.width - POPOVER_GAP);
+      : Math.max(POPOVER_GAP, frame.left + element.left * scale - POPOVER_SIZE.width - POPOVER_GAP);
   const top = Math.min(
-    Math.max(POPOVER_GAP, frame.top + element.top),
+    Math.max(POPOVER_GAP, frame.top + element.top * scale),
     Math.max(POPOVER_GAP, window.height - POPOVER_SIZE.height - POPOVER_GAP)
   );
 
@@ -425,10 +426,12 @@ export const placeOfPopover = (
   );
 
   return frame && dom
-    ? popoverPlace(frame.getBoundingClientRect(), dom.getBoundingClientRect(), {
-        width: window.innerWidth,
-        height: window.innerHeight
-      })
+    ? popoverPlace(
+        frame.getBoundingClientRect(),
+        dom.getBoundingClientRect(),
+        { width: window.innerWidth, height: window.innerHeight },
+        frameScaleOf(frame)
+      )
     : undefined;
 };
 

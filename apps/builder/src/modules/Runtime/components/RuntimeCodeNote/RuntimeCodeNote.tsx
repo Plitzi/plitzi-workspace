@@ -20,9 +20,9 @@ const STEP =
 const RuntimeCodeNote = ({ pushed, idleMinutes }: RuntimeCodeNoteProps) => (
   <div className="text-ui-fg-muted flex flex-col gap-4 text-sm leading-relaxed">
     <p>
-      {pushed ? 'Its code' : 'The code'} lives in a project of yours — a folder, usually a repository — as{' '}
+      {pushed ? 'Its code' : 'The code'} is in your own project, usually a repository, in{' '}
       <code className={CODE}>src/runtime.ts</code>, whose default export is{' '}
-      <code className={CODE}>defineRuntime(…)</code>. It is written and changed there, not here. From that project:
+      <code className={CODE}>defineRuntime(…)</code>. You write and change it there, not here. From that project:
     </p>
     <ol className="flex flex-col gap-2.5">
       <li className="flex items-start gap-3">
@@ -35,20 +35,19 @@ const RuntimeCodeNote = ({ pushed, idleMinutes }: RuntimeCodeNoteProps) => (
       <li className="flex items-start gap-3">
         <span className={STEP}>2</span>
         <span>
-          <code className={CODE}>plitzi runtime push</code> — packed and kept as the draft’s runtime, which starts on
-          it.
+          <code className={CODE}>plitzi runtime push</code> to upload it as the draft’s runtime, which then starts.
         </span>
       </li>
       <li className="flex items-start gap-3">
         <span className={STEP}>3</span>
-        <span>Publish the space — its published site starts on the same code.</span>
+        <span>Publish the space, and its published site starts with the same code.</span>
       </li>
     </ol>
     <p className="text-ui-fg-subtle text-xs">
-      A project made with <code className={CODE}>plitzi create</code> in server mode has what a push needs; any other,{' '}
-      <code className={CODE}>npm install @plitzi/sdk-server @plitzi/sdk-runtime</code>.
+      A project created with <code className={CODE}>plitzi create</code> in server mode has everything it needs. In any
+      other, run <code className={CODE}>npm install @plitzi/sdk-server @plitzi/sdk-runtime</code>.
       {idleMinutes > 0 &&
-        ` A runtime nobody uses for ${idleDurationOf(idleMinutes)} — no request to its endpoints, no task run — stops by itself, so it spends nothing while idle. Start it again here; a push or a publish starts it too.`}
+        ` A runtime that nobody uses for ${idleDurationOf(idleMinutes)} (no requests and no tasks) stops by itself, so it costs nothing while idle. Start it again here, or with a push or a publish.`}
     </p>
   </div>
 );

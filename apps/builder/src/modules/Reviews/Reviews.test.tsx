@@ -98,7 +98,7 @@ describe('the Reviews panel', () => {
 
     expect(screen.getByText('Needs your review · 1')).toBeTruthy();
     opened('Version 4');
-    expect(screen.getByText('Waits for 1 approval of the team.')).toBeTruthy();
+    expect(screen.getByText('Waiting for 1 approval of the team.')).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Ask for changes' }).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
@@ -129,7 +129,7 @@ describe('the Reviews panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Done · 1/ }));
     opened('Version 4');
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Change your verdict' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change your decision' })).toBeNull();
     expect(screen.getByText('approved')).toBeTruthy();
   });
 
@@ -145,7 +145,7 @@ describe('the Reviews panel', () => {
 
     opened('Version 4');
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Change your verdict' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change your decision' }));
     expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
   });
 
@@ -216,7 +216,7 @@ describe('the Reviews panel', () => {
     draw();
     opened('Version 4');
 
-    fromMenu('Version 4', /Compare with the one before/);
+    fromMenu('Version 4', /Compare with the previous one/);
     expect(compareVersion).toHaveBeenCalledWith({
       version: { environment: 'production', revision: 4, title: 'Version 4' },
       against: { environment: 'production', revision: 3, title: 'Version 3' }

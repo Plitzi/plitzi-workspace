@@ -42,7 +42,7 @@ describe('ElementContentSettings', () => {
     );
 
     expect(getByLabelText('Text')).toHaveProperty('readOnly', true);
-    expect(getByText(/You can view this space/).textContent).toContain('not changed');
+    expect(getByText(/You can view this space/).textContent).toContain('not change its content');
   });
 
   it('says a branch under review is why its content is not changed', () => {
@@ -71,7 +71,7 @@ describe('ElementContentSettings', () => {
       />
     );
 
-    expect(getByText(/no words, link or picture of its own/).tagName).toBe('P');
+    expect(getByText(/no text, link or picture of its own/).tagName).toBe('P');
   });
 
   it('reads a plugin’s content attributes from its manifest, over a built-in type of the same name', () => {

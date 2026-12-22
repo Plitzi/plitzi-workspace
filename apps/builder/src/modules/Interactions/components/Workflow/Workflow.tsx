@@ -40,8 +40,8 @@ export type WorkflowProps = {
 
 const Workflow = ({
   nodes: nodesProp,
-  triggerTitle = 'When this happens...',
-  callbackTitle = 'Do this...',
+  triggerTitle = 'When this happens…',
+  callbackTitle = 'Do this…',
   nodeDefinitions,
   direction = 'vertical',
   dataSource = {},
@@ -75,7 +75,7 @@ const Workflow = ({
       let node = trigger;
       while (node as ElementInteraction | undefined) {
         if (sequence.nodes[node.id] as ElementInteraction | undefined) {
-          throw new Error('Infinite Loop');
+          throw new Error('Infinite loop');
         }
 
         sequence.nodes[node.id] = node;
@@ -171,7 +171,7 @@ const Workflow = ({
             size="panel"
             icon="fa-solid fa-diagram-project"
             title="No flows yet"
-            description="A flow is what happens when something happens: what starts it — a click, a form sent, the page opening — then each step it takes."
+            description="A flow says what starts it, such as a click, a sent form or the page opening, and then each step to run."
             action={header}
           />
         )}

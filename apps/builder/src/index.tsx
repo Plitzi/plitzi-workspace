@@ -80,6 +80,7 @@ export type PlitziBuilderProps = {
   debugMode?: boolean;
   functionsWorkerUrl?: AppProps['functionsWorkerUrl'];
   sdkIconsStylePath?: AppProps['sdkIconsStylePath'];
+  docsUrl?: AppProps['docsUrl'];
 };
 
 const PlitziBuilder = (props: PlitziBuilderProps) => {

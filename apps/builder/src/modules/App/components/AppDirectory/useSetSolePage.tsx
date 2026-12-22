@@ -4,6 +4,7 @@ import { useCallback, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { attributesAsType } from '@plitzi/sdk-shared/navigation';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 
 import { nameOf, SOLE_PAGES } from './solePages';
 
@@ -45,15 +46,14 @@ export const useSetSolePage = (
             ))}
             {previousPage && (
               <p>
-                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the {sole.name} until now, goes back to being a
-                page like any other.
+                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the {sole.name} until now, becomes an ordinary
+                page again.
               </p>
             )}
           </div>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter(`Use as ${sole.name}`, id, 'primary'),
+        { size: 'sm' }
       );
 
       if (!response) {
@@ -73,7 +73,7 @@ export const useSetSolePage = (
       });
       addToast(
         previousPage
-          ? `"${name}" is the ${sole.name}; "${nameOf(previousPage, previous ?? '')}" is a page like any other now`
+          ? `"${name}" is the ${sole.name}; "${nameOf(previousPage, previous ?? '')}" is now an ordinary page`
           : `"${name}" is the ${sole.name}`,
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );

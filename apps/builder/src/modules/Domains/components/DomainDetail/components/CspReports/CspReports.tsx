@@ -15,7 +15,7 @@ const CspReports = ({ reports }: CspReportsProps) => (
     <span className="text-ui-fg text-sm font-medium">Reported in the last week</span>
     {reports.length === 0 && (
       <span className="text-ui-fg-subtle text-xs">
-        Nothing: no page of this address loaded anything the policy would refuse.
+        Nothing. No page at this address loaded anything the policy would block.
       </span>
     )}
     {reports.length > 0 && (
@@ -25,7 +25,7 @@ const CspReports = ({ reports }: CspReportsProps) => (
             <span className="flex flex-wrap items-center gap-2">
               <code className="text-ui-fg min-w-0 text-xs break-all">{report.blocked}</code>
               <StatusBadge tone={report.disposition === 'enforce' ? 'danger' : 'caution'}>
-                {report.disposition === 'enforce' ? 'Refused' : 'Would be refused'}
+                {report.disposition === 'enforce' ? 'Refused' : 'Would be blocked'}
               </StatusBadge>
             </span>
             <span className="text-ui-fg-subtle text-[11px] break-all">

@@ -17,7 +17,7 @@ import type { CredentialGroup } from '@plitzi/sdk-shared/credentials';
  */
 export const spaceCredentialFormSchema = z
   .object({
-    name: z.string().trim().min(2, 'A name of at least 2 characters'),
+    name: z.string().trim().min(2, 'Use at least 2 characters'),
     provider: z.custom<SpaceCredentialProvider>(isCredentialProvider, 'Choose what it signs in to'),
     data: z.record(z.string(), z.string())
   })

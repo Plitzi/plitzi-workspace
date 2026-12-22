@@ -40,11 +40,11 @@ const AddSystemFont = ({ onAdd }: AddSystemFontProps) => {
       <Flex direction="column" gap={1}>
         <Input size="xs" label="Fallback" placeholder="system-ui, sans-serif" value={fallback} onChange={setFallback} />
         <span className="text-ui-fg-subtle text-[11px]">
-          What everyone without the font installed will read, which on the web is most people.
+          Shown to everyone who does not have the font installed, which is most visitors.
         </span>
       </Flex>
       <Button size="xs" className="ml-auto" onClick={handleAdd} disabled={!family}>
-        Add stack
+        Add font
       </Button>
       {error && <Notice tone="danger">{error}</Notice>}
     </Flex>

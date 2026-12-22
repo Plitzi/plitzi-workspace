@@ -80,7 +80,7 @@ const DeployProgress = ({ deployId, domain, said, onRollBack, onDone }: DeployPr
   if (!deploy) {
     return (
       <SheetFrame>
-        <span className="text-ui-fg-subtle text-sm">Reading the deploy…</span>
+        <span className="text-ui-fg-subtle text-sm">Loading the deploy…</span>
       </SheetFrame>
     );
   }
@@ -126,7 +126,7 @@ const DeployProgress = ({ deployId, domain, said, onRollBack, onDone }: DeployPr
             </Button>
           )}
           <Button size="sm" onClick={onDone}>
-            {going ? 'Close — it goes on' : 'Done'}
+            {going ? 'Close (the deploy continues)' : 'Done'}
           </Button>
         </div>
       }

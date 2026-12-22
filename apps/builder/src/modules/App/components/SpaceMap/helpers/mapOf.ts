@@ -43,14 +43,14 @@ const ACTION_GROUPS: { origin: SpaceMapOrigin; title: string; says: string; icon
   {
     origin: 'data',
     title: 'Data for pages',
-    says: 'Read by a server provider while the page is built',
+    says: 'Loaded by a server provider while the page is built',
     icon: ORIGIN_ICONS.data,
     layer: 'actions'
   },
   {
     origin: 'schedule',
-    title: 'On a clock',
-    says: 'Run on their schedule, with nobody asking',
+    title: 'On a schedule',
+    says: 'Run at set times, without anyone asking',
     icon: ORIGIN_ICONS.schedule,
     layer: 'ownRuns'
   },
@@ -64,20 +64,20 @@ const ACTION_GROUPS: { origin: SpaceMapOrigin; title: string; says: string; icon
   {
     origin: 'hook',
     title: 'Started by the platform',
-    says: 'A tenant’s event, or a run started for later',
+    says: 'A tenant event, or a delayed run',
     icon: ORIGIN_ICONS.hook,
     layer: 'ownRuns'
   },
   {
     origin: 'custom',
-    title: 'The deployment’s own',
-    says: 'Mounted by the server that runs the space',
+    title: 'From the deployment',
+    says: 'Set up by the server that runs the space',
     icon: ORIGIN_ICONS.custom,
     layer: 'ownRuns'
   },
   {
     origin: 'unused',
-    title: 'Started by nothing',
+    title: 'Never started',
     says: 'No page runs them and nothing else starts them',
     icon: ORIGIN_ICONS.unused,
     layer: 'ownRuns'
@@ -231,8 +231,8 @@ export const mapOf = (
           type: 'group',
           id: groupId('reach'),
           kind: 'reach',
-          title: 'What actions reach',
-          says: 'Their kept data and settings, the services they call, the space’s own code',
+          title: 'What actions use',
+          says: 'The data and settings they store, the services they call and the space’s own code',
           icon: 'fa-solid fa-database',
           children: spaceMap.resources.map((resource): MapResourceEntry => {
             const uses = spaceMap.uses.filter(use => use.resource === resource.id && shownActions.has(use.action));

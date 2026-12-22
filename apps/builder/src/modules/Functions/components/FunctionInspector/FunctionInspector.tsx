@@ -26,7 +26,7 @@ export type FunctionInspectorProps = {
   onLimitsChange: (task: ListedTask, cpuMs: number | undefined) => void;
   onSizeChange: (task: ListedTask, size: FunctionSize) => void;
   onRun: (task: string, params: Record<string, unknown>) => Promise<ActionRunReport | undefined>;
-  /** The actions with a step that runs it. */
+  /** Actions with a step that runs it. */
   usedBy: readonly TaskUser[];
   onOpenAction: (identifier: string) => void;
   /** A part to bring into view and say for a moment — a new `key` asks again, for the same part too. */
@@ -103,7 +103,7 @@ const FunctionInspector = ({
         <button
           type="button"
           className="text-ui-fg-subtle hover:text-ui-fg group flex w-fit items-center gap-1.5 text-xs"
-          title="Copy the name a step runs it by"
+          title="Copy the name that steps use for it"
           onClick={handleCopy}
         >
           <code>{name}</code>
@@ -131,7 +131,7 @@ const FunctionInspector = ({
       </InspectorSection>
       <InspectorSection
         title="Test"
-        hint="Runs in the sandbox as you: its fetches and writes are real."
+        hint="Runs in the sandbox as you. Its requests and changes are real."
         part="try"
         highlighted={highlighted === 'try'}
       >
@@ -139,13 +139,13 @@ const FunctionInspector = ({
       </InspectorSection>
       <InspectorSection
         title="Used by"
-        hint={usedBy.length > 0 ? 'The actions with a step that runs it.' : undefined}
+        hint={usedBy.length > 0 ? 'Actions with a step that runs it.' : undefined}
         part="usage"
         highlighted={highlighted === 'usage'}
       >
         {usedBy.length === 0 && (
           <span className="text-ui-fg-subtle text-xs leading-relaxed">
-            No action runs it yet: a step of an action names it <code className="text-ui-fg">{name}</code>.
+            No action runs it yet. In an action’s step, use <code className="text-ui-fg">{name}</code>.
           </span>
         )}
         {usedBy.length > 0 && (
@@ -156,8 +156,8 @@ const FunctionInspector = ({
           </div>
         )}
       </InspectorSection>
-      <InspectorSection title="Hosts it may reach" hint="Every task’s ctx.fetch: anything else is refused.">
-        {hosts.length === 0 && <span className="text-ui-fg-subtle text-xs">None — no fetch leaves.</span>}
+      <InspectorSection title="Hosts it can reach" hint="For ctx.fetch in every task. All other hosts are blocked.">
+        {hosts.length === 0 && <span className="text-ui-fg-subtle text-xs">None: it cannot reach any host.</span>}
         <div className="flex flex-wrap gap-1.5">
           {hosts.map(host => (
             <code key={host} className="bg-ui-raised text-ui-fg rounded-md px-2 py-0.5 text-xs">

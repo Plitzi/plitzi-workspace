@@ -37,14 +37,14 @@ const DomainsSecurity = ({ plitziMode, defaultMode }: DomainsSecurityProps) => {
     <ViewSection
       id="domain-security"
       title="Each address"
-      description="Its Content-Security-Policy, its https and the sites that may frame it are set on its page in Domains: each address loads its own scripts and content, so each keeps to its own."
+      description="Each address has its own Content-Security-Policy, https and framing settings. Change them on its page in Domains."
       rows
     >
       <ul aria-label="Each address" className="divide-ui-line flex flex-col divide-y">
         {address && (
           <AddressRow
             domain={address.domain}
-            summary="Your Plitzi address · Content-Security-Policy, https and framing: Plitzi’s"
+            summary="Your Plitzi address · its security is managed by Plitzi"
             policy={plitziMode}
             onOpen={handleOpenDomain}
           />
@@ -62,7 +62,7 @@ const DomainsSecurity = ({ plitziMode, defaultMode }: DomainsSecurityProps) => {
       {catalog && own.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
           <span className="text-ui-fg-subtle text-xs">
-            No domain of your own yet: one sets its own https, Content-Security-Policy and the sites that may frame it.
+            No domains of your own yet. Each one can have its own Content-Security-Policy, https and framing settings.
           </span>
           <Button size="xs" intent="secondary" onClick={handleAddDomain}>
             Add a domain

@@ -107,7 +107,7 @@ const WorkflowNode = ({
               name: `${source}.${path}`,
               label: `${source} [${path}]`,
               placeholder: `Enter ${label}`,
-              group: `Data Sources - ${source}`
+              group: `Data sources: ${source}`
             }
           };
         }, {})

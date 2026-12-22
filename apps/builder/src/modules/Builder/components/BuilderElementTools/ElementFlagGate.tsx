@@ -40,8 +40,8 @@ const ElementFlagGate = ({ gate, flagNames: names, isPage = false, onUpdate }: E
 
   const offWhile = gate ? `${gate.name} is ${gate.is ? 'off' : 'on'}` : '';
   const effect = isPage
-    ? `This page is not found while ${offWhile}.`
-    : `Not rendered at all while ${offWhile} — in the canvas too. Force the flag in Feature flags to see the other side.`;
+    ? `This page gives a 404 while ${offWhile}.`
+    : `Not shown while ${offWhile}, not even on the canvas. To see it the other way, force the flag in Feature flags.`;
 
   return (
     <div className="flex flex-col gap-1">
@@ -53,7 +53,7 @@ const ElementFlagGate = ({ gate, flagNames: names, isPage = false, onUpdate }: E
           value={gate?.name ?? ''}
           onChange={handleChangeName}
         >
-          <option value="">None — not tied to a flag</option>
+          <option value="">None</option>
           {names.map(name => (
             <option key={name} value={name}>
               {name}
@@ -71,7 +71,7 @@ const ElementFlagGate = ({ gate, flagNames: names, isPage = false, onUpdate }: E
       {gate && <span className="text-ui-fg-subtle text-xs">{effect}</span>}
       {undeclared && (
         <span className="text-xs text-red-600 dark:text-red-400">
-          The space does not declare this flag, so it reads as off.
+          This flag does not exist in the space, so it counts as off.
         </span>
       )}
     </div>

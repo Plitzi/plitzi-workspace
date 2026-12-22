@@ -76,7 +76,7 @@ export const closedNotice = (href: string): { text: string; href: string } | und
       ? `The branch ${name} was merged into the draft${who}. You are on the draft now.`
       : how === 'removed'
         ? `The branch ${name} was removed${who}. You are on the draft now.`
-        : `The branch ${name} is not open any more: it was merged or removed. You are on the draft now.`;
+        : `The branch ${name} is no longer open. It was merged or removed. You are on the draft now.`;
 
   return { text, href: url.toString() };
 };
@@ -692,12 +692,12 @@ export const countsOf = (branches: readonly BranchSummary[]): string => {
  */
 export const overlapsSaid = (names: readonly string[]): string =>
   names.length === 1
-    ? `Changes the same as ${names[0]}`
-    : `Changes the same as ${String(names.length)} branches: ${names.join(', ')}`;
+    ? `Changes the same things as ${names[0]}`
+    : `Changes the same things as ${String(names.length)} branches: ${names.join(', ')}`;
 
 /** Every branch changing some of the same, by name, and what merging after them asks: what the short line leaves out. */
 export const overlapsNamed = (names: readonly string[]): string =>
-  `${names.join(', ')}. Whichever merges second chooses what stays.`;
+  `${names.join(', ')}. Whoever merges second chooses what to keep.`;
 
 /** The lane a row's node sits on: a branch's change on its lane, everything else on the draft's. */
 export const laneOfRow = (row: GraphRow): number => (row.kind === 'change' || row.kind === 'empty' ? row.lane : 0);

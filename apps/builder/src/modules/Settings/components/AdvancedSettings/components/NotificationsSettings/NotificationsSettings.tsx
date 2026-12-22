@@ -101,17 +101,17 @@ const NotificationsSettings = () => {
     <ViewSection
       id="notifications"
       title="Notifications"
-      description="How the toasts an Add Notification step shows look — the toast, its icon, its close button and its progress bar."
+      description="How the toasts from an Add Notification step look: the toast, its icon, its close button and its progress bar."
       rows
     >
       <Disclosure
-        label="Their look"
+        label="Appearance"
         defaultOpen={set > 0}
-        summary={set === 0 ? 'The library’s own' : `${String(set)} of ${String(NOTIFICATIONS_FIELDS.length)} set`}
+        summary={set === 0 ? 'Default look' : `${String(set)} of ${String(NOTIFICATIONS_FIELDS.length)} set`}
       >
         <div className="@container flex flex-col gap-3 px-5 py-4">
           <span className="text-ui-fg-subtle text-xs">
-            One CSS value each; a token follows the theme. Left empty, the library’s own.
+            Write one CSS value in each. Tokens follow the theme. Leave a field empty to use the default.
           </span>
           <div className="grid gap-3 @lg:grid-cols-2">
             {NOTIFICATIONS_FIELDS.map(field => (

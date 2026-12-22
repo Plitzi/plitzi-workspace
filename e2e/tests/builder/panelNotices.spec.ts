@@ -1,4 +1,5 @@
 import { describeTarget, expect, test } from '../../fixtures';
+import { openPanel } from '../../helpers/panels';
 
 import type { Page, Route } from '@playwright/test';
 
@@ -69,7 +70,7 @@ describeTarget('builder', subject => {
       [...header.children].map(child => Math.round(child.getBoundingClientRect().height))
     );
     expect(heights).toEqual([heights[0], heights[0]]);
-    await page.getByTitle('Server').click();
+    await openPanel(page, 'Server');
 
     await page.getByRole('button', { name: 'Connectors', exact: true }).click();
     await expect(page.getByText(/Connectors is included in the Site plan and above/)).toBeVisible();

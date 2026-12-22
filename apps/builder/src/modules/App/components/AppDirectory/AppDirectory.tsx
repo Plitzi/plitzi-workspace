@@ -126,14 +126,14 @@ const AppDirectory = () => {
             value={query}
             onChange={setQuery}
             aria-label="Find a page"
-            title="Escape clears it"
+            title="Press Escape to clear it"
             onKeyDown={handleFindKey}
           >
             <Input.Icon icon="fa-solid fa-magnifying-glass" />
           </Input>
         </DirectoryHeader>
         {finding && listedElements.length === 0 && listedFolders.length === 0 && (
-          <span className="text-ui-fg-muted px-1 text-xs">Nothing is called, or answers at, “{query.trim()}”.</span>
+          <span className="text-ui-fg-muted px-1 text-xs">No name or address matches “{query.trim()}”.</span>
         )}
         {sections ? (
           sections.map((section, index) => (

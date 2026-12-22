@@ -11,7 +11,7 @@ export type HeaderMenuItem = {
   label: string;
   /** A second line, quieter: what the item does, or to what. */
   detail?: string;
-  icon?: string;
+  icon?: ReactNode;
   /** A choice among others in its section (the theme): marked when it is the one in force. */
   checked?: boolean;
   onSelect: () => void;
@@ -32,7 +32,7 @@ export type HeaderMenuProps = {
 };
 
 /**
- * A menu under a button — the logo's: the way back to the spaces, the export, the theme; a branch card's. Opened, focus
+ * A menu under a button — the logo's: the way back to the spaces, the export, the help, the theme; a branch card's. Opened, focus
  * moves into it; arrows move between its items, Escape and a press outside close it, and choosing an item closes it. It
  * is drawn on the window (a portal on the body), never inside what holds the button: the header's left side scrolls
  * when it is short of room, and a side panel clips and covers what overflows it.
@@ -116,9 +116,13 @@ const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sec
                       item.onSelect();
                     }}
                   >
-                    <i
-                      className={clsx(item.icon ?? 'fa-solid', 'text-ui-fg-subtle w-4 shrink-0 text-center text-xs')}
-                    />
+                    {typeof item.icon === 'object' ? (
+                      <span className="text-ui-fg-subtle flex w-4 shrink-0 justify-center text-xs">{item.icon}</span>
+                    ) : (
+                      <i
+                        className={clsx(item.icon ?? 'fa-solid', 'text-ui-fg-subtle w-4 shrink-0 text-center text-xs')}
+                      />
+                    )}
                     <span className="flex min-w-0 grow flex-col">
                       <span className="truncate">{item.label}</span>
                       {item.detail && <span className="text-ui-fg-subtle truncate text-xs">{item.detail}</span>}

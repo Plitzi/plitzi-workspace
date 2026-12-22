@@ -49,8 +49,8 @@ const JourneyTags = ({ tags = [], known, locked, onChange }: JourneyTagsProps) =
     <div
       className="text-ui-fg-muted flex flex-wrap items-center gap-1.5 text-xs"
       role="group"
-      aria-label="Its tags"
-      title="What it is about: the list is filtered by these"
+      aria-label="Tags"
+      title="Use tags to filter the list of journeys"
     >
       <i className="fa-solid fa-tag text-ui-fg-subtle text-[11px]" />
       {tags.map(tag => (
@@ -59,7 +59,7 @@ const JourneyTags = ({ tags = [], known, locked, onChange }: JourneyTagsProps) =
           {!locked && (
             <button
               type="button"
-              aria-label={`Untag ${tag}`}
+              aria-label={`Remove the tag ${tag}`}
               className="text-ui-fg-subtle hover:text-red-600"
               onClick={handleRemove(tag)}
             >

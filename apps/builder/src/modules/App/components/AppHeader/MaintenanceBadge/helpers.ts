@@ -28,6 +28,6 @@ export const maintenanceWords = (entries: readonly TSpaceMaintenanceEntry[]): Ma
 
   return {
     label,
-    title: `Under maintenance: its visitors see its maintenance page and nothing of it runs.\n${lines.join('\n')}`
+    title: `Under maintenance: visitors see the maintenance page and nothing in the space runs.\n${lines.join('\n')}`
   };
 };

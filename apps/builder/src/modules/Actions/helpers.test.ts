@@ -58,9 +58,9 @@ describe('where an action stands', () => {
   it('says what starts it in words, and how many ways when there are several', () => {
     expect(startsOf(actionOf('a', [node('t', 'trigger', 'schedule')])).label).toBe('On a schedule');
     expect(startsOf(actionOf('a', [node('t', 'trigger', 'call'), node('w', 'trigger', 'webhook')])).label).toBe(
-      '2 ways in'
+      '2 triggers'
     );
-    expect(startsOf(actionOf('a', [])).label).toBe('Nothing starts it yet');
+    expect(startsOf(actionOf('a', [])).label).toBe('No trigger yet');
   });
 
   it('names the step an issue is in by its title, never its id', () => {

@@ -28,12 +28,12 @@ const ReviewPolicies = () => {
   return (
     <section className="flex flex-col gap-3 p-3" aria-label="Publishing rules">
       <p className="text-ui-fg-muted text-xs">
-        What a version needs before it goes live on each environment. Its domains keep the version they serve until the
-        next one is approved and published.
+        What a version needs before it goes live on each environment. Until the next one is approved and published,
+        domains keep their current version.
       </p>
       {gate && !gate.included && (
         <Notice tone="info" {...(gate.upgradeUrl ? { link: { href: gate.upgradeUrl, label: 'See the plans' } } : {})}>
-          Approvals before publishing come with {gate.requires ?? 'a higher plan'}.
+          Approvals before publishing are included in {gate.requires ?? 'a higher plan'}.
         </Notice>
       )}
       <ol className="flex flex-col" aria-label="Environments, in the order a version goes live">
@@ -48,7 +48,9 @@ const ReviewPolicies = () => {
           />
         ))}
       </ol>
-      {!canManage && <p className="text-ui-fg-subtle text-[11px]">Who manages the space sets these.</p>}
+      {!canManage && (
+        <p className="text-ui-fg-subtle text-[11px]">Only people who manage the space can change these.</p>
+      )}
     </section>
   );
 };

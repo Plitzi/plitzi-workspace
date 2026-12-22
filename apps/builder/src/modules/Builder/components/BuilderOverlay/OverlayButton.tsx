@@ -6,23 +6,11 @@ export type OverlayButtonProps = {
   className?: string;
   title?: string;
   children?: ReactNode;
-  isRemoving?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const OverlayButton = ({
-  className = '',
-  children,
-  title = 'Title',
-  isRemoving = false,
-  ...otherProps
-}: OverlayButtonProps) => {
+const OverlayButton = ({ className = '', children, title = 'Title', ...otherProps }: OverlayButtonProps) => {
   return (
-    <button
-      type="button"
-      className={clsx('overlay__button', { 'button--blue': !isRemoving, 'button--red': isRemoving }, className)}
-      title={title}
-      {...otherProps}
-    >
+    <button type="button" className={clsx('overlay__button', className)} title={title} {...otherProps}>
       {children}
     </button>
   );

@@ -44,7 +44,7 @@ const RuntimePower = ({ runtime, idleMinutes, onChange }: RuntimePowerProps) => 
     <div className="flex items-center justify-between gap-2">
       <span className="text-ui-fg-subtle text-xs">
         {stopped && runtime.stoppedReason === 'idle' && `Stopped after ${idleDurationOf(idleMinutes)} without use.`}
-        {stopped && runtime.stoppedReason === 'manual' && 'Stopped by hand.'}
+        {stopped && runtime.stoppedReason === 'manual' && 'Stopped manually.'}
         {runtime.status === 'ready' &&
           runtime.idleStopsAt !== null &&
           `Stops by itself on ${stopMomentOf(runtime.idleStopsAt)} if nothing uses it.`}

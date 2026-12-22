@@ -14,10 +14,10 @@ export const PAGES_SECTIONS: readonly { id: PagesSection; label: string; says: s
   {
     id: 'space',
     label: 'Your space',
-    says: "At the space's own address: your landing, your sign-up, your back-office"
+    says: "At the space's own address: your landing page, sign-up and back office"
   },
-  { id: 'tenants', label: 'Tenants', says: "Under every tenant's address: what each tenant's site is" },
-  { id: 'shared', label: 'Shared by both', says: 'At both addresses, as a sign-in is' }
+  { id: 'tenants', label: 'Tenants', says: "At every tenant's address: the pages of each tenant's site" },
+  { id: 'shared', label: 'Shared by both', says: 'At both addresses, like a sign-in page' }
 ];
 
 /** Each section's sign: beside its name, and beside what is listed apart from its section. */

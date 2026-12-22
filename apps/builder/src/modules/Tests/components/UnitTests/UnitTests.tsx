@@ -27,7 +27,7 @@ export type UnitTestsProps = {
  */
 const UnitTests = ({ tests, results, problems, readOnly = false, onAdd, onEdit, onRemove }: UnitTestsProps) => (
   <ViewSection
-    title="Element checks — unit tests"
+    title="Element checks (unit tests)"
     actions={
       tests.length > 0 &&
       !readOnly && (
@@ -41,7 +41,7 @@ const UnitTests = ({ tests, results, problems, readOnly = false, onAdd, onEdit, 
       <EmptyState
         icon="fa-solid fa-flask"
         title="No element checks yet"
-        description="Say what an element must be in a given situation: shown or hidden, the words it reads, the look it wears. They are checked on every save, in an instant, and a snapshot waits for them."
+        description="Say how an element must be in a given situation: shown or hidden, its text or its style. Checks run on every save, in an instant, and must pass before you save a version."
         action={
           readOnly ? undefined : (
             <Button size="sm" onClick={onAdd}>

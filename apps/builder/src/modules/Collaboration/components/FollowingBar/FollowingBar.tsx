@@ -51,7 +51,7 @@ const FollowingBar = ({ inline = false }: FollowingBarProps) => {
         <label
           htmlFor="follow-across-pages"
           className="text-ui-fg-subtle flex cursor-pointer items-center gap-1.5 whitespace-nowrap"
-          title="Off, the canvas stays on the page open while they work on another"
+          title="When off, the canvas stays on the current page even if they move to another"
         >
           <Switch
             id="follow-across-pages"
@@ -60,7 +60,7 @@ const FollowingBar = ({ inline = false }: FollowingBarProps) => {
             checked={acrossPages}
             onChange={handleAcrossPages}
           />
-          Onto other pages
+          Across pages
         </label>
       )}
       <button

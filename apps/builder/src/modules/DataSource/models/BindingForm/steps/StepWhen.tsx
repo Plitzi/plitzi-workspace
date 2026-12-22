@@ -28,7 +28,7 @@ const StepWhen = ({ dataSourceFields }: StepWhenProps) => {
               name: `${source}.${path}`,
               label: path,
               placeholder: `Enter ${path}`,
-              group: `Data Source - ${source}`,
+              group: `Data source: ${source}`,
               inputType: inputType,
               options: values
             }
@@ -46,7 +46,7 @@ const StepWhen = ({ dataSourceFields }: StepWhenProps) => {
       render={({ field: { ref, value, onChange } }) => (
         <div className="flex flex-col gap-2" ref={ref}>
           <Heading as="h5" className="mb-4">
-            When Happens
+            When this happens
           </Heading>
           <div className="flex flex-col">
             <QueryBuilder

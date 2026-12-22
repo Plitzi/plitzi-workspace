@@ -63,7 +63,7 @@ const ChannelCard = ({ pattern, draft, problems = [], onChange, onRemove }: Chan
         </Button>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Select size="sm" name={`${pattern}-access`} label="Who may join" value={draft.mode} onChange={handleMode}>
+        <Select size="sm" name={`${pattern}-access`} label="Who can join" value={draft.mode} onChange={handleMode}>
           <option value="public">Anyone, signed out included</option>
           <option value="session">Signed-in visitors</option>
           <option value="role">Visitors with permissions</option>
@@ -71,12 +71,12 @@ const ChannelCard = ({ pattern, draft, problems = [], onChange, onRemove }: Chan
         <Select
           size="sm"
           name={`${pattern}-publish`}
-          label="Who may speak"
+          label="Who can send"
           value={draft.publish}
           onChange={handlePublish}
         >
           <option value="clients">Pages, directly</option>
-          <option value="server">Only the server — an action's Publish On Channel</option>
+          <option value="server">Only the server, with an action's Publish On Channel step</option>
         </Select>
       </div>
       {draft.mode === 'role' && (
@@ -93,21 +93,21 @@ const ChannelCard = ({ pattern, draft, problems = [], onChange, onRemove }: Chan
         <Checkbox
           size="xs"
           name={`${pattern}-presence`}
-          label=" Who is here — pages announce themselves"
+          label=" Presence: pages show who is there"
           checked={draft.presence}
           onChange={handlePresence}
         />
         <Checkbox
           size="xs"
           name={`${pattern}-grant`}
-          label=" Private — a page needs a grant from an action to open a topic"
+          label=" Private: a page needs a grant from an action to join a topic"
           checked={draft.grant}
           onChange={handleGrant}
         />
         <Checkbox
           size="xs"
           name={`${pattern}-retain`}
-          label=" Keep the last message of each type, for pages that open later"
+          label=" Keep the last message of each type for pages that join later"
           checked={draft.retain}
           onChange={handleRetain}
         />
@@ -117,7 +117,7 @@ const ChannelCard = ({ pattern, draft, problems = [], onChange, onRemove }: Chan
           size="sm"
           type="number"
           name={`${pattern}-max-bytes`}
-          label="Largest message a page sends (bytes)"
+          label="Largest message a page can send (bytes)"
           placeholder="4096"
           value={draft.maxMessageBytes}
           onChange={handleMaxBytes}
@@ -126,7 +126,7 @@ const ChannelCard = ({ pattern, draft, problems = [], onChange, onRemove }: Chan
           size="sm"
           type="number"
           name={`${pattern}-rate`}
-          label="Messages a page sends a second"
+          label="Messages a page can send per second"
           placeholder="30"
           value={draft.messagesPerSecond}
           onChange={handleRate}

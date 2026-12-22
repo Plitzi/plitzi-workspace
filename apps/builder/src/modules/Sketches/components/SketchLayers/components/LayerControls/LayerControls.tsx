@@ -1,6 +1,7 @@
-import Icon from '@plitzi/plitzi-ui/Icon';
 import clsx from 'clsx';
 import { useCallback } from 'react';
+
+import RowAction from '@pmodules/App/components/RowAction';
 
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { MouseEvent } from 'react';
@@ -65,20 +66,18 @@ const LayerControls = ({ id, hovered, selected, page, onToggle, onDelete }: Laye
         hidden: selected !== true && hovered !== true && !marked
       })}
     >
-      <Icon
+      <RowAction
         icon={node.hidden ? 'fas fa-eye-slash' : 'fas fa-eye'}
         title={node.hidden ? 'Show' : 'Hide'}
-        size="sm"
         onClick={handleHide}
       />
-      <Icon
+      <RowAction
         icon={node.locked ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'}
         title={node.locked ? 'Unlock: it moves again' : 'Lock: it stays where it is'}
-        size="sm"
         onClick={handleLock}
       />
       {selected === true && (
-        <Icon icon="fas fa-trash" title="Delete — ⌘Z brings it back" intent="danger" size="sm" onClick={handleDelete} />
+        <RowAction danger icon="fas fa-trash" title="Delete. ⌘Z brings it back" onClick={handleDelete} />
       )}
     </div>
   );

@@ -131,8 +131,8 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         icon="fa-solid fa-pen-ruler"
         label={
           page.fidelity === 'wireframe'
-            ? 'A wireframe: draw it as a design'
-            : 'Draw it as a wireframe: its structure in greys'
+            ? 'Show the wireframe as a design'
+            : 'Show it as a wireframe: only its structure, in greys'
         }
         pressed={page.fidelity === 'wireframe'}
         onUse={handleUse}
@@ -142,8 +142,8 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         icon="fa-solid fa-pencil"
         label={
           page.fidelity === 'hand-drawn'
-            ? 'Hand-drawn: draw it as a design'
-            : 'Draw it by hand: its structure in pencil'
+            ? 'Show the hand-drawn page as a design'
+            : 'Show it hand-drawn: only its structure, in pencil'
         }
         pressed={page.fidelity === 'hand-drawn'}
         onUse={handleUse}
@@ -153,20 +153,20 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       <ToolButton<PageTool>
         tool="vary-colour"
         icon={takeOf('colour').icon}
-        label="Another take beside it: its main colour in another hue"
+        label="Make a copy beside it with another main colour"
         onUse={handleUse}
       />
       <ToolButton<PageTool>
         tool="vary-mirrored"
         icon={takeOf('mirrored').icon}
-        label="Another take beside it: mirrored"
+        label="Make a mirrored copy beside it"
         onUse={handleUse}
       />
       {page.breakpoint !== 'phone' && (
         <ToolButton<PageTool>
           tool="vary-widths"
           icon={takeOf('widths').icon}
-          label="Tablet and phone beside it: laid out again for each width"
+          label="Make tablet and phone copies beside it, laid out for each width"
           onUse={handleUse}
         />
       )}
@@ -175,7 +175,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       <ToolButton<PageTool>
         tool="convert"
         icon="fa-solid fa-right-to-bracket"
-        label="Into the space: a page or a component"
+        label="Add to the space, as a page or a component"
         text="Into the space"
         onUse={handleUse}
       />
@@ -183,7 +183,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       <ToolButton<PageTool>
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete the page — ⌘Z brings it back"
+        label="Delete the page. ⌘Z brings it back"
         danger
         onUse={handleUse}
       />

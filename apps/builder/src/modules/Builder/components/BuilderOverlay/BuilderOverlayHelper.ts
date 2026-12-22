@@ -1,3 +1,5 @@
+import { frameScaleOf } from '../../helpers/canvasView';
+
 export type OverlayDistanceRect = {
   top: number;
   bottom: number;
@@ -18,6 +20,8 @@ export type OverlayRect = {
   scrollY: number;
   innerHeight: number;
   innerWidth: number;
+  /** How much the canvas is scaled on the screen: what the marks undo to keep their own size. */
+  scale: number;
   rounded: {
     width: number;
     height: number;
@@ -47,7 +51,8 @@ export type OverlayDistance = {
   isOverlaped?: boolean;
 };
 
-const processContainer = (elementDOM?: HTMLElement, iframeDOM?: HTMLIFrameElement | null, zoom: number = 1) => {
+/** An element's box in the page's own pixels, whatever the canvas is scaled to: its overlays are drawn in that page. */
+const processContainer = (elementDOM?: HTMLElement, iframeDOM?: HTMLIFrameElement | null): OverlayRect | undefined => {
   let scrollY = 0;
   let scrollX = 0;
   let innerHeight = 0;
@@ -73,14 +78,15 @@ const processContainer = (elementDOM?: HTMLElement, iframeDOM?: HTMLIFrameElemen
   const { width, height, top, left } = elementDOM.getBoundingClientRect();
 
   return {
-    width: width / zoom,
-    height: height / zoom,
-    x: (left + scrollX) / zoom,
-    y: (top + scrollY) / zoom,
+    width,
+    height,
+    x: left + scrollX,
+    y: top + scrollY,
     scrollX,
     scrollY,
-    innerHeight: innerHeight / zoom,
-    innerWidth: innerWidth / zoom,
+    innerHeight,
+    innerWidth,
+    scale: frameScaleOf(iframeDOM),
     rounded: {
       width: Math.round(width),
       height: Math.round(height)
@@ -90,14 +96,13 @@ const processContainer = (elementDOM?: HTMLElement, iframeDOM?: HTMLIFrameElemen
 
 const processContainerDistance = (
   elementDOM?: HTMLElement | null,
-  iframeDOM?: HTMLIFrameElement | null,
-  zoom: number = 1
+  iframeDOM?: HTMLIFrameElement | null
 ): OverlayDistanceRect | undefined => {
   if (!elementDOM) {
     return;
   }
 
-  const container = processContainer(elementDOM, iframeDOM, zoom);
+  const container = processContainer(elementDOM, iframeDOM);
   if (!container) {
     return;
   }

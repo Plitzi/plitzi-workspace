@@ -7,6 +7,7 @@ import { flagRuleFields } from '@plitzi/sdk-elements/builder';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { withForcedFlag } from '@plitzi/sdk-shared/flags';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
@@ -70,12 +71,11 @@ const Flags = () => {
         </Modal.Header>,
         <Modal.Body>
           <p>
-            Elements gated on <b>{name}</b> will not be rendered until it is declared again.
+            Elements that depend on <b>{name}</b> will not be shown until you add it again.
           </p>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        name
+        confirmFooter('Remove', name),
+        { size: 'sm' }
       );
 
       if (confirmed) {
@@ -128,14 +128,17 @@ const Flags = () => {
 
   return (
     <div className="flex h-full w-full flex-col gap-2 p-2">
-      <PlanNotice capability="flagsPerEnvironment" meanwhile="Flags still go to an environment with each publish." />
+      <PlanNotice
+        capability="flagsPerEnvironment"
+        meanwhile="Flags are still sent to an environment each time you publish."
+      />
       <PanelToolbar action={adding ? undefined : { label: 'New flag', onClick: handleAdd }}>
         <PanelSearch placeholder="Search flags" value={filter} onChange={setFilter} />
       </PanelToolbar>
       <Notice>
-        Flags are kept apart from the space's snapshots. Each environment has one set, used by every snapshot it serves:
-        rolling a snapshot back keeps its flags, and Publish flags changes them without a new snapshot. A snapshot only
-        keeps a copy, as a fallback for when the environment's flags cannot be read.
+        Flags are separate from versions. Each environment has its own set, so going back to an older version does not
+        change the flags. Publish flags updates them without a new version. Each version only keeps a copy, in case the
+        environment's flags cannot be loaded.
       </Notice>
       {adding && (
         <FlagForm
@@ -152,7 +155,7 @@ const Flags = () => {
             size="panel"
             icon="fa-solid fa-flag"
             title="No feature flags yet"
-            description="A switch the space reads to show a feature to some visitors, or none, without a new snapshot."
+            description="A switch that shows a feature to some visitors, or to none, without a new version."
           />
         )}
         {declared &&

@@ -41,6 +41,8 @@ const useCollaborators = ({
   const announceRef = useRef<(collaborator: SubscriptionCollaborator, announcement: PresenceAnnouncement) => void>(
     () => undefined
   );
+  // Who this builder is, as the server's snapshot — this instance in it too — says.
+  const viewerRef = useRef<number>(undefined);
   // One for the builder's life: who it already knows outlives every reconnection, which is what tells a return from a
   // join.
   const [announcer] = useState(() =>
@@ -51,6 +53,11 @@ const useCollaborators = ({
 
   useEffect(() => {
     announceRef.current = (collaborator, announcement) => {
+      // Another tab of one's own is not somebody arriving; an agent of one's own is — it works on its own.
+      if (!collaborator.agent && collaborator.user.id !== undefined && collaborator.user.id === viewerRef.current) {
+        return;
+      }
+
       addToast(
         <div>
           <b>{collaboratorTitle(collaborator)}</b> {SAID[announcement][collaborator.agent ? 'agent' : 'person']}
@@ -67,6 +74,8 @@ const useCollaborators = ({
   const resetCollaborators = useCallback(
     (incoming: SubscriptionCollaborator[]) => {
       const others = incoming.filter(collaborator => collaborator.instanceId !== instanceId);
+      viewerRef.current =
+        incoming.find(collaborator => collaborator.instanceId === instanceId)?.user.id ?? viewerRef.current;
       announcer.present(others);
       setState(COLLABORATORS_PATH, others);
     },

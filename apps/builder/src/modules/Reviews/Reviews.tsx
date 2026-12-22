@@ -97,14 +97,14 @@ const Reviews = () => {
               </div>
             )}
             {formOpen && <RequestReview onClose={handleCloseForm} />}
-            {loading && <p className="text-ui-fg-subtle p-3 text-xs">Reading the reviews…</p>}
-            {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The reviews could not be read.</p>}
+            {loading && <p className="text-ui-fg-subtle p-3 text-xs">Loading the reviews…</p>}
+            {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The reviews could not be loaded.</p>}
             {!loading && !failed && ordered.length === 0 && (
               <EmptyState
                 size="panel"
                 icon="fa-solid fa-clipboard-check"
                 title="No reviews yet"
-                description="Ask who may approve the space to look at a snapshot before it goes live, or at a branch before it is merged."
+                description="Ask someone who can approve to check a version before it goes live, or a branch before it is merged."
               />
             )}
             {/* Grouped as a reviewer reads them: what waits on them, what still waits, and what is decided — folded. */}
@@ -137,7 +137,7 @@ const Reviews = () => {
           </>
         )}
         {view === 'publishing' && (
-          <NotOnBranch what="The publishing rules">
+          <NotOnBranch what="Publishing rules">
             <ReviewPolicies />
           </NotOnBranch>
         )}

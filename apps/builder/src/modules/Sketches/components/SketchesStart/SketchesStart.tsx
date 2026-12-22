@@ -19,8 +19,8 @@ const SketchesStart = ({ loading, failed, refusal, onCreate }: SketchesStartProp
       {!loading && !failed && (
         <EmptyState
           icon="fa-solid fa-pen-ruler"
-          title="Try ideas before they are pages"
-          description="A sketch is an open surface of pages made of the space's own elements and design: three takes on the home page, a new pricing table. Nothing on it changes the space."
+          title="Try out ideas before you build pages"
+          description="A sketch is an open canvas where you draw pages with the space's own elements and design, such as three versions of the home page or a new pricing table. Nothing in it changes the space."
           action={
             <Button size="sm" disabled={refusal !== undefined} onClick={onCreate}>
               New sketch
@@ -28,8 +28,8 @@ const SketchesStart = ({ loading, failed, refusal, onCreate }: SketchesStartProp
           }
         />
       )}
-      {loading && <p className="text-ui-fg-muted text-center text-sm">Reading the space's sketches…</p>}
-      {failed && <Notice tone="danger">The space's sketches could not be read.</Notice>}
+      {loading && <p className="text-ui-fg-muted text-center text-sm">Loading the space's sketches…</p>}
+      {failed && <Notice tone="danger">The space's sketches could not be loaded.</Notice>}
       {refusal && !failed && <Notice tone="caution">{refusal}</Notice>}
     </div>
   </CanvasGround>

@@ -71,8 +71,8 @@ const Components = ({ filter }: ComponentsProps) => {
   }, [showModal, pageFolders, getSchema, componentDefinitions, eventBridge, setBuilderStore]);
 
   const emptyMessage = filter.trim()
-    ? 'No component matches the search.'
-    : 'No components yet. Make one with New, or from an element: right click → Save as component.';
+    ? 'No components match your search.'
+    : 'No components yet. Press New, or right-click an element and choose Save as component.';
 
   return (
     <Flex direction="column" gap={1}>

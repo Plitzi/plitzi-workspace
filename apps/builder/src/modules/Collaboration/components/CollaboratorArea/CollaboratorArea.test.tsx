@@ -59,7 +59,20 @@ const moveTo = (anchorId: string) =>
     })
   );
 
+let resized: () => void = () => undefined;
+
 beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+
+      observe() {}
+      disconnect() {}
+    }
+  );
   reveal.mockClear();
   listeners.clear();
   document.body.innerHTML = '';
@@ -100,6 +113,33 @@ describe('CollaboratorArea', () => {
     moveTo('card');
 
     expect(reveal).not.toHaveBeenCalled();
+  });
+
+  // A panel opened beside the canvas moves what is on it, and a pointer at rest sends nothing more.
+  it('keeps a cursor at rest on its element when the canvas is resized', () => {
+    const { card, trackingContainerRef } = canvas();
+    const box = (left: number) => () => new DOMRect(left, 0, 100, 40);
+    card.getBoundingClientRect = box(0);
+    const { container } = render(
+      <CollaboratorArea
+        instanceId="agent-4-claude"
+        baseElementId="home"
+        refIframe={createRef()}
+        trackingContainerRef={trackingContainerRef}
+      />,
+      { wrapper }
+    );
+    const cursor = container.querySelector<HTMLElement>('.builder-collaborator-cursor');
+    act(() => resized());
+    expect(cursor?.style.translate).toBe('');
+
+    moveTo('card');
+    const before = cursor?.style.translate;
+    card.getBoundingClientRect = box(60);
+    act(() => resized());
+
+    expect(before).not.toBe('');
+    expect(cursor?.style.translate).not.toBe(before);
   });
 
   it('moves nothing for an element the canvas does not draw', () => {

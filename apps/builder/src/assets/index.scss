@@ -32,7 +32,13 @@
   // seconds, and each one after it a panel's icons.
   .Toastify__toast-container {
     --toastify-toast-top: 56px;
-    --toastify-toast-right: 64px;
+    --toastify-toast-right: 84px;
+  }
+
+  // The rails' width, kept clear of the dev tools' badge: in the corner it covered Settings. On the root, since the
+  // badge is as often the host page's own.
+  :root {
+    --plitzi-dev-tools-inset: 72px;
   }
 
   body,

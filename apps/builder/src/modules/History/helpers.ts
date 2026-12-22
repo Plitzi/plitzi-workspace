@@ -268,14 +268,14 @@ export const emptyDescription = (filter: SpaceActivityFilter): string => {
   const changesOnly = filter.origin !== undefined || filter.entityId !== undefined;
   const otherKind = filter.kinds?.some(kind => kind !== 'change') ?? false;
   if (changesOnly && otherKind) {
-    return 'Made by and the selected element narrow to changes alone: choose Changes or All.';
+    return '“Made by” and “Only the selected element” only apply to changes. Choose Changes or All.';
   }
 
   if (Object.keys(filter).length > 0) {
-    return 'Nothing recorded matches them: widen a filter to see more.';
+    return 'Nothing matches. Remove a filter to see more.';
   }
 
-  return 'Every change saved from now on appears here, with what is published, the branches, the reviews and what fails.';
+  return 'From now on, every saved change appears here, along with publishes, branches, reviews and failures.';
 };
 
 /**
@@ -366,13 +366,13 @@ export const detailOf = (entry: ChangeEntry) =>
 export const detailedEntries = (entries: ChangeEntry[]): ChangeEntry[] =>
   entries.filter(entry => detailOf(entry).length > 0);
 
-/** A published revision, as its marker names it, and how far into the timeline it reaches. */
+/** A version, as its marker names it, and how far into the timeline it reaches. */
 export const snapshotLabel = ({ revision, environment, description, upToSeq }: TSnapshotMarker): string =>
   [
-    `Revision ${revision}`,
+    `Version ${revision}`,
     environment !== 'main' ? environment : '',
     description ? `“${description}”` : '',
-    upToSeq !== null ? `includes up to #${upToSeq}` : 'published before this history'
+    upToSeq !== null ? `includes up to #${upToSeq}` : 'published before this history started'
   ]
     .filter(Boolean)
     .join(' · ');
@@ -498,23 +498,23 @@ export const rolledBackMessage = (
 ): string =>
   [
     `Draft rolled back to ${label}` +
-      (undone > 0 ? `: ${String(undone)} ${undone === 1 ? 'change' : 'changes'} taken back` : ''),
-    notUndone.length > 0 ? `not taken back: ${notUndone.join(', ')}` : ''
+      (undone > 0 ? `: ${String(undone)} ${undone === 1 ? 'change' : 'changes'} undone` : ''),
+    notUndone.length > 0 ? `not undone: ${notUndone.join(', ')}` : ''
   ]
     .filter(Boolean)
     .join(' · ');
 
 /** What a step through the history is called on its row: an undo, a redo, or a rollback of the draft. */
 export const STEP_LABEL: Record<ChangeStep, { label: string; icon: string; title: string }> = {
-  undo: { label: 'Undo', icon: 'fa-solid fa-rotate-left', title: 'A step back through their own edits in the builder' },
+  undo: { label: 'Undo', icon: 'fa-solid fa-rotate-left', title: 'An undo in the builder' },
   redo: {
     label: 'Redo',
     icon: 'fa-solid fa-rotate-right',
-    title: 'A step forth through their own edits in the builder'
+    title: 'A redo in the builder'
   },
   rollback: {
     label: 'Rollback',
     icon: 'fa-solid fa-clock-rotate-left',
-    title: 'The draft rolled back to an earlier point of its history, or a snapshot'
+    title: 'The draft rolled back to an earlier point of its history, or to a version'
   }
 };

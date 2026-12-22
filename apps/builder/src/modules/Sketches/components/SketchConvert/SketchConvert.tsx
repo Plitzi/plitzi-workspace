@@ -194,7 +194,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
       });
       if (!done.done) {
         setFlowSaid(
-          `“${each.title}” could not be made (${done.reason}). Made before it: ${made.join(', ') || 'none'}.`
+          `“${each.title}” could not be made (${done.reason}). Created before it: ${made.join(', ') || 'none'}.`
         );
         setBusy(false);
 
@@ -204,7 +204,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
       made.push(`/${named.slug}`);
     }
 
-    setFlowSaid(`The flow’s pages are now the space’s: ${made.join(', ')}.`);
+    setFlowSaid(`The pages of the flow are now in the space: ${made.join(', ')}.`);
     setBusy(false);
   }, [against, convert, flowPages, getSchema, parts, setLastParts, sketchId]);
 
@@ -245,14 +245,14 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         </div>
         {outcome?.done && (
           <Notice tone="success">
-            {`“${page.title}” is now the space’s page /${names.slug}.`}
+            {`“${page.title}” is now a page of the space, at /${names.slug}.`}
             {outcome.imagesToSet > 0 && ` ${String(outcome.imagesToSet)} image(s) to set before it is published.`}
             {outcome.threadsMoved > 0 && ` ${String(outcome.threadsMoved)} thread(s) moved onto it.`}
           </Notice>
         )}
         {outcome && !outcome.done && <Notice tone="danger">{outcome.reason}</Notice>}
         {flowSaid && <Notice tone="info">{flowSaid}</Notice>}
-        {!allowed && <Notice tone="caution">Making a page of the space is for who may change its pages.</Notice>}
+        {!allowed && <Notice tone="caution">Your role cannot add pages to this space.</Notice>}
         {(page.source.kind === 'space-page' || page.source.kind === 'space-part') && (
           <WriteBackSection page={page} source={page.source} against={against} document={document} allowed={allowed} />
         )}
@@ -261,7 +261,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
           <h3 className="text-ui-fg text-xs font-semibold">The new page</h3>
           {page.breakpoint !== 'desktop' && (
             <p className="text-ui-fg-muted text-xs">
-              {`Drawn at a ${page.breakpoint}’s width: a new page made of it looks like this at every width until its other breakpoints are set.`}
+              {`Drawn at a ${page.breakpoint}’s width. The new page will look like this at every width until you set its other breakpoints.`}
             </p>
           )}
           <Input size="xs" label="Name" value={names.name} onChange={handleName} />
@@ -269,7 +269,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-ui-fg text-xs font-semibold">What of it</h3>
+            <h3 className="text-ui-fg text-xs font-semibold">What to include</h3>
             <div className="flex gap-1">
               <Button size="xs" intent="secondary" onClick={handlePresetStructure}>
                 Structure and style
@@ -298,7 +298,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         </div>
         {topLayers.length > 1 && (
           <div className="flex flex-col gap-2">
-            <h3 className="text-ui-fg text-xs font-semibold">Which layers</h3>
+            <h3 className="text-ui-fg text-xs font-semibold">Layers to include</h3>
             <ul className="flex flex-col gap-1">
               {topLayers.map(node => (
                 <PartToggle
@@ -313,7 +313,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <h3 className="text-ui-fg text-xs font-semibold">How free layers are laid out</h3>
+          <h3 className="text-ui-fg text-xs font-semibold">How to lay out free layers</h3>
           <ul className="flex flex-col gap-2">
             {holders.map(holder => (
               <LayoutChoice
@@ -329,7 +329,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         </div>
         {parts.includes('tries') && Object.keys(page.tries).length > 0 && (
           <div className="flex flex-col gap-2">
-            <h3 className="text-ui-fg text-xs font-semibold">Tokens tried, taken into the space</h3>
+            <h3 className="text-ui-fg text-xs font-semibold">Tokens to change in the space</h3>
             <ul className="flex flex-col gap-1">
               {Object.entries(page.tries).map(([name, value]) => (
                 <PartToggle
@@ -351,14 +351,14 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
           disabled={!allowed || busy || !authored || outcome?.done === true}
           onClick={handleConvert}
         >
-          {busy ? 'Making the page…' : 'Make the page'}
+          {busy ? 'Creating the page…' : 'Create page'}
         </Button>
         <Button size="xs" intent="secondary" disabled={!allowed || !authored} onClick={handleSaveSnippet}>
           Save as a snippet
         </Button>
         {flow && flowPages.length > 1 && (
           <Button size="xs" intent="secondary" disabled={!allowed || busy} onClick={handleConvertFlow}>
-            {`Make the flow “${flow.name}” pages (${String(flowPages.length)})`}
+            {`Create pages from the flow “${flow.name}” (${String(flowPages.length)})`}
           </Button>
         )}
         {outcome?.done && (

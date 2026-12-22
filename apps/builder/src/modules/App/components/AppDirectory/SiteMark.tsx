@@ -5,9 +5,9 @@ import { SECTION_ICONS } from './sites';
 import type { PagesSection } from './sites';
 
 const SAYS: Readonly<Record<PagesSection, string>> = {
-  space: "Your space's: served only at the space's own address",
-  tenants: "A tenant's: served only under a tenant's address",
-  shared: "Shared: served at the space's own address and under every tenant"
+  space: "Your space's site: served only at the space's own address",
+  tenants: "The tenants' site: served only at a tenant's address",
+  shared: "Shared: served at the space's own address and at every tenant's"
 };
 
 export type SiteMarkProps = {

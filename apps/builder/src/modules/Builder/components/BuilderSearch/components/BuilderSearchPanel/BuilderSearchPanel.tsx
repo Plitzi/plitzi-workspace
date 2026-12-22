@@ -120,7 +120,7 @@ const BuilderSearchPanel = ({ onClose }: BuilderSearchPanelProps) => {
         )}
         {searching && matches.length === 0 && (
           <Text size="xs" className="block px-2 py-3 text-center opacity-60">
-            Nothing named like that in this space
+            No matches in this space
           </Text>
         )}
         {matches.map((match, index) => (

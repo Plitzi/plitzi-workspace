@@ -14,7 +14,7 @@ export type ConnectorListProps = {
 };
 
 const DESCRIPTION =
-  'Connect the CMS you already run. A connector holds the endpoints; the credential stays on the server.';
+  'Connect the CMS you already use. A connector stores its endpoints, and the credential stays on the server.';
 
 const ConnectorList = ({ connectors, onSelect, onRemove, onCreate }: ConnectorListProps) => {
   const createButton = (

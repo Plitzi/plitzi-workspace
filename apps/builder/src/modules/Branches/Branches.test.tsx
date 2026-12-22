@@ -25,7 +25,7 @@ describe('Branches', () => {
 
   it('makes the branch its form names, the way Enter sends it', async () => {
     render(<Branches />);
-    fireEvent.click(screen.getByRole('button', { name: 'Try a change apart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try a change separately' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ' spring-menu ' } });
     fireEvent.submit(screen.getByRole('form', { name: 'New branch' }));
 
@@ -35,7 +35,7 @@ describe('Branches', () => {
 
   it('asks for nothing without a name', () => {
     render(<Branches />);
-    fireEvent.click(screen.getByRole('button', { name: 'Try a change apart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try a change separately' }));
     fireEvent.submit(screen.getByRole('form', { name: 'New branch' }));
 
     expect(mutate).not.toHaveBeenCalled();

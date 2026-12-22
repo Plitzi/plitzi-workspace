@@ -20,7 +20,7 @@ export const filtersOf = (
   const filters: FilterChipsOption<ActionFilter>[] = [{ value: 'all', label: 'All', count: actions.length }];
 
   if (attention.length > 0) {
-    filters.push({ value: 'attention', label: 'Needs a look', count: attention.length, attention: true });
+    filters.push({ value: 'attention', label: 'Needs attention', count: attention.length, attention: true });
   }
 
   kinds.forEach(kind =>

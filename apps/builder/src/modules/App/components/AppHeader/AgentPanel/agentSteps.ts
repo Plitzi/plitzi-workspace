@@ -82,7 +82,7 @@ const signInSteps = (agent: (typeof AGENTS)[number], name: string): AgentStep[] 
   return [
     {
       say: signIn.fresh
-        ? `Start a new ${agent.label} session — one already open does not see Plitzi:`
+        ? `Start a new ${agent.label} session — a session that is already open will not see Plitzi:`
         : `Start ${agent.label}:`,
       code: signIn.session
     },
@@ -126,7 +126,7 @@ export const agentSteps = (
               kind: 'command',
               // Claude Code and Gemini CLI add it for the user (`--scope user`), Codex keeps it in its one config: every
               // folder sees it. OpenCode's own scope is its to say.
-              note: agent.id === 'opencode' ? 'Once.' : 'Once, for every folder.'
+              note: agent.id === 'opencode' ? 'Once.' : 'Once, for all your folders.'
             },
             {
               id: 'login',
@@ -134,7 +134,7 @@ export const agentSteps = (
               text: 'terminal' in agent.signIn ? agent.signIn.terminal : agent.signIn.type,
               kind: 'steps',
               steps: signInSteps(agent, name),
-              note: `It sees ${name} alone. For another space, sign out of ${SERVER} in ${agent.label} and sign in again.`
+              note: `It only sees ${name}. To use another space, sign out of ${SERVER} in ${agent.label} and sign in again.`
             },
             ...(agent.id === 'claude'
               ? [
@@ -143,7 +143,7 @@ export const agentSteps = (
                     label: 'Or in the Claude app',
                     text: mcpServer,
                     kind: 'command' as const,
-                    note: `Settings → Connectors → Add custom connector, with this address. Connecting asks you to sign in to Plitzi and choose a space: choose ${name}.`
+                    note: `Go to Settings → Connectors → Add custom connector and enter this address. When you connect, sign in to Plitzi and choose ${name}.`
                   }
                 ]
               : [])
@@ -176,14 +176,14 @@ export const agentSteps = (
           label: 'Install the CLI and sign in',
           text: 'npm install -g @plitzi/cli && plitzi login',
           kind: 'command',
-          note: 'Once. It signs in in your browser, and never asks for a password.'
+          note: 'You only do this once. You sign in through your browser: the CLI never asks for a password.'
         },
         {
           id: 'project',
-          label: 'Bring this space to your computer, running',
+          label: 'Bring this space to your computer and start it',
           text: `${create} && cd ${folder} && plitzi space use && npm run start:dev`,
           kind: 'command',
-          note: `plitzi space use asks in the browser which space the CLI works with: choose ${name}, so what is sent lands here.`
+          note: `plitzi space use asks in the browser which space the CLI should use. Choose ${name}, so that your work is sent here.`
         },
         {
           id: 'start',
@@ -191,14 +191,14 @@ export const agentSteps = (
           text: agent.start,
           kind: 'command',
           note: agent.readsAgents
-            ? `It reads the project’s ${guide} — how a space is written, and Plitzi’s skills — by itself.`
-            : 'Tell it first to read AGENTS.md: it reads its own GEMINI.md, which the project does not have.'
+            ? `It reads the project’s ${guide} on its own: how a space is written, and Plitzi’s skills.`
+            : 'First tell it to read AGENTS.md: it looks for GEMINI.md, which the project does not have.'
         }
       ],
       prompts: [
         {
           id: 'all',
-          label: 'Or all of it, from an empty folder',
+          label: 'Or do all of it from an empty folder',
           kind: 'prompt',
           text:
             `Use the Plitzi CLI to work on my Plitzi space "${name}" on this computer: install it if it is missing ` +
@@ -208,7 +208,7 @@ export const agentSteps = (
         },
         {
           id: 'pull',
-          label: 'Bring in what changed in the cloud',
+          label: 'Bring in changes from the cloud',
           kind: 'prompt',
           text:
             'Bring in what changed on Plitzi with plitzi space pull, and tell me what came in. If a file changed on ' +
@@ -216,7 +216,7 @@ export const agentSteps = (
         },
         {
           id: 'change',
-          label: 'Make a change, checked',
+          label: 'Make a change and check it',
           kind: 'prompt',
           text:
             'On the home page, <what you want>. Write it in src/space as the skills say, check it with plitzi space ' +
@@ -224,7 +224,7 @@ export const agentSteps = (
         },
         {
           id: 'push',
-          label: 'Send it to the cloud, as the draft',
+          label: 'Send it to the cloud as the draft',
           kind: 'prompt',
           text:
             'Check the project with plitzi space lint, then put it on Plitzi as the space’s draft with plitzi space ' +

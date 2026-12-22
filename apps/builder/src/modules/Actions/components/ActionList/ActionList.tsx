@@ -23,7 +23,7 @@ export type ActionListProps = {
 };
 
 const DESCRIPTION =
-  'Work a page cannot do in the browser: charge a card, send an email, read a system only the server can reach. Each says what starts it, where it stands and when it last ran.';
+  'Work that a page cannot do in the browser, such as charging a card, sending an email or reading a private system. Each action shows what starts it, its status and its last run.';
 
 /**
  * The space's actions as a list a person scans: each with what starts it, where it stands — to fix, failed last,
@@ -96,7 +96,7 @@ const ActionList = ({ actions, onSelect, onRemove, onCreate }: ActionListProps) 
             />
           ))}
           {shown.length === 0 && (
-            <span className="text-ui-fg-subtle px-5 py-6 text-sm">No action matches — try another word or filter.</span>
+            <span className="text-ui-fg-subtle px-5 py-6 text-sm">No actions match. Try another word or filter.</span>
           )}
         </div>
       </div>

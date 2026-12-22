@@ -11,13 +11,11 @@ export type BuilderOverlayDistanceProps = {
   baseElementId?: Element['id'];
   elementSelected?: Element['id'];
   elementHovered?: Element['id'];
-  zoom?: number;
 };
 
 const BuilderOverlayDistance = ({
   refIframe,
   baseElementId = '',
-  zoom = 1.0,
   elementSelected = '',
   elementHovered = ''
 }: BuilderOverlayDistanceProps) => {
@@ -40,7 +38,7 @@ const BuilderOverlayDistance = ({
 
   const handleProcessContainer = useCallback(
     (elementDOM: HTMLElement | null, node: 'selected' | 'hovered', ref: RefObject<HTMLDivElement | null>) => {
-      const container = processContainerDistance(elementDOM, refIframe?.current, zoom);
+      const container = processContainerDistance(elementDOM, refIframe?.current);
       if (!container) {
         return;
       }
@@ -55,7 +53,7 @@ const BuilderOverlayDistance = ({
 
       setContainers(state => ({ ...state, [node]: container }));
     },
-    [refIframe, zoom]
+    [refIframe]
   );
 
   useEffect(() => {

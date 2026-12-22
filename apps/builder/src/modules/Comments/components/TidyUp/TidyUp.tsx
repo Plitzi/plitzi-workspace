@@ -3,6 +3,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 
 import CommentsContext from '../../CommentsContext';
 import { doneLooking, elementOf } from '../../helpers';
@@ -34,11 +35,10 @@ const TidyUp = () => {
         <h4>Resolve the threads that look done?</h4>
       </Modal.Header>,
       <Modal.Body>
-        <p>{parts.join(', and ')}. They stay in Resolved, and can be reopened.</p>
+        <p>{parts.join(', and ')}. You can find them in Resolved and reopen them.</p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
+      confirmFooter('Resolve them', true, 'primary'),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;
@@ -62,7 +62,7 @@ const TidyUp = () => {
     <span className="bg-ui-raised text-ui-fg-muted flex items-center gap-2 rounded px-2 py-1.5 text-[11px]">
       <span className="min-w-0 grow">
         {total === 1 ? '1 thread looks done' : `${String(total)} threads look done`}: answered long ago, or about
-        something removed.
+        something that was removed.
       </span>
       <Button size="xs" intent="secondary" disabled={busy} onClick={handleClick}>
         Resolve them

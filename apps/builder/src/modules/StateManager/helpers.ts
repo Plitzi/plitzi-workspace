@@ -162,15 +162,25 @@ export type Persistence = { kept: boolean; painted: boolean; browser: boolean; r
 export const persistenceOf = (settings: Schema['settings'], key: string): Persistence => {
   const listed = (list: string[] | undefined): boolean => list?.includes(key) === true;
   if (settings.keepState !== true) {
-    return { kept: false, painted: false, browser: false, reason: 'Nothing is kept: the space keeps no state' };
+    return {
+      kept: false,
+      painted: false,
+      browser: false,
+      reason: 'Not kept, because the space does not keep its state'
+    };
   }
 
   if (listed(settings.transientState)) {
-    return { kept: false, painted: false, browser: false, reason: 'Never kept: settings.transientState names it' };
+    return {
+      kept: false,
+      painted: false,
+      browser: false,
+      reason: 'Never kept, because it is in settings.transientState'
+    };
   }
 
   if ((settings.keptState?.length ?? 0) > 0 && !listed(settings.keptState)) {
-    return { kept: false, painted: false, browser: false, reason: 'Not kept: settings.keptState names the others' };
+    return { kept: false, painted: false, browser: false, reason: 'Not kept, because it is not in settings.keptState' };
   }
 
   const painted = listed(settings.paintedState);
@@ -182,8 +192,8 @@ export const persistenceOf = (settings: Schema['settings'], key: string): Persis
     browser,
     reason: [
       'Kept between visits',
-      painted ? 'and drawn by the server with it (paintedState)' : '',
-      browser ? 'by the browser, whoever signs in (browserState)' : ''
+      painted ? 'and used by the server (paintedState)' : '',
+      browser ? 'for the browser, whoever signs in (browserState)' : ''
     ]
       .filter(Boolean)
       .join(', ')

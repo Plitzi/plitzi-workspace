@@ -3,6 +3,8 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+import RowAction from '@pmodules/App/components/RowAction';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import SpaceCredentialSelectorModal from '@pmodules/Space/components/SpaceCredentialSelectorModal';
 
@@ -117,9 +119,8 @@ const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: Reso
         <Modal.Body>
           <h4>Remove this CDN and its buckets? Their files stay in the provider’s buckets.</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        identifier
+        confirmFooter('Remove', identifier),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -135,42 +136,26 @@ const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: Reso
   return (
     <ContainerCollapsable collapsed={isCollapsed} onChange={handleCollapse}>
       <ContainerCollapsable.Header
-        className={{ header: 'group', headerSlot: 'flex items-center gap-2' }}
+        className={{ headerSlot: 'flex items-center gap-0.5' }}
         // A provider is a section of the panel: its name at the size the panel's sections are named, not a page title.
         title={<span className="text-ui-fg text-[13px] font-semibold">{cdn.name}</span>}
         placement="right"
         iconCollapsed={<Icon icon="fa-solid fa-angle-down" />}
         iconExpanded={<Icon icon="fa-solid fa-angle-up" />}
       >
-        <div className="border-ui-line-strong text-ui-fg-subtle rounded border px-1 text-xs" title="Buckets">
+        <div className="border-ui-line-strong text-ui-fg-subtle mr-1 rounded border px-1 text-xs" title="Buckets">
           {cdn.buckets.length}
         </div>
-        <Icon
-          icon="fa-solid fa-plus"
-          className="hidden cursor-pointer group-hover:block"
-          title="Add a bucket"
-          onClick={handleClickAddBucket}
-        />
-        <Icon
-          icon="fa-solid fa-gear"
-          className="hidden cursor-pointer group-hover:block"
-          title="CDN settings"
-          onClick={handleClickSettings}
-        />
+        <RowAction icon="fa-solid fa-plus" title="Add a bucket" onClick={handleClickAddBucket} />
+        <RowAction icon="fa-solid fa-gear" title="CDN settings" onClick={handleClickSettings} />
         <SpaceCredentialSelectorModal
           providersSupported={['r2', 's3']}
           selected={cdn.credential?.identifier}
           onSelect={handleSelectCredential}
         >
-          <Icon icon="fa-solid fa-key" className="hidden cursor-pointer group-hover:block" title="Credentials" />
+          <RowAction icon="fa-solid fa-key" title="Credentials" />
         </SpaceCredentialSelectorModal>
-        <Icon
-          intent="danger"
-          icon="fas fa-trash-alt"
-          className="hidden cursor-pointer group-hover:block"
-          title="Remove"
-          onClick={handleClickRemove}
-        />
+        <RowAction danger icon="fa-solid fa-trash" title="Remove" onClick={handleClickRemove} />
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content className="flex flex-col gap-3 py-2">
         {!removing &&

@@ -309,7 +309,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       if (server) {
         setOutcome({
           ok: false,
-          said: `This journey needs a browser of its own (${server}): press "Run on the server".`
+          said: `This journey needs its own browser (${server}). Press “Run on the server”.`
         });
         stateAt(played.id, { state: 'server', why: server });
 
@@ -375,12 +375,12 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
           result.problem
             ? { ok: false, said: result.problem }
             : result.stopped
-              ? { ok: false, said: 'Stopped. The page stays as the last step left it.' }
+              ? { ok: false, said: 'Stopped. The page shows the result of the last step.' }
               : result.ok
-                ? { ok: true, said: `Passed: ${String(result.steps.length)} steps in ${seconds(result.ms)}.` }
+                ? { ok: true, said: `Passed ${String(result.steps.length)} steps in ${seconds(result.ms)}.` }
                 : {
                     ok: false,
-                    said: `Failed at step ${String(failedAt + 1)}: ${result.steps[failedAt]?.read ?? 'it did not hold'}.`
+                    said: `Failed at step ${String(failedAt + 1)}: ${result.steps[failedAt]?.read ?? 'it did not pass'}.`
                   }
         );
         if (result.ok) {

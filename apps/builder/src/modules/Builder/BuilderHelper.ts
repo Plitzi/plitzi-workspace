@@ -1,11 +1,14 @@
 import { get, set, pick } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
-import { positionalElementId } from '@plitzi/sdk-schema';
+import { fitSnippet } from '@plitzi/sdk-schema';
 import { generateCache, makeSelector } from '@plitzi/sdk-style';
 import { generateStyleSelector } from '@plitzi/sdk-style/helpers';
+import { makeIdMinter } from '@pmodules/Elements/ElementHelper';
 
-import type { ComponentDefinition, Element, Schema, SchemaVariable, Style } from '@plitzi/sdk-shared';
+import { holdsChildren } from './helpers/holdsChildren';
+
+import type { ComponentDefinition, DropPosition, Element, Schema, SchemaVariable, Style } from '@plitzi/sdk-shared';
 import type { BuilderContextValue } from '@plitzi/sdk-shared/builder';
 import type { BuilderMutationsMap, BuilderQueriesMap } from '@plitzi/sdk-shared/network';
 import type { BuilderNetworkContextValue } from '@plitzi/sdk-shared/network/react';
@@ -135,9 +138,8 @@ export const getClipboardDataProcessed = async (clipboardData?: DataTransfer) =>
 /**
  * A pasted element, named on the spot.
  *
- * `mintId` is positional and local to the payload being assembled: what comes out of here is a throwaway snippet
- * document that `schemaAddSnippet` drops into the real space, and that is where a name colliding with the space
- * is renamed (`fitSnippet`). All this has to guarantee is that the paste does not collide with itself.
+ * `mintId` names it free of the space and of the rest of the paste, so what is placed keeps the name it is given here:
+ * it is selected by it, and an image is told by it where its file ended up.
  */
 export const getElementDefinition = (
   componentDefinitions: Record<string, ComponentDefinition>,
@@ -197,7 +199,7 @@ export const getElementDefinition = (
     }
 
     if (parentId) {
-      set(draft, 'attributes.parentId', parentId);
+      set(draft, 'definition.parentId', parentId);
     }
   });
 
@@ -214,36 +216,53 @@ type BuilderMetadata = {
   mutate: BuilderNetworkContextValue<BuilderQueriesMap, BuilderMutationsMap>['mutate'];
   builderDropElement: BuilderContextValue['builderDropElement'];
   elementSelected: string;
+  setSelected: (id?: string, iframeDOM?: HTMLIFrameElement | null, force?: boolean) => void;
+  getSchema: () => Schema;
+  getStyle: () => Style;
   componentDefinitions: Record<string, ComponentDefinition>;
   baseElementId?: string;
   builderHandler: BuilderContextValue['builderHandler'];
 };
 
-export const processPaste = async (
-  clipboardData?: DataTransfer | null,
-  builderMetadata: BuilderMetadata = {} as BuilderMetadata
-) => {
-  const { mutate, builderDropElement, elementSelected, componentDefinitions, baseElementId, builderHandler } =
-    builderMetadata;
-  if (!clipboardData) {
-    return false;
+/**
+ * Where a paste goes for the element selected, the best first: inside one that holds others, else right after it — a
+ * heading is copied beside itself. After is also where it goes when the element takes others but not this one; whether
+ * each will have it is the drop's to say.
+ */
+export const pastePositions = (
+  selected: Element | undefined,
+  componentDefinitions: Record<string, ComponentDefinition>
+): DropPosition[] => {
+  if (!selected) {
+    return [];
   }
 
+  return [
+    ...(holdsChildren(selected, componentDefinitions) ? (['inside'] as const) : []),
+    ...(selected.definition.parentId ? (['bottom'] as const) : [])
+  ];
+};
+
+export const processPaste = async (clipboardData: DataTransfer, builderMetadata: BuilderMetadata) => {
+  const {
+    mutate,
+    builderDropElement,
+    elementSelected,
+    setSelected,
+    getSchema,
+    getStyle,
+    componentDefinitions,
+    baseElementId,
+    builderHandler
+  } = builderMetadata;
   const details = await getClipboardDataProcessed(clipboardData);
   if (!details) {
     return false;
   }
 
   const { dataType, data } = details;
-  // One counter for the whole paste, so a container and its paragraphs cannot claim the same name.
-  const minted = new Set<string>();
-  const mintId = (type: string) => {
-    const id = positionalElementId(type, candidate => minted.has(candidate));
-    minted.add(id);
-
-    return id;
-  };
-  let result = false;
+  // One minter for the whole paste, so a container and its paragraphs cannot claim the same name.
+  const mintId = makeIdMinter(getSchema());
   let snippetData: {
     elements: Record<string, Element>;
     baseElement?: Element;
@@ -269,14 +288,25 @@ export const processPaste = async (
     const type = file.type.split('/')[0];
     const selector = size ? makeSelector(type) : '';
     const elementDefinition = getElementDefinition(componentDefinitions, mintId, type, {}, { base: selector });
+    if (!elementDefinition) {
+      return false;
+    }
+
     void mutate('SpaceAddResource', { resource: file, type }, false, false, { customFetch: true }).then(
       (result: unknown) => {
         if (result instanceof Error) {
           return;
         }
 
+        // As it is by now — placed, and perhaps edited while its file went up. Gone, there is nothing to tell.
+        const { flat } = getSchema();
+        if (!Object.hasOwn(flat, elementDefinition.id)) {
+          return;
+        }
+
+        const placed = flat[elementDefinition.id];
         const src = get(result, 'path', '');
-        builderHandler('schemaUpdateElement', { ...elementDefinition, attributes: { src } });
+        builderHandler('schemaUpdateElement', { ...placed, attributes: { ...placed.attributes, src } });
       }
     );
 
@@ -328,9 +358,29 @@ export const processPaste = async (
     set(snippetData, 'baseElement', elementDefinition);
   }
 
-  if (snippetData.baseElement) {
-    result = builderDropElement('add##plitzi-snippet', snippetData, 'inside', elementSelected, baseElementId);
+  if (!snippetData.baseElement) {
+    return false;
   }
 
-  return result;
+  // Named for this space before it is placed: the copy is selected by the name it ends up with.
+  const fitted = fitSnippet(
+    { schema: getSchema(), style: getStyle() },
+    { data: snippetData.baseElement, initialItems: snippetData.elements, style: snippetData.style }
+  );
+  const pasted = {
+    elements: fitted.initialItems,
+    baseElement: fitted.data,
+    style: { ...snippetData.style, ...fitted.style },
+    variables: snippetData.variables
+  };
+  const { flat } = getSchema();
+  const selected = Object.hasOwn(flat, elementSelected) ? flat[elementSelected] : undefined;
+  const placed = pastePositions(selected, componentDefinitions).some(position =>
+    builderDropElement('add##plitzi-snippet', pasted, position, elementSelected, baseElementId)
+  );
+  if (placed) {
+    setSelected(fitted.data.id, undefined, true);
+  }
+
+  return placed;
 };

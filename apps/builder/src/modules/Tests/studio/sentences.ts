@@ -39,7 +39,11 @@ export const sentenceOf = (step: E2eStep): Sentence => {
     case 'drag':
       return act('fa-solid fa-up-down-left-right', [{ text: 'Drag' }, { element: step.element }]);
     case 'waitFor':
-      return act('fa-solid fa-hourglass-half', [{ text: 'Wait for' }, { element: step.element }, { text: 'to show' }]);
+      return act('fa-solid fa-hourglass-half', [
+        { text: 'Wait for' },
+        { element: step.element },
+        { text: 'to be shown' }
+      ]);
     case 'goto':
       return act('fa-solid fa-route', [{ text: 'Go to' }, { value: step.path }]);
     case 'back':

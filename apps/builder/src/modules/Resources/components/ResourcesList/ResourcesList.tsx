@@ -82,7 +82,7 @@ const ResourcesList = ({
       }
 
       if (directory.items.length > 0) {
-        addToast("You can't remove this folder with resources, move or remove all of the resources", {
+        addToast('This folder is not empty. Move or remove its files first', {
           appeareance: 'warning',
           autoDismiss: true,
           placement: 'top-right'

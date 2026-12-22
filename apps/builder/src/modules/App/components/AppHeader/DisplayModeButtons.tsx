@@ -35,7 +35,8 @@ const DisplayModeButtons = () => {
         trigger={
           <>
             <i className={current.icon} />
-            {mobilePreview && <DesktopWithMobile />}
+            <span className="max-[1399px]:hidden">{current.label}</span>
+            {mobilePreview && <DesktopWithMobile className="size-4.5 shrink-0" />}
             <i className="fa-solid fa-chevron-down text-[9px] opacity-60 max-[1279px]:hidden" />
           </>
         }
@@ -69,7 +70,7 @@ const DisplayModeButtons = () => {
           active={mobilePreview}
           onClick={handleMobilePreview}
         >
-          <DesktopWithMobile />
+          <DesktopWithMobile className="size-4.5" />
         </ToolButton>
         {DEVICES.map(device => (
           <ToolButton

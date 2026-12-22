@@ -75,7 +75,7 @@ Unfolded, a row lists each of its saves in a compact column — its number and t
 each field before and after (an add, a removal or a move is already said by its line). A line about an element still in
 the space is a link to it. Filters: who made
 it (person, agent, autofix), **only the selected element** (that element's own history), and **since the
-last snapshot**. Every row carries its change number (`#50`, or `#48–50` for a row of several saves), and each
+last version**. Every row carries its change number (`#50`, or `#48–50` for a row of several saves), and each
 published revision is drawn as a marker right above the last change it includes — "Revision 4 · includes up to #50" —
 so what sits below it shipped in that revision and what sits above did not. The marker is derived when the history is
 read, from the revision's publish date (the last change recorded before it); the snapshot system itself is untouched. A

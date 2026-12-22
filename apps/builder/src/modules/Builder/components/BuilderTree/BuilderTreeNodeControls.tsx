@@ -9,6 +9,8 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { getBindingsDetails } from '@plitzi/sdk-shared/dataSource';
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+import RowAction from '@pmodules/App/components/RowAction';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
@@ -65,7 +67,7 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
   // Always on show, like a hidden element's eye: an element that exists only under a flag is one an author has to be
   // able to tell apart at a glance, or the canvas missing it reads as a bug.
   const gate = element?.definition.flag;
-  const gateTitle = gate ? `Rendered only while ${gate.name} is ${gate.is ? 'on' : 'off'}` : '';
+  const gateTitle = gate ? `Shown only while ${gate.name} is ${gate.is ? 'on' : 'off'}` : '';
 
   const handleClickTools = useCallback(
     (e: MouseEvent) => {
@@ -96,11 +98,10 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
           <h4>Remove element</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Remove this element?</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Remove', id),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -144,18 +145,15 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
         </button>
       )}
       {gate && <Icon icon="fa-solid fa-flag" title={gateTitle} size="sm" />}
-      <Icon
+      <RowAction
         icon={isVisible ? 'fas fa-eye' : 'fas fa-eye-slash'}
         title={isVisible ? 'Hide' : 'Unhide'}
-        size="sm"
         onClick={handleClickVisibility}
       />
       {selected && (
         <>
-          <Icon icon="fa-solid fa-sliders" title="Tools" onClick={handleClickTools} size="sm" />
-          {canDelete && (
-            <Icon icon="fas fa-trash" title="Remove" onClick={handleClickDelete} intent="danger" size="sm" />
-          )}
+          <RowAction icon="fa-solid fa-sliders" title="Tools" onClick={handleClickTools} />
+          {canDelete && <RowAction danger icon="fas fa-trash" title="Remove" onClick={handleClickDelete} />}
         </>
       )}
     </div>

@@ -48,9 +48,12 @@ const ComparePages = ({ page, pages }: ComparePagesProps) => {
         ]}
         onChange={handleOther}
       />
-      {other && lines.length === 0 && <p className="text-ui-fg-subtle text-xs">They hold and say the same.</p>}
+      {other && lines.length === 0 && <p className="text-ui-fg-subtle text-xs">They have the same content.</p>}
       {lines.length > 0 && (
-        <ul className="text-ui-fg-muted flex flex-col gap-1 text-xs" aria-label={`Against “${other?.title ?? ''}”`}>
+        <ul
+          className="text-ui-fg-muted flex flex-col gap-1 text-xs"
+          aria-label={`Compared with “${other?.title ?? ''}”`}
+        >
           {lines.map(line => (
             <li key={line}>{line}</li>
           ))}

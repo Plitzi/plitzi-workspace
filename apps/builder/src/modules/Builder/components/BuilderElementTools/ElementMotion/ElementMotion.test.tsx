@@ -47,7 +47,7 @@ describe('ElementMotion', () => {
     choose('Arrives', 'Rise');
     type('Duration (ms)', '400');
     fireEvent.click(screen.getByLabelText('Children arrive one by one'));
-    type('Children one by one (ms)', '60');
+    type('Between children (ms)', '60');
 
     expect(onUpdate).toHaveBeenLastCalledWith('motion', { enter: 'fade-up', duration: 400, stagger: 60 }, true);
     expect(summary().textContent).toBe(
@@ -83,8 +83,8 @@ describe('ElementMotion', () => {
     choose('Plays', 'In view');
 
     expect(onUpdate).toHaveBeenLastCalledWith('motion', { enter: 'fade', on: 'view' }, true);
-    expect(summary().textContent).toBe('It fades in, once, as it comes into view, over 600 ms.');
-    expect(screen.getByText(/then it stays/)).toBeTruthy();
+    expect(summary().textContent).toBe('It fades in, once, when it comes into view, over 600 ms.');
+    expect(screen.getByText(/Then it stays/)).toBeTruthy();
   });
 
   it('times an arrival by the scroll, and says so', () => {
@@ -93,7 +93,7 @@ describe('ElementMotion', () => {
 
     expect(onUpdate).toHaveBeenLastCalledWith('motion', { enter: 'fade', on: 'scroll' }, true);
     expect(summary().textContent).toBe('It fades in, with the scroll.');
-    expect(screen.getByText(/at the reader’s pace/)).toBeTruthy();
+    expect(screen.getByText(/Follows the visitor’s scrolling/)).toBeTruthy();
   });
 
   it('asks when and how long only once there is an arrival to time', () => {
@@ -177,6 +177,6 @@ describe('ElementMotion', () => {
     mount({ isPage: true });
 
     expect(screen.queryByRole('radiogroup')).toBeNull();
-    expect(screen.getByText(/A page does not move/)).toBeTruthy();
+    expect(screen.getByText(/A page itself does not move/)).toBeTruthy();
   });
 });

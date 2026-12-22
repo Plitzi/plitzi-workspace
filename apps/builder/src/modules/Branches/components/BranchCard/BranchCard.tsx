@@ -193,7 +193,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       ? undefined
       : changes === 0
         ? (branch.merges?.length ?? 0) > 0
-          ? 'nothing new since its merge'
+          ? 'nothing new since it was merged'
           : 'no changes yet'
         : changes === 1
           ? '1 change'
@@ -208,7 +208,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               {
                 id: `branch-${branch.name}-preview`,
                 label: 'Preview in a new tab',
-                detail: 'The branch as it is now, over the draft’s code and data',
+                detail: 'The branch as it is now, with the draft’s code and data',
                 icon: 'fa-solid fa-arrow-up-right-from-square',
                 onSelect: () => window.open(branch.previewUrl, '_blank', 'noopener,noreferrer')
               }
@@ -219,7 +219,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               {
                 id: `branch-${branch.name}-share`,
                 label: 'Share with a client…',
-                detail: 'A link they comment on, without an account',
+                detail: 'They can comment through the link, without an account',
                 icon: 'fa-solid fa-link',
                 onSelect: handleShare
               }
@@ -232,7 +232,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         {
           id: `branch-${branch.name}-remove`,
           label: 'Remove the branch',
-          detail: 'Its changes and its comments go with it',
+          detail: 'Its changes and comments are deleted too',
           icon: 'fa-regular fa-trash-can',
           onSelect: handleAskRemove
         }
@@ -247,8 +247,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       items: [
         {
           id: `branch-${branch.name}-merge-open`,
-          label: 'Merge, keep the branch open',
-          detail: 'Go on with it, and merge what it changes next',
+          label: 'Merge and keep the branch open',
+          detail: 'Keep working on it and merge again later',
           icon: 'fa-solid fa-code-merge',
           onSelect: handleMergeOpen
         }
@@ -272,7 +272,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         <BranchPill name={branch.name} tone={tone} />
         {current && (
           <span className="text-primary-600 dark:text-primary-300 shrink-0 text-[11px] font-semibold">
-            YOU ARE HERE
+            You are here
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1">
@@ -318,7 +318,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             size="xs"
             intent="secondary"
             className="ml-auto"
-            title="Set it beside the draft"
+            title="See it beside the draft"
             onClick={handleCompare}
           >
             <i className="fa-solid fa-code-compare text-[10px]" aria-hidden /> Compare
@@ -347,8 +347,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       {removing && (
         <div className="motion-safe:animate-branch-card-in flex flex-col gap-2 rounded-md border border-red-300 bg-red-50 p-2 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
           <span>
-            Remove <b>{branch.name}</b>? Its changes, its client link and the comments on it go with it — this cannot be
-            undone.
+            Remove <b>{branch.name}</b>? Its changes, client link and comments are deleted too. This cannot be undone.
           </span>
           <span className="flex justify-end gap-1">
             <Button size="xs" intent="secondary" onClick={handleKeep}>
@@ -364,8 +363,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       {sentBack && (
         <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
           {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}
-          {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it, then ask for its review again
-          {step === 'rejected' ? ' — or remove the branch.' : '.'}
+          {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it, then ask for a new review
+          {step === 'rejected' ? ', or remove the branch.' : '.'}
         </Notice>
       )}
       {/* Its status, one line each, as a merge box lists its checks: what to do about each sits on its own line. */}
@@ -378,8 +377,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
                 aria-hidden
               />
               <span className="min-w-0 grow">
-                Merged by @{lastMerge.by}, {new Date(lastMerge.at).toLocaleDateString()} — still open: what it changes
-                next is reviewed and merged on its own.
+                Merged by @{lastMerge.by}, {new Date(lastMerge.at).toLocaleDateString()}. Still open: new changes are
+                reviewed and merged separately.
               </span>
             </li>
           )}
@@ -388,10 +387,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               <i className="fa-solid fa-circle-info text-ui-fg-subtle mt-0.5 shrink-0" aria-hidden />
               <span className="min-w-0 grow">
                 {alreadyInDraft
-                  ? 'The draft has everything it changes already: nothing to review or merge.'
+                  ? 'The draft already has all its changes, so there is nothing to review or merge.'
                   : (branch.merges?.length ?? 0) > 0
-                    ? 'Nothing new since its last merge: change it to review and merge it again.'
-                    : 'What it changed was put back: nothing to review or merge.'}
+                    ? 'Nothing new since its last merge. Make a change to review and merge it again.'
+                    : 'Its changes were undone, so there is nothing to review or merge.'}
               </span>
             </li>
           )}
@@ -399,7 +398,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             <li className={STATUS_ROW}>
               <i className="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-500" aria-hidden />
               <span className="min-w-0 grow">
-                The draft moved on — {behind === 1 ? '1 change' : `${String(behind)} changes`} to bring in.
+                The draft has moved on: {behind === 1 ? '1 change' : `${String(behind)} changes`} to bring in.
               </span>
               {step !== 'review' && (
                 <Button
@@ -407,7 +406,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
                   intent="custom"
                   className={ON_CAUTION}
                   disabled={!chosen}
-                  title={chosen ? 'Update the branch from the draft' : 'Choose which stays below first'}
+                  title={chosen ? 'Update the branch from the draft' : 'First choose what to keep, below'}
                   onClick={handleUpdate}
                 >
                   Update
@@ -433,8 +432,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               <i className="fa-solid fa-equals text-ui-fg-subtle mt-0.5 shrink-0" aria-hidden />
               <span className="min-w-0 grow">
                 {comparison.inDraft.length === 1
-                  ? '1 of its changes the draft has already: merging it changes nothing there.'
-                  : `${String(comparison.inDraft.length)} of its changes the draft has already: merging them changes nothing there.`}
+                  ? 'The draft already has 1 of its changes: merging will not affect it.'
+                  : `The draft already has ${String(comparison.inDraft.length)} of its changes: merging will not affect them.`}
               </span>
             </li>
           )}
@@ -452,7 +451,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       {/* The next step, alone and whole-width: what to do now. */}
       {opensNext && (
         <Button size="sm" className="w-full justify-center" onClick={handleOpen}>
-          Open and change it
+          Open it to make changes
         </Button>
       )}
       {!opensNext && step === 'changes' && (
@@ -462,7 +461,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       )}
       {step === 'review' && (
         <Button size="sm" intent="secondary" className="w-full justify-center" onClick={handleSeeReview}>
-          Waiting for review — see it
+          Under review: open it
         </Button>
       )}
       {step === 'approved' && (
@@ -474,7 +473,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             disabled={!mergeable}
             onClick={handleMergeClose}
           >
-            Merge & close
+            Merge and close
           </Button>
           <HeaderMenu
             id={`branch-${branch.name}-merge-ways`}

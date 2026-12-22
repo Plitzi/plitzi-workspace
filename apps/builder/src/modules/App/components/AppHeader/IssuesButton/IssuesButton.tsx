@@ -34,7 +34,7 @@ const IssuesButton = () => {
   const tone = suggesting ? SUGGESTING_TEXT : LEVEL_TEXT[level];
   const icon = suggesting ? 'fa-lightbulb' : LEVEL_ICON[level];
   const title = suggesting
-    ? `${LEVEL_TITLE.clean} — ${String(issues.suggestions.length)} shorter way${issues.suggestions.length === 1 ? '' : 's'} to the same page`
+    ? `${LEVEL_TITLE.clean} — ${String(issues.suggestions.length)} ${issues.suggestions.length === 1 ? 'thing' : 'things'} to improve`
     : LEVEL_TITLE[level];
 
   return (

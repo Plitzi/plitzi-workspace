@@ -5,6 +5,8 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import TreeCanvas from '@plitzi/plitzi-ui/TreeCanvas';
 import { useCallback, useMemo, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+
 import MapActionNode from './components/MapActionNode';
 import MapGroupHeading from './components/MapGroupHeading';
 import MapLegend from './components/MapLegend';
@@ -324,9 +326,8 @@ const SpaceMap = ({
             Remove the {kind} <b>{entry.title}</b>?
           </p>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        entry.id
+        confirmFooter('Remove', entry.id),
+        { size: 'sm' }
       );
 
       if (confirmed) {

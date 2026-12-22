@@ -80,7 +80,7 @@ const TemporalResource = ({
     }
 
     if (isUploaded) {
-      addToast('Resource already uploaded', {
+      addToast('This file is already uploaded', {
         appeareance: 'info',
         autoDismiss: true,
         placement: 'top-right'

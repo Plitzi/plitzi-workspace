@@ -9,14 +9,14 @@ export type CspModeChoice = SpaceCspMode | 'inherit';
 export const CSP_MODE_WORDS: Record<SpaceCspMode, { label: string; description: string }> = {
   'report-only': {
     label: 'Report only',
-    description: 'Nothing is refused: each browser reports what the policy would refuse, listed below.'
+    description: 'Nothing is blocked. Browsers report what the policy would block, and it is listed below.'
   },
   enforce: {
     label: 'Enforce',
     description:
-      'What the policy does not allow is refused: a script pasted in raw HTML or injected, a source not listed.'
+      'Anything the policy does not allow is blocked, such as an injected script, a script in raw HTML or a source that is not listed.'
   },
-  off: { label: 'Off', description: 'No policy is sent: anything that reaches a page runs and loads.' }
+  off: { label: 'Off', description: 'No policy is sent. Pages can run and load anything.' }
 };
 
 export const CSP_MODES: readonly SpaceCspMode[] = ['report-only', 'enforce', 'off'];
@@ -42,9 +42,9 @@ export const framingSitesOf = (text: string): string[] =>
     .filter(Boolean);
 
 const HSTS_SUMMARY: Record<SpaceDomainHsts, string> = {
-  host: 'Kept on https',
-  subdomains: 'Kept on https, with its sub-domains',
-  off: 'Not kept on https'
+  host: 'Always https',
+  subdomains: 'Always https, including its sub-domains',
+  off: 'Not always https'
 };
 
 /**
@@ -56,7 +56,7 @@ export const domainSecurityWords = (security: SpaceDomainSecurity): string =>
     security.cspMode ? 'A CSP mode of its own' : 'Plitzi’s default CSP mode',
     HSTS_SUMMARY[security.hsts].toLowerCase(),
     security.frameAncestors.length === 0
-      ? 'framed only by your domains'
+      ? 'framed only by your own domains'
       : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`,
     ...(Object.keys(security.contentSecurity).some(key => key !== 'upgradeInsecureRequests')
       ? ['a Content-Security-Policy of its own']

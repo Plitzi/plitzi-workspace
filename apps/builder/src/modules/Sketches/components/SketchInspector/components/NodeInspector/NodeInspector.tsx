@@ -115,11 +115,11 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
         <h3 className="text-ui-fg grow text-sm font-semibold first-letter:uppercase">{what}</h3>
         <InspectorAction
           icon="fa-regular fa-bookmark"
-          label="Keep it as a block, to put down again from the library"
+          label="Save it as a block, to use again from the library"
           pressed={keeping}
           onAct={handleKeeping}
         />
-        <InspectorAction icon="fa-regular fa-trash-can" label="Delete — ⌘Z brings it back" danger onAct={onDelete} />
+        <InspectorAction icon="fa-regular fa-trash-can" label="Delete. ⌘Z brings it back" danger onAct={onDelete} />
       </div>
       {keeping && (
         <KeepBlock
@@ -160,7 +160,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
         <>
           <InspectorField
             name="alt"
-            label="Words for who cannot see it"
+            label="Description for people who cannot see it"
             value={object.alt ?? ''}
             onChange={handleField}
             onDone={onDone}
@@ -168,7 +168,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
           {!object.picture && (
             <InspectorField
               name="src"
-              label="A picture of the space's media"
+              label="Picture from the space's media"
               value={object.src ?? ''}
               onChange={handleField}
               onDone={onDone}
@@ -188,7 +188,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
       {object && (
         <ChoiceField
           name="linkTo"
-          label="Goes to, when played"
+          label="Goes to"
           value={object.linkTo ?? ''}
           options={[
             { value: '', label: 'Nowhere' },
@@ -341,7 +341,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
           />
           <InspectorField
             name="rotation"
-            label="Turn °"
+            label="Rotation °"
             kind="number"
             value={node.box.rotation}
             onChange={handleField}

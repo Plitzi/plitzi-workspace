@@ -124,7 +124,7 @@ const ResourceManager = ({
       {files.length > 0 && (
         <div className="mb-4 flex flex-col px-2">
           <Heading as="h5" className="mb-2">
-            To Upload
+            To upload
           </Heading>
           <div className="grid gap-2 overflow-y-auto">
             {files

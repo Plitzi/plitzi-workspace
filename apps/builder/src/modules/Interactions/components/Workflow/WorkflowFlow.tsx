@@ -20,8 +20,8 @@ export type WorkflowFlowProps = {
 const WorkflowFlow = ({
   trigger,
   nodes = emptyObject,
-  triggerTitle = 'When this happens...',
-  callbackTitle = 'Do this...',
+  triggerTitle = 'When this happens…',
+  callbackTitle = 'Do this…',
   stepType = 'callback'
 }: WorkflowFlowProps) => {
   const { addNode, removeNode } = use(WorkflowContext);

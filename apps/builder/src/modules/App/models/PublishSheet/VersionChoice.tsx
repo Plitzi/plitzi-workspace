@@ -83,7 +83,7 @@ const VersionChoice = ({
         <Choice
           chosen={follows}
           title="Latest"
-          detail={`Always the newest ${label} version${latest ? ` — v${String(latest.revision)} now` : ''}. Each one you keep there shows at once.`}
+          detail={`Always the newest ${label} version${latest ? ` — v${String(latest.revision)} now` : ''}. Each new one shows straight away.`}
           onChoose={handleLatest}
         />
         <Choice
@@ -95,7 +95,7 @@ const VersionChoice = ({
           {loading && <span className="text-ui-fg-subtle px-1 text-xs">Reading the versions…</span>}
           {!loading && snapshots.length === 0 && (
             <span className="text-ui-fg-subtle px-1 text-xs">
-              No {label} versions yet: choose Latest to keep your changes as the first.
+              No {label} versions yet: choose Latest to save your changes as the first.
             </span>
           )}
           <ul

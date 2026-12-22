@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 
-import { MUTED } from '../../helpers';
+import { MUTED, savesText } from '../../helpers';
 import ElementChip from '../ElementChip';
 import Message from '../Message';
 
@@ -31,11 +31,7 @@ const SuggestionItem = ({ suggestion, onDismiss }: SuggestionItemProps) => {
           <ElementChip key={elementId} elementId={elementId} onDismiss={onDismiss} />
         ))}
         {hidden > 0 && <span className={clsx('text-[11px]', MUTED)}>{`and ${String(hidden)} more`}</span>}
-        {saves > 0 && (
-          <span className={clsx('ml-auto text-[11px] tracking-wider uppercase', MUTED)}>
-            {`Saves ${String(saves)} element${saves === 1 ? '' : 's'}`}
-          </span>
-        )}
+        {saves > 0 && <span className={clsx('ml-auto text-[11px]', MUTED)}>{savesText(saves)}</span>}
       </div>
     </li>
   );

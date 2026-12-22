@@ -17,6 +17,9 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: 'Canvas',
     shortcuts: [
       { label: 'Find any element', keys: [{ char: 'P', command: true }] },
+      { label: 'Copy the selected element', keys: [{ char: 'C', command: true }] },
+      { label: 'Paste', keys: [{ char: 'V', command: true }] },
+      { label: 'Duplicate the selected element', keys: [{ char: 'D', command: true }] },
       { label: 'Measure distances', keys: [{ char: 'Hold Alt' }] },
       { label: 'Deselect', keys: [{ char: 'Esc' }] },
       { label: 'Delete the selected element', keys: [{ char: deleteKey }] }
@@ -32,8 +35,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'Workspace',
     shortcuts: [
-      { label: 'Hide or bring back the side panels', keys: [{ char: '\\', command: true }] },
-      { label: 'Show these shortcuts', keys: [{ char: '?' }] }
+      { label: 'Hide or show the side panels', keys: [{ char: '\\', command: true }] },
+      { label: 'Show the keyboard shortcuts', keys: [{ char: '?' }] }
     ]
   },
   {
@@ -48,6 +51,9 @@ export const isTypingTarget = (target: EventTarget | null): boolean =>
 
 export const isHelpShortcut = (e: KeyboardEvent): boolean =>
   e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target);
+
+export const isDuplicateShortcut = (e: KeyboardEvent): boolean =>
+  (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd' && !isTypingTarget(e.target);
 
 export const isPanelsShortcut = (e: KeyboardEvent): boolean =>
   (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === '\\';

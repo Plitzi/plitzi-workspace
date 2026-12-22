@@ -49,7 +49,7 @@ const CommentSettings = () => {
             ))}
           </Select>
           <span className="text-ui-fg-subtle text-[11px]">
-            Which threads show as a pin over their element. Addressed and resolved ones are listed here, never pinned.
+            Choose which threads have a pin on their element. Addressed and resolved threads are only listed here.
           </span>
         </div>
         <div className="flex flex-col gap-1">
@@ -67,7 +67,7 @@ const CommentSettings = () => {
             ))}
           </Select>
           <span className="text-ui-fg-subtle text-[11px]">
-            A thread nobody wrote in for this long leaves the canvas. It stays in Threads.
+            Threads with no new messages for this long are hidden from the canvas. They stay in Threads.
           </span>
         </div>
       </section>
@@ -90,7 +90,7 @@ const CommentSettings = () => {
               ))}
             </Select>
             <span className="text-ui-fg-subtle text-[11px]">
-              Resolved threads, and guests’ the team never approved, are deleted once untouched this long.
+              Resolved threads, and guest threads the team never approved, are deleted after this long without changes.
             </span>
           </div>
         </section>

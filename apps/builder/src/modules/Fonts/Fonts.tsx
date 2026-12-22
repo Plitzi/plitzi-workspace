@@ -8,6 +8,7 @@ import { workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import { NotOnBranch, useWorkingBranch } from '@pmodules/Branches';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
@@ -63,7 +64,7 @@ const Fonts = () => {
       if (fonts.some(item => item.family === font.family)) {
         addToast(
           <span>
-            <b>{font.family}</b> is already declared
+            <b>{font.family}</b> has already been added
           </span>,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
@@ -93,8 +94,8 @@ const Fonts = () => {
       if (branch) {
         addToast(
           <span>
-            Serving <b>{family}</b> from here keeps its files with the space: do it on the draft (Branches → Back to the
-            draft). The branch can use the family as Google serves it.
+            Serving <b>{family}</b> from here stores its files in the space, which only works on the draft (Branches →
+            Back to the draft). On the branch, use the font from Google.
           </span>,
           { appeareance: 'warning', autoDismiss: false, placement: 'top-right' }
         );
@@ -167,16 +168,15 @@ const Fonts = () => {
         <Modal.Body>
           {used > 0 ? (
             <p>
-              {used} rule{used === 1 ? '' : 's'} still name this family. They will keep their declaration and render in
-              the fallback, because nothing will be loading the face any more.
+              {used} rule{used === 1 ? '' : 's'} still use this font. They will show their fallback font instead,
+              because this one will no longer be loaded.
             </p>
           ) : (
-            <p>Nothing in this space names it.</p>
+            <p>It is not used in this space.</p>
           )}
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        family
+        confirmFooter('Stop loading it', family),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -193,8 +193,8 @@ const Fonts = () => {
           <EmptyState
             size="panel"
             icon="fa-solid fa-font"
-            title="No fonts of its own yet"
-            description="The space renders in the stacks every machine already has. Add one below: from Google, hosted with the space, or from an address."
+            title="No fonts yet"
+            description="The space uses fonts that every device already has. Add one below: from Google, uploaded to the space or from an address."
           />
         )}
         {fonts.map(font => (

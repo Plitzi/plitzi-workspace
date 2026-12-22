@@ -5,6 +5,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import { messageOf } from '@pmodules/Network/helpers/messageOf';
@@ -48,15 +49,17 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
     (id: number, address: string, held: string) => async () => {
       const confirmed = await showDialog(
         <Modal.Header>
-          <h4>Take the role back</h4>
+          <h4>Remove the role</h4>
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
             <h4>
-              {address} will stop being {held} here, on their next request. Take it back?
+              {address} will no longer be {held} here. Remove the role?
             </h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
       if (!confirmed) {
         return;
@@ -73,7 +76,7 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
   return (
     <ViewSection title="People">
       {roles.length === 0 && (
-        <span className="text-ui-fg-subtle text-xs">Declare a role above to give it to somebody.</span>
+        <span className="text-ui-fg-subtle text-xs">Create a role above to give it to someone.</span>
       )}
       {roles.length > 0 && (
         <div className="flex items-end gap-2">
@@ -118,7 +121,7 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
             )}
             {!grant.claimed && (
               <Badge intent="warning" size="xs" solid={false}>
-                Waiting for sign-in
+                Has not signed in yet
               </Badge>
             )}
             <Button size="sm" intent="danger" onClick={handleRemove(grant.id, grant.email, grant.role)}>

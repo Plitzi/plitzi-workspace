@@ -87,7 +87,7 @@ const TaskTest = ({ task, needsSave, onRun }: TaskTestProps) => {
           </button>
         </div>
         {json === undefined && params.length === 0 && (
-          <span className="text-ui-fg-subtle text-xs">This task takes none.</span>
+          <span className="text-ui-fg-subtle text-xs">This task has no parameters.</span>
         )}
         {json === undefined &&
           params.map(([param, spec]) => (

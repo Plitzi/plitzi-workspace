@@ -72,7 +72,7 @@ const ElementContentSettings = ({
   if (names.length === 0) {
     return (
       <p className="text-ui-fg-subtle m-0 px-2 text-xs">
-        This element has no words, link or picture of its own to edit.
+        This element has no text, link or picture of its own to edit.
       </p>
     );
   }
@@ -80,9 +80,10 @@ const ElementContentSettings = ({
   return (
     <div className="flex flex-col gap-2 px-2">
       <p className="text-ui-fg-subtle m-0 text-xs">
-        {underReview && 'This branch is under review: its content is shown, not changed, until its reviewers decide.'}
-        {!underReview && readOnly && 'You can view this space: its content is shown, not changed.'}
-        {!underReview && !readOnly && 'You can edit the content — the words, links and pictures — not the design.'}
+        {underReview &&
+          'This branch is under review. You can see its content, but not change it until its reviewers decide.'}
+        {!underReview && readOnly && 'You can view this space, but not change its content.'}
+        {!underReview && !readOnly && 'You can edit the content (text, links and pictures), but not the design.'}
       </p>
       {names.map(name => {
         const value: unknown = attributes[name];

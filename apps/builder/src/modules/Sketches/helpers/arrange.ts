@@ -9,13 +9,13 @@ export type Arrangement = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bott
 
 export const ARRANGEMENTS: readonly { id: Arrangement; icon: string; label: string }[] = [
   { id: 'left', icon: 'fa-solid fa-align-left', label: 'Align left edges' },
-  { id: 'center', icon: 'fa-solid fa-align-center', label: 'Align middles across' },
+  { id: 'center', icon: 'fa-solid fa-align-center', label: 'Align centres horizontally' },
   { id: 'right', icon: 'fa-solid fa-align-right', label: 'Align right edges' },
   { id: 'top', icon: 'fa-solid fa-arrows-up-to-line', label: 'Align top edges' },
-  { id: 'middle', icon: 'fa-solid fa-grip-lines', label: 'Align middles down' },
+  { id: 'middle', icon: 'fa-solid fa-grip-lines', label: 'Align centres vertically' },
   { id: 'bottom', icon: 'fa-solid fa-arrows-down-to-line', label: 'Align bottom edges' },
-  { id: 'spread-across', icon: 'fa-solid fa-left-right', label: 'Spread across, equal gaps' },
-  { id: 'spread-down', icon: 'fa-solid fa-up-down', label: 'Spread down, equal gaps' }
+  { id: 'spread-across', icon: 'fa-solid fa-left-right', label: 'Space out horizontally' },
+  { id: 'spread-down', icon: 'fa-solid fa-up-down', label: 'Space out vertically' }
 ];
 
 /**

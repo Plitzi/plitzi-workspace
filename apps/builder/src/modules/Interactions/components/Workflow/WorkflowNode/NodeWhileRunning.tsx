@@ -28,7 +28,7 @@ const NodeWhileRunning = ({ whileRunning = 'skip', onChange }: NodeWhileRunningP
       <Select2
         size="xs"
         label="While running"
-        placeholder="Fired again while this flow runs"
+        placeholder="What to do if it is triggered again while this flow is running"
         value={whileRunning}
         onChange={handleChange}
         options={WHILE_RUNNING_OPTIONS}

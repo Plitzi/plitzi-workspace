@@ -62,7 +62,7 @@ const useSpaceTests = (): SpaceTestsState => {
     if (!response.success || !response.result) {
       const problem = response.error instanceof Error ? response.error.message : response.error;
 
-      return { notRun: problem || 'The e2e tests could not be run.', results: [] as [] };
+      return { notRun: problem || 'The journeys could not be run.', results: [] as [] };
     }
 
     return response.result;

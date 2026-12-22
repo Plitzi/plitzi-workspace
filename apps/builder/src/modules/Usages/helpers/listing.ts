@@ -18,7 +18,7 @@ export const isUsageSort = (value: string): value is UsageSort => USAGE_SORTS.so
 export type UsageWidth = 'all' | DisplayMode;
 
 export const USAGE_WIDTHS: readonly { id: UsageWidth; label: string }[] = [
-  { id: 'all', label: 'Every width' },
+  { id: 'all', label: 'All widths' },
   { id: 'desktop', label: 'Desktop' },
   { id: 'tablet', label: 'Tablet' },
   { id: 'mobile', label: 'Mobile' }

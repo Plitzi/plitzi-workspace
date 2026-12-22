@@ -1,3 +1,5 @@
+import { revisionName } from '../../../helpers/environments';
+
 import type { SpaceTarget } from '@plitzi/sdk-shared';
 
 /** One thing a target asks of a publisher, in words: what the header's dot and the draft panel say. */
@@ -13,7 +15,9 @@ export const targetAttention = (targets: readonly SpaceTarget[]): TargetAttentio
       const { domain, running, lastDeploy, locked, update, verified } = target;
       // A server of the owner's own too old for Plitzi to answer, said before anything else it asks.
       if (running) {
-        return [{ domain, tone: 'progress', words: `Deploying ${running.environment} r${String(running.revision)}…` }];
+        return [
+          { domain, tone: 'progress', words: `Deploying ${revisionName(running.environment, running.revision)}…` }
+        ];
       }
 
       if (target.required) {
@@ -21,7 +25,13 @@ export const targetAttention = (targets: readonly SpaceTarget[]): TargetAttentio
       }
 
       if (lastDeploy?.status === 'failed') {
-        return [{ domain, tone: 'danger', words: `Its last deploy failed: ${lastDeploy.error ?? 'its log says why'}` }];
+        return [
+          {
+            domain,
+            tone: 'danger',
+            words: `Its last deploy failed: ${lastDeploy.error ?? 'see the log for the reason'}`
+          }
+        ];
       }
 
       if (locked) {
@@ -29,7 +39,7 @@ export const targetAttention = (targets: readonly SpaceTarget[]): TargetAttentio
           {
             domain,
             tone: 'warning',
-            words: `Its plan no longer includes it: it keeps serving, ${locked.requires} deploys it again`
+            words: `Your plan no longer includes it. It stays online, but deploying it again needs ${locked.requires}`
           }
         ];
       }
@@ -40,7 +50,7 @@ export const targetAttention = (targets: readonly SpaceTarget[]): TargetAttentio
 
       return verified || target.mode === 'ssr'
         ? []
-        : [{ domain, tone: 'warning', words: 'Not verified: its DNS record is not there yet' }];
+        : [{ domain, tone: 'warning', words: 'Not verified: its DNS record was not found yet' }];
     })
     .sort((a, b) => RANK[a.tone] - RANK[b.tone]);
 

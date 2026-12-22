@@ -32,7 +32,7 @@ const renderWith = (customCss: string) => {
     </EventBridgeContext>
   );
   // Folded while nothing is set: its fields are a click away.
-  const fold = rendered.getByRole('button', { name: /Their look/u });
+  const fold = rendered.getByRole('button', { name: /Appearance/u });
   if (fold.getAttribute('aria-expanded') !== 'true') {
     fireEvent.click(fold);
   }

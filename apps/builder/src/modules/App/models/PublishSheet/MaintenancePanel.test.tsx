@@ -51,11 +51,11 @@ describe('the publish sheet’s maintenance', () => {
     render(<MaintenancePanel />);
     const draft = screen.getByRole('region', { name: 'Draft maintenance' });
 
-    fireEvent.change(within(draft).getByLabelText('What visitors are told'), { target: { value: ' Back at noon ' } });
+    fireEvent.change(within(draft).getByLabelText('Message to visitors'), { target: { value: ' Back at noon ' } });
     fireEvent.click(within(draft).getByRole('button', { name: 'Put under maintenance' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/main is under maintenance: every visitor sees its maintenance page/)).toBeTruthy();
+      expect(screen.getByText(/main is under maintenance. Every visitor sees its maintenance page/)).toBeTruthy();
     });
     expect(mutate).toHaveBeenCalledWith(
       'SpaceMaintenanceBegin',

@@ -50,7 +50,7 @@ const useMovePages = () => {
       if (already !== undefined) {
         const name = Object.hasOwn(flat, already) ? flat[already].attributes.name : undefined;
         addToast(
-          `That folder already has its 404 page${typeof name === 'string' ? ` ("${name}")` : ''}: one per folder. Make one of them a page first, or use "Use as 404 page" on it`,
+          `That folder already has its 404 page${typeof name === 'string' ? ` ("${name}")` : ''}: there can only be one per folder. Turn the other into an ordinary page first, or choose "Use as 404 page" on this one`,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
 
@@ -68,7 +68,7 @@ const useMovePages = () => {
       const own = pageAudienceOf(moved, pageFolders);
       if (layout && shell !== undefined && shell !== own) {
         addToast(
-          `"${nameOf(element)}" is ${siteWords(own)} now, and still renders in "${nameOf(layout)}", which is ${siteWords(shell)}: give it a layout of its site, or one both share, in its settings.`,
+          `"${nameOf(element)}" is ${siteWords(own)} now, but it still uses the layout "${nameOf(layout)}", which is ${siteWords(shell)}. In its settings, choose a layout from the same site or one that both share.`,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
       }

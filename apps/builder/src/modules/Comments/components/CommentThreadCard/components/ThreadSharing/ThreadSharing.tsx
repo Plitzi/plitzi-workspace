@@ -38,15 +38,15 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
         <span className="flex w-full items-center gap-2 rounded bg-amber-100 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
           <span className="min-w-0 grow">
             {canModerate
-              ? 'A guest wrote here: agents do not see it until you approve it.'
-              : 'A guest wrote here: agents do not see it until someone who moderates the comments approves it.'}
+              ? 'A guest wrote here. Agents will not see it until you approve it.'
+              : 'A guest wrote here. Agents will not see it until someone who moderates comments approves it.'}
           </span>
           {canModerate && (
             <Button
               size="xs"
               intent="secondary"
               className="shrink-0 whitespace-nowrap"
-              title="Approve it for agents: they see it then"
+              title="Approve it so that agents can see it"
               onClick={handleApprove}
             >
               Approve
@@ -64,8 +64,8 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
           disabled={byGuest}
           title={
             byGuest
-              ? `A guest wrote here from ${linkName}: it stays on their link`
-              : `Keep it for the team: ${linkName} no longer sees it`
+              ? `A guest wrote this from ${linkName}. It stays on their link`
+              : `Keep it for the team only. ${linkName} will no longer see it`
           }
           onClick={handleTeam}
         >

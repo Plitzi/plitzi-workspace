@@ -1,6 +1,6 @@
 import Card from '@plitzi/plitzi-ui/Card';
 import clsx from 'clsx';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import BuilderContextMenuItem from './BuilderContextMenuItem';
 
@@ -9,27 +9,18 @@ import type { MouseEvent } from 'react';
 export type BuilderContextSubMenuProps = {
   items?: { key: string; value: string }[];
   width?: number;
-  iframeDOM?: HTMLIFrameElement | null;
   onClick?: (e: MouseEvent, id: string) => void;
 };
 
-const BuilderContextSubMenu = ({ items, width = 150, iframeDOM, onClick }: BuilderContextSubMenuProps) => {
+const BuilderContextSubMenu = ({ items, width = 150, onClick }: BuilderContextSubMenuProps) => {
   const [showMenu, setShowMenu] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
-  const handleMouseEnter = useCallback(() => {
-    if (!ref.current || !iframeDOM) {
-      return;
-    }
-
-    setShowMenu(true);
-  }, [iframeDOM]);
+  const handleMouseEnter = useCallback(() => setShowMenu(true), []);
 
   const handleMouseLeave = useCallback(() => setShowMenu(false), []);
 
   return (
     <div
-      ref={ref}
       className={clsx(
         'hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-primary-400/15 dark:hover:text-primary-200 text-ui-fg relative mx-1 flex h-8 cursor-pointer items-center justify-between gap-6 rounded-md px-2.5 text-[13px] transition-colors duration-100 select-none'
       )}

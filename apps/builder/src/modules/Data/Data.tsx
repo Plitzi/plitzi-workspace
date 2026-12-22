@@ -2,6 +2,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import { isSaveKey, saveState } from '@pmodules/FileTree';
 
@@ -115,10 +116,12 @@ const Data = () => {
       <Modal.Body>
         <div className="px-3 py-2">
           <h4>
-            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} are lost, and the data goes back to what was last saved. Discard them?`}
+            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the data will go back to the last save. Discard them?`}
           </h4>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Discard', true),
+      { size: 'sm' }
     );
     if (confirmed) {
       setFiles(saved);
@@ -175,7 +178,7 @@ const Data = () => {
             )}
             {!current && (
               <div className="text-ui-fg-subtle flex grow items-center justify-center p-6 text-sm">
-                Every file is removed: save to keep the data empty, or discard to bring them back.
+                All files have been removed. Save to keep the data empty, or discard to bring them back.
               </div>
             )}
             {problems.length > 0 && <DataProblems problems={problems} onSelect={setSelectedFile} />}

@@ -53,8 +53,8 @@ const LockNotice = ({ what }: LockNoticeProps) => {
   return (
     <div className="flex flex-col gap-2 p-2">
       <Notice tone="info">
-        The design system is locked: you use its {what}, and its leads change them.
-        {sent ? ' Your ask is a comment now.' : ''}
+        The design system is locked. You can use its {what}, but only its leads can change them.
+        {sent ? ' Your request was added as a comment.' : ''}
       </Notice>
       {!asking && (
         <Button size="xs" intent="secondary" className="self-end" onClick={handleAsk}>
@@ -67,7 +67,7 @@ const LockNotice = ({ what }: LockNoticeProps) => {
             size="xs"
             rows={2}
             aria-label="What should change"
-            placeholder="What should change, and why"
+            placeholder="What should change, and why?"
             value={body}
             onChange={handleBody}
           />

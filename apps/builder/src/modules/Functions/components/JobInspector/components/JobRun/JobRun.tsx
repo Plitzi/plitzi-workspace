@@ -45,7 +45,7 @@ const pendingAsk = (job: SpaceJob): string => {
     return 'Stopping…';
   }
 
-  return job.pauseRequested ? 'Setting aside once it saves…' : '';
+  return job.pauseRequested ? 'Pausing after its next save…' : '';
 };
 
 type ControlButtonProps = {
@@ -108,7 +108,7 @@ const JobRun = ({ job, onControl }: JobRunProps) => {
     <li className="border-ui-line flex flex-col gap-1.5 rounded-md border px-3 py-2 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className={clsx('shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium', STATUS_TONE[job.status])}>
-          {setAsideAfterFailing(job) ? 'Needs a look' : STATUS_LABEL[job.status]}
+          {setAsideAfterFailing(job) ? 'Needs attention' : STATUS_LABEL[job.status]}
         </span>
         <code className="text-ui-fg-subtle truncate text-[11px]" title={job.id}>
           {job.id}

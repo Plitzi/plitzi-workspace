@@ -29,8 +29,8 @@ describe('groupCorrections', () => {
 
 describe('repairLabel', () => {
   it('says what a kind of repair is', () => {
-    expect(repairLabel('dropped-attribute')).toBe('Attributes nothing reads removed');
-    expect(repairLabel('dead-step')).toBe('Steps nothing answers removed');
+    expect(repairLabel('dropped-attribute')).toBe('Unused attributes removed');
+    expect(repairLabel('dead-step')).toBe('Steps with no effect removed');
   });
 });
 

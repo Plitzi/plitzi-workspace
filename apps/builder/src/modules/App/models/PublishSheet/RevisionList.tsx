@@ -17,17 +17,17 @@ export type RevisionListProps = {
  * a site goes back to what it showed before, or shows a version kept with Snapshot.
  */
 const RevisionList = ({ snapshots, loading, domain, onPublish }: RevisionListProps) => (
-  <section className="flex flex-col gap-2" aria-label="Versions you kept">
+  <section className="flex flex-col gap-2" aria-label="Your versions">
     <div className="flex flex-col gap-0.5">
-      <h5 className="text-ui-fg text-sm font-semibold">Versions you kept</h5>
+      <h5 className="text-ui-fg text-sm font-semibold">Your versions</h5>
       <span className="text-ui-fg-subtle text-xs">
-        Every publish keeps one, and so does Save version.
-        {domain ? ` Publish an earlier one on ${domain} to go back to it.` : ''}
+        Every publish saves a version, and so does Save version.
+        {domain ? ` To go back to an earlier one, publish it on ${domain}.` : ''}
       </span>
     </div>
-    {loading && <span className="text-ui-fg-subtle text-xs">Reading the versions…</span>}
+    {loading && <span className="text-ui-fg-subtle text-xs">Loading the versions…</span>}
     {!loading && snapshots.length === 0 && (
-      <span className="text-ui-fg-subtle text-xs">None yet: your first publish keeps one.</span>
+      <span className="text-ui-fg-subtle text-xs">No versions yet. Your first publish saves one.</span>
     )}
     <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
       {snapshots.map(snapshot => (

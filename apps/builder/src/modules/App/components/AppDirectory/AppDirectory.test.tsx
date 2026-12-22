@@ -111,7 +111,7 @@ describe('AppDirectory', () => {
     expect(regions[0].textContent).toContain('root open');
 
     fireEvent.change(screen.getByLabelText('Find a page'), { target: { value: 'nowhere' } });
-    expect(screen.getByText(/Nothing is called, or answers at/)).toBeTruthy();
+    expect(screen.getByText(/No name or address matches/)).toBeTruthy();
 
     // Escape lets go of the query: every section is back.
     fireEvent.keyDown(screen.getByLabelText('Find a page'), { key: 'Escape' });

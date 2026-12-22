@@ -34,12 +34,12 @@ const ElementAnchor = ({ anchor = '', onUpdate }: ElementAnchorProps) => {
         label="Anchor"
         placeholder="pricing"
         value={draft}
-        title="Its id in the page: a link to /page#pricing scrolls here."
+        title="Its id on the page. For example, a link to /page#pricing scrolls to “pricing”."
         onChange={handleChange}
       />
       {!valid && (
         <span className="text-xs text-red-600 dark:text-red-400">
-          Lowercase letters, digits and “-”, starting with a letter.
+          Start with a letter, then lowercase letters, digits and “-”.
         </span>
       )}
     </div>

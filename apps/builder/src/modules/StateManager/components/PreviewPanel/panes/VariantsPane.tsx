@@ -64,16 +64,12 @@ const ChanceCard = ({ element, variants, forced }: ChanceProps) => {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div
-        role="radiogroup"
-        aria-label={`The variant of ${element.id} this visitor is given`}
-        className="flex flex-wrap gap-1"
-      >
+      <div role="radiogroup" aria-label={`Variant of ${element.id} for this visitor`} className="flex flex-wrap gap-1">
         <button
           type="button"
           role="radio"
           aria-checked={drawn}
-          title="Drawn by the shares, as a visitor's page draws it: Reload keeps it, New visitor draws again"
+          title="Chosen by the shares, as for a real visitor. Reload keeps it, and New visitor chooses again"
           className={option(drawn)}
           onClick={handleDraw}
         >
@@ -97,8 +93,8 @@ const ChanceCard = ({ element, variants, forced }: ChanceProps) => {
               aria-checked={!drawn && shown === letter}
               title={
                 isDrawn
-                  ? `${variant.id} — drawn for this visitor (${String(share)}% of the visitors)`
-                  : `Show ${variant.id} whatever the shares say (${String(share)}% of the visitors)`
+                  ? `${variant.id}: chosen for this visitor (${String(share)}% of the visitors)`
+                  : `Show ${variant.id} and ignore the shares (${String(share)}% of the visitors)`
               }
               className={clsx(option(!drawn && shown === letter), {
                 'border-primary-400/60 text-ui-fg border-dashed': isDrawn
@@ -114,20 +110,20 @@ const ChanceCard = ({ element, variants, forced }: ChanceProps) => {
       <span className="text-ui-fg-subtle text-[11px]">
         {drawn && shown !== undefined && (
           <>
-            Drawn for this visitor: <b className="text-ui-fg">{shown.toUpperCase()}</b>. Reload keeps it, as their
-            cookie would; New visitor draws again.
+            Chosen for this visitor: <b className="text-ui-fg">{shown.toUpperCase()}</b>. Reload keeps it, as their
+            cookie would. New visitor chooses again.
           </>
         )}
         {!drawn && shown !== undefined && (
           <>
-            <b className="text-ui-fg">{shown.toUpperCase()}</b> picked, its share set aside. Draw lets the shares decide
-            again.
+            <b className="text-ui-fg">{shown.toUpperCase()}</b> set by you, ignoring its share. Press Draw to let the
+            shares decide again.
           </>
         )}
       </span>
       {name === undefined && (
         <span className="text-[11px] text-red-600 dark:text-red-400">
-          Its test name cannot be read: it runs nothing.
+          Its test name is not valid, so the test does not run.
         </span>
       )}
     </div>
@@ -184,7 +180,7 @@ const RulesCard = ({ variants, matched }: RulesProps) => {
         );
       })}
       {matched === -1 && (
-        <li className="text-ui-fg-subtle px-2 text-[11px]">No variant is for this visitor: nothing is shown.</li>
+        <li className="text-ui-fg-subtle px-2 text-[11px]">No variant matches this visitor, so nothing is shown.</li>
       )}
     </ol>
   );
@@ -214,7 +210,7 @@ const VariantsPane = () => {
   if (elements.length === 0) {
     return (
       <p className="text-ui-fg-subtle px-1 text-[11px]">
-        This page has no Variants element. Drop one from Elements → Testing to try its variants here.
+        This page has no Variants element. Add one from Elements → Testing to try its variants here.
       </p>
     );
   }

@@ -156,8 +156,8 @@ const ConnectorEndpointEditor = ({
       </div>
       <FieldHelp>
         {isRead
-          ? 'Elements address this endpoint by name. "list" is the one they use when they name none.'
-          : 'Interactions invoke this endpoint by name. Anything not declared here is refused by the server.'}
+          ? 'Elements use this endpoint by its name. If they do not give one, they use "list".'
+          : 'Interactions call this endpoint by its name. The server refuses anything that is not listed here.'}
       </FieldHelp>
       <FieldHelp>{fieldDocs.path}</FieldHelp>
       <FieldGrid>
@@ -168,7 +168,7 @@ const ConnectorEndpointEditor = ({
             value={read.pagination ?? ''}
             label="Paging"
             size="xs"
-            title="Overrides the connector's paging style for this endpoint alone."
+            title="Overrides the connector's paging style for this endpoint only."
             onChange={handleChangePagination}
           >
             <option value="">Connector default</option>
@@ -200,7 +200,7 @@ const ConnectorEndpointEditor = ({
         title="Response"
         summary={isRead && hasResponseMapping(read) ? 'Customized' : 'Defaults'}
         highlight={isRead && hasResponseMapping(read)}
-        description="Where the records sit inside this endpoint's response. The preset already knows; change it only if the API was customized."
+        description="Where the records are in this endpoint's response. The preset sets this for you. Change it only if the API was customised."
       >
         <FieldGrid>
           <Input

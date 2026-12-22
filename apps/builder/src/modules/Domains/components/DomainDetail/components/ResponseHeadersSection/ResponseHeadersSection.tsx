@@ -52,10 +52,10 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
     setSaving(false);
     if (response.result) {
       setRows(headerRowsOf(response.result.security.headers));
-      setSaid({ tone: 'success', words: `Saved. ${domain} sends them now.` });
+      setSaid({ tone: 'success', words: `Saved. ${domain} now sends them.` });
       onSaved();
     } else {
-      setSaid({ tone: 'danger', words: messageOf(response.error, 'They were not saved.') });
+      setSaid({ tone: 'danger', words: messageOf(response.error, 'They could not be saved.') });
     }
   }, [asked, domain, mutate, onSaved]);
 
@@ -65,7 +65,7 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
     <ViewSection
       id="response-headers"
       title="Response headers"
-      description="Headers of yours on every response of this domain, over Plitzi’s of the same name — Referrer-Policy, Permissions-Policy, X-Robots-Tag. The Content-Security-Policy, https and framing have settings of their own."
+      description="Your own headers for every response from this domain, such as Referrer-Policy, Permissions-Policy or X-Robots-Tag. They replace Plitzi’s headers with the same name. The Content-Security-Policy, https and framing have their own settings."
       actions={
         <Button size="sm" intent="secondary" onClick={handleAdd}>
           Add header
@@ -74,7 +74,9 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
       rows
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-ui-fg-subtle text-xs">Applies to the published site at once; no publish needed.</span>
+          <span className="text-ui-fg-subtle text-xs">
+            Applies to the published site straight away, without publishing.
+          </span>
           <Button size="sm" disabled={saving || !changed} onClick={handleSaveClick}>
             {saving ? 'Saving…' : 'Save'}
           </Button>
@@ -82,7 +84,7 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
       }
     >
       {rows.length === 0 && (
-        <span className="text-ui-fg-subtle px-5 py-4 text-xs">None of its own: it sends Plitzi’s.</span>
+        <span className="text-ui-fg-subtle px-5 py-4 text-xs">No headers of its own. It sends Plitzi’s.</span>
       )}
       {rows.length > 0 && (
         <ul aria-label="Response headers" className="divide-ui-line flex flex-col divide-y">

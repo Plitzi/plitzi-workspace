@@ -26,8 +26,8 @@ const ConflictChoice = ({ conflictKey, said, value, onChoose }: ConflictChoicePr
       <span>
         <b className="font-medium">Both changed:</b> {said}
       </span>
-      <Select size="xs" aria-label={`Which stays: ${said}`} value={value ?? ''} onChange={handleChange}>
-        <option value="">Choose which stays…</option>
+      <Select size="xs" aria-label={`Version to keep: ${said}`} value={value ?? ''} onChange={handleChange}>
+        <option value="">Choose which to keep…</option>
         <option value="branch">This branch’s</option>
         <option value="main">The draft’s</option>
       </Select>

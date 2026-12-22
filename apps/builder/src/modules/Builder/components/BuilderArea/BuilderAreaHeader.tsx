@@ -27,6 +27,7 @@ import type { Element } from '@plitzi/sdk-shared';
 export type BuilderAreaHeaderProps = {
   baseElementId: string;
   element?: Element;
+  /** Of the pages seen at once, whether this is the one being edited. */
   isActive?: boolean;
   headerTitle?: string;
   previewMode?: boolean;
@@ -151,26 +152,6 @@ const BuilderAreaHeader = ({
         gap={4}
         className="border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2"
       >
-        <Flex items="center" gap={2}>
-          <div
-            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
-              'bg-secondary-400': isActive,
-              'bg-ui-line-strong': !isActive
-            })}
-          />
-          <div
-            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
-              'bg-secondary-400': isActive,
-              'bg-ui-line-strong': !isActive
-            })}
-          />
-          <div
-            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
-              'bg-secondary-400': isActive,
-              'bg-ui-line-strong': !isActive
-            })}
-          />
-        </Flex>
         <CanvasPlace {...(inside ? { inside } : {})} />
         {defaultPage && (
           <span role="img" title="The home page" aria-label="The home page" className="text-primary-ui">
@@ -181,13 +162,13 @@ const BuilderAreaHeader = ({
           <>
             <ToolButton
               title="Reload the page"
-              hint="as a browser's F5: what it set for this visit is emptied, what it keeps stays"
+              hint="like pressing F5: data kept for this visit is cleared, stored data stays"
               icon="fa-solid fa-rotate-right"
               onClick={reloadPage}
             />
             <ToolButton
               title="Show the page to a new visitor"
-              hint="nothing kept, and every test not picked by hand drawn again by its shares"
+              hint="with no stored data. Each A/B test you have not set by hand is drawn again"
               icon="fa-solid fa-user-plus"
               onClick={newVisitor}
             />
@@ -198,7 +179,9 @@ const BuilderAreaHeader = ({
           grow
           className="border-ui-line dark:text-ui-fg-subtle h-7 min-w-16 overflow-hidden rounded-lg border px-3 select-none @max-[640px]/canvasbar:px-2"
         >
-          <div className="mr-4 w-full truncate">{pageTitle}</div>
+          <div className={clsx('mr-4 w-full truncate', { 'text-ui-fg font-medium': multiPagesMode && isActive })}>
+            {pageTitle}
+          </div>
         </Flex>
         <PreviewVisitor />
         <Flex items="center" gap={1}>
@@ -226,7 +209,7 @@ const BuilderAreaHeader = ({
                   target="_blank"
                   rel="noreferrer"
                   title="Go to your space"
-                  aria-label="Go to your space, in a new tab"
+                  aria-label="Open your site in a new tab"
                   className="hover:bg-ui-active focus-visible:ring-primary-500 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
                 >
                   <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />

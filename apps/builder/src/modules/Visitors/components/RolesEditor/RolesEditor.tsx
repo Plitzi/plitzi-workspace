@@ -95,15 +95,15 @@ const RoleCard = ({ role, permissions, meaning, suggestionsId, onChange, onRemov
             <li key={permission} className="bg-ui-bg-subtle flex items-center gap-2 rounded-sm px-2 py-1">
               <code className="text-xs">{permission}</code>
               <span className="text-ui-fg-subtle min-w-0 grow truncate text-xs" title={says}>
-                {says ?? 'Asked for by your actions or pages by this name'}
+                {says ?? 'Your actions or pages ask for this permission'}
               </span>
               <button
                 type="button"
                 className="text-ui-fg-subtle hover:text-ui-fg disabled:opacity-40"
                 onClick={handleTake(permission)}
                 disabled={last}
-                title={last ? 'A role gives one permission at least — remove the role instead' : undefined}
-                aria-label={`Take ${permission} from ${role}`}
+                title={last ? 'A role needs at least one permission. Remove the role instead' : undefined}
+                aria-label={`Remove ${permission} from ${role}`}
               >
                 <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
               </button>
@@ -120,8 +120,8 @@ const RoleCard = ({ role, permissions, meaning, suggestionsId, onChange, onRemov
           onChange={setAdding}
           onKeyDown={handleKey}
           list={suggestionsId}
-          placeholder="Give another permission"
-          aria-label={`Give ${role} another permission`}
+          placeholder="Add another permission"
+          aria-label={`Add another permission to ${role}`}
         />
         <Button size="sm" intent="secondary" onClick={handleAdd} disabled={adding.trim() === ''}>
           Give
@@ -202,19 +202,19 @@ const RolesEditor = ({
     const role = newRole.trim();
     const permission = newPermission.trim();
     if (!role) {
-      setProblem(`Name the role first, like "${example?.role ?? 'author'}".`);
+      setProblem(`Name the role first, e.g. "${example?.role ?? 'author'}".`);
 
       return;
     }
 
     if (Object.hasOwn(roles, role)) {
-      setProblem(`There is a role "${role}" already.`);
+      setProblem(`There is already a role named "${role}".`);
 
       return;
     }
 
     if (!permission) {
-      setProblem(`Say the first permission "${role}" gives — a role gives one at least.`);
+      setProblem(`Write the first permission of "${role}". A role needs at least one.`);
 
       return;
     }
@@ -241,7 +241,7 @@ const RolesEditor = ({
           size="panel"
           icon="fa-solid fa-user-tag"
           title="No roles yet"
-          description="A role is a name for a set of permissions — give it to someone and they may do what those permissions open."
+          description="A role is a set of permissions with a name. People with the role can do what its permissions allow."
         />
       )}
       {entries.map(([role, permissions]) => (

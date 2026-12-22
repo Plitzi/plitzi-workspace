@@ -50,14 +50,14 @@ const getBindingWarnings = ({
   const sourceName = dotIndex > -1 ? source.substring(0, dotIndex) : source;
 
   if (!source) {
-    warnings.push({ level: 'danger', message: 'This binding has no source selected, so it produces no value.' });
+    warnings.push({ level: 'danger', message: 'This binding has no source, so it has no value.' });
   } else if (sourceName && !(sourceName in sources)) {
     warnings.push({
       level: 'danger',
       message:
-        `The source "${sourceName}" is not available to this element. A data source is only visible to elements ` +
-        'inside its provider (e.g. the ApiContainer), so this binding is out of scope and will not resolve at ' +
-        'runtime. Move the element under the provider, or pick a source that is in scope.'
+        `The source "${sourceName}" is not available to this element. Only elements inside ` +
+        'its provider (e.g. the ApiContainer) can use a data source, so this binding will have no value on ' +
+        'the page. Move the element inside the provider, or choose another source.'
     });
   }
 
@@ -69,9 +69,7 @@ const getBindingWarnings = ({
     if (transformer.action && !(transformer.action in utility)) {
       warnings.push({
         level: 'warning',
-        message:
-          `Unknown transformer "${transformer.action}" — it is not a known transformer, so the runtime skips it ` +
-          'and passes the value through unchanged.'
+        message: `Unknown transformer "${transformer.action}". It is skipped, ` + 'and the value is not changed.'
       });
     }
   }

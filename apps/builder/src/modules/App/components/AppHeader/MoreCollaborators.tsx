@@ -26,7 +26,7 @@ const MoreCollaborators = ({ hidden, className }: MoreCollaboratorsProps) => {
     <div className={clsx('relative z-0 -ml-1', className)}>
       <HeaderPopover
         id={`header-more-collaborators-${id}`}
-        label={`${String(more)} more on this space now`}
+        label={`${String(more)} more people on this space now`}
         align="end"
         triggerClassName="bg-ui-raised text-ui-fg-muted ring-ui-panel hover:text-ui-fg focus-visible:ring-primary-500 flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ring-2 outline-none"
         trigger={`+${String(more)}`}

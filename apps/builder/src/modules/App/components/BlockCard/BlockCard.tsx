@@ -14,6 +14,7 @@ export type BlockCardProps = {
   icon: string;
   /** The icon tile's colours: a tint and its text, in light and dark. */
   iconClassName: string;
+  /** How many there are; none is not counted — its `state` says so in words. */
   count: ReactNode;
   description: string;
   /** Where it stands, in a line, in its state's colour. */
@@ -36,7 +37,7 @@ const BlockCard = ({ id, title, icon, iconClassName, count, description, state, 
           <i className={icon} />
         </span>
         <span className="text-ui-fg grow text-[15px] font-semibold">{title}</span>
-        <span className="text-ui-fg text-xl font-semibold">{count}</span>
+        {count !== 0 && <span className="text-ui-fg text-xl font-semibold tabular-nums">{count}</span>}
       </span>
       <span className="text-ui-fg-muted text-xs leading-relaxed">{description}</span>
       <span className={clsx('mt-auto flex items-center gap-2 text-xs', TONE_TEXT_CLASS_NAME[state.tone])}>

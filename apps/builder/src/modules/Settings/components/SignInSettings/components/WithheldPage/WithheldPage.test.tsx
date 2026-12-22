@@ -67,6 +67,6 @@ describe('WithheldPage — the page shown instead of one withheld', () => {
     );
 
     expect(getByText('1 page needs a signed-in visitor')).toBeTruthy();
-    expect(getByText(/^Staff\. Each says it/u)).toBeTruthy();
+    expect(getByText(/^Staff\. Change this/u)).toBeTruthy();
   });
 });

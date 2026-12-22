@@ -3,7 +3,7 @@ import { get } from '@plitzi/plitzi-ui/helpers';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import clsx from 'clsx';
-import { useCallback, useMemo, memo } from 'react';
+import { use, useCallback, useMemo, memo } from 'react';
 
 import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -14,6 +14,7 @@ import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorB
 import ExportSpace from '@pmodules/Export';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { InboxButton } from '@pmodules/Notifications';
+import { ShortcutsHelpContext } from '@pmodules/Shortcuts';
 import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -24,6 +25,7 @@ import { consoleUrlOf } from './consoleUrl';
 import DisplayModeButtons from './DisplayModeButtons';
 import HeaderMenu from './HeaderMenu';
 import HeaderPopover from './HeaderPopover';
+import { helpItemsOf } from './helpItems';
 import HistoryButtons from './HistoryButtons';
 import IssuesButton from './IssuesButton';
 import MaintenanceBadge from './MaintenanceBadge';
@@ -40,6 +42,7 @@ import RoleBadge from './RoleBadge';
 import RuntimeIdleNotice from './RuntimeIdleNotice';
 import ViewButtons from './ViewButtons';
 import ZoomButtons from './ZoomButtons';
+import AppContext from '../../AppContext';
 import { PUBLISHED_ENVIRONMENTS, revisionName } from '../../helpers/environments';
 import { FORM_MODAL, SHEET_MODAL, WIDE_MODAL } from '../../helpers/modalSizes';
 import useOpenSettings from '../../hooks/useOpenSettings';
@@ -57,6 +60,8 @@ const COLLABORATORS_NARROW = 2;
 
 const AppHeader = () => {
   const { theme, setTheme } = useTheme();
+  const { docsUrl } = use(AppContext);
+  const { openHelp } = use(ShortcutsHelpContext);
   const { showModal } = useModal();
   const { addToast } = useToast();
   const { mutate, webId, server } = useBuilderNetwork();
@@ -95,7 +100,7 @@ const AppHeader = () => {
     }) => {
       await showModal(
         <Modal.Header>
-          <h4>Publish</h4>
+          <h4>Publishing</h4>
         </Modal.Header>,
         ({ onClose }) => (
           <Modal.Body size="custom" className="flex min-h-0 flex-col">
@@ -231,14 +236,15 @@ const AppHeader = () => {
         actions do not shrink, and where the window is still too narrow it is the left side — the page, the search, the
         history, the views — that gives way, scrolling inside itself. Nothing is taken out of the bar.
 
-        What the controls say grows with the room, by tiers measured whole: from 1920 px the devices are buttons and the
-        words come (Agent, plan, version, the canvas's width); from 2200 px the draft's status in full and the quota's
-        unit; below 1400 px the canvas's views are a menu and the draft's status its dot; below 1280 px (laptops at 1080)
+        What the controls say grows with the room, by tiers measured whole: from 1920 px the devices and the canvas's
+        views are buttons and the words come (plan, version, the canvas's width); from 2200 px the draft's status in full
+        and the quota's unit; below 1920 px those are menus with a name; below 1400 px the device and Agent lose their
+        words and the draft's status is its dot; below 1280 px (laptops at 1080)
         the logo and the menus lose their chevrons, the plan its name, Save version its words, a clean issues check its
         place, and the collaborators' stack draws two. Each tier fits in its width (1080 to 2560 checked).
       */}
       <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1279px]:gap-2">
-        {/* The logo is the builder's menu: the way back to the space's console, the export, the theme. */}
+        {/* The logo is the builder's menu: the way back to the space's console, the export, the help, the theme. */}
         <HeaderMenu
           id="plitzi-logo"
           label="Plitzi menu"
@@ -266,6 +272,7 @@ const AppHeader = () => {
                 }
               ]
             },
+            { label: 'Help', items: helpItemsOf(docsUrl, openHelp) },
             {
               label: 'Theme',
               items: (
@@ -336,14 +343,14 @@ const AppHeader = () => {
           <HeaderPopover
             id="header-agent"
             label="Work on this space with an AI agent"
-            title="An AI agent — Claude Code, OpenCode, Gemini CLI, Codex — as a collaborator here, or on your computer with the CLI"
+            title="Work with an AI agent (Claude Code, OpenCode, Gemini CLI or Codex), here or on your computer with the CLI"
             align="end"
             wide
             triggerClassName="border-ui-line-strong text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 aria-expanded:bg-ui-hover flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
             trigger={
               <>
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" />
-                <span className="hidden min-[1920px]:inline">Agent</span>
+                <span className="hidden min-[1400px]:inline">Agent</span>
               </>
             }
           >
@@ -366,7 +373,7 @@ const AppHeader = () => {
         {/*
           The release cluster: the draft — what it is against the last snapshot, opened as a panel of its
           own with Snapshot as its next step — then Publish, the header's one primary, whose menu holds the rollbacks and
-          the history; its dot says when a target asks for a look.
+          the history; its dot says when a target needs attention.
         */}
         {publishes && (
           <div className="border-ui-line flex items-center gap-2 border-l pl-3">
@@ -378,7 +385,7 @@ const AppHeader = () => {
               <HeaderPopover
                 id="header-draft-status"
                 label="Draft"
-                title={`${status.words} — what changed, and where it is live`}
+                title={`${status.words}. See what changed and where it is live`}
                 align="end"
                 triggerClassName={clsx(
                   'text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-l-[7px] px-2.5 text-xs whitespace-nowrap transition-colors outline-none',
@@ -426,8 +433,8 @@ const AppHeader = () => {
                 aria-label="Save version"
                 title={
                   snapshotsLocked
-                    ? `${snapshotsLocked.label} are included in the ${snapshotsLocked.requires ?? ''} plan — opens the plans.`
-                    : 'Save version: keep what is in the editor as a version you can publish, compare or go back to.'
+                    ? `${snapshotsLocked.label} are included in the ${snapshotsLocked.requires ?? ''} plan. Click to see the plans.`
+                    : 'Save version: keep the current draft as a version you can publish, compare or go back to.'
                 }
                 className="border-ui-line-strong text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-[7px] border-l px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
                 onClick={() => void handleClickSnapshot()}
@@ -447,7 +454,7 @@ const AppHeader = () => {
                 id="header-publish"
                 size="custom"
                 className="h-full items-center gap-1.5 rounded-l-md px-3 text-sm"
-                title="Publish: where your site is live, and what each of your domains shows."
+                title="Publish: see where your site is live and what each domain shows."
                 onClick={() => void handleClickPublish()}
               >
                 {/* Centred by its capitals, as Save version beside it: its line box sat it 2 px above the middle. */}
@@ -455,7 +462,7 @@ const AppHeader = () => {
               </Button>
               <HeaderMenu
                 id="header-publish-more"
-                label={tone ? `More publishing — ${attention.at(0)?.domain ?? ''} asks for a look` : 'More publishing'}
+                label={tone ? `More publishing — ${attention.at(0)?.domain ?? ''} needs attention` : 'More publishing'}
                 align="end"
                 triggerClassName="bg-primary-500 hover:bg-primary-600 dark:bg-primary-400 dark:hover:bg-primary-500 focus-visible:ring-primary-500 relative flex h-full cursor-pointer items-center rounded-r-md border-l border-white/25 px-2 text-white outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 trigger={
@@ -486,7 +493,7 @@ const AppHeader = () => {
                                   {
                                     id: `header-rollback-${String(target.id)}`,
                                     label: target.domain,
-                                    detail: `To ${target.rollback.environment === 'main' ? 'the draft' : `${target.rollback.environment} r${String(target.rollback.revision)}`}, what it served before`,
+                                    detail: `To ${target.rollback.environment === 'main' ? 'the draft' : revisionName(target.rollback.environment, target.rollback.revision)}, which it showed before`,
                                     icon: 'fa-solid fa-rotate-left',
                                     onSelect: () => void openPublish({ domain: target.domain, view: 'history' })
                                   }
@@ -501,14 +508,14 @@ const AppHeader = () => {
                       {
                         id: 'header-release-history',
                         label: 'Release history',
-                        detail: 'Every publish and rollback, per domain',
+                        detail: 'Every publish and rollback, by domain',
                         icon: 'fa-solid fa-clock-rotate-left',
                         onSelect: () => void openPublish({ view: 'history' })
                       },
                       {
                         id: 'header-targets',
                         label: 'Domains',
-                        detail: 'Add a domain, check its DNS, where it is served and its security',
+                        detail: 'Add a domain, check its DNS, and set where it is served and its security',
                         icon: 'fa-solid fa-link',
                         onSelect: () => openSettings('domains', '')
                       }

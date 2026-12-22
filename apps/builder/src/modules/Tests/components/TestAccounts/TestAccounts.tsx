@@ -13,7 +13,7 @@ import TestStudioContext from '../../studio/TestStudioContext';
 import type { E2eAccount } from '@plitzi/sdk-shared';
 
 const ABOUT =
-  'Who a journey plays as, signed in, with the space’s visitor roles. No real account: what the page asks the API, it asks as a guest.';
+  'Signed-in visitors that journeys can play as, with the space’s visitor roles. They are not real accounts, so requests to the API are made as a guest.';
 
 /**
  * The space's test accounts: who a journey plays as, signed in, to see a page for signed-in visitors or a role's view —
@@ -56,7 +56,7 @@ const TestAccounts = () => {
       const playing = playedAs([...(tests.e2e ?? []), ...(flow ? [flow] : [])], id);
       if (playing.length > 0) {
         setProblem(
-          `${playing.join(', ')} ${playing.length === 1 ? 'plays' : 'play'} as ${id}: play it as a guest or another account first.`
+          `${playing.join(', ')} ${playing.length === 1 ? 'plays' : 'play'} as ${id}. Choose a guest or another account for it first.`
         );
 
         return;

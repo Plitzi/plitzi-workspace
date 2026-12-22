@@ -1,0 +1,37 @@
+import clsx from 'clsx';
+import { useCallback } from 'react';
+
+import type { RailEntry } from '../../helpers';
+
+export type RailButtonProps = RailEntry & { onToggle: (id: string) => void };
+
+/** One panel on the rail: its icon over its name, lit while it is open; lower where the window is short. */
+const RailButton = ({ id, icon, label, name, active, attention, onToggle }: RailButtonProps) => {
+  const handleClick = useCallback(() => onToggle(id), [id, onToggle]);
+
+  return (
+    <button
+      type="button"
+      title={attention ? `${name} — ${attention}` : name}
+      aria-label={name}
+      aria-pressed={active}
+      className={clsx(
+        'focus-visible:ring-primary-500/60 flex w-15 shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset [@media(max-height:859px)]:py-0.5',
+        active
+          ? 'bg-primary-50 text-primary-text dark:bg-primary-400/15'
+          : 'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg'
+      )}
+      onClick={handleClick}
+    >
+      <span className="relative flex h-5 w-8 items-center justify-center text-base [&_svg]:size-4.5!">
+        {icon}
+        {attention && (
+          <span className="ring-ui-panel absolute -top-0.5 right-0.5 size-2 rounded-full bg-amber-500 ring-2" />
+        )}
+      </span>
+      <span className="text-[11px] leading-3.5 font-medium">{label}</span>
+    </button>
+  );
+};
+
+export default RailButton;

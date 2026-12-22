@@ -25,11 +25,11 @@ const RollbackConfirm = ({ domain, version, holdsACopy, working, onKeep, onConfi
     <p className="text-ui-fg">
       Put {versionName(version)} back on <b>{domain}</b>?{' '}
       {holdsACopy
-        ? 'Its copy is shipped again — from the deploy kept for it when there is one.'
-        : 'It is live at once.'}
+        ? 'Its copy is deployed again, reusing the earlier deploy if it was kept.'
+        : 'It goes live straight away.'}
     </p>
     <p className="text-ui-fg-subtle text-xs">
-      Feature flags and the space’s data stay as they are now: they are the environment’s, not the version’s.
+      Feature flags and the space’s data stay as they are: they belong to the environment, not to the version.
     </p>
     <div className="flex justify-end gap-2">
       <Button size="sm" intent="custom" className={QUIET_BUTTON} onClick={onKeep}>

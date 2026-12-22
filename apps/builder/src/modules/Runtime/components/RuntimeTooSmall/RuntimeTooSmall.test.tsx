@@ -27,7 +27,7 @@ describe('RuntimeTooSmall', () => {
 
     const notice = screen.getByRole('alert');
     expect(notice.textContent).toContain('its routes (44 MB) can never run at this size');
-    expect(notice.textContent).toContain('it leaves 20 MB for functions');
+    expect(notice.textContent).toContain('It leaves 20 MB for functions');
     expect(notice.textContent).toContain('Choose Medium or larger above.');
   });
 
@@ -39,6 +39,6 @@ describe('RuntimeTooSmall', () => {
       />
     );
 
-    expect(screen.getByRole('alert').textContent).toContain('No size runs them all');
+    expect(screen.getByRole('alert').textContent).toContain('No size can run them all');
   });
 });

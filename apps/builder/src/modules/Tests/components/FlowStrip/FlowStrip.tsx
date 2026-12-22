@@ -66,7 +66,7 @@ const FlowStrip = (props: FlowStripProps) => {
     <button
       key={index}
       type="button"
-      title={`${String(index + 1)}. ${sentenceText(step, nameOf, titleOf)}${locked ? '' : ' — press to play up to it'}`}
+      title={`${String(index + 1)}. ${sentenceText(step, nameOf, titleOf)}${locked ? '' : '. Press to play up to it'}`}
       disabled={locked}
       className={clsx(
         'h-full min-w-2 grow rounded-full transition-colors enabled:cursor-pointer',
@@ -122,11 +122,11 @@ const FlowStrip = (props: FlowStripProps) => {
                 editingIn(moment) ? 'min-w-88' : moment.checks.length > 0 ? 'min-w-60' : 'min-w-48'
               )}
               aria-label={
-                moment.action ? `Step ${String(moment.action.index + 1)} and its checks` : 'The page as it opens'
+                moment.action ? `Step ${String(moment.action.index + 1)} and its checks` : 'When the page opens'
               }
             >
               {/* The moment's own steps, in order, over the column that holds them: what the colour says is below it. */}
-              <div className="flex h-1.5 shrink-0 gap-0.5" aria-label="Its steps, as played">
+              <div className="flex h-1.5 shrink-0 gap-0.5" aria-label="Steps in order">
                 {[...(moment.action ? [moment.action] : []), ...moment.checks].map(segment)}
               </div>
               {moment.action ? (

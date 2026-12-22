@@ -64,8 +64,8 @@ const TaskSize = ({ size, asked, allowed, disabledReason = '', onChange }: TaskS
       {disabledReason && <span className="text-xs text-amber-700 dark:text-amber-400">{disabledReason}</span>}
       {!disabledReason && (
         <span className="text-ui-fg-subtle text-xs leading-relaxed">
-          {asked ? 'Memory per run, asked for in the code.' : 'Memory per run · the default.'} A run that holds more is
-          stopped and says so; a larger size waits longer for room.
+          {asked ? 'Memory per run, set in the code.' : 'Memory per run · default.'} A run that needs more is stopped
+          with an error. Larger sizes may wait longer to start.
           {locked && largest && ` This space’s plan includes up to ${SIZE_LABELS[largest].toLowerCase()}.`}
         </span>
       )}

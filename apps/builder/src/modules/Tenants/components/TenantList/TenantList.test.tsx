@@ -69,7 +69,7 @@ describe('TenantList — one environment’s tenants at a time', () => {
   it('says when an environment has none yet, and when none is in the status asked', () => {
     render(<TenantList contract={{ brand: {} }} />);
 
-    expect(screen.getByText(/No tenant in this environment yet/)).toBeTruthy();
+    expect(screen.getByText(/No tenants in this environment yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Waiting for you' }));
     expect(screen.getByText('None here.')).toBeTruthy();
   });

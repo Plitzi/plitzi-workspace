@@ -1,5 +1,4 @@
 import Variable from '@plitzi/plitzi-ui/icons/Variable';
-import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
 import Branches, { BRANCHES_PANEL_ID, BranchMark, NotOnBranch } from '@pmodules/Branches';
@@ -196,7 +195,16 @@ export const getPopups = ({
       title: 'Elements',
       component: <Elements />
     }),
-    panel('pages', 1, activeIds, {
+    panel('layerManager', 1, activeIds, {
+      icon: (
+        <BranchMark panel="layerManager">
+          <i className="fa-solid fa-layer-group" aria-hidden />
+        </BranchMark>
+      ),
+      title: 'Layers',
+      component: <BuilderTree />
+    }),
+    panel('pages', 2, activeIds, {
       icon: (
         <BranchMark panel="pages">
           <i className="fas fa-file" aria-hidden />
@@ -206,25 +214,7 @@ export const getPopups = ({
       component: <AppDirectory />,
       allowFloatingSide: false
     }),
-    // The space as a map — its pages, what they run, what runs alone and what it all reaches: beside Pages, in place of
-    // the canvas.
-    fullView('map', 2, activeIds, 'fa-solid fa-map', 'Map'),
-    // Ideas tried on a free surface before any of them is the space's: beside the map, in place of the canvas.
-    fullView('sketches', 3, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
-    panel('variables', 4, activeIds, {
-      icon: (
-        <Sidebar.Icon className="p-1.5" title="Variables and Feature flags">
-          <BranchMark panel="variables">
-            <Variable />
-          </BranchMark>
-        </Sidebar.Icon>
-      ),
-      title: 'Variables',
-      component: (
-        <PanelSections name="variables" sections={DATA_SECTIONS} notice={<LockNotice what="variables and flags" />} />
-      )
-    }),
-    panel('assets', 5, activeIds, {
+    panel('assets', 3, activeIds, {
       icon: (
         <BranchMark panel="assets">
           <i className="fa-solid fa-image" aria-hidden />
@@ -240,23 +230,20 @@ export const getPopups = ({
         />
       )
     }),
-    panel('layerManager', 6, activeIds, {
+    panel('variables', 4, activeIds, {
       icon: (
-        <BranchMark panel="layerManager">
-          <i className="fa-solid fa-layer-group" aria-hidden />
+        <BranchMark panel="variables">
+          <Variable />
         </BranchMark>
       ),
-      title: 'Layers',
-      component: <BuilderTree />
-    }),
-    panel('usages', 7, activeIds, {
-      icon: 'fa-solid fa-arrows-to-dot',
-      title: 'Usages',
-      component: <Usages />
+      title: 'Variables',
+      component: (
+        <PanelSections name="variables" sections={DATA_SECTIONS} notice={<LockNotice what="variables and flags" />} />
+      )
     }),
     // The space's custom CSS is one of its settings: the draft's, which a branch never carries — locked on one, as the
     // settings are, rather than edited where the person would think it stays in the branch.
-    panel('advanceStyle', 8, activeIds, {
+    panel('advanceStyle', 5, activeIds, {
       icon: 'fa-solid fa-code',
       title: 'Advanced style',
       component: (
@@ -265,6 +252,16 @@ export const getPopups = ({
         </NotOnBranch>
       ),
       size: 'custom'
+    }),
+    // The space as a map — its pages, what they run, what runs alone and what it all reaches: in place of
+    // the canvas.
+    fullView('map', 6, activeIds, 'fa-solid fa-map', 'Map'),
+    // Ideas tried on a free surface before any of them is the space's: beside the map, in place of the canvas.
+    fullView('sketches', 7, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
+    panel('usages', 8, activeIds, {
+      icon: 'fa-solid fa-arrows-to-dot',
+      title: 'Usages',
+      component: <Usages />
     }),
     panel('stateManager', 9, activeIds, {
       // The page seen as a case: its state, its visitor, its address — a scenario played, never saved.
@@ -285,7 +282,7 @@ export const getPopups = ({
 
   // Who changed what, what went out and what failed: read by whoever may view the space.
   const right: PopupInstance[] = [
-    rightPanel(ACTIVITY_PANEL_ID, 1, activeIdsRight, {
+    rightPanel(ACTIVITY_PANEL_ID, 5, activeIdsRight, {
       icon: 'fa-solid fa-clock-rotate-left',
       title: 'Activity',
       component: <History />
@@ -309,7 +306,7 @@ export const getPopups = ({
       component: <Branches />
     }),
     // The selected element's tools: open as the person left it, as every other panel; an element's settings open it.
-    rightPanel(ELEMENT_TOOLS_PANEL_ID, 5, activeIdsRight, {
+    rightPanel(ELEMENT_TOOLS_PANEL_ID, 1, activeIdsRight, {
       // Marked, as the left panels are, while the branch changes a class or a global or id style: they are edited here.
       icon: (
         <BranchMark panel={ELEMENT_TOOLS_PANEL_ID}>

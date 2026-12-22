@@ -42,13 +42,13 @@ describe('agentSteps', () => {
     });
     expect(signedIn.claude?.label).toBe('Sign in, and choose Ceniza');
     expect(signedIn.gemini?.steps?.at(-1)?.say).toBe('Plitzi opens in your browser: sign in, and choose Ceniza.');
-    expect(signedIn.gemini?.note).toContain('It sees Ceniza alone');
+    expect(signedIn.gemini?.note).toContain('It only sees Ceniza');
   });
 
   // `/mcp` alone says nothing: it is typed inside a session of the agent, which has to be started — anew, for Claude.
   it('says where each sign-in is typed: in a terminal, or inside the agent started for it', () => {
     expect(stepsFor('claude').collaborator.setup.find(line => line.id === 'login')?.steps).toEqual([
-      { say: 'Start a new Claude Code session — one already open does not see Plitzi:', code: 'claude' },
+      { say: 'Start a new Claude Code session — a session that is already open will not see Plitzi:', code: 'claude' },
       { say: 'Inside it, type this, pick plitzi, then Authenticate:', code: '/mcp' },
       { say: 'Plitzi opens in your browser: sign in, and choose Ceniza.' }
     ]);

@@ -53,7 +53,7 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
     expect(screen.getAllByText('Waiting for you').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));
     expect(screen.queryByText('Suspend')).toBeNull();
-    fireEvent.click(screen.getByText('Take it'));
+    fireEvent.click(screen.getByText('Accept'));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mutate).toHaveBeenCalledWith('SpaceUpdateTenant', {
@@ -61,12 +61,12 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
       id: '0193a1b2-0000-7000-8000-000000000001',
       status: 'active'
     });
-    expect(screen.getByText(/Bloom Studio is served/)).toBeTruthy();
+    expect(screen.getByText(/Bloom Studio is active/)).toBeTruthy();
   });
 
   it('turns one that waits down, and serves one turned down or suspended again', async () => {
     drawn('pending');
-    fireEvent.click(screen.getByText('Turn down'));
+    fireEvent.click(screen.getByText('Decline'));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith('SpaceUpdateTenant', expect.objectContaining({ status: 'rejected' }))
     );
@@ -75,7 +75,7 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
       // Unmounted as React mounted it: emptying the body under it left a menu drawn on the window behind.
       cleanup();
       drawn(status);
-      expect(screen.queryByText('Take it')).toBeNull();
+      expect(screen.queryByText('Accept')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));
       expect(screen.getByText('Serve again')).toBeTruthy();
     }
@@ -131,11 +131,11 @@ describe('a subscription paid by hand', () => {
 
   it('says until when it is paid, the seats bought, and that it is overdue past its day', () => {
     expect(billingOf({ ...manual, seats: 2 })).toEqual({
-      label: `Paid by hand until ${new Date(1798675200 * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · +2 seats`,
+      label: `Paid manually until ${new Date(1798675200 * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · +2 seats`,
       tone: 'success'
     });
     expect(billingOf({ ...manual, status: 'past_due' }).tone).toBe('danger');
-    expect(billingOf({ ...manual, status: 'past_due' }).label).toContain('Paid by hand: overdue since');
+    expect(billingOf({ ...manual, status: 'past_due' }).label).toContain('Paid manually: overdue since');
   });
 });
 

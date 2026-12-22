@@ -11,7 +11,7 @@ export type BranchStepsProps = { step: BranchStep };
  * one it is at marked, the rest to come; changes asked in review said on the review's step.
  */
 const BranchSteps = ({ step }: BranchStepsProps) => (
-  <ol className="@container/steps flex items-center gap-1" aria-label="Where the branch is">
+  <ol className="@container/steps flex items-center gap-1" aria-label="Progress of the branch">
     {BRANCH_STEPS.map((each, index) => {
       const state = stepStateOf(each.id, step);
 
@@ -25,7 +25,7 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
             aria-current={state === 'current' ? 'step' : undefined}
             className={clsx(
               // 4 px a side, and on a narrow row (a 320-px panel) a step still to come drops its circle — done and current
-              // keep theirs: the four fit it whole, where they ran past its edge; a longer state ("Changes asked") is
+              // keep theirs: the four fit it whole, where they ran past its edge; a longer state ("Changes requested") is
               // cut short rather than past the edge.
               'flex min-w-0 items-center gap-1 rounded-full px-1 py-0.5 text-[11px] font-medium whitespace-nowrap',
               {
@@ -48,7 +48,7 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
               aria-hidden
             />
             <span className="truncate">
-              {state === 'asked' ? 'Changes asked' : state === 'rejected' ? 'Rejected' : each.label}
+              {state === 'asked' ? 'Changes requested' : state === 'rejected' ? 'Rejected' : each.label}
             </span>
           </span>
           {index < BRANCH_STEPS.length - 1 && <span className="bg-ui-line h-px min-w-1 grow" aria-hidden />}

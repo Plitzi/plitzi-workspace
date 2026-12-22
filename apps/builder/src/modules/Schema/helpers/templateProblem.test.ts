@@ -10,7 +10,7 @@ describe('templateProblem', () => {
   });
 
   it('names what the runtime would read past', () => {
-    expect(templateProblem('{{ source matches "^A" }}')).toMatch(/^This template cannot be read as written — /);
+    expect(templateProblem('{{ source matches "^A" }}')).toMatch(/^This template cannot be read: /);
     expect(templateProblem('{{ source|nofilter }}')).toContain('nofilter');
   });
 });

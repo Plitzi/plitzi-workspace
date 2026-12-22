@@ -4,6 +4,7 @@ import Heading from '@plitzi/plitzi-ui/Heading';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -50,9 +51,9 @@ const clockOf = (seconds: number): string => new Date(seconds * 1000).toLocaleTi
 
 /** A runtime starting that waits for its code: why, since when and how many times it asked. */
 const waitingLine = ({ reason, since, attempts }: SpaceRuntimeWaiting): string =>
-  `Waiting for its code: ${WAITING_WORDS[reason]} — since ${clockOf(since)}, ${String(attempts)} ${
+  `Waiting for its code: ${WAITING_WORDS[reason]}, since ${clockOf(since)}, ${String(attempts)} ${
     attempts === 1 ? 'try' : 'tries'
-  }. It starts on its own once it is given it.`;
+  }. It starts by itself once the code arrives.`;
 
 /** A runtime starting that waits for its code reads as waiting: it is not starting yet, and says why below. */
 const statusOf = (runtime: SpaceRuntimeEnvironment): SpaceRuntimeEnvironment['status'] =>
@@ -70,9 +71,11 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
       </Modal.Header>,
       <Modal.Body>
         <div className="px-3 py-2">
-          <h4>Every environment stops running the space’s own code, and its tasks stop answering. Remove it?</h4>
+          <h4>Every environment will stop running the space’s own code, and its tasks will stop working. Remove it?</h4>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Remove', true),
+      { size: 'sm' }
     );
     if (!confirmed) {
       return;
@@ -94,7 +97,7 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
               <span className="text-sm font-medium">{runtime.environment}</span>
               <span className="text-ui-fg-subtle truncate text-xs">
                 {runtime.revision === 0 && 'The draft'}
-                {runtime.revision > 0 && `Revision ${String(runtime.revision)}`} · code {runtime.digest.slice(0, 12)}
+                {runtime.revision > 0 && `Version ${String(runtime.revision)}`} · code {runtime.digest.slice(0, 12)}
               </span>
             </div>
             <Badge intent={STATUS[statusOf(runtime)].intent} size="xs" solid={false}>

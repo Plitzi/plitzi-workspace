@@ -10,7 +10,7 @@ export const STANDING: Record<TenantStatus, { label: string; tone: StatusTone }>
   rejected: { label: 'Turned down', tone: 'neutral' }
 };
 
-const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle', manual: 'Paid by hand' } as const;
+const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle', manual: 'Paid manually' } as const;
 
 const dayOf = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -25,13 +25,13 @@ export const billingOf = (billing: TenantBillingView): { label: string; tone: St
   switch (billing.status) {
     case 'canceling':
       return {
-        label: `Canceled · paid until ${billing.endsAt ? dayOf(billing.endsAt) : 'its period ends'}`,
+        label: `Cancelled · paid until ${billing.endsAt ? dayOf(billing.endsAt) : 'its period ends'}`,
         tone: 'info'
       };
     case 'past_due':
       return manual
         ? {
-            label: `Paid by hand: overdue since ${billing.renewsAt ? dayOf(billing.renewsAt) : 'its day'}`,
+            label: `Paid manually: overdue since ${billing.renewsAt ? dayOf(billing.renewsAt) : 'its day'}`,
             tone: 'danger'
           }
         : {
@@ -43,7 +43,7 @@ export const billingOf = (billing: TenantBillingView): { label: string; tone: St
     default:
       return {
         label: manual
-          ? `Paid by hand${billing.renewsAt ? ` until ${dayOf(billing.renewsAt)}` : ''}${seatsOf(billing)}`
+          ? `Paid manually${billing.renewsAt ? ` until ${dayOf(billing.renewsAt)}` : ''}${seatsOf(billing)}`
           : `Pays through ${through}${billing.renewsAt ? ` · renews ${dayOf(billing.renewsAt)}` : ''}${seatsOf(billing)}`,
         tone: 'success'
       };
@@ -68,12 +68,12 @@ export const standingOf = (tenant: Pick<SpaceTenant, 'status' | 'suspension'>): 
 /** What changing its status says, in words of what its visitors now see. */
 export const saidOf = (name: string, status: TenantStatus): string => {
   if (status === 'active') {
-    return `${name} is served: its addresses open its pages from the next request.`;
+    return `${name} is active. Its addresses now open its pages.`;
   }
 
   if (status === 'rejected') {
-    return `${name} was turned down: its addresses answer the 404. Nothing of it is lost; serve it again whenever you like.`;
+    return `${name} was declined, and its addresses show the 404 page. Nothing is lost, and you can serve it again at any time.`;
   }
 
-  return `${name} is suspended: its addresses answer the 404 until you serve it again. Nothing of it is lost.`;
+  return `${name} is suspended. Its addresses show the 404 page until you serve it again. Nothing is lost.`;
 };

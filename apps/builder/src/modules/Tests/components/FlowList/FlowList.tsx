@@ -101,7 +101,7 @@ const FlowList = ({
           label: 'New journey',
           onClick: onCreate,
           disabled: live || full || !mayTest,
-          ...(full ? { title: 'The plan keeps no more journeys in this space' } : {})
+          ...(full ? { title: 'Your plan does not include more journeys in this space' } : {})
         }}
       >
         <PanelSearch
@@ -113,9 +113,9 @@ const FlowList = ({
       {tags.length > 0 && <TagFilter tags={tags} tag={filter.tag} onTag={tag => onFilter({ ...filter, tag })} />}
       {full && entitlements && (
         <Notice tone="caution" link={more ? { label: 'See the plans', href: more.upgradeUrl } : undefined}>
-          The {entitlements.tierLabel} plan keeps {limit} {limit === 1 ? 'journey' : 'journeys'} per space — yours keep
-          playing and can be changed.
-          {more && ` ${more.requires} keeps ${more.allows === null ? 'as many as you like' : String(more.allows)}.`}
+          The {entitlements.tierLabel} plan includes {limit} {limit === 1 ? 'journey' : 'journeys'} per space. You can
+          still play and edit the ones you have.
+          {more && ` ${more.requires} includes ${more.allows === null ? 'as many as you like' : String(more.allows)}.`}
         </Notice>
       )}
       {all.length === 0 ? (
@@ -123,7 +123,7 @@ const FlowList = ({
           size="panel"
           icon="fa-solid fa-route"
           title="No journeys yet"
-          description="A journey is what a visitor does on the page, from start to end, and what must show as they go."
+          description="A journey is what a visitor does on the page, from start to end, and what they must see along the way."
         />
       ) : (
         <ol
@@ -133,7 +133,7 @@ const FlowList = ({
         >
           {shown.length === 0 && (
             <li className="text-ui-fg-subtle px-4 py-6 text-center text-xs">
-              No journey matches — clear the search, or choose All.
+              No matching journeys. Clear the search, or choose All.
             </li>
           )}
           {shown.map(each => {

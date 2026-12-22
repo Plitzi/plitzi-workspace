@@ -28,13 +28,13 @@ export type TenancyFormProps = {
 type Addressing = SpaceTenancy['addressing'][number];
 
 const ADDRESSINGS: { value: Addressing; label: (host: string) => string }[] = [
-  { value: 'path', label: host => `By path — ${host}/acme` },
-  { value: 'subdomain', label: host => `By sub-domain — acme--${host}` },
-  { value: 'domain', label: () => 'By a domain of its own — acme.com, once it is proven' }
+  { value: 'path', label: host => `By path: ${host}/acme` },
+  { value: 'subdomain', label: host => `By sub-domain: acme--${host}` },
+  { value: 'domain', label: () => 'By its own domain: acme.com, once it is verified' }
 ];
 
 const ENVIRONMENTS = [
-  { value: '', label: 'The draft — what you see here' },
+  { value: '', label: 'The draft: what you see here' },
   { value: 'production', label: 'Production' },
   { value: 'staging', label: 'Staging' },
   { value: 'development', label: 'Development' }
@@ -76,8 +76,8 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       setSaid({
         tone: 'success',
         text: enabled
-          ? 'Saved: its tenants are served this way from the next request.'
-          : 'This space serves no tenants now. They are kept, and served again when you turn this on.'
+          ? 'Saved. Its tenants are now served this way.'
+          : 'This space no longer serves tenants. They are kept, and will work again when you turn this on.'
       });
       onSaved(response.result);
     },
@@ -110,7 +110,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
     <ViewSection
       id="tenancy"
       title="How they are reached"
-      description="Kept beside the space’s domains: a request is read before the space is."
+      description="The addresses your tenants use, and which version they see."
       rows
       actions={
         <>
@@ -125,7 +125,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       footer={
         <SaveBar
           dirty={dirty}
-          note={tenancy.enabled ? 'Its tenants are served this way from the next request.' : undefined}
+          note={tenancy.enabled ? 'Its tenants are now served this way.' : undefined}
           result={said && <Notice tone={said.tone}>{said.text}</Notice>}
           saveLabel={tenancy.enabled ? 'Save' : 'Turn on'}
           onSave={handleSave}
@@ -135,7 +135,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       <SettingRow
         layout="stack"
         label="A tenant’s address"
-        description="Any of these opens its pages; tick each your tenants may use."
+        description="Choose the kinds of address your tenants can use. Any of them opens their pages."
       >
         <div className="flex flex-col gap-2">
           {ADDRESSINGS.map(entry => (
@@ -153,7 +153,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       </SettingRow>
       <SettingRow
         label="Only tenants"
-        description="An address that names no tenant answers the 404, instead of this space’s own pages."
+        description="An address without a tenant shows the 404 page instead of this space’s own pages."
         htmlFor="tenancyRequired"
       >
         <div className="flex justify-end">
@@ -162,7 +162,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       </SettingRow>
       <SettingRow
         label="Their addresses serve"
-        description="The draft while you build; a published environment once they are your customers."
+        description="Use the draft while you build, and a published environment once you have customers."
         htmlFor="servesEnvironment"
       >
         <Select size="sm" id="servesEnvironment" name="servesEnvironment" value={environment} onChange={setEnvironment}>
@@ -180,8 +180,8 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
             min={1}
             value={revision}
             onChange={setRevision}
-            placeholder="Revision — the latest published when empty"
-            aria-label="Revision"
+            placeholder="Version (if empty, the latest published)"
+            aria-label="Version"
           />
         )}
       </SettingRow>

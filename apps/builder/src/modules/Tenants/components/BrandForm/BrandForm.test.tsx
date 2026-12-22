@@ -68,8 +68,8 @@ describe("BrandForm — a tenant's brand, held to the contract", () => {
 
     const locked = container.querySelector<HTMLInputElement>('input[name="brand-payLink"]');
     expect(locked?.disabled).toBe(true);
-    expect(locked?.placeholder).toBe('Comes with the Standard plan');
-    expect(screen.getByText('The default — Rounded')).toBeTruthy();
+    expect(locked?.placeholder).toBe('Included in the Standard plan');
+    expect(screen.getByText('Default: Rounded')).toBeTruthy();
     fireEvent.change(container.querySelector('select[name="brand-corners"]') ?? document.body, {
       target: { value: 'square' }
     });

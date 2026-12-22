@@ -11,7 +11,7 @@ const UnreadableNote = ({ count }: UnreadableNoteProps) => {
 
   return (
     <span className="text-ui-fg-subtle px-1 text-[11px]">
-      {`${String(count)} built by code the panel cannot read as you type — listed as last saved`}
+      {`${String(count)} created by code that cannot be read as you type. Shown as last saved`}
     </span>
   );
 };

@@ -31,7 +31,7 @@ const UseCounts = ({ reads, writes, onClick }: UseCountsProps) => {
     <button
       type="button"
       className={clsx(className, 'hover:bg-ui-hover hover:text-ui-fg cursor-pointer rounded-sm px-1')}
-      title={`${title} — show them`}
+      title={`${title}. Show them`}
       onClick={onClick}
     >
       {counts}

@@ -28,7 +28,7 @@ const useSaveAsComponent = () => {
     async (element: Element): Promise<boolean> => {
       const declaration = await showModal<SpaceComponentDeclaration>(
         <Modal.Header>
-          <h4>Save as Component</h4>
+          <h4>Save as component</h4>
         </Modal.Header>,
         ({ onSubmit, onClose }) => (
           <Modal.Body>

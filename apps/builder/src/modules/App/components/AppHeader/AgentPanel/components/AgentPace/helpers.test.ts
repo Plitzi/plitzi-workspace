@@ -17,6 +17,6 @@ describe('the build speed slider', () => {
 
   it('says what a pace does to a whole page', () => {
     expect(paceSays(120)).toContain('a page of a hundred takes about 12 s');
-    expect(paceSays('auto')).toContain('a whole page in a few seconds');
+    expect(paceSays('auto')).toContain('a whole page appears in a few seconds');
   });
 });

@@ -92,7 +92,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
         )}
         {!open && !compact && hidden > 0 && <span className={clsx('text-[11px]', MUTED)}>{`and ${hidden} more`}</span>}
         {!open && !compact && group.changes.length > 1 && (
-          <span className={clsx('text-[11px]', MUTED)}>{`${group.changes.length} saves — open to see each`}</span>
+          <span className={clsx('text-[11px]', MUTED)}>{`${group.changes.length} saves. Open to see each one`}</span>
         )}
       </button>
       {threads.length > 0 && (!compact || open) && (
@@ -117,7 +117,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
           <button
             type="button"
             className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer text-[11px]"
-            title="The draft's pages, components and styles as they were right after this"
+            title="Restore the draft's pages, components and styles as they were just after this"
             onClick={handleRollback}
           >
             <i className="fa-solid fa-clock-rotate-left mr-1" aria-hidden />

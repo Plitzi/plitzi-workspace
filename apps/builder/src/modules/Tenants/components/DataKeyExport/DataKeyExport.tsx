@@ -23,7 +23,7 @@ const DataKeyExport = () => {
   const handleExport = useCallback(async () => {
     const response = await mutate('SpaceExportDataKey', {});
     if (!response.success || !response.result) {
-      setProblem(messageOf(response.error, 'The key was not exported.'));
+      setProblem(messageOf(response.error, 'The key could not be exported.'));
 
       return;
     }
@@ -46,7 +46,7 @@ const DataKeyExport = () => {
   return (
     <ViewSection
       title="Your data key"
-      description="What your people’s personal data in your own database is sealed with. With it you read that data without Plitzi; without it, nobody can. Only who may delete this space may export it, and every export is in the workspace’s audit log."
+      description="The key that encrypts your people’s personal data in your own database. With it you can read that data without Plitzi. Without it, nobody can. Only people who can delete this space can export it, and every export is recorded in the workspace’s audit log."
     >
       {exported ? (
         <div className="flex flex-col gap-2">
@@ -65,7 +65,7 @@ const DataKeyExport = () => {
             It opens {exported.sealedIn.join(' and ')}. {exported.algorithm}: {exported.opensWith}.
           </span>
           <Notice tone="caution">
-            Keep it where you keep your database&apos;s own password: whoever holds both reads your people&apos;s data.
+            Store it as safely as your database password. Anyone with both can read your people&apos;s data.
           </Notice>
         </div>
       ) : (

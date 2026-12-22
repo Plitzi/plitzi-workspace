@@ -69,7 +69,7 @@ const Decisions = () => {
         true
       );
       if (answer.error) {
-        setRefused(refusalOf(answer.error) ?? 'The decision could not be kept.');
+        setRefused(refusalOf(answer.error) ?? 'The decision could not be saved.');
 
         return;
       }
@@ -91,7 +91,7 @@ const Decisions = () => {
   return (
     <ViewPage
       title="Decisions"
-      description="What was decided and why, kept for whoever comes to the project later — the client, the next designer, an agent."
+      description="What was decided and why, for anyone who joins the project later: the client, the next designer or an agent."
       actions={
         editable &&
         !writing && (
@@ -115,8 +115,8 @@ const Decisions = () => {
       {decisions.length === 0 && !writing && (
         <EmptyState
           icon="fa-solid fa-scale-balanced"
-          title="No decision kept yet"
-          description="When something is settled — a typeface, why the prices show without tax, what the client ruled out — keep it here, so nobody undoes it by mistake. Agents read them too."
+          title="No decisions yet"
+          description="When something is settled, such as a typeface or why prices exclude tax, write it down here so that nobody undoes it by mistake. Agents read these too."
         />
       )}
       {decisions.length > 0 && (

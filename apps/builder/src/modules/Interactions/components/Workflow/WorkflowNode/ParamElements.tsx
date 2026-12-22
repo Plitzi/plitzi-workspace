@@ -47,7 +47,7 @@ const ParamElements = ({ id, label, value, elementType, onChange }: ParamElement
       <Select2
         size="xs"
         label={label}
-        placeholder={options.length > 0 ? 'Add…' : 'Nothing else to add'}
+        placeholder={options.length > 0 ? 'Add…' : 'Nothing more to add'}
         value=""
         options={options}
         disabled={options.length === 0}

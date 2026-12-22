@@ -37,22 +37,27 @@ const JobInspector = ({ job }: JobInspectorProps) => {
           )}
         </div>
         <p className="text-ui-fg-muted mt-1 text-xs leading-relaxed">
-          Long work of the space’s code: it runs on the server in slices, keeps what it saves, and can be paused.
+          Long work done by the space’s code. It runs on the server in parts, keeps what it has saved and can be paused.
         </p>
       </header>
-      <InspectorSection title="Start it" hint="From a task or a route of these functions.">
+      <InspectorSection title="Start it" hint="From a task or a route in these functions.">
         <code className="bg-ui-raised text-ui-fg rounded-sm px-1.5 py-1 text-[11px] break-all">{start}</code>
       </InspectorSection>
-      <InspectorSection title="Runs for" hint="Every slice together — never past what the plan allows.">
+      <InspectorSection title="Runs for" hint="In total. It never exceeds the plan’s limit.">
         <span className="text-ui-fg text-xs">{runsFor}</span>
       </InspectorSection>
-      <InspectorSection title="Who may watch it" hint="Its progress on a page: useJob(id), or a channel on $job:<id>.">
+      <InspectorSection
+        title="Who can watch it"
+        hint="To show its progress on a page, use useJob(id) or a channel on $job:<id>."
+      >
         <span className="text-ui-fg text-xs">{watchLabel(job.watch)}</span>
-        {job.watch && <span className="text-ui-fg-subtle text-[11px]">And whoever started it.</span>}
+        {job.watch && (
+          <span className="text-ui-fg-subtle text-[11px]">The person who started it can always watch it.</span>
+        )}
       </InspectorSection>
-      <InspectorSection title="Runs" hint="This space’s, newest first — live while one moves.">
+      <InspectorSection title="Runs" hint="Jobs in this space, newest first. Updated live.">
         {error && <Notice tone="danger">{error}</Notice>}
-        {!job.saved && <span className="text-ui-fg-subtle text-xs">Save the code, and the code can start it.</span>}
+        {!job.saved && <span className="text-ui-fg-subtle text-xs">Save the code to be able to start it.</span>}
         {job.saved && !isLoading && jobs.length === 0 && !error && (
           <span className="text-ui-fg-subtle text-xs">
             Not started yet. A task or a route starts it with <code>{start}</code>.
@@ -67,7 +72,7 @@ const JobInspector = ({ job }: JobInspectorProps) => {
         )}
         {more > 0 && (
           <span className="text-ui-fg-subtle text-[11px]">
-            {`+ ${String(more)} older — every one is in the dashboard’s Queue.`}
+            {`+ ${String(more)} older. See them all in the dashboard’s Queue.`}
           </span>
         )}
       </InspectorSection>

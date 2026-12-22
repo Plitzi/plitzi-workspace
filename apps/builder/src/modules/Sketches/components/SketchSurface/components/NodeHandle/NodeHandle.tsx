@@ -113,7 +113,7 @@ const NodeHandle = ({
       {problems.length > 0 && (
         <span
           aria-hidden
-          title="What reads wrong on it — press to see it"
+          title="It has problems. Press to see them"
           className="absolute -top-1 -right-1 cursor-pointer rounded-full bg-amber-500 ring-amber-500/30 hover:ring-4"
           style={{ width: 8 / zoom, height: 8 / zoom }}
           onPointerDown={handleIssuesDown}
@@ -122,7 +122,7 @@ const NodeHandle = ({
       {comments > 0 && (
         <span
           aria-hidden
-          title="Its comments — press to read them"
+          title="It has comments. Press to read them"
           onPointerDown={handleCommentsDown}
           className="bg-primary-600 absolute -top-2 -left-2 flex cursor-pointer items-center justify-center rounded-full font-semibold text-white"
           style={{ minWidth: 16 / zoom, height: 16 / zoom, fontSize: 10 / zoom, padding: `0 ${String(4 / zoom)}px` }}

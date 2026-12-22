@@ -24,17 +24,13 @@ const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
   const asked = reviews.filter(review => waitsOn(review, reviewer));
 
   if (comments.length === 0 && asked.length === 0) {
-    return (
-      <p className="text-ui-fg-subtle p-3">
-        Nothing waits on you here: no open comment names you or is yours, and no review is asked of you.
-      </p>
-    );
+    return <p className="text-ui-fg-subtle p-3">Nothing is waiting for you: no open comments and no reviews.</p>;
   }
 
   return (
     <div className="flex flex-col">
       {asked.length > 0 && (
-        <section aria-label="Reviews asked of you">
+        <section aria-label="Reviews for you">
           <h3 className="text-ui-fg-subtle px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">
             Reviews · {asked.length}
           </h3>
@@ -45,7 +41,7 @@ const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
                 id={review.id}
                 icon="fa-solid fa-clipboard-check"
                 title={versionTitle(review)}
-                said={`@${review.requestedBy.name} asked you${review.note ? `: ${review.note}` : ''}`}
+                said={`@${review.requestedBy.name} asked for your review${review.note ? `: ${review.note}` : ''}`}
                 at={review.requestedAt}
                 onOpen={onOpenReview}
               />

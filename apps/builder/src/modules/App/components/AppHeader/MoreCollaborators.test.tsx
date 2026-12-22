@@ -30,12 +30,12 @@ describe('MoreCollaborators', () => {
       </CollaboratorPlacesContext>
     );
 
-    const count = screen.getByRole('button', { name: '2 more on this space now' });
+    const count = screen.getByRole('button', { name: '2 more people on this space now' });
     expect(count.textContent).toBe('+2');
     expect(screen.queryByText('Ana Ruiz')).toBeNull();
 
     fireEvent.click(count);
-    expect(screen.getByRole('dialog', { name: '2 more on this space now' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: '2 more people on this space now' })).toBeTruthy();
     expect(screen.getByText('Luis Ruiz')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Follow Ana Ruiz' }));

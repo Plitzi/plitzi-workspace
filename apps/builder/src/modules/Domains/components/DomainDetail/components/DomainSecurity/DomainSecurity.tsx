@@ -63,7 +63,7 @@ const DomainSecurity = ({ domain, security, onSaved }: DomainSecurityProps) => {
       const saved = response.result.security;
       setHsts(saved.hsts);
       setSites(framingSitesText(saved.frameAncestors));
-      setSaid({ tone: 'success', words: `Saved. ${domain} is held to it now.` });
+      setSaid({ tone: 'success', words: `Saved. It now applies to ${domain}.` });
       onSaved();
     } else {
       setSaid({ tone: 'danger', words: messageOf(response.error, 'It was not saved.') });
@@ -75,12 +75,14 @@ const DomainSecurity = ({ domain, security, onSaved }: DomainSecurityProps) => {
   return (
     <ViewSection
       id="domain-security"
-      title="Https and framing"
-      description="How far browsers keep to https on this domain, and which other sites may show its pages in a frame."
+      title="HTTPS and framing"
+      description="Whether browsers always use https on this domain, and which other sites can show its pages in a frame."
       rows
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-ui-fg-subtle text-xs">Applies to the published site at once; no publish needed.</span>
+          <span className="text-ui-fg-subtle text-xs">
+            Applies to the published site straight away, without publishing.
+          </span>
           <Button size="sm" disabled={saving || !changed} onClick={handleSaveClick}>
             {saving ? 'Saving…' : 'Save'}
           </Button>
@@ -88,8 +90,8 @@ const DomainSecurity = ({ domain, security, onSaved }: DomainSecurityProps) => {
       }
     >
       <SettingRow
-        label="Keep browsers on https"
-        description="Once a browser has visited over https, it never opens the domain over http again, for a year (HSTS). With its sub-domains, every one of them must serve https too."
+        label="Always use https"
+        description="Once a browser has visited over https, it will not open the domain over http for a year (HSTS). If you include sub-domains, all of them must support https too."
         htmlFor={'domainHsts'}
       >
         <Select size="sm" id={'domainHsts'} name="hsts" value={hsts} onChange={handleHsts}>
@@ -102,8 +104,8 @@ const DomainSecurity = ({ domain, security, onSaved }: DomainSecurityProps) => {
       </SettingRow>
       <SettingRow
         layout="stack"
-        label="Sites that may show it in a frame"
-        description="One https address a line, like https://shop.example. Your own domains always may; any other site is refused (frame-ancestors)."
+        label="Sites that can show it in a frame"
+        description="One https address per line, such as https://shop.example. Your own domains are always allowed. All other sites are blocked (frame-ancestors)."
         htmlFor={'domainFrameAncestors'}
       >
         <TextArea

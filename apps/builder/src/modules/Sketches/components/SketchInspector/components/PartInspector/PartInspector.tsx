@@ -50,7 +50,7 @@ const PartInspector = ({ part, change, onDone, onDelete }: PartInspectorProps) =
             onDone={onDone}
           />
           <p className="text-ui-fg-subtle text-xs">
-            A reference is for looking at while working: it is never converted.
+            A reference is only here to look at while you work. It is never converted.
           </p>
         </>
       )}

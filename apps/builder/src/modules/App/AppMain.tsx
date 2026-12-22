@@ -21,6 +21,7 @@ import AppProvider from './AppProvider';
 import type { AppContextValue, VersionComparing } from './AppContext';
 import type { DisplayMode, Environment, Server } from '@plitzi/sdk-shared';
 import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
+import type { CanvasZoom } from '@pmodules/Builder/helpers/canvasView';
 import type { ReactNode } from 'react';
 
 export type AppMainProps = {
@@ -38,6 +39,7 @@ export type AppMainProps = {
   debugMode?: boolean;
   functionsWorkerUrl?: string;
   sdkIconsStylePath?: string;
+  docsUrl?: string;
 };
 
 const AppMain = ({
@@ -52,7 +54,8 @@ const AppMain = ({
   externalStyle = '',
   debugMode = false,
   functionsWorkerUrl = '',
-  sdkIconsStylePath = ''
+  sdkIconsStylePath = '',
+  docsUrl = ''
 }: AppMainProps) => {
   const [previewMode, setPreviewMode] = useState(false);
   const [comparing, setComparing] = useState<string | undefined>();
@@ -125,7 +128,21 @@ const AppMain = ({
     setRuntimeState({});
     setPageLoads(count => count + 1);
   }, [getPicked, getSchema, getShown, setRuntimeState, setShown]);
-  const [zoom, setZoom] = useState(1);
+  const [ownZoom, setOwnZoom] = useStorage<CanvasZoom>('builder-state.app.zoom', 'fit');
+  const [followedZoom, setFollowedZoom] = useState<number>();
+  const zoom = followedZoom ?? ownZoom;
+  const setZoom = useCallback(
+    (next: CanvasZoom) => {
+      setFollowedZoom(undefined);
+      setOwnZoom(next);
+    },
+    [setOwnZoom]
+  );
+  // At the page's own size they may be fitted to their window, which nobody else has: one fitted here stays so.
+  const followZoom = useCallback(
+    (next: number) => setFollowedZoom(next === 1 && ownZoom === 'fit' ? undefined : next),
+    [ownZoom]
+  );
   // The device the canvas is drawn for, kept as the outlines and the grid are: a refresh no longer goes back to desktop.
   const [displayMode, setDisplayMode] = useStorage<DisplayMode>('builder-state.app.displayMode', 'desktop');
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -169,12 +186,14 @@ const AppMain = ({
       newVisitor,
       zoom,
       setZoom,
+      followZoom,
       displayMode,
       setDisplayMode,
       mobilePreview,
       setMobilePreview,
       functionsWorkerUrl,
-      sdkIconsStylePath
+      sdkIconsStylePath,
+      docsUrl
     }),
     [
       previewMode,
@@ -204,12 +223,14 @@ const AppMain = ({
       newVisitor,
       zoom,
       setZoom,
+      followZoom,
       displayMode,
       setDisplayMode,
       mobilePreview,
       setMobilePreview,
       functionsWorkerUrl,
-      sdkIconsStylePath
+      sdkIconsStylePath,
+      docsUrl
     ]
   );
 

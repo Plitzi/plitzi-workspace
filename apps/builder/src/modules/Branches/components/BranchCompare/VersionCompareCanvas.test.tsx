@@ -103,7 +103,9 @@ describe('a snapshot compared where the canvas is', () => {
     query.mockResolvedValue({ result: { SpaceVersionCompare: null } });
     draw({ version: VERSION_4 });
 
-    await waitFor(() => expect(screen.getByText('Version 4 could not be read: it may be gone.')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('Version 4 could not be loaded. It may no longer exist.')).toBeTruthy()
+    );
     expect(screen.getByRole('button', { name: 'Back to the page' })).toBeTruthy();
   });
 });

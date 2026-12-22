@@ -48,14 +48,14 @@ describe('RolesEditor — a card per role, a line per permission', () => {
     fireEvent.keyDown(more, { key: 'Enter' });
     expect(onSave).toHaveBeenLastCalledWith({ staff: ['bookingManage', 'postEdit', 'postPublish'] });
 
-    fireEvent.click(screen.getByLabelText('Take postEdit from staff'));
+    fireEvent.click(screen.getByLabelText('Remove postEdit from staff'));
     expect(onSave).toHaveBeenLastCalledWith({ staff: ['bookingManage'] });
   });
 
   it('never leaves a role with nothing: its last permission is kept, the role removed instead', () => {
     const { onSave } = draw({ staff: ['bookingManage'] });
 
-    expect(screen.getByLabelText<HTMLButtonElement>('Take bookingManage from staff').disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLButtonElement>('Remove bookingManage from staff').disabled).toBe(true);
     fireEvent.click(screen.getByLabelText('Remove the role staff'));
     expect(onSave).toHaveBeenLastCalledWith({});
   });

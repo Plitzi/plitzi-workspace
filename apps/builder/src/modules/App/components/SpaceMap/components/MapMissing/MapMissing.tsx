@@ -16,8 +16,8 @@ const keepPress = (e: PointerEvent) => e.stopPropagation();
 
 const whatOf = (entry: SpaceMapMissing): string =>
   entry.kind === 'action'
-    ? `runs the action “${entry.name}”, which the space does not have`
-    : `leads to ${entry.name}, which no page answers`;
+    ? `runs the action “${entry.name}”, which does not exist in the space`
+    : `leads to ${entry.name}, which has no page`;
 
 const fromOf = (entry: SpaceMapMissing, nameOf: (id: string) => string): string =>
   entry.from.startsWith('hook:') ? `The tenants’ ${entry.from.slice('hook:'.length)} hook` : nameOf(entry.from);
@@ -44,7 +44,7 @@ const MapMissing = ({ missing, nameOf, onShow }: MapMissingProps) => {
         onClick={handleToggle}
       >
         <i className="fa-solid fa-link-slash text-[11px]" />
-        {missing.length === 1 ? '1 reference to nothing' : `${String(missing.length)} references to nothing`}
+        {missing.length === 1 ? '1 broken reference' : `${String(missing.length)} broken references`}
       </button>
       {open && (
         <ul className="border-ui-line dark:bg-ui-panel absolute top-10 left-0 z-30 flex max-h-80 w-96 flex-col gap-1 overflow-y-auto rounded-xl border bg-white p-1.5 shadow-lg">

@@ -100,8 +100,8 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
           <span className="text-ui-fg-subtle flex items-start gap-1.5 text-[11px]">
             <i className="fa-solid fa-earth-americas mt-0.5 text-[10px]" aria-hidden />
             <span>
-              Anyone with the link sees {branch === undefined ? 'the draft' : `the branch ${branch}`} as it is now and
-              comments on it — no account. They see only their own threads, and the ones you share with them.
+              Anyone with the link can see {branch === undefined ? 'the draft' : `the branch ${branch}`} as it is now
+              and can comment without an account. They only see their own threads and the ones you share with them.
             </span>
           </span>
         </div>
@@ -130,7 +130,7 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
         </div>
       )}
       {links.length === 0 && included && (
-        <p className="text-ui-fg-subtle text-[11px]">No link is open yet: the first one you create shows here.</p>
+        <p className="text-ui-fg-subtle text-[11px]">No open links yet. The links you create appear here.</p>
       )}
     </section>
   );

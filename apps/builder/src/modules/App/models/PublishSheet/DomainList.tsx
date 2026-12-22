@@ -43,7 +43,7 @@ const DomainList = ({
     </div>
     <ul className="border-ui-line divide-ui-line flex flex-col divide-y overflow-hidden rounded-lg border">
       {own}
-      {loading && <li className="text-ui-fg-subtle px-3 py-2.5 text-xs">Reading the domains…</li>}
+      {loading && <li className="text-ui-fg-subtle px-3 py-2.5 text-xs">Loading the domains…</li>}
       {domains.length > 0 && (
         <li>
           <ul role="radiogroup" aria-label="Domain to publish to" className="divide-ui-line flex flex-col divide-y">
@@ -72,8 +72,8 @@ const DomainList = ({
             Connect a domain you own
             {!loading && domains.length === 0 && (
               <span className="text-ui-fg-subtle text-xs font-normal">
-                www.example.com instead of the Plitzi address: it shows what you publish on it, and changes only when
-                you publish again.
+                For example www.example.com, instead of the Plitzi address. It shows what you publish to it and only
+                changes when you publish again.
                 {lockedBy ? ` Included in the ${lockedBy} plan.` : ''}
               </span>
             )}

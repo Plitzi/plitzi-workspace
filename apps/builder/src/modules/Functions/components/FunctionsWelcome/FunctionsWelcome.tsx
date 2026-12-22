@@ -8,17 +8,17 @@ const POINTS = [
   {
     icon: 'fa-bolt',
     title: 'Tasks',
-    text: 'Steps any action can run — parse a feed, call an API with its own shape, compute something.'
+    text: 'Steps that any action can run: read a feed, call an API or calculate something.'
   },
   {
     icon: 'fa-route',
     title: 'Routes',
-    text: `HTTP endpoints of the space’s own, answered under ${FUNCTION_ROUTES_PREFIX}.`
+    text: `The space’s own HTTP endpoints, under ${FUNCTION_ROUTES_PREFIX}.`
   },
   {
     icon: 'fa-shield-halved',
     title: 'Sandboxed',
-    text: 'Run by Plitzi with the CPU each task asks for, reaching only the hosts you allow.'
+    text: 'Plitzi runs them with the CPU each task needs. They can only reach the hosts you allow.'
   }
 ];
 
@@ -32,7 +32,8 @@ const FunctionsWelcome = ({ onStart }: FunctionsWelcomeProps) => (
       <div className="flex flex-col gap-2">
         <h3 className="text-ui-fg text-lg font-semibold">The space’s own server code</h3>
         <p className="text-ui-fg-muted text-sm">
-          When no step does what a flow needs, write it in TypeScript — checked as you type, run in a sandbox.
+          When no step does what your flow needs, write your own in TypeScript. It is checked as you type and runs in a
+          sandbox.
         </p>
       </div>
       <div className="grid w-full grid-cols-1 gap-2 text-left sm:grid-cols-3">

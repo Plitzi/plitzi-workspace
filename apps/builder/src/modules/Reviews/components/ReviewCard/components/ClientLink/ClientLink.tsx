@@ -34,12 +34,12 @@ const ClientLink = ({ reviewId }: ClientLinkProps) => {
             size="xs"
             className="min-w-0 grow"
             label="Ask the client"
-            placeholder="Whom it is for"
+            placeholder="Who it is for"
             value={label}
             onChange={handleLabel}
           />
           <Button size="xs" intent="secondary" disabled={making || !label.trim()} onClick={handleMake}>
-            Make link
+            Create link
           </Button>
         </span>
       )}
@@ -56,7 +56,7 @@ const ClientLink = ({ reviewId }: ClientLinkProps) => {
       )}
       {url && (
         <span className="text-ui-fg-subtle text-[11px]">
-          Send it to them: Comments → Review links keeps it to copy again.
+          Send it to them. You can copy it again in Comments → Review links.
         </span>
       )}
     </div>

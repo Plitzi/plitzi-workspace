@@ -20,6 +20,8 @@ export type ComponentFormProps = {
   /** The elements of the component's tree that can be a slot: those that hold children. */
   slotChoices?: { id: string; label: string }[];
   pageFolders?: PageFolder[];
+  /** What its button does, in words: making one, or saving the one there is. */
+  submitLabel?: string;
   onClose?: (e?: MouseEvent) => void;
   onSubmit?: (e: MouseEvent | undefined, values: SpaceComponentDeclaration) => void;
 };
@@ -28,9 +30,16 @@ export type ComponentFormProps = {
  * What a component declares: what it is called, where the builder files it, the props an instance hands in and the
  * elements of its tree an instance fills.
  */
-const ComponentForm = ({ declaration, slotChoices = [], pageFolders = [], onClose, onSubmit }: ComponentFormProps) => {
+const ComponentForm = ({
+  declaration,
+  slotChoices = [],
+  pageFolders = [],
+  submitLabel = 'Create component',
+  onClose,
+  onSubmit
+}: ComponentFormProps) => {
   const form = useForm({
-    defaultValues: { label: declaration?.label ?? 'New Component', folder: declaration?.folder ?? '' },
+    defaultValues: { label: declaration?.label ?? 'New component', folder: declaration?.folder ?? '' },
     config: { schema: componentFormSchema }
   });
   const [entries, setEntries] = useState<PropEntry[]>(() => entriesOf(declaration));
@@ -82,7 +91,10 @@ const ComponentForm = ({ declaration, slotChoices = [], pageFolders = [], onClos
         </div>
         <PropsEditor value={entries} onChange={setEntries} />
         {slotChoices.length > 0 && (
-          <FormSection title="Slots" hint="Where an instance’s own children go — none, and it takes no children.">
+          <FormSection
+            title="Slots"
+            hint="Where each instance puts its own children. Without one, instances cannot have children."
+          >
             <Flex direction="column" gap={1.5}>
               {slotChoices.map(choice => (
                 <SlotChoice
@@ -102,7 +114,7 @@ const ComponentForm = ({ declaration, slotChoices = [], pageFolders = [], onClos
           Cancel
         </Button>
         <Button type="submit" size="xs" disabled={invalid}>
-          Submit
+          {submitLabel}
         </Button>
       </Form.Footer>
     </Form>

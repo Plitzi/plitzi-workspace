@@ -1,7 +1,7 @@
 import type { ResourceDirectory } from './ResourcesList';
 import type { CdnVisibility, Resource } from '@plitzi/sdk-shared';
 
-const defaultFolderName = 'All Resources';
+const defaultFolderName = 'All resources';
 
 /** A private bucket's server code — the space's functions and runtime — kept by saves and pushes, not by hand. */
 const serverCodeFolderName = 'Server code';

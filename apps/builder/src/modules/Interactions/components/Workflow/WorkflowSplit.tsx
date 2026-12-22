@@ -67,7 +67,7 @@ const WorkflowSplit = ({ header, flow, triggerTitle, callbackTitle, stepType, is
       <div className="min-w-0 p-4 @2xl:sticky @2xl:top-0 @2xl:self-start">
         {!selected && (
           <div className="text-ui-fg-subtle flex h-full items-center justify-center text-sm">
-            Start with New flow: what starts it, then its steps.
+            Press New flow, then choose what starts it and its steps.
           </div>
         )}
         {selected && (

@@ -69,8 +69,8 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   const steps: ChecklistStep[] = [
     {
       id: 'action',
-      label: 'Make an action',
-      how: 'In Actions, New action: what starts it, then the steps the server takes.',
+      label: 'Create an action',
+      how: 'In Actions, press New action. Choose what starts it, then the steps the server runs.',
       done: list.length > 0,
       doneWith: list.at(0)?.name,
       action: (
@@ -82,7 +82,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
     {
       id: 'run',
       label: 'See it run',
-      how: 'Open the action and Test run it — every step, and what each answered.',
+      how: 'Open the action and press Test run to see every step and its result.',
       done: events.length > 0,
       doneWith: newest.at(0) ? names.get(newest[0].actionId) : undefined,
       action: (
@@ -93,8 +93,8 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
     },
     {
       id: 'credential',
-      label: 'Keep a key for a service it talks to',
-      how: 'A credential holds a key or a password, sealed: an action’s step uses it, a page never sees it.',
+      label: 'Save a key for another service',
+      how: 'A credential stores a key or a password, encrypted. The steps of an action can use it, and pages never see it.',
       done: credentials.length > 0,
       doneWith: credentials.at(0)?.name,
       action: (
@@ -109,19 +109,19 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   return (
     <ViewPage
       title="Server"
-      description="What your site does by itself: answers a form, keeps data, talks to other services, runs on a schedule. A plain website needs none of it."
+      description="What your site does on the server: answer a form, store data, connect to other services or run on a schedule. A simple website needs none of it."
     >
       {showStart && (
         <Checklist
           id="start-here"
           title="Start here"
-          description="Your first action, from nothing to a run you can see."
+          description="Create your first action and see it run."
           steps={steps}
           onHide={handleHide}
         />
       )}
       <div className="@container">
-        <div className="grid gap-4 @2xl:grid-cols-2">
+        <div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
           {sections.has('actions') && (
             <BlockCard
               id="actions"
@@ -129,11 +129,11 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               icon="fa-solid fa-bolt"
               iconClassName="bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300"
               count={list.length}
-              description="Steps that run when a page calls, a service delivers or the clock says so."
+              description="Steps that run when a page calls them, a service sends something or at a set time."
               state={
                 needLook.length > 0
-                  ? { label: `${plural(needLook.length, 'needs', 'need')} a look`, tone: 'caution' }
-                  : stateOf(list.length, 'None yet', 'None failed lately')
+                  ? { label: `${plural(needLook.length, 'needs', 'need')} attention`, tone: 'caution' }
+                  : stateOf(list.length, 'None yet', 'No recent failures')
               }
               onOpen={handleOpen}
             />
@@ -145,7 +145,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               icon="fa-solid fa-code"
               iconClassName="bg-ui-hover text-ui-fg-muted"
               count={functionCount}
-              description="Your own code, for what the steps cannot do: tasks an action runs, and routes of their own."
+              description="Your own code for what the steps cannot do: tasks that actions run, and HTTP routes."
               state={stateOf(functionCount, 'None yet', plural(functionCount, 'task or route', 'tasks and routes'))}
               onOpen={handleOpen}
             />
@@ -157,7 +157,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               icon="fa-solid fa-database"
               iconClassName="bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"
               count={dataFiles}
-              description="What your site keeps and its pages read — products, opening hours — as files of JSON."
+              description="JSON files that your pages read, such as products or opening hours."
               state={stateOf(dataFiles, 'None yet', plural(dataFiles, 'file', 'files'))}
               onOpen={handleOpen}
             />
@@ -169,7 +169,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               icon="fa-solid fa-plug"
               iconClassName="bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
               count={connectorCount}
-              description="Outside services your pages read from — a CMS, a store — described once."
+              description="External services that your pages read from, such as a CMS or a store."
               state={stateOf(connectorCount, 'None yet', plural(connectorCount, 'service', 'services'))}
               onOpen={handleOpen}
             />
@@ -181,7 +181,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
               icon="fa-solid fa-key"
               iconClassName="bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
               count={credentials.length}
-              description="Keys and passwords for other services, sealed. Actions and connectors use them; pages never see them."
+              description="Encrypted keys and passwords for other services. Actions and connectors use them, and pages never see them."
               state={stateOf(credentials.length, 'None yet', plural(credentials.length, 'kept', 'kept'))}
               onOpen={handleOpen}
             />

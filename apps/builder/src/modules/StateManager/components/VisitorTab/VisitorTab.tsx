@@ -14,9 +14,8 @@ const VisitorTab = () => (
   <div className="flex flex-col gap-3">
     <VisitorPicker />
     <Notice tone="info">
-      The canvas’s preview shows the page to this visitor: in each Variants element, the variant their facts match (by
-      rules) or the one chosen below (by chance), and what shows at the date chosen. While editing, each Variants
-      element shows the variant its own settings pick.
+      Preview shows the page as this visitor sees it: the variants that match them or that you choose below, on the date
+      you set. While you edit, each Variants element shows the variant chosen in its settings.
     </Notice>
     <AudienceFacts />
     <ExperimentVariants />

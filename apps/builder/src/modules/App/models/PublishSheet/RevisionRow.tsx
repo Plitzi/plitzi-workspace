@@ -52,7 +52,7 @@ const RevisionRow = ({ snapshot, domain, onPublish }: RevisionRowProps) => {
         href={snapshot.previewUrl}
         target="_blank"
         rel="noreferrer noopener"
-        title={`Preview ${revisionName(environment, revision)} at its own address — only whoever has the link can open it`}
+        title={`Preview ${revisionName(environment, revision)} at its own address. Only people with the link can open it`}
         className="text-ui-fg-subtle hover:text-ui-fg focus-visible:ring-primary-500 shrink-0 rounded-md px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2"
       >
         Preview

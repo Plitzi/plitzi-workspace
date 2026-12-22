@@ -11,7 +11,14 @@ const element = (id: string, rootId: string = id) =>
     definition: { type: 'text', rootId, items: [], styleSelectors: { base: '' } }
   }) as unknown as Element;
 
-const issue = (elementId: string | null) => ({ code: 'x', message: 'x', elementId, fixable: false, fix: null });
+const issue = (elementId: string | null) => ({
+  code: 'x',
+  message: 'x',
+  elementId,
+  fixable: false,
+  fix: null,
+  plain: null
+});
 
 // A page whose elements were warned of looked like every other in the Pages panel: the warning was in the header only.
 describe('issuesByPage', () => {

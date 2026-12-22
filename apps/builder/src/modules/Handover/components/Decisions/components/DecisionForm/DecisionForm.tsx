@@ -53,7 +53,7 @@ const DecisionForm = ({ editing, pages, selected, refused, onSave, onCancel }: D
       <TextArea
         size="xs"
         label="Why"
-        placeholder="What led to it, and what it rules out: the next person will want to know."
+        placeholder="What led to it, and what it rules out. The next person will want to know."
         rows={4}
         maxLength={DECISION_BODY_MOST}
         value={body}
@@ -77,7 +77,7 @@ const DecisionForm = ({ editing, pages, selected, refused, onSave, onCancel }: D
           Cancel
         </Button>
         <Button size="xs" disabled={!title.trim() || !body.trim()} onClick={handleSave}>
-          {editing ? 'Save the decision' : 'Keep the decision'}
+          {editing ? 'Save the decision' : 'Save the decision'}
         </Button>
       </span>
     </div>

@@ -116,9 +116,9 @@ const FunctionsSidebar = ({
       <PanelSearch value={query} onChange={setQuery} placeholder="Find a task, route, job or file" />
       {/* The lists are the code, read: they move as it is typed, and nothing in them is kept anywhere else. */}
       <p className="text-ui-fg-subtle -mt-2 px-1 text-[11px] leading-relaxed">
-        What your code declares, read as you type — pick one to go to its code.
+        What your code defines, updated as you type. Select one to go to its code.
       </p>
-      {nothingFound && <span className="text-ui-fg-subtle px-1 text-xs">Nothing here is called that.</span>}
+      {nothingFound && <span className="text-ui-fg-subtle px-1 text-xs">No matches.</span>}
       <SidebarSection
         collapsible
         title="Tasks"
@@ -130,7 +130,7 @@ const FunctionsSidebar = ({
           <NewTask namespace={usualNamespace(tasks)} onCreate={handleCreateTask} onCancel={handleStopTask} />
         )}
         {tasks.length === 0 && unreadableTasks === 0 && !isAddingTask && (
-          <span className="text-ui-fg-subtle px-1 text-xs">None yet. Each task is a step any action can run.</span>
+          <span className="text-ui-fg-subtle px-1 text-xs">None yet. A task is a step that any action can run.</span>
         )}
         <div className="flex flex-col gap-1">
           {shownTasks.map(task => (
@@ -152,7 +152,7 @@ const FunctionsSidebar = ({
       <SidebarSection collapsible title="Routes" count={searching ? shownRoutes.length : routes.length}>
         {routes.length === 0 && unreadableRoutes === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
-            {`None. Routes answer HTTP under ${FUNCTION_ROUTES_PREFIX}.`}
+            {`None. Routes answer HTTP requests under ${FUNCTION_ROUTES_PREFIX}.`}
           </span>
         )}
         <div className="flex flex-col gap-1">
@@ -171,7 +171,7 @@ const FunctionsSidebar = ({
       <SidebarSection collapsible title="Jobs" count={searching ? shownJobs.length : jobs.length}>
         {jobs.length === 0 && unreadableJobs === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
-            None. A job is long work the code starts, with progress a page can show.
+            None. A job is long work that your code starts. A page can show its progress.
           </span>
         )}
         <div className="flex flex-col gap-1">

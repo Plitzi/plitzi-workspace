@@ -39,7 +39,7 @@ export type KeptPicture = { data: string; width: number; height: number; preview
  */
 export const pictureOf = async (file: Blob): Promise<KeptPicture | { refused: string }> => {
   if (!file.type.startsWith('image/')) {
-    return { refused: 'Only pictures are kept on a sketch.' };
+    return { refused: 'You can only add pictures to a sketch.' };
   }
 
   const bitmap = await createImageBitmap(file).catch(() => undefined);
@@ -70,5 +70,7 @@ export const pictureOf = async (file: Blob): Promise<KeptPicture | { refused: st
     }
   }
 
-  return { refused: `The picture is larger than ${String(SKETCH_LIMITS.pictureBytes / 1024)} KB even made smaller.` };
+  return {
+    refused: `The picture is larger than ${String(SKETCH_LIMITS.pictureBytes / 1024)} KB even after it is compressed.`
+  };
 };

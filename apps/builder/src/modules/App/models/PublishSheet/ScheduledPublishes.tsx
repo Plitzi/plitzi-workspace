@@ -23,7 +23,7 @@ const STATUS_WORDS: Record<SpaceScheduledPublish['status'], string> = {
   pending: 'Set',
   published: 'Published',
   failed: 'Not published',
-  canceled: 'Called off'
+  canceled: 'Cancelled'
 };
 
 /** The space's publishes set for later on one domain — each with when, what and who — and a way to call one off. */
@@ -46,8 +46,8 @@ const ScheduledPublishes = ({ domain }: { domain: string }) => {
   }
 
   return (
-    <section aria-label="Set for later" className="flex flex-col gap-1 text-xs">
-      <span className="text-ui-fg-subtle text-[11px] font-bold tracking-wider uppercase">Set for later</span>
+    <section aria-label="Scheduled" className="flex flex-col gap-1 text-xs">
+      <span className="text-ui-fg-subtle text-[11px] font-bold tracking-wider uppercase">Scheduled</span>
       {mine.map(each => (
         <div key={each.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
           <span className="flex min-w-0 grow flex-col">
@@ -65,7 +65,7 @@ const ScheduledPublishes = ({ domain }: { domain: string }) => {
           </span>
           {each.status === 'pending' && (
             <Button size="xs" intent="secondary" onClick={() => void handleCancel(each.id)}>
-              Call off
+              Cancel it
             </Button>
           )}
         </div>

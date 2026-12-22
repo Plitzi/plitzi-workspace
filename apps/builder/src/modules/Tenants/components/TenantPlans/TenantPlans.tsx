@@ -187,7 +187,7 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
           size="panel"
           icon="fa-solid fa-layer-group"
           title="Every tenant has everything"
-          description="Sell plans to hold some fields and secrets back until a tenant is on one that includes them — payments with Standard, a domain of its own with Pro."
+          description="Sell plans that include some fields and secrets, such as payments with Standard or an own domain with Pro."
           action={
             <Button size="xs" onClick={handleAddPlan}>
               Sell plans
@@ -221,7 +221,7 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
                 name={`plan-${key}-features`}
                 value={drafts[key] ?? plan.features.join(', ')}
                 onChange={handleFeatures(key)}
-                label="Includes — features, separated by commas"
+                label="Features included, separated by commas"
                 placeholder="payments, customDomain"
               />
               {plan.default !== true && (
@@ -234,8 +234,8 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
                     onChange={handleAmount(key)}
                     label={
                       contract.billing
-                        ? 'Price — empty: your people give it'
-                        : 'Price — choose how plans are billed first'
+                        ? 'Price (if empty, your team assigns it)'
+                        : 'Price (first choose how plans are billed)'
                     }
                     placeholder="12"
                     disabled={!contract.billing && !plan.price}
@@ -275,7 +275,7 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
                 type="checkbox"
                 checked={plan.default === true}
                 onChange={handleDefault(key)}
-                label=" Where a tenant starts"
+                label=" New tenants start here"
               />
             </div>
           ))}
@@ -285,8 +285,9 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
         </>
       )}
       <span className="text-ui-fg-subtle text-xs">
-        Secrets a tenant keeps for your actions — the key of its own payment account — sealed, never shown again, and
-        read only by a step whose credential is <code>tenant</code>: <code>{'{{ credential.<secret> }}'}</code>.
+        Secrets that a tenant stores for your actions, such as the key of its own payment account. They are encrypted,
+        never shown again, and only read by a step whose credential is <code>tenant</code>:{' '}
+        <code>{'{{ credential.<secret> }}'}</code>.
       </span>
       {Object.entries(secrets).map(([key, secret]) => (
         <div key={key} className="border-ui-line flex flex-wrap items-end gap-2 rounded-sm border px-3 py-2">

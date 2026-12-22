@@ -9,11 +9,10 @@ export type ActionWebhookUrlProps = {
 /** The path mirrors sdk-server's webhook endpoint mount. */
 const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) => {
   return (
-    <ViewSection title="Where deliveries go">
+    <ViewSection title="Delivery address">
       {deployments.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
-          This space is not published anywhere yet, so it has no address for a sender to deliver to. Publish it and the
-          URL appears here.
+          This space is not published yet, so there is no address to deliver to. Publish it and the URL appears here.
         </span>
       )}
       {deployments.map(deployment => {
@@ -35,7 +34,7 @@ const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) =>
         );
       })}
       <span className="text-ui-fg-subtle text-xs">
-        POST, with the raw body the signature is computed over. Deliveries that do not verify are refused and show up in
+        Send a POST with the raw body that was signed. Deliveries that cannot be verified are refused and appear in
         Recent runs.
       </span>
     </ViewSection>

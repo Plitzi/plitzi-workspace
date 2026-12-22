@@ -26,7 +26,7 @@ describe('draftStatus', () => {
 
   it('says the draft is kept when nothing changed since the last snapshot', () => {
     expect(draftStatus(snapshot, changed(0))).toEqual({
-      words: 'Draft · kept as version 12',
+      words: 'Draft · saved as version 12',
       short: 'v12',
       pending: false
     });

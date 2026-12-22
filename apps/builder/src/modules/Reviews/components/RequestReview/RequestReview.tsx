@@ -74,7 +74,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
     >
       <h4 className="text-xs font-semibold">Ask for a review</h4>
       <Select size="xs" label="Version" value={chosen} onChange={handleVersion}>
-        <option value="">Pick a snapshot…</option>
+        <option value="">Pick a version…</option>
         {draft?.branch !== undefined && <option value={snapshotKey(draft)}>{versionTitle(draft)}</option>}
         {snapshots.map(snapshot => (
           <option key={snapshotKey(snapshot)} value={snapshotKey(snapshot)}>
@@ -85,12 +85,12 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
       </Select>
       {others.length === 0 && (
         <p className="text-ui-fg-subtle text-[11px]">
-          Nobody else may approve this space's versions: give someone Reviewer or Can publish.
+          Nobody else can approve this space's versions. Give someone the Reviewer or Can publish role.
         </p>
       )}
       {others.length > 0 && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="text-ui-fg-muted mb-1 text-[11px]">Who should look</legend>
+          <legend className="text-ui-fg-muted mb-1 text-[11px]">Who should review it</legend>
           {others.map(person => (
             <Checkbox
               key={person.userId}
@@ -104,7 +104,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
           ))}
         </fieldset>
       )}
-      <TextArea size="xs" label="Note" placeholder="What to look at" rows={2} value={note} onChange={handleNote} />
+      <TextArea size="xs" label="Note" placeholder="What to review" rows={2} value={note} onChange={handleNote} />
       <span className="flex items-center justify-end gap-1">
         <Button size="xs" intent="secondary" onClick={handleCancel}>
           Cancel

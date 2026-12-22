@@ -9,6 +9,7 @@ import type { CollaboratorCursorAnchor } from '@pmodules/Collaboration/Collabora
 
 export type UseCollaboratorCursorProps = {
   rootId: string;
+  /** The zoom this user chose, told beside the pointer: who follows them looks at the page at it. */
   zoom?: number;
   enabled?: boolean;
 };
@@ -71,14 +72,14 @@ const useCollaboratorCursor = ({ rootId, zoom = 1, enabled = true }: UseCollabor
       return;
     }
 
-    const resolved = readCursorAnchor(lastEventRef.current, { selector, previous: anchorRef.current, scale: zoom });
+    const resolved = readCursorAnchor(lastEventRef.current, { selector, previous: anchorRef.current });
     if (!resolved) {
       return;
     }
 
     anchorRef.current = resolved.anchorDOM;
     throttledSend(resolved.position);
-  }, [selector, throttledSend, tracking, zoom]);
+  }, [selector, throttledSend, tracking]);
 
   const bind = useCallback(() => {
     if (!tracking) {

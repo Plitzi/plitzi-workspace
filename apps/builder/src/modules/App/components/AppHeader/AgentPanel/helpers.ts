@@ -9,12 +9,12 @@ export const WAYS: { id: Way; label: string; says: string }[] = [
   {
     id: 'collaborator',
     label: 'As a collaborator',
-    says: 'It edits this space over Plitzi’s MCP server, signed in as you — you watch each change here, as it makes it.'
+    says: 'It edits this space through Plitzi’s MCP server, signed in as you. You see each change here as it is made.'
   },
   {
     id: 'local',
     label: 'On your computer',
-    says: 'It works on this space as a project with the Plitzi CLI: a pull brings in what changed here, a push sends its work back as the draft.'
+    says: 'It works on this space as a project with the Plitzi CLI. A pull brings in changes made here; a push sends its work back as the draft.'
   }
 ];
 

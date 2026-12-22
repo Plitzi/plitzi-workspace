@@ -21,7 +21,7 @@ export const securityState = (
   }
 
   if (!security || !targets) {
-    return state('Reading it…', 'neutral');
+    return state('Loading…', 'neutral');
   }
 
   const policies = targets.flatMap(target => {
@@ -43,7 +43,7 @@ export const securityState = (
 export const domainsState = (own: readonly SpaceTarget[]): { label: string; tone: StatusTone } => {
   const waiting = own.filter(target => !target.verified).length;
   if (waiting > 0) {
-    return state(`${plural(waiting, 'domain waits', 'domains wait')} for its DNS records`, 'caution');
+    return state(`${plural(waiting, 'domain is waiting', 'domains are waiting')} for its DNS records`, 'caution');
   }
 
   return own.length === 0

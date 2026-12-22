@@ -141,7 +141,7 @@ describe('Domains', () => {
     expect(getByRole('region', { name: 'Where it is served' })).toBeTruthy();
     expect(getByRole('region', { name: 'Automation' })).toBeTruthy();
     expect(getByRole('region', { name: 'Content-Security-Policy' })).toBeTruthy();
-    expect(getByRole('region', { name: 'Https and framing' })).toBeTruthy();
+    expect(getByRole('region', { name: 'HTTPS and framing' })).toBeTruthy();
     expect(getByRole('region', { name: 'Remove this domain' })).toBeTruthy();
     // A record's name as a DNS provider's form wants it, beside the whole name.
     expect(getByText('_plitzi-verify')).toBeTruthy();
@@ -158,7 +158,7 @@ describe('Domains', () => {
 
     await click(getByRole('button', { name: /^shop\.plitzi\.app/ }));
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
-    expect(queryByRole('region', { name: 'Https and framing' })).toBeNull();
+    expect(queryByRole('region', { name: 'HTTPS and framing' })).toBeNull();
     expect(queryByRole('region', { name: 'Content-Security-Policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Remove this domain' })).toBeNull();
     expect(getByText('Plitzi’s: enforce')).toBeTruthy();
@@ -173,9 +173,9 @@ describe('Domains', () => {
 
     await click(getByRole('button', { name: /^shop\.example/ }));
     const policy = within(getByRole('region', { name: 'Content-Security-Policy' }));
-    expect(policy.getAllByText('Would be refused')).toHaveLength(1);
+    expect(policy.getAllByText('Would be blocked')).toHaveLength(1);
     fireEvent.click(policy.getByRole('radio', { name: /Enforce/ }));
-    expect(policy.getByText(/1 thing reported on shop\.example this week would be refused/)).toBeTruthy();
+    expect(policy.getByText(/1 thing reported on shop\.example this week would be blocked/)).toBeTruthy();
   });
 
   it('adds a domain and opens it on its DNS records', async () => {
@@ -230,7 +230,7 @@ describe('Domains', () => {
     await click(getByRole('button', { name: 'Check DNS now' }));
 
     expect(mutate).toHaveBeenCalledWith('SpaceVerifyDomain', { domain: 'shop.example' }, true, false);
-    expect(getByText(/The TXT record is not there yet/)).toBeTruthy();
+    expect(getByText(/The TXT record was not found yet/)).toBeTruthy();
   });
 
   it('sets a domain’s own CSP mode, or Plitzi’s default, with its directives and apart from its https', async () => {
@@ -246,7 +246,7 @@ describe('Domains', () => {
 
     await click(getByRole('button', { name: /^shop\.example/ }));
     const policy = within(getByRole('region', { name: 'Content-Security-Policy' }));
-    expect(policy.getByText(/Enforce now/)).toBeTruthy();
+    expect(policy.getByText(/Enforce for now/)).toBeTruthy();
     fireEvent.click(policy.getByRole('radio', { name: /Report only/ }));
     await click(policy.getByRole('button', { name: 'Save' }));
 
@@ -256,7 +256,7 @@ describe('Domains', () => {
       true,
       false
     );
-    expect(policy.getByText('Saved. shop.example is held to it now.')).toBeTruthy();
+    expect(policy.getByText('Saved. It now applies to shop.example.')).toBeTruthy();
   });
 
   it('saves the domain’s https and framing sites together, as the server kept them', async () => {
@@ -271,9 +271,9 @@ describe('Domains', () => {
     const { getByRole } = renderWith([target('shop.example')]);
 
     await click(getByRole('button', { name: /^shop\.example/ }));
-    const card = within(getByRole('region', { name: 'Https and framing' }));
-    fireEvent.change(card.getByLabelText('Keep browsers on https'), { target: { value: 'subdomains' } });
-    fireEvent.change(card.getByLabelText('Sites that may show it in a frame'), {
+    const card = within(getByRole('region', { name: 'HTTPS and framing' }));
+    fireEvent.change(card.getByLabelText('Always use https'), { target: { value: 'subdomains' } });
+    fireEvent.change(card.getByLabelText('Sites that can show it in a frame'), {
       target: { value: 'https://Partner.example/\n' }
     });
     await click(card.getByRole('button', { name: 'Save' }));
@@ -284,8 +284,8 @@ describe('Domains', () => {
       true,
       false
     );
-    expect(card.getByLabelText('Sites that may show it in a frame')).toHaveProperty('value', 'https://partner.example');
-    expect(card.getByText('Saved. shop.example is held to it now.')).toBeTruthy();
+    expect(card.getByLabelText('Sites that can show it in a frame')).toHaveProperty('value', 'https://partner.example');
+    expect(card.getByText('Saved. It now applies to shop.example.')).toBeTruthy();
   });
 
   it('saves its Content-Security-Policy kind by kind, scripts too, as the server kept them', async () => {
@@ -345,7 +345,7 @@ describe('Domains', () => {
 
     await click(getByRole('button', { name: /^shop\.example/ }));
     const headers = within(getByRole('region', { name: 'Response headers' }));
-    expect(headers.getByText('None of its own: it sends Plitzi’s.')).toBeTruthy();
+    expect(headers.getByText('No headers of its own. It sends Plitzi’s.')).toBeTruthy();
     fireEvent.click(headers.getByRole('button', { name: 'Add header' }));
     fireEvent.change(headers.getByLabelText('Header name'), { target: { value: 'Set-Cookie' } });
     fireEvent.change(headers.getByLabelText('Value of Set-Cookie'), { target: { value: 'a=b' } });
@@ -359,7 +359,7 @@ describe('Domains', () => {
     );
     expect(headers.getByText(/Set-Cookie is not set here/)).toBeTruthy();
     fireEvent.click(headers.getByRole('button', { name: 'Remove Set-Cookie' }));
-    expect(headers.getByText('None of its own: it sends Plitzi’s.')).toBeTruthy();
+    expect(headers.getByText('No headers of its own. It sends Plitzi’s.')).toBeTruthy();
   });
 
   it('removes a domain only once asked again by its name, then goes back to the list', async () => {

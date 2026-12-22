@@ -222,7 +222,7 @@ describeTarget('builder', subject => {
     await expect(player).toHaveAttribute('aria-label', 'Playing Menu');
     await page.keyboard.press('ArrowDown');
     await expect
-      .poll(() => player.getByRole('region', { name: 'The page played' }).evaluate(stage => stage.scrollTop))
+      .poll(() => player.getByRole('region', { name: 'Page playing' }).evaluate(stage => stage.scrollTop))
       .toBeGreaterThan(0);
     await page.keyboard.press('ArrowRight');
     await expect(player).toHaveAttribute('aria-label', 'Playing Menu');
@@ -252,10 +252,10 @@ describeTarget('builder', subject => {
     await ground.click({ position: { x: 12, y: (box?.height ?? 24) - 12 } });
     await page
       .getByRole('toolbar', { name: 'Page Landing' })
-      .getByRole('button', { name: 'Into the space: a page or a component' })
+      .getByRole('button', { name: 'Add to the space, as a page or a component' })
       .click();
     const dialog = page.getByRole('region', { name: 'Make “Landing” a page of the space' });
-    await dialog.getByRole('button', { name: 'Make the page' }).click();
+    await dialog.getByRole('button', { name: 'Create page' }).click();
 
     await expect(dialog.getByRole('button', { name: 'Open the page' })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => sentOps(server)).toContain('converted');

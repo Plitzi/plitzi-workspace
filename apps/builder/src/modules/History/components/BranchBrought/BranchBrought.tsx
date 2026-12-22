@@ -20,7 +20,11 @@ const BranchBrought = ({ inherits }: BranchBroughtProps) => {
         {`From the branch ${inherits.branch}: ${String(count)} change${count === 1 ? '' : 's'}`}
       </summary>
       <ul className="mt-1 flex flex-col gap-0.5">
-        {inherits.more > 0 && <li className={MUTED}>{`${String(inherits.more)} earlier, not kept`}</li>}
+        {inherits.more > 0 && (
+          <li
+            className={MUTED}
+          >{`${String(inherits.more)} earlier ${inherits.more === 1 ? 'change was' : 'changes were'} not kept`}</li>
+        )}
         {inherits.changes.map(change => (
           <li key={change.seq} className="flex gap-2">
             <span className={clsx('w-10 shrink-0 font-mono', MUTED)} title={formatTime(change.at)}>

@@ -31,7 +31,7 @@ const ComponentDetails = ({ component }: ComponentDetailsProps) => {
       <ComponentPreview component={component} />
       <span className="text-ui-fg-subtle text-[11px] tracking-wider uppercase">Used in</span>
       {groups.length === 0 && (
-        <span className="text-ui-fg-subtle text-[11px]">Nothing places it yet: drag it onto a page to place it.</span>
+        <span className="text-ui-fg-subtle text-[11px]">Not used yet. Click it or drag it onto a page to add it.</span>
       )}
       {groups.map(group => (
         <UsageTreeGroup

@@ -13,11 +13,11 @@ const ExportLocked = ({ planName = 'Free', onPickJson }: ExportLockedProps) => (
     <div className="bg-primary-100 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300 flex h-11 w-11 items-center justify-center rounded-full">
       <i className="fa-solid fa-lock" />
     </div>
-    <h5 className="text-ui-fg text-sm font-semibold">Exporting as code is part of the paid plans</h5>
+    <h5 className="text-ui-fg text-sm font-semibold">Exporting as code is included in the paid plans</h5>
     <p className="text-ui-fg-subtle max-w-md text-sm">
-      The TypeScript that builds this space with @plitzi/sdk-authoring — ready to paste into your editor or keep in
-      version control. Your workspace is on the <b>{planName}</b> plan; upgrade it from the workspace’s billing to
-      export it. Your work is yours on every plan: its documents download as JSON.
+      The TypeScript that builds this space with @plitzi/sdk-authoring, ready to paste into your editor or keep in
+      version control. Your workspace is on the <b>{planName}</b> plan. To export the code, upgrade in the workspace’s
+      billing. On every plan, you can download your work as JSON.
     </p>
     <Button size="sm" intent="secondary" onClick={onPickJson}>
       Export as JSON

@@ -36,14 +36,14 @@ const ICONS: Record<SpaceMapResourceKind, string> = {
 
 /** What a resource of each kind is, said under its name when nothing more particular names it. */
 const SAYS: Record<SpaceMapResourceKind, string> = {
-  kv: 'What the space keeps: kv and lists',
-  settings: 'Changed by its people from its pages',
-  database: 'A database, by its credential',
-  connector: 'A connector’s records',
+  kv: 'What the space stores: key-value data and lists',
+  settings: 'Changed by its team from its pages',
+  database: 'A database, through its credential',
+  connector: 'Records read through a connector',
   email: 'Sent through a mail server',
   http: 'An outside service',
-  realtime: 'Messages to the pages listening',
-  tenants: 'The tenants it serves',
+  realtime: 'Messages to the pages that listen',
+  tenants: 'The tenants the space serves',
   accounts: 'Who is signed in, and their roles',
   code: 'The space’s own functions'
 };
@@ -86,10 +86,12 @@ const MapResourceNode = ({ entry, selected, onOpen }: MapResourceNodeProps) => {
         </div>
         {opens && (
           <div
-            className={clsx('flex shrink-0 items-center', { 'opacity-0 group-hover:opacity-100': !selected })}
+            className={clsx('flex shrink-0 items-center', {
+              'opacity-0 group-hover:opacity-100 focus-within:opacity-100': !selected
+            })}
             onPointerDown={keepPress}
           >
-            <button type="button" className={ACTION} title="Open where it is configured" onClick={handleOpen}>
+            <button type="button" className={ACTION} title="Open its settings" onClick={handleOpen}>
               <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" />
             </button>
           </div>
@@ -101,7 +103,7 @@ const MapResourceNode = ({ entry, selected, onOpen }: MapResourceNodeProps) => {
           <SitemapChip
             icon="fa-solid fa-pen"
             className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-            title="Actions that change it, send through it or call it to do something"
+            title="Actions that change it, send through it or call it"
           >
             {`${String(writtenBy)} write${writtenBy === 1 ? 's' : ''}`}
           </SitemapChip>

@@ -15,7 +15,7 @@ const RoleChip = ({ role, gone, onRemove }: RoleChipProps) => {
 
   return (
     <span
-      title={gone ? `The space has no role "${role}" now: a journey plays without it` : undefined}
+      title={gone ? `The space no longer has the role "${role}". Journeys play without it` : undefined}
       className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px]', {
         'bg-ui-raised text-ui-fg': !gone,
         'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300': gone
@@ -26,7 +26,7 @@ const RoleChip = ({ role, gone, onRemove }: RoleChipProps) => {
       {onRemove && (
         <button
           type="button"
-          title={`Take ${role} off`}
+          title={`Remove ${role}`}
           className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer"
           onClick={handleRemove}
         >

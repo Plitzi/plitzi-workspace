@@ -66,7 +66,7 @@ const WorkflowHeader = ({ flows, flowId = '', flowSummaries = {}, setFlowId }: W
           {currentSummary?.level && (
             <i
               className={clsx(WARNING_ICON[currentSummary.level], 'shrink-0')}
-              title={`This flow has ${currentSummary.count} step(s) with problems — open the flagged steps to fix them.`}
+              title={`This flow has ${currentSummary.count} ${currentSummary.count === 1 ? 'step' : 'steps'} with problems. Open the marked steps to fix them.`}
             />
           )}
         </div>

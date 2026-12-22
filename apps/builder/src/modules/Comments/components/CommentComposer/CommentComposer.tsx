@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { use, useCallback, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
@@ -35,6 +35,15 @@ const CommentComposer = ({ onClose, bare = false }: CommentComposerProps) => {
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
   const element = elementSelected ? elementOf({ flat, components }, elementSelected) : undefined;
+  const elementId = element?.id;
+  const section = useRef<HTMLElement>(null);
+
+  // Written as soon as the element is chosen: the click left the keyboard on the canvas, whose shortcuts took the words.
+  useEffect(() => {
+    if (elementId) {
+      section.current?.querySelector('textarea')?.focus();
+    }
+  }, [elementId]);
 
   const handleChange = useCallback((value: string) => setBody(value), []);
 
@@ -58,6 +67,7 @@ const CommentComposer = ({ onClose, bare = false }: CommentComposerProps) => {
 
   return (
     <section
+      ref={section}
       className={clsx('flex flex-col gap-2', { 'border-ui-line-strong bg-ui-panel rounded-lg border p-3': !bare })}
       aria-label="New comment"
     >
@@ -65,10 +75,9 @@ const CommentComposer = ({ onClose, bare = false }: CommentComposerProps) => {
         <span className="flex items-start gap-2.5">
           <i className="fa-solid fa-arrow-pointer text-primary-500 mt-0.5 text-sm" aria-hidden />
           <span className="flex flex-col gap-0.5">
-            <span className="text-ui-fg text-xs font-medium">Pick what the comment is about</span>
+            <span className="text-ui-fg text-xs font-medium">Choose what to comment on</span>
             <span className="text-ui-fg-muted text-[11px]">
-              Select an element on the canvas or in Layers to comment on it. The comment is pinned to it, as the canvas
-              shows it now.
+              Select an element on the canvas or in Layers. Your comment will be pinned to it as it looks now.
             </span>
           </span>
         </span>
@@ -82,7 +91,7 @@ const CommentComposer = ({ onClose, bare = false }: CommentComposerProps) => {
           <MentionTextArea
             id="comment-new"
             rows={3}
-            placeholder="What should change, and why — @ to mention someone"
+            placeholder="What should change, and why? Type @ to mention someone"
             value={body}
             onChange={handleChange}
           />

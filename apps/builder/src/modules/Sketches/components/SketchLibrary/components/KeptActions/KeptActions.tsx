@@ -18,7 +18,7 @@ const KeptActions = ({ id, name, onCopyCode, onDelete }: KeptActionsProps) => {
       <button
         type="button"
         aria-label={`Copy the code of ${name}`}
-        title="Copy its code: paste it in another sketch's library, of this space or another"
+        title="Copy its code, to paste it in the library of another sketch in any space"
         className="bg-ui-panel text-ui-fg-muted hover:text-ui-fg flex size-6 cursor-pointer items-center justify-center rounded-md text-xs shadow-sm"
         onClick={handleCopy}
       >
@@ -27,7 +27,7 @@ const KeptActions = ({ id, name, onCopyCode, onDelete }: KeptActionsProps) => {
       <button
         type="button"
         aria-label={`Delete ${name} from the library`}
-        title="Delete it from this sketch's library — ⌘Z brings it back"
+        title="Delete it from this sketch's library. ⌘Z brings it back"
         className="bg-ui-panel text-ui-fg-muted flex size-6 cursor-pointer items-center justify-center rounded-md text-xs shadow-sm hover:text-red-600 dark:hover:text-red-400"
         onClick={handleDelete}
       >

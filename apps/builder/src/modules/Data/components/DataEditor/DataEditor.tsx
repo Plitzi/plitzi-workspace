@@ -25,7 +25,7 @@ const DataEditor = ({ file, value, modified, problem, theme, onChange }: DataEdi
       </span>
       <span
         className="text-ui-fg-subtle flex min-w-0 shrink items-center gap-1.5 truncate text-[11px]"
-        title={problem ?? 'It reads as JSON'}
+        title={problem ?? 'Valid JSON'}
       >
         <span className={clsx('size-1.5 shrink-0 rounded-full', { 'bg-green-500': !problem, 'bg-red-500': problem })} />
         {problem ?? 'JSON'}

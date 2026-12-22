@@ -119,20 +119,24 @@ export type MapArrow = 'runs' | 'data' | 'leads' | 'redirect' | 'reads' | 'write
 
 export const MAP_ARROWS: { id: MapArrow; label: string; tone: string; dashed?: boolean }[] = [
   { id: 'runs', label: 'Runs, from a flow', tone: 'bg-primary-500 dark:bg-primary-400' },
-  { id: 'data', label: 'Reads, for its data', tone: 'bg-sky-500 dark:bg-sky-400' },
+  { id: 'data', label: 'Reads its data from', tone: 'bg-sky-500 dark:bg-sky-400' },
   { id: 'leads', label: 'Leads to', tone: 'bg-zinc-400 dark:bg-zinc-500' },
-  { id: 'redirect', label: 'Sends a stranger to', tone: 'border-zinc-400 dark:border-zinc-500', dashed: true },
+  { id: 'redirect', label: 'Sends signed-out visitors to', tone: 'border-zinc-400 dark:border-zinc-500', dashed: true },
   { id: 'reads', label: 'Reads from', tone: 'bg-emerald-500 dark:bg-emerald-400' },
-  { id: 'writes', label: 'Writes to, sends through', tone: 'bg-amber-500 dark:bg-amber-400' }
+  { id: 'writes', label: 'Writes to, or sends through', tone: 'bg-amber-500 dark:bg-amber-400' }
 ];
 
 export const MAP_LAYERS: { id: MapLayer; label: string; says: string }[] = [
-  { id: 'actions', label: 'Actions pages run', says: 'A flow’s step or a server provider’s data, from the page to it' },
+  {
+    id: 'actions',
+    label: 'Actions that pages run',
+    says: 'From the page to an action it runs, or to the action a server provider reads'
+  },
   {
     id: 'ownRuns',
-    label: 'Actions that run alone',
-    says: 'On a clock, from a webhook, on a tenant’s event — or never'
+    label: 'Actions that run on their own',
+    says: 'On a schedule, from a webhook, on a tenant event, or never'
   },
-  { id: 'navigation', label: 'Ways between pages', says: 'A link, a flow’s navigate, a redirect' },
-  { id: 'reach', label: 'What actions reach', says: 'Kept data, settings, email, outside services, the space’s code' }
+  { id: 'navigation', label: 'Links between pages', says: 'A link, a Navigate step or a redirect' },
+  { id: 'reach', label: 'What actions use', says: 'Kept data, settings, email, outside services, the space’s code' }
 ];

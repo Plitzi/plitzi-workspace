@@ -45,7 +45,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
       if (!checked.success) {
         return {
           done: false,
-          reason: `The page's name is 3 to 20 characters, its address letters, digits and hyphens: ${checked.error.issues
+          reason: `The page's name needs 3 to 20 characters, and its address only letters, digits and hyphens: ${checked.error.issues
             .map(issue => `${issue.path.join('.')} ${issue.message}`)
             .join('; ')}`
         };
@@ -55,7 +55,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
       if (taken.slugs.has(names.slug) || taken.ids.has(names.id)) {
         return {
           done: false,
-          reason: `A page of the space already answers at /${names.slug} or is named ${names.id}.`
+          reason: `The space already has a page at /${names.slug} or named ${names.id}.`
         };
       }
 
@@ -68,12 +68,12 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
 
       await eventBridge.emit('main', 'schemaAddPage', { ...names, pageFolder: '' });
       if (!(await whenHolds(() => Object.hasOwn(getSchema().flat, names.id)))) {
-        return { done: false, reason: 'The page could not be made: nothing of the sketch was written.' };
+        return { done: false, reason: 'The page could not be created. Nothing was changed.' };
       }
 
       const insertion = insertionOf(authored, names.id);
       if (!insertion) {
-        return { done: false, reason: 'The page was made empty: what converts held no element.' };
+        return { done: false, reason: 'The page is empty, because there was nothing to convert.' };
       }
 
       await eventBridge.emit(

@@ -64,7 +64,7 @@ describe('the Data panel', () => {
     await waitFor(() => expect(container.querySelector('.cm-content')?.textContent).toBe('[1, 2]'));
 
     expect(screen.getByText('/data/shop/products.json')).toBeDefined();
-    expect(screen.getByTitle('It reads as JSON')).toBeDefined();
+    expect(screen.getByTitle('Valid JSON')).toBeDefined();
     expect(screen.getByText('Save').closest('button')?.disabled).toBe(true);
   });
 

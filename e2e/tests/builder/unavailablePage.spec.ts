@@ -42,7 +42,7 @@ const space = () =>
   });
 
 const UNAVAILABLE =
-  'The unavailable page: drawn in a page’s place, sent with status 503, when the space cannot be served — in the cases its settings choose';
+  'The unavailable page: shown in place of a page, with status 503, when the space cannot be served. Its settings say in which cases';
 
 const SCENARIOS = [
   'The server cannot be reached',
@@ -77,8 +77,8 @@ describeTarget('builder', subject => {
 
     await row('Later').hover();
     await row('Later').getByRole('button', { name: 'Use as unavailable page' }).click();
-    await expect(page.getByText(/Back soon.{1,2} the unavailable page until now, goes back to being/)).toBeVisible();
-    await page.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(page.getByText(/Back soon.{1,2} the unavailable page until now, becomes an ordinary page again/)).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Use as unavailable page' }).click();
 
     await expect(row('Later').getByRole('img', { name: UNAVAILABLE })).toBeVisible();
     await expect(badge).toHaveCount(1);

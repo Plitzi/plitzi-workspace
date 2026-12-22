@@ -40,7 +40,7 @@ const MaintenanceBadge = ({ onOpen }: MaintenanceBadgeProps) => {
           id="header-maintenance"
           type="button"
           className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 self-center rounded-lg border border-amber-500/50 bg-amber-500/10 px-2.5 text-xs font-medium whitespace-nowrap text-amber-800 outline-none hover:bg-amber-500/20 focus-visible:ring-2 focus-visible:ring-amber-500 dark:text-amber-300"
-          title={`${words.title}\nOpens the Publish sheet's Maintenance tab, to end it.`}
+          title={`${words.title}\nClick to open the Maintenance tab and end it.`}
           onClick={onOpen}
         >
           <i className="fa-solid fa-person-digging text-[11px]" />

@@ -56,7 +56,7 @@ describeTarget('builder', subject => {
       const waits = page.getByLabel('Wait for its data');
       await expect(waits).toBeVisible();
       await expect(waits).toHaveValue('');
-      await expect(waits.locator('option')).toHaveText(['Up to 500 ms', 'Never — load after the page', 'Always']);
+      await expect(waits.locator('option')).toHaveText(['Up to 500 ms', 'Never: load it after the page', 'Always']);
       await capture(`server-provider-settings-${theme}`);
     }
 

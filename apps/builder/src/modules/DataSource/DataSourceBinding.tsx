@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import ContainerCollapsable from '@plitzi/plitzi-ui/ContainerCollapsable';
-import { get, upperFirst } from '@plitzi/plitzi-ui/helpers';
+import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { produce } from 'immer';
 import { useCallback, useEffect, useMemo, useState, Fragment } from 'react';
@@ -11,6 +11,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { StyleBindingsAllowed } from '@plitzi/sdk-shared/style';
 
 import BindingSelected from './BindingSelected';
+import { CATEGORY_NAMES } from './helpers/categoryNames';
 import BindingForm from './models/BindingForm';
 
 import type { Element, ElementBinding, BindingCategory } from '@plitzi/sdk-shared';
@@ -173,8 +174,8 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
       initialState: [
         { path: 'visibility', label: 'Visibility' },
         ...Object.keys(definition.styleSelectors).flatMap(styleSelector => [
-          { path: `styleSelectors.${styleSelector}`, label: `Style Selector - ${styleSelector}` },
-          { path: 'styleVariant', label: 'Style Variant' }
+          { path: `styleSelectors.${styleSelector}`, label: `Style selector: ${styleSelector}` },
+          { path: 'styleVariant', label: 'Style variant' }
         ])
       ]
     }),
@@ -184,7 +185,7 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
   if (Object.keys(sources).length === 0) {
     return (
       <div className="border-ui-line-strong text-ui-fg-muted m-3 rounded-sm border-2 border-dashed p-3 text-center">
-        Sources not found, Check if you have sources added
+        No sources found. Check that you have added a source.
       </div>
     );
   }
@@ -202,7 +203,7 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
             {i !== 0 && <div className="bg-ui-active h-0.5 w-full" />}
             <ContainerCollapsable collapsed={!binding.length}>
               <ContainerCollapsable.Header
-                title={upperFirst(fkey)}
+                title={CATEGORY_NAMES[fkey]}
                 className="w-full px-2"
                 placement="right"
                 iconCollapsed={<i className="fa-solid fa-chevron-right" />}

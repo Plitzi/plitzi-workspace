@@ -70,7 +70,10 @@ describe('useMovePages — moving in the Pages panel and its map', () => {
     moveElement('book', { site: 'space' });
     expect(lastWritten()).toMatchObject({ folder: '', tenant: 'none' });
     // Still in the salon's frame: said at once.
-    expect(addToast).toHaveBeenCalledWith(expect.stringContaining('still renders in "Salon frame"'), expect.anything());
+    expect(addToast).toHaveBeenCalledWith(
+      expect.stringContaining('still uses the layout "Salon frame"'),
+      expect.anything()
+    );
 
     moveElement('book', { site: 'shared' });
     expect(lastWritten()).not.toHaveProperty('tenant');

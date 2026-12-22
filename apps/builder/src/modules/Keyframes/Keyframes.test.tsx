@@ -79,7 +79,7 @@ describe('the keyframes panel', () => {
     fireEvent.change(name, { target: { value: 'rl-turn' } });
     fireEvent.blur(name);
 
-    expect(screen.getByText('.petal plays it by this name: change their animation first.')).toBeTruthy();
+    expect(screen.getByText('.petal plays it by this name. Change their animation first.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete rl-spin' }));
     await waitFor(() => {
       expect(written.calls()).toEqual([['styleRemoveKeyframes', 'rl-spin']]);
@@ -105,7 +105,7 @@ describe('the keyframes panel', () => {
     expect(screen.getByText('1 frame · Advanced style')).toBeTruthy();
     fireEvent.click(screen.getByText('rl-glow'));
 
-    expect(screen.getByText('Played by Advanced style.')).toBeTruthy();
+    expect(screen.getByText('Used by Advanced style.')).toBeTruthy();
   });
 
   // That CSS is the draft's: moved in on a branch, the branch would play it twice and the draft lose it.
@@ -115,7 +115,7 @@ describe('the keyframes panel', () => {
       panel(stored, '@keyframes rl-fall { to { top: 0 } }');
 
       expect(screen.queryByRole('button', { name: 'Edit rl-fall here' })).toBeNull();
-      expect(screen.getByText(/move them in from the draft/)).toBeTruthy();
+      expect(screen.getByText(/move them from the draft/)).toBeTruthy();
     } finally {
       workingBranch.name = undefined;
     }

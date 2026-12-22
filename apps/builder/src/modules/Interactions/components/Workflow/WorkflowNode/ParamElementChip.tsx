@@ -19,7 +19,7 @@ const ParamElementChip = ({ element, onRemove }: ParamElementChipProps) => {
           ? 'border-orange-300 text-orange-600 dark:border-orange-700 dark:text-orange-400'
           : 'border-ui-line-strong text-ui-fg'
       )}
-      title={element.missing ? 'No element has this id any more' : element.label}
+      title={element.missing ? 'There is no element with this id any more' : element.label}
     >
       {element.label}
       <button className="text-ui-fg-subtle cursor-pointer hover:text-red-500" onClick={handleRemove} title="Remove">

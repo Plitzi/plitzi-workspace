@@ -14,18 +14,21 @@ import useExploreInSketch from '@pmodules/Sketches/hooks/useExploreInSketch';
 
 import BuilderContextMenuItem from './BuilderContextMenuItem';
 import BuilderContextSubMenu from './BuilderContextSubMenu';
+import { frameScaleOf } from '../../helpers/canvasView';
 import { REUSE } from '../../helpers/reuse';
+import useDuplicate from '../../hooks/useDuplicate';
 import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
 import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
+import type { RefObject } from 'react';
+
 export type BuilderContextMenuProps = {
   width?: number;
-  iframeDOM?: HTMLIFrameElement | null;
-  zoom?: number;
-  getWindow?: () => Window | null;
+  /** The canvas, whose document is replaced each time it loads. */
+  frame: RefObject<HTMLIFrameElement | null>;
 };
 
-const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: BuilderContextMenuProps) => {
+const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => {
   const [getElement] = useBuilderStoreGetter(['schema.flat']);
   const [[elementSelected, setSelected]] = useBuilderStore(['elementSelected', 'setSelected']);
   const [element = undefined] = useBuilderStore(`schema.flat.${elementSelected}`);
@@ -36,6 +39,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   const [yPos, setYPos] = useState('0px');
   const [showMenu, setShowMenu] = useState(false);
   const { builderElementPermissions, builderHandler } = use(BuilderContext);
+  const { canDuplicate, duplicate } = useDuplicate();
   const saveAsComponent = useSaveAsComponent();
   const saveAsSnippet = useSaveAsSnippet();
   const { explore: exploreInSketch, exploreComponent } = useExploreInSketch();
@@ -48,9 +52,8 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   );
 
   const calculatePosition = useCallback(() => {
-    let innerHeight = 0;
-    let innerWidth = 0;
-    ({ innerHeight, innerWidth } = getWindow?.() ?? { innerHeight: 0, innerWidth: 0 });
+    // It stands over the builder, not in the page: the builder's window is what it has to stay in.
+    const { innerHeight, innerWidth } = window;
     let { x, y } = clickPosition;
     const separation = 5;
     if (x + separation + width > innerWidth) {
@@ -59,17 +62,12 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
 
     const height = get(ref.current, 'offsetHeight', 0);
     if (height && y + separation + height > innerHeight) {
-      y = y - separation - height;
-    }
-
-    if (zoom !== 1) {
-      x /= zoom;
-      y /= zoom;
+      y = Math.max(separation, y - separation - height);
     }
 
     setXPos(`${x}px`);
     setYPos(`${y}px`);
-  }, [clickPosition, getWindow, width, zoom]);
+  }, [clickPosition, width]);
 
   const handleContextMenu = useCallback(
     (e: MouseEvent) => {
@@ -82,14 +80,15 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
       }
 
       setShowMenu(true);
-      const iframeRect = iframeDOM?.getBoundingClientRect();
+      const iframeRect = frame.current?.getBoundingClientRect();
       if (!iframeRect) {
         return;
       }
 
-      setClickPosition({ x: iframeRect.left + e.clientX, y: iframeRect.top + e.clientY });
+      const scale = frameScaleOf(frame.current);
+      setClickPosition({ x: iframeRect.left + e.clientX * scale, y: iframeRect.top + e.clientY * scale });
     },
-    [iframeDOM]
+    [frame]
   );
 
   const handleClick = useCallback(() => {
@@ -101,20 +100,28 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   }, [showMenu]);
 
   useEffect(() => {
-    if (iframeDOM && iframeDOM.contentWindow) {
-      iframeDOM.contentWindow.document.addEventListener('click', handleClick);
-      window.document.addEventListener('click', handleClick);
-      iframeDOM.contentWindow.document.addEventListener('contextmenu', handleContextMenu);
-    }
+    const canvas = frame.current;
+    let page: Document | null | undefined;
+    const leave = (): void => {
+      page?.removeEventListener('click', handleClick);
+      page?.removeEventListener('contextmenu', handleContextMenu);
+    };
+    const listen = (): void => {
+      leave();
+      page = canvas?.contentDocument;
+      page?.addEventListener('click', handleClick);
+      page?.addEventListener('contextmenu', handleContextMenu);
+    };
+    listen();
+    canvas?.addEventListener('load', listen);
+    window.document.addEventListener('click', handleClick);
 
     return () => {
-      if (iframeDOM && iframeDOM.contentWindow) {
-        iframeDOM.contentWindow.document.removeEventListener('click', handleClick);
-        window.document.removeEventListener('click', handleClick);
-        iframeDOM.contentWindow.document.removeEventListener('contextmenu', handleContextMenu);
-      }
+      leave();
+      canvas?.removeEventListener('load', listen);
+      window.document.removeEventListener('click', handleClick);
     };
-  }, [handleClick, handleContextMenu, iframeDOM]);
+  }, [frame, handleClick, handleContextMenu]);
 
   useLayoutEffect(() => {
     if (ref.current && showMenu) {
@@ -183,7 +190,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
 
   const handleClickExplore = useCallback(async () => {
     setShowMenu(false);
-    const canvas = iframeDOM?.contentWindow?.document;
+    const canvas = frame.current?.contentDocument;
     if (!element || !rootPage || !canvas) {
       return;
     }
@@ -192,7 +199,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
     if (refused) {
       addToast(refused, { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
     }
-  }, [addToast, element, exploreInSketch, iframeDOM, rootPage]);
+  }, [addToast, element, exploreInSketch, frame, rootPage]);
 
   // The component an instance places, or the one an element of a component open on the canvas belongs to.
   const componentToExplore = !element
@@ -203,7 +210,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
 
   const handleClickExploreComponent = useCallback(async () => {
     setShowMenu(false);
-    const canvas = iframeDOM?.contentWindow?.document;
+    const canvas = frame.current?.contentDocument;
     if (!componentToExplore || !canvas) {
       return;
     }
@@ -212,16 +219,16 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
     if (refused) {
       addToast(refused, { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
     }
-  }, [addToast, componentToExplore, exploreComponent, iframeDOM]);
+  }, [addToast, componentToExplore, exploreComponent, frame]);
 
   const handleClickCopy = useCallback(() => {
-    iframeDOM?.contentWindow?.document.execCommand('copy');
-  }, [iframeDOM]);
+    frame.current?.contentDocument?.execCommand('copy');
+  }, [frame]);
 
   const handleClickDuplicate = useCallback(() => {
-    builderHandler('schemaCloneElement', elementSelected);
+    duplicate(elementSelected);
     setShowMenu(false);
-  }, [builderHandler, elementSelected]);
+  }, [duplicate, elementSelected]);
 
   const handleClickParent = useCallback(
     (e: React.MouseEvent, parentId: string) => {
@@ -260,9 +267,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
           position: 'fixed',
           top: yPos,
           left: xPos,
-          width,
-          transform: `scale(${1 / zoom})`,
-          transformOrigin: 'top left'
+          width
         }}
         size="custom"
       >
@@ -286,22 +291,26 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
         position: 'fixed',
         top: yPos,
         left: xPos,
-        width,
-        transform: `scale(${1 / zoom})`,
-        transformOrigin: 'top left'
+        width
       }}
       size="custom"
     >
       <Card.Body className="w-full">
         <div className="flex w-full flex-col">
-          <BuilderContextSubMenu onClick={handleClickParent} iframeDOM={iframeDOM} items={subMenuMemo} />
+          <BuilderContextSubMenu onClick={handleClickParent} items={subMenuMemo} />
           <div className="bg-ui-active my-1 h-px" />
           <BuilderContextMenuItem title="Copy element" shortcut={withModifier('C')} onClick={handleClickCopy}>
             <i className="fas fa-copy" />
           </BuilderContextMenuItem>
-          <BuilderContextMenuItem title="Duplicate element" onClick={handleClickDuplicate}>
-            <i className="far fa-clone" />
-          </BuilderContextMenuItem>
+          {canDuplicate(elementSelected) && (
+            <BuilderContextMenuItem
+              title="Duplicate element"
+              shortcut={withModifier('D')}
+              onClick={handleClickDuplicate}
+            >
+              <i className="far fa-clone" />
+            </BuilderContextMenuItem>
+          )}
           <BuilderContextMenuItem title="Open tools" onClick={handleClickTools}>
             <i className="fa-solid fa-sliders" />
           </BuilderContextMenuItem>

@@ -28,7 +28,7 @@ const KeepBlock = ({ page, ids, suggested, change }: KeepBlockProps) => {
         change([{ op: 'keepBlock', id: newSketchNodeId('block'), name: named, pageId: page.id, ids: [...ids] }])
           .length === 0
       ) {
-        setKept(`“${named}” is in the library (+), under Kept on this sketch.`);
+        setKept(`“${named}” is in the library (+), under “Saved in this sketch”.`);
         setName('');
       }
     },
@@ -45,7 +45,7 @@ const KeepBlock = ({ page, ids, suggested, change }: KeepBlockProps) => {
           <Input
             size="xs"
             aria-label="The block's name"
-            placeholder={`Name it — ${suggested}`}
+            placeholder={`Name it, e.g. ${suggested}`}
             value={name}
             maxLength={120}
             onChange={setName}
@@ -57,8 +57,8 @@ const KeepBlock = ({ page, ids, suggested, change }: KeepBlockProps) => {
           intent="primary"
           type="submit"
           iconPlacement="before"
-          aria-label="Keep as a block"
-          title="Keep it in this sketch's library, to put down again"
+          aria-label="Save as a block"
+          title="Save it in this sketch's library, to use it again"
         >
           <Button.Icon icon="fa-solid fa-check" />
         </Button>

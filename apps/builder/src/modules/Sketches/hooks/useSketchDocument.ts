@@ -214,7 +214,7 @@ const useSketchDocument = (
         const answer = await writeSketchAnswer(fetcher, sketchId, operations).catch(() => undefined);
         pending.current -= 1;
         if (!answer?.ok) {
-          setRefusal(answer ? answer.reason : 'The sketch could not be saved: it was read again.');
+          setRefusal(answer ? answer.reason : 'The sketch could not be saved, so its last saved version was loaded.');
           await load();
 
           return;

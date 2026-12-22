@@ -29,7 +29,7 @@ const ThreadAssignee = ({ thread }: ThreadAssigneeProps) => {
         size="xs"
         aria-label="Assigned to"
         className="min-w-0 grow"
-        title="Who is to answer it: they hear of it by mail"
+        title="Who should answer it. They are told by email"
         value={current === undefined ? '' : String(current)}
         onChange={handleChange}
       >

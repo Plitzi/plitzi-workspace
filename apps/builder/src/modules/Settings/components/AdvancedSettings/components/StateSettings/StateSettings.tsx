@@ -20,27 +20,27 @@ const KEY_FIELDS: { setting: StateKeySetting; label: string; description: string
   {
     setting: 'transientState',
     label: 'Never keep',
-    description: 'What a visit uses and forgets — a filter, a step of a tour.',
+    description: 'What only matters during a visit, such as a filter or a step of a tour.',
     placeholder: 'filter, tourStep, panelOpen'
   },
   {
     setting: 'keptState',
     label: 'Keep only',
-    description: 'The opposite: only these are kept. Say one of the two.',
+    description: 'The opposite: only these are kept. Fill in one of the two.',
     placeholder: 'dismissedNotice'
   },
   {
     setting: 'paintedState',
-    label: 'Drawn on the server',
+    label: 'Used by the server',
     description:
-      'For what the first paint shows — the tool a toolbar shows, a name in an avatar. Kept in a cookie too, so a page arrives with them. Small values only.',
+      'For what shows as soon as the page loads, such as a name in an avatar. They are also kept in a cookie, so use small values only.',
     placeholder: 'toolPick, name'
   },
   {
     setting: 'browserState',
-    label: 'The browser’s, whoever signs in',
+    label: 'Kept for the browser',
     description:
-      'A choice made of the browser, not of a person — the cookie consent. The rest goes when somebody else signs in; these stay.',
+      'For choices about the browser and not the person, such as cookie consent. When somebody else signs in, these stay and the rest is cleared.',
     placeholder: 'consent'
   }
 ];
@@ -102,7 +102,7 @@ const StateSettings = () => {
     <ViewSection id="state" title="State" rows>
       <SettingRow
         label="Keep the page’s state between visits"
-        description="What Set State steps write stays when the page is opened again."
+        description="What Set State steps save is still there when the page is opened again."
         htmlFor="keepState"
       >
         <div className="flex justify-end">
@@ -112,12 +112,12 @@ const StateSettings = () => {
       {keepState && (
         <SettingRow
           label="Kept"
-          description="Across tabs and visits, or only while the tab stays open."
+          description="Across tabs and visits, or only while the tab is open."
           htmlFor="stateStorage"
         >
           <Select size="sm" id="stateStorage" name="stateStorage" value={stateStorage} onChange={handleStorage}>
             <option value="localStorage">Across visits</option>
-            <option value="sessionStorage">While the tab stays open</option>
+            <option value="sessionStorage">While the tab is open</option>
           </Select>
         </SettingRow>
       )}

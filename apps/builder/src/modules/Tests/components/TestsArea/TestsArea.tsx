@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import StatTiles from '@pmodules/App/components/StatTiles';
 
@@ -88,6 +89,8 @@ const TestsArea = ({
   );
   const passing = flows.filter(each => states[each.id]?.state === 'passed').length;
   const unitTotal = (answer?.unitPassed ?? 0) + (answer?.unitFailed ?? 0);
+  // Numbers for what there is to count: four zeros and a "0 of 0 ready" took the page's room to say nothing.
+  const counted = flows.length + unitTotal > 0;
   const running = plays.findIndex(each => each?.state === 'running' || each?.state === 'next');
   const playingFlow = flows.find(each => states[each.id]?.state === 'playing');
   // One play at a time per space: while one is heard playing, the server would refuse another.
@@ -103,9 +106,11 @@ const TestsArea = ({
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
-            <h4>“{flow?.title || 'This journey'}” has changes that are not saved. They are lost if you leave it.</h4>
+            <h4>“{flow?.title || 'This journey'}” has unsaved changes. They will be lost if you leave.</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Leave', true),
+        { size: 'sm' }
       ),
     [dirty, flow?.title, showDialog]
   );
@@ -133,9 +138,11 @@ const TestsArea = ({
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
-            <h4>“{title}” stops being played at the next snapshot. Remove it?</h4>
+            <h4>“{title}” will no longer be played from the next version on. Remove it?</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
       if (sure) {
         setProblem(await remove(id));
@@ -151,16 +158,18 @@ const TestsArea = ({
 
   // What is happening, in a line: the builder's own way of saying what a terminal would print.
   const now = checking
-    ? 'Click what must show on the page: its words become a check.'
+    ? 'Click what must be on the page. Its text becomes a check.'
     : mode === 'recording'
       ? `Recording “${flow?.title || 'a new journey'}”: each click and each thing typed on the page becomes a step.`
       : playingAll
-        ? `Playing every journey in turn${playingFlow ? ` · “${playingFlow.title || playingFlow.id}”` : ''}`
+        ? `Playing all journeys, one by one${playingFlow ? ` · “${playingFlow.title || playingFlow.id}”` : ''}`
         : mode === 'playing'
-          ? `${paused ? 'Held at' : 'Playing'} “${flow?.title || 'the journey'}” · step ${String(Math.max(running, 0) + 1)} of ${String(flow?.steps.length ?? 0)}`
+          ? `${paused ? 'Paused at' : 'Playing'} “${flow?.title || 'the journey'}” · step ${String(Math.max(running, 0) + 1)} of ${String(flow?.steps.length ?? 0)}`
           : outcome
             ? outcome.said
-            : 'Choose a journey to see it on the page, or play them all.';
+            : flows.length === 0
+              ? 'No journeys to play yet. Press + next to the journeys to create the first one.'
+              : 'Choose a journey to see it on the page, or play them all.';
 
   return (
     <div className="flex min-h-0 grow flex-col gap-4 overflow-hidden px-5 py-4">
@@ -208,33 +217,35 @@ const TestsArea = ({
           </Button>
         )}
       </div>
-      <StatTiles
-        className="shrink-0"
-        tiles={[
-          {
-            value: String(passing),
-            of: `/${String(flows.length)}`,
-            label: 'Journeys pass',
-            ...(flows.some(each => states[each.id]?.state === 'failed')
-              ? { tone: 'danger' as const }
-              : passing > 0 && passing === flows.length
-                ? { tone: 'success' as const }
-                : {})
-          },
-          { value: String(log.length), label: 'Steps played' },
-          {
-            value: String(answer?.unitPassed ?? 0),
-            of: `/${String(unitTotal)}`,
-            label: 'Element checks pass',
-            ...(answer && answer.unitFailed > 0 ? { tone: 'danger' as const } : {})
-          },
-          {
-            value: playedMs === undefined ? '—' : (playedMs / 1000).toFixed(1),
-            ...(playedMs === undefined ? {} : { of: ' s' }),
-            label: 'Last play'
-          }
-        ]}
-      />
+      {counted && (
+        <StatTiles
+          className="shrink-0"
+          tiles={[
+            {
+              value: String(passing),
+              of: `/${String(flows.length)}`,
+              label: 'Journeys pass',
+              ...(flows.some(each => states[each.id]?.state === 'failed')
+                ? { tone: 'danger' as const }
+                : passing > 0 && passing === flows.length
+                  ? { tone: 'success' as const }
+                  : {})
+            },
+            { value: String(log.length), label: 'Steps played' },
+            {
+              value: String(answer?.unitPassed ?? 0),
+              of: `/${String(unitTotal)}`,
+              label: 'Element checks pass',
+              ...(answer && answer.unitFailed > 0 ? { tone: 'danger' as const } : {})
+            },
+            {
+              value: playedMs === undefined ? '—' : (playedMs / 1000).toFixed(1),
+              ...(playedMs === undefined ? {} : { of: ' s' }),
+              label: 'Last play'
+            }
+          ]}
+        />
+      )}
       {/* The page and the flow chosen, one above the other; the flows beside them, the whole height. */}
       <div className="flex min-h-0 grow gap-4">
         <div className="flex min-w-0 grow flex-col gap-4">

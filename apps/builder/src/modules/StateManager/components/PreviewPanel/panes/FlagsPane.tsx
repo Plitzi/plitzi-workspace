@@ -16,11 +16,11 @@ const reasonOf = (resolution: FlagResolution | undefined): string => {
   }
 
   if (resolution.layer === 'qa') {
-    return 'forced here';
+    return 'set here';
   }
 
   if (resolution.rollout) {
-    return 'its rollout';
+    return 'from its rollout';
   }
 
   return resolution.rule === undefined ? 'its default' : `rule ${String(resolution.rule + 1)}`;
@@ -43,7 +43,7 @@ const FlagsPane = () => {
   if (names.length === 0) {
     return (
       <p className="text-ui-fg-subtle px-1 text-[11px]">
-        This space declares no feature flag. Add one in Feature flags to switch it here.
+        This space has no feature flags. Add one in Feature flags to try it here.
       </p>
     );
   }

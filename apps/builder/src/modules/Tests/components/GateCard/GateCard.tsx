@@ -10,19 +10,24 @@ export type GateCardProps = {
 };
 
 /**
- * The rule the tests are kept for, said where they are: a snapshot and a publish wait for every flow and every element
+ * The rule the tests are kept for, said where they are: a version and a publish wait for every flow and every element
  * check — and how many stand ready now.
  */
 const GateCard = ({ ready, total, flowsNeedLook, checksNeedLook, onChecks, onShowFlow }: GateCardProps) => (
   <section
-    aria-label="Before a snapshot or a publish"
+    aria-label="Before saving a version or publishing"
     className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-1 rounded-xl border px-4 py-3"
   >
-    <span className="text-ui-fg text-[13px] font-semibold">Before a snapshot or a publish</span>
+    <span className="text-ui-fg text-[13px] font-semibold">Before saving a version or publishing</span>
     <span className="text-ui-fg text-sm font-medium">Every journey and every element check must pass.</span>
     <div className="flex items-baseline gap-2">
-      <span className="text-ui-fg text-2xl leading-none font-semibold tabular-nums">{ready}</span>
-      <span className="text-ui-fg-subtle text-xs">of {total} ready, as last played</span>
+      {total > 0 && (
+        <>
+          <span className="text-ui-fg text-2xl leading-none font-semibold tabular-nums">{ready}</span>
+          <span className="text-ui-fg-subtle text-xs">of {total} passed in their last play</span>
+        </>
+      )}
+      {total === 0 && <span className="text-ui-fg-subtle text-xs">There are none yet, so nothing stops you.</span>}
       <button
         type="button"
         className="text-primary-text ml-auto cursor-pointer text-xs font-medium hover:underline"
@@ -39,9 +44,9 @@ const GateCard = ({ ready, total, flowsNeedLook, checksNeedLook, onChecks, onSho
       >
         <i className="fa-solid fa-circle-exclamation" />
         {flowsNeedLook.length === 1
-          ? '1 journey needs a look'
-          : `${String(flowsNeedLook.length)} journeys need a look`}{' '}
-        — show it
+          ? '1 journey needs attention'
+          : `${String(flowsNeedLook.length)} journeys need attention`}{' '}
+        . Show it
       </button>
     )}
     {checksNeedLook > 0 && (
@@ -52,9 +57,9 @@ const GateCard = ({ ready, total, flowsNeedLook, checksNeedLook, onChecks, onSho
       >
         <i className="fa-solid fa-circle-exclamation" />
         {checksNeedLook === 1
-          ? '1 element check needs a look'
-          : `${String(checksNeedLook)} element checks need a look`}{' '}
-        — see it
+          ? '1 element check needs attention'
+          : `${String(checksNeedLook)} element checks need attention`}{' '}
+        . See it
       </button>
     )}
   </section>

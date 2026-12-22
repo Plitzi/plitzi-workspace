@@ -1,5 +1,4 @@
 import Flex from '@plitzi/plitzi-ui/Flex';
-import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import clsx from 'clsx';
@@ -8,6 +7,8 @@ import { useCallback, useMemo, use } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { attributesAsType, notFoundPageIn, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+import RowAction from '@pmodules/App/components/RowAction';
 
 import { nameOf, SOLE_PAGES } from './solePages';
 import { useSetSolePage } from './useSetSolePage';
@@ -59,7 +60,7 @@ const ItemActions = ({
       }
 
       if (defaultPage) {
-        addToast('This page is already home page', {
+        addToast('This page is already the home page', {
           appeareance: 'info',
           autoDismiss: true,
           placement: 'top-right'
@@ -74,12 +75,11 @@ const ItemActions = ({
         </Modal.Header>,
         <Modal.Body>
           <div className="px-4 py-2">
-            <h4>Do you want to mark this page as home page ?</h4>
+            <h4>Do you want to make this page the home page?</h4>
           </div>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Set as home page', id, 'primary'),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -118,20 +118,19 @@ const ItemActions = ({
         <Modal.Body>
           <div className="flex flex-col gap-2 px-4 py-2 text-sm">
             <p>
-              &ldquo;{name}&rdquo; will answer every address no other page does {place}, sent with status 404. Its own
-              address stops existing.
+              &ldquo;{name}&rdquo; will be shown at every address with no page of its own {place}, with status 404. It
+              will no longer have an address of its own.
             </p>
             {previousPage && (
               <p>
-                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the 404 page until now, gets the address &ldquo;
+                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the current 404 page, will be at &ldquo;
                 {previousSlug}&rdquo;.
               </p>
             )}
           </div>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Use as 404 page', id, 'primary'),
+        { size: 'sm' }
       );
 
       if (!response) {
@@ -204,14 +203,13 @@ const ItemActions = ({
 
       const response = await showDialog(
         <Modal.Header>
-          <h4>{`Remove ${type === 'page' ? 'Page' : 'Layout'}`}</h4>
+          <h4>{`Remove ${type === 'page' ? 'page' : 'layout'}`}</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>{`Remove this ${type === 'page' ? 'page' : 'layout'}?`}</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Remove', id),
+        { size: 'sm' }
       );
 
       if (!response) {
@@ -238,71 +236,28 @@ const ItemActions = ({
     >
       {/* The home, the 404, maintenance and unavailable pages are four pages (`page-catch-all-default`,
           `maintenance-page-role`): none is offered to become another. */}
+      {ordinary && <RowAction icon="fas fa-home" title="Set as home page" onClick={handleClickSetHome} />}
+      {ordinary && <RowAction icon="fa-solid fa-signs-post" title="Use as 404 page" onClick={handleClickSetNotFound} />}
       {ordinary && (
-        <Icon
-          size="xs"
-          cursor="pointer"
-          intent="primary"
-          icon="fas fa-home"
-          title="Set as home page"
-          onClick={handleClickSetHome}
-        />
-      )}
-      {ordinary && (
-        <Icon
-          size="xs"
-          cursor="pointer"
-          intent="primary"
-          icon="fa-solid fa-signs-post"
-          title="Use as 404 page"
-          aria-label="Use as 404 page"
-          role="button"
-          onClick={handleClickSetNotFound}
-        />
-      )}
-      {ordinary && (
-        <Icon
-          size="xs"
-          cursor="pointer"
-          intent="primary"
+        <RowAction
           icon={SOLE_PAGES.maintenance.icon}
           title="Use as maintenance page"
-          aria-label="Use as maintenance page"
-          role="button"
           onClick={handleClickSetMaintenance}
         />
       )}
       {ordinary && (
-        <Icon
-          size="xs"
-          cursor="pointer"
-          intent="primary"
+        <RowAction
           icon={SOLE_PAGES.unavailable.icon}
           title="Use as unavailable page"
-          aria-label="Use as unavailable page"
-          role="button"
           onClick={handleClickSetUnavailable}
         />
       )}
       <Flex gap={2} items="center">
-        {zoom && (
-          <Icon
-            size="xs"
-            icon="fa-solid fa-magnifying-glass-minus"
-            cursor="pointer"
-            title="Zoom out"
-            onClick={onZoom}
-          />
-        )}
-        {!zoom && (
-          <Icon size="xs" icon="fa-solid fa-magnifying-glass-plus" cursor="pointer" title="Zoom in" onClick={onZoom} />
-        )}
-        <Icon
-          size="xs"
+        {zoom && <RowAction icon="fa-solid fa-magnifying-glass-minus" title="Zoom out" onClick={onZoom} />}
+        {!zoom && <RowAction icon="fa-solid fa-magnifying-glass-plus" title="Zoom in" onClick={onZoom} />}
+        <RowAction
+          danger
           icon="fas fa-trash-alt"
-          intent="custom"
-          className="text-ui-fg-subtle hover:text-red-500"
-          cursor="pointer"
           title={type === 'page' ? 'Remove page' : 'Remove layout'}
           onClick={handleClickRemove}
         />

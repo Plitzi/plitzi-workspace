@@ -2,6 +2,7 @@ import { createContext } from 'react';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
 import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
+import type { CanvasZoom } from '@pmodules/Builder/helpers/canvasView';
 import type { Dispatch, SetStateAction } from 'react';
 
 /** A snapshot: of an environment, at its revision, said by its title ("Version 4 of production"). */
@@ -58,8 +59,12 @@ export type AppContextValue = {
    * a first visit's — drawn anew.
    */
   newVisitor: () => void;
-  zoom: number;
-  setZoom: Dispatch<SetStateAction<number>>;
+  /** How large the canvas is drawn: fitted to its room, or a size chosen — the person's, or whom they follow's. */
+  zoom: CanvasZoom;
+  /** The person's own choice, kept across visits. */
+  setZoom: (zoom: CanvasZoom) => void;
+  /** Draws the canvas at the zoom of whom is followed, until the person picks one: never kept as theirs. */
+  followZoom: (zoom: number) => void;
   displayMode: DisplayMode;
   setDisplayMode: Dispatch<SetStateAction<DisplayMode>>;
   mobilePreview: boolean;
@@ -68,6 +73,8 @@ export type AppContextValue = {
   functionsWorkerUrl: string;
   /** Where the SDK's icon sheet is served, for the canvases to link; empty when the host serves none. */
   sdkIconsStylePath: string;
+  /** Where this deployment's docs are; empty when the host says none. */
+  docsUrl: string;
 };
 
 const appContextDefaultValue: AppContextValue = {} as AppContextValue;

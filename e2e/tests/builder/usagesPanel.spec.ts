@@ -1,6 +1,7 @@
 import { authorSpace, container, styles, text } from '@plitzi/sdk-authoring';
 
 import { describeTarget, expect, test } from '../../fixtures';
+import { openPanel } from '../../helpers/panels';
 
 /**
  * The Usages panel: its kinds as tabs that say how many there are, and a long list narrowed and ordered rather than
@@ -38,9 +39,9 @@ describeTarget('builder', subject => {
   test('says its kinds as tabs, and narrows and orders a list instead of scrolling it', async ({ page, capture }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Usages', exact: true }).click({ timeout: 60_000 });
+    await openPanel(page, 'Usages');
 
-    const kinds = page.getByRole('tablist', { name: 'What to find the uses of' });
+    const kinds = page.getByRole('tablist', { name: 'Find the uses of' });
     await expect(kinds.getByRole('tab')).toHaveCount(4);
     await kinds.getByRole('tab', { name: /Classes/ }).click();
     await expect(kinds.getByRole('tab', { name: /Classes/ })).toHaveAttribute('aria-selected', 'true');

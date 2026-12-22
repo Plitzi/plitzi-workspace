@@ -34,7 +34,7 @@ const DesignSystemSettings = () => {
   return (
     <ViewPage
       title="Design system"
-      description="Variables, classes, tokens, fonts and components: what every page is made of."
+      description="Variables, classes, tokens, fonts and components: the building blocks of every page."
     >
       {refused && <Notice tone="caution">{refused}</Notice>}
       {state && !state.gate.included && (
@@ -42,13 +42,13 @@ const DesignSystemSettings = () => {
           tone="info"
           {...(state.gate.upgradeUrl ? { link: { href: state.gate.upgradeUrl, label: 'See the plans' } } : {})}
         >
-          A locked design system comes with {state.gate.requires ?? 'a higher plan'}
-          {state.locked ? '; it is kept locked here, and not held until then.' : '.'}
+          Locking the design system is included in {state.gate.requires ?? 'a higher plan'}
+          {state.locked ? '. The setting is kept here, but has no effect until then.' : '.'}
         </Notice>
       )}
       <ViewSection
         title="Lock"
-        description="Locked, only who may change the design system does; everyone else uses it, and asks for a change in a comment."
+        description="When locked, only people with permission can change the design system. Everyone else can use it, and ask for changes in a comment."
       >
         <Checkbox
           size="xs"
@@ -60,16 +60,16 @@ const DesignSystemSettings = () => {
         />
         {state && (
           <p className="text-ui-fg-muted text-xs">
-            Who may change it:{' '}
+            Who can change it:{' '}
             {state.editors.length > 0
               ? state.editors.map(person => `@${person.name}`).join(', ')
-              : 'nobody yet — give someone Design lead'}
+              : 'nobody yet. Give someone the Design lead role'}
             .
           </p>
         )}
         <p className="text-ui-fg-muted text-xs">
-          For a big change, make it on a branch: share it with its preview link, compare it with the draft, and merge it
-          once it is approved.
+          Make big changes on a branch: share its preview link, compare it with the draft, and merge it once it is
+          approved.
         </p>
       </ViewSection>
     </ViewPage>

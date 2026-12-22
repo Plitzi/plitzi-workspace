@@ -3,8 +3,8 @@ const NeedsLook = ({ problems }: { problems: readonly string[] }) =>
   problems.length > 0 ? (
     <i
       role="img"
-      aria-label={`Needs a look: ${problems.join(' ')}`}
-      title={`Needs a look — ${problems.join(' ')}`}
+      aria-label={`Needs attention: ${problems.join(' ')}`}
+      title={`Needs attention: ${problems.join(' ')}`}
       className="fa-solid fa-circle-exclamation shrink-0 text-sm text-amber-500"
     />
   ) : null;

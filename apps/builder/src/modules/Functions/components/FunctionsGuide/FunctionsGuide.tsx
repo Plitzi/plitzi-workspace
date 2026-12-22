@@ -11,7 +11,7 @@ const FunctionsGuide = ({ hasTasks }: FunctionsGuideProps) => (
     </span>
     {!hasTasks && (
       <span className="text-ui-fg-muted text-sm">
-        Add a task with + in Tasks, or write one in <code>defineFunctions</code>: it shows up here as you type.
+        Add a task with + in Tasks, or write one in <code>defineFunctions</code>. It appears here as you type.
       </span>
     )}
     {hasTasks && <span className="text-ui-fg-muted text-sm">Pick a task to set its time limit and test it.</span>}

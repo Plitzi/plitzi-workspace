@@ -37,7 +37,7 @@ const Usages = () => {
   return (
     <div className="flex h-full min-h-0 w-full grow basis-0 flex-col">
       <div className="px-2 pt-2">
-        <ViewTabs label="What to find the uses of" tabs={tabs} selected={category} onSelect={handleCategory} dense />
+        <ViewTabs label="Find the uses of" tabs={tabs} selected={category} onSelect={handleCategory} dense />
       </div>
       <UsageList key={category} category={category} items={index[category]} />
     </div>

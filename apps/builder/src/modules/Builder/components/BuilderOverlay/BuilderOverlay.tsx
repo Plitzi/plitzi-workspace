@@ -17,7 +17,6 @@ export type BuilderOverlayProps = {
   displayMode?: DisplayMode;
   baseElementId: string;
   refIframe: RefObject<HTMLIFrameElement | null>;
-  zoom?: number;
   isCollaborator?: boolean;
   color?: string;
   collaboratorName?: string;
@@ -30,11 +29,13 @@ const BuilderOverlay = ({
   displayMode = 'desktop',
   baseElementId,
   refIframe,
-  zoom = 1,
   isCollaborator = false,
   color,
   collaboratorName = ''
 }: BuilderOverlayProps) => {
+  // Kept on its element as the page moves under it. What the person points at is drawn anew with the pointer; what a
+  // collaborator does stays put while this canvas is resized and scrolled, and was left where the page had been.
+  const follows = mode === 'select' || isCollaborator;
   const [element = undefined] = useBuilderStore(`schema.flat.${id}`);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const rootContainerRef = useRef<HTMLDivElement | null>(null);
@@ -47,6 +48,7 @@ const BuilderOverlay = ({
     scrollY: 0,
     innerHeight: 0,
     innerWidth: 0,
+    scale: 1,
     rounded: { width: 0, height: 0 }
   });
   const { eventBridge } = use(EventBridgeContext);
@@ -62,7 +64,7 @@ const BuilderOverlay = ({
         return undefined;
       }
 
-      const container = processContainer(elementDOM, refIframe.current, zoom);
+      const container = processContainer(elementDOM, refIframe.current);
       if (!container) {
         return undefined;
       }
@@ -75,7 +77,7 @@ const BuilderOverlay = ({
 
       return container;
     },
-    [refIframe, zoom]
+    [refIframe]
   );
 
   const handleProcessContainer = useCallback(
@@ -85,9 +87,15 @@ const BuilderOverlay = ({
         return;
       }
 
-      const { width, height, x, y } = container;
+      const { width, height, x, y, scale } = container;
       setContainer(state => {
-        if (state.width === width && state.height === height && state.x === x && state.y === y) {
+        if (
+          state.width === width &&
+          state.height === height &&
+          state.x === x &&
+          state.y === y &&
+          state.scale === scale
+        ) {
           return state;
         }
 
@@ -140,7 +148,7 @@ const BuilderOverlay = ({
 
   useEffect(() => {
     const elementDOM = overlayProps.elementDOM;
-    if (!elementDOM || mode !== 'select') {
+    if (!elementDOM || !follows) {
       return undefined;
     }
 
@@ -211,10 +219,17 @@ const BuilderOverlay = ({
       targetDocument.removeEventListener('transitionend', onAnimationEnd, true);
       targetDocument.removeEventListener('transitioncancel', onAnimationEnd, true);
     };
-  }, [mode, overlayProps.elementDOM, refIframe, handleProcessContainer, positionRoot, throttledHandleProcessContainer]);
+  }, [
+    follows,
+    overlayProps.elementDOM,
+    refIframe,
+    handleProcessContainer,
+    positionRoot,
+    throttledHandleProcessContainer
+  ]);
 
   useEffect(() => {
-    if (mode !== 'select') {
+    if (!follows) {
       return;
     }
 
@@ -239,11 +254,11 @@ const BuilderOverlay = ({
     };
 
     return eventBridge.listen(['styleAddSelector', 'styleUpdateSelector'], handler);
-    // `mode` too: a listener added in another mode was never taken away, and one never added when select was entered.
-  }, [eventBridge, mode, handleProcessContainer, overlayProps.elementDOM]);
+    // `follows` too: a listener added in another mode was never taken away, and one never added when select was entered.
+  }, [eventBridge, follows, handleProcessContainer, overlayProps.elementDOM]);
 
   useEffect(() => {
-    if (!overlayProps.element || overlayProps.elementDOM || mode !== 'select') {
+    if (!overlayProps.element || overlayProps.elementDOM || !follows) {
       return;
     }
 
@@ -268,7 +283,7 @@ const BuilderOverlay = ({
     return () => {
       clearInterval(retryHandler);
     };
-  }, [id, overlayProps.element, overlayProps.elementDOM, getElementDOM, mode, element, handleProcessContainer]);
+  }, [id, overlayProps.element, overlayProps.elementDOM, getElementDOM, follows, element, handleProcessContainer]);
 
   if (!overlayProps.element || !overlayProps.elementDOM) {
     return undefined;
@@ -282,7 +297,6 @@ const BuilderOverlay = ({
           refIframe={refIframe}
           displayMode={displayMode}
           container={container}
-          zoom={zoom}
           hideActions={hideActions}
           isCollaborator={isCollaborator}
           color={color}

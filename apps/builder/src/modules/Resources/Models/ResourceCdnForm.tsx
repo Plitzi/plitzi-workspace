@@ -56,11 +56,11 @@ const ResourceCdnForm = ({ onSubmit, onClose }: ResourceCdnFormProps) => {
         <CdnBucketFields provider={provider} visibility={visibility} />
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Add provider
         </Button>
       </Form.Footer>
     </Form>

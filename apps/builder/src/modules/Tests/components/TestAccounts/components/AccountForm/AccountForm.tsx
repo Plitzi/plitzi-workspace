@@ -86,7 +86,7 @@ const AccountForm = ({ account, taken, spaceRoles, onSave, onCancel }: AccountFo
         )}
         {spaceRoles.length === 0 && (
           <p className="text-ui-fg-subtle text-[11px]">
-            The space declares no visitor roles: the account is signed in with none.
+            The space has no visitor roles, so the account is signed in without one.
           </p>
         )}
         {offered.length > 0 && (

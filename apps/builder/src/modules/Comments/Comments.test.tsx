@@ -159,15 +159,16 @@ describe('Comments', () => {
 
     expect(screen.getByText('No comments yet')).toBeTruthy();
     compose();
-    expect(screen.getByText('Pick what the comment is about')).toBeTruthy();
+    expect(screen.getByText('Choose what to comment on')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText('Pick what the comment is about')).toBeNull();
+    expect(screen.queryByText('Choose what to comment on')).toBeNull();
   });
 
   it('comments on the element selected, as the canvas shows it now, from the top of the list', async () => {
     draw('hero', []);
     compose();
 
+    expect(document.activeElement).toBe(screen.getByLabelText(/Comment on/));
     fireEvent.change(screen.getByLabelText(/Comment on/), { target: { value: 'Make it warmer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Comment' }));
 
@@ -278,7 +279,7 @@ describe('Comments', () => {
     draw(undefined, [guestThread]);
     openThread(/Too small/);
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.getByText(/until someone who moderates the comments approves it/)).toBeTruthy();
+    expect(screen.getByText(/until someone who moderates comments approves it/)).toBeTruthy();
 
     cleanup();
     draw(undefined, [thread('a', 'hero', 'open'), guestThread], vi.fn(), true, true);
@@ -358,7 +359,7 @@ describe('Comments', () => {
     expect(screen.getByRole('button', { name: /2 threads · 5 comments/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Copy the link for / })).toBeTruthy();
     // Revoking is in the link's menu: copying is what a row is for, removing it rare and asked first.
-    fireEvent.click(screen.getByRole('button', { name: 'More for the link for Acme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Acme’s link' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Revoke/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Revoke and delete its 2 threads' }));
     await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));

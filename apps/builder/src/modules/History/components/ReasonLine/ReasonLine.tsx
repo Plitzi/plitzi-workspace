@@ -7,7 +7,7 @@ export type ReasonLineProps = {
 const ReasonLine = ({ reason }: ReasonLineProps) => (
   <span className="text-ui-fg-muted flex min-w-0 items-baseline gap-1.5 text-xs italic">
     <i className="fa-solid fa-quote-left w-3 shrink-0 text-center text-[10px] not-italic" aria-hidden />
-    <span className="min-w-0 break-words" title="Why, as its author said it">
+    <span className="min-w-0 break-words" title="The author’s reason">
       {reason}
     </span>
   </span>

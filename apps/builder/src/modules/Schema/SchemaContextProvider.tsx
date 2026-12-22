@@ -158,14 +158,19 @@ const SchemaContextProvider = ({
 
       dispatchSchema({
         type: SchemaActions.SCHEMA_ADD_ELEMENT,
-        to: targetId ?? get(elements, 'item.definition.parentId', ''),
+        // Beside the original, where a copy is looked for — not at the end of what holds it.
+        to: targetId ?? elementId,
         data: elements.item,
-        dropPosition: 'inside',
+        dropPosition: targetId ? 'inside' : 'bottom',
         initialItems: elements.acum,
         fromSubscriptions
       });
+      if (!fromSubscriptions) {
+        // Forced: the copy has not landed in the store yet, and looked up it would not be there.
+        setSelectedElement(elements.item.id, undefined, true);
+      }
     },
-    [dispatchSchema, getSchema]
+    [dispatchSchema, getSchema, setSelectedElement]
   );
 
   const schemaRemoveElement = useCallback(

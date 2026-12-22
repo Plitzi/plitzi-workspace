@@ -16,10 +16,14 @@ const PluginList = ({ plugins }: PluginListProps) => (
             ? 'border-primary-200 text-primary-700 dark:border-primary-800 dark:text-primary-300'
             : 'border-ui-line-strong text-ui-fg-subtle'
         )}
-        title={plugin.source ? 'Kept with the source it was built from' : 'Built only: upload it again from its source'}
+        title={
+          plugin.source
+            ? 'Stored with its source code'
+            : 'Stored without its source code. Upload it again from its source'
+        }
       >
         {plugin.type}
-        {!plugin.source && <span className="ml-1 opacity-70">built only</span>}
+        {!plugin.source && <span className="ml-1 opacity-70">no source</span>}
       </li>
     ))}
   </ul>

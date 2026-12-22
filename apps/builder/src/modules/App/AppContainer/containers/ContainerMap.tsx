@@ -150,7 +150,7 @@ const ContainerMap = () => {
   if (!isReady) {
     return (
       <div className="text-ui-fg-muted flex min-h-0 grow basis-0 items-center justify-center text-sm">
-        Reading the space’s actions…
+        Loading the space’s actions…
       </div>
     );
   }
@@ -161,7 +161,8 @@ const ContainerMap = () => {
         <div className="absolute bottom-3 left-3 z-30 max-w-md">
           <Notice tone="caution">
             <span>
-              <b className="font-semibold">Only the pages are drawn.</b> The space’s actions could not be read: {error}
+              <b className="font-semibold">Only the pages are shown.</b> The space’s actions could not be loaded:{' '}
+              {error}
             </span>
           </Notice>
         </div>

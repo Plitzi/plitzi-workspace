@@ -109,6 +109,8 @@ export type AppProps = {
    * the host already gives the pages it renders. The canvas links it; absent, its icons draw as empty boxes.
    */
   sdkIconsStylePath?: string;
+  /** Where this deployment's docs are (`https://docs.example.org`): the Plitzi menu's help. Absent, it links none. */
+  docsUrl?: string;
 };
 
 const components = {
@@ -260,11 +262,11 @@ const App = (props: AppProps) => {
           if (error instanceof Error) {
             const { message } = error;
             if (
-              message === 'Space Not Allowed' ||
+              message === 'You do not have access to this space' ||
               message === 'Invalid Token' ||
               message === 'Missing auth token' ||
               message === 'Missing instanceId' ||
-              message === 'Access Not Authorized' ||
+              message === 'Access not authorised' ||
               message === 'Token Invalid'
             ) {
               void subscriptionClient.dispose();

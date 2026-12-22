@@ -9,6 +9,7 @@ import { SKETCH_OPEN_KEY, useInSketch } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import { placeUrl } from '@pmodules/Branches/helpers';
+import { sharedZoom } from '@pmodules/Builder/helpers/canvasView';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -67,7 +68,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   // A sketch drawn where the canvas is: following moves the sketch's view (`SketchEditor`), never the canvas's page.
   const inSketch = useInSketch();
   // The canvas's zoom: who is followed is looked at as they look, their zoom with their page.
-  const { zoom, setZoom } = use(AppContext);
+  const { zoom: chosenZoom, followZoom } = use(AppContext);
+  const zoom = sharedZoom(chosenZoom);
   // Out of a sketch, to the canvas: the way a sketch page made the space's leaves it (`SketchConvert`) — and into one.
   const { openPanel } = use(SidebarPanelContext);
   // Into a branch or out of it after whom it follows, in place — and following them on once there.
@@ -219,7 +221,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
           payload.zoom > 0 &&
           Math.abs(payload.zoom - own) > 0.001
         ) {
-          setZoom(payload.zoom);
+          followZoom(payload.zoom);
         }
       },
       SUBSCRIBER
@@ -269,7 +271,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     go,
     moved,
     setFollowing,
-    setZoom,
+    followZoom,
     sketched,
     subscriptionsRegisterCallback,
     subscriptionsUnregisterCallback,
@@ -304,7 +306,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
           const collaborator = getCollaborators().find(each => each.instanceId === instanceId);
           const name = collaborator ? collaboratorTitle(collaborator) : 'This collaborator';
           const label = (schema.flat[place.rootId] as Element | undefined)?.definition.label ?? place.rootId;
-          say(`${name} is editing ${label}, which is not a page: open it to see them there`);
+          say(`${name} is editing ${label}, which is not a page. Open it to see them there`);
 
           return;
         }

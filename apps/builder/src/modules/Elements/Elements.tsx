@@ -1,24 +1,21 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useState } from 'react';
 
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
-import { REUSE } from '@pmodules/Builder/helpers/reuse';
 import Components from '@pmodules/Components';
 import { LockNotice } from '@pmodules/DesignSystem';
 
-import CategoryChip from './CategoryChip';
 import ElementCategory from './ElementCategory';
-import { categoryDisplay, definitionsByCategory } from './ElementHelper';
-
-/** The chip that shows the space's own components instead of a category of elements. */
-const COMPONENTS = 'components';
+import { ALL_ELEMENTS, categoryLabel, COMPONENTS, definitionsByCategory, HOW_TO_ADD } from './ElementHelper';
 
 /**
- * What can be dropped on a page: one category at a time, chosen in a row of chips — so the panel stays the same height
- * however many elements plugins add — and the space's components as one more. A search looks through all of them.
+ * What can be dropped on a page: all of it, each category under its name, or the one chosen in a menu — a row of any
+ * height for the categories plugins add would take the panel from what it is for. The space's components are one more.
+ * A search looks through all of them.
  */
 const Elements = () => {
   const { componentDefinitions } = use(ComponentContext);
@@ -27,51 +24,45 @@ const Elements = () => {
   use(PluginsContext);
   const [components = {}] = useBuilderStore('schema.components');
   const [filter, setFilter] = useState('');
-  const [chosen, setChosen] = useStorage<string>('builder-state.elements.category', 'basic');
+  const [chosen, setChosen] = useStorage<string>('builder-state.elements.category', ALL_ELEMENTS);
 
   const handleChange = useCallback((value: string) => setFilter(value), []);
+  const handleCategory = useCallback((value: string) => setChosen(value), [setChosen]);
 
   const all = definitionsByCategory(componentDefinitions.current, '');
   const searching = filter.trim() !== '';
-  const found = searching ? definitionsByCategory(componentDefinitions.current, filter) : [];
-  // A category a plugin took away with it is not left chosen: the first there is takes its place.
-  const category = chosen === COMPONENTS || all.some(([id]) => id === chosen) ? chosen : (all.at(0)?.[0] ?? COMPONENTS);
-  const shown = all.find(([id]) => id === category)?.[1] ?? [];
+  // A category a plugin took away with it is not left chosen: everything there is takes its place.
+  const category = chosen === COMPONENTS || all.some(([id]) => id === chosen) ? chosen : ALL_ELEMENTS;
+  const everything = searching || category === ALL_ELEMENTS;
+  const shown = searching
+    ? definitionsByCategory(componentDefinitions.current, filter)
+    : all.filter(([id]) => everything || id === category);
+  const total = all.reduce((sum, [, list]) => sum + list.length, 0);
+  const withComponents = everything || category === COMPONENTS;
 
   return (
     <div className="flex grow basis-0 flex-col overflow-hidden">
       <div className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-2">
         <PanelSearch placeholder="Search elements" value={filter} onChange={handleChange} />
         {!searching && (
-          <div className="flex flex-wrap gap-1" role="tablist" aria-label="Categories">
+          <Select size="xs" aria-label="Category" value={category} onChange={handleCategory}>
+            <option value={ALL_ELEMENTS}>All elements · {total}</option>
             {all.map(([id, list]) => (
-              <CategoryChip
-                key={id}
-                id={id}
-                label={categoryDisplay(id).label}
-                icon={categoryDisplay(id).icon}
-                count={list.length}
-                active={id === category}
-                onSelect={setChosen}
-              />
+              <option key={id} value={id}>
+                {categoryLabel(id)} · {list.length}
+              </option>
             ))}
-            <CategoryChip
-              id={COMPONENTS}
-              label="Components"
-              icon={REUSE.component.icon}
-              count={Object.keys(components).length}
-              active={category === COMPONENTS}
-              onSelect={setChosen}
-            />
-          </div>
+            <option value={COMPONENTS}>Components · {Object.keys(components).length}</option>
+          </Select>
         )}
+        <p className="text-ui-fg-subtle px-1 text-[11px]">{HOW_TO_ADD}.</p>
       </div>
       <div className="flex min-h-0 grow basis-0 flex-col gap-3 overflow-y-auto p-2">
-        {!searching && category !== COMPONENTS && <ElementCategory components={shown} category={category} />}
+        {shown.map(([id, list]) => (
+          <ElementCategory key={id} components={list} category={id} titled={everything} />
+        ))}
         {!searching && category === COMPONENTS && <LockNotice what="components" />}
-        {!searching && category === COMPONENTS && <Components filter="" />}
-        {searching && found.map(([id, list]) => <ElementCategory key={id} components={list} category={id} titled />)}
-        {searching && <Components filter={filter} />}
+        {withComponents && <Components filter={filter} />}
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export type FlagPreviewToggleProps = {
 };
 
 const OPTIONS: FlagPreviewOptionValue[] = [
-  { label: 'Auto', value: undefined, title: 'Show the canvas as the flag resolves on its own' },
+  { label: 'Auto', value: undefined, title: 'Show the canvas with the flag’s own value' },
   { label: 'On', value: true, title: 'Show the canvas with this flag on' },
   { label: 'Off', value: false, title: 'Show the canvas with this flag off' }
 ];

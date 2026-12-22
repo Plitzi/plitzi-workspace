@@ -43,7 +43,7 @@ describe('RuntimeEnvironments', () => {
     );
 
     expect(screen.getByText('Waiting to start')).toBeTruthy();
-    expect(screen.getByText(/Waiting for its code: Plitzi is under maintenance — since .+, 7 tries\./)).toBeTruthy();
+    expect(screen.getByText(/Waiting for its code: Plitzi is under maintenance, since .+, 7 tries\./)).toBeTruthy();
   });
 
   it('says nothing of a wait while it waits for nothing', () => {

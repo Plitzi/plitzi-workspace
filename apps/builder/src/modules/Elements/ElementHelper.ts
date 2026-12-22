@@ -73,25 +73,63 @@ export const getInitialItems = (
   return { directItems, items: result };
 };
 
+/** An element to add from the catalogue: its type, and what it is given instead of its type's defaults. */
+export type ElementToAdd = {
+  type: string;
+  attributes?: Record<string, unknown>;
+  /** What it is called in the builder's tree, instead of its type's label. */
+  label?: string;
+};
+
+/** The attributes a tile may set on what it adds: a resource's file, the component an instance shows. */
+const GIVEN_ATTRIBUTES: Readonly<Partial<Record<string, readonly string[]>>> = {
+  image: ['src'],
+  video: ['src'],
+  reference: ['referenceType', 'referenceId']
+};
+
+/** A new element of a type, dragged or added: with no name, since only the document it lands in knows what is taken. */
+export const elementToAdd = (
+  definitions: Record<string, ComponentDefinition>,
+  { type, attributes = {}, label }: ElementToAdd
+): Pick<ComponentDefinition, 'definition' | 'attributes'> | undefined => {
+  if (!Object.hasOwn(definitions, type)) {
+    return undefined;
+  }
+
+  const { definition, attributes: defaults } = definitions[type];
+  const given = (GIVEN_ATTRIBUTES[type] ?? [])
+    .filter(name => attributes[name])
+    .map(name => [name, attributes[name]] as const);
+
+  return {
+    definition: label ? { ...definition, label } : definition,
+    attributes: { ...defaults, ...Object.fromEntries(given) }
+  };
+};
+
+/** What the panel's menu chooses besides a category: every element there is, and the space's own components. */
+export const ALL_ELEMENTS = 'all';
+export const COMPONENTS = 'components';
+
 /** The categories in the order the panel lists them: what a page is made of first, the escape hatches last. */
 const CATEGORY_ORDER = ['basic', 'structure', 'form', 'media', 'provider', 'user'];
 const LAST_CATEGORY = 'advanced';
 
-/** How each known category is shown: a name and an icon. A plugin's own category reads as it is written. */
-const CATEGORY_DISPLAY: Readonly<Partial<Record<string, { label: string; icon: string }>>> = {
-  basic: { label: 'Basic', icon: 'fa-solid fa-font' },
-  structure: { label: 'Structure', icon: 'fa-solid fa-table-cells-large' },
-  form: { label: 'Form', icon: 'fa-solid fa-rectangle-list' },
-  media: { label: 'Media', icon: 'fa-solid fa-photo-film' },
-  provider: { label: 'Data', icon: 'fa-solid fa-plug' },
+/** What each known category is called. */
+const CATEGORY_LABELS: Readonly<Partial<Record<string, string>>> = {
+  basic: 'Basic',
+  structure: 'Structure',
+  form: 'Form',
+  media: 'Media',
+  provider: 'Data',
   // Who is visiting: their face, their session, signing in.
-  user: { label: 'User', icon: 'fa-solid fa-user' },
-  advanced: { label: 'Advanced', icon: 'fa-solid fa-code' }
+  user: 'User',
+  advanced: 'Advanced'
 };
 
-/** How a category is shown: its name and icon — a plugin's own category by the name it gave. */
-export const categoryDisplay = (category: string): { label: string; icon: string } =>
-  CATEGORY_DISPLAY[category] ?? { label: category, icon: 'fa-solid fa-puzzle-piece' };
+/** What a category is called — a plugin's own by the name it gave. */
+export const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? category;
 
 const rankOf = (category: string): number => {
   if (category === LAST_CATEGORY) {
@@ -123,6 +161,9 @@ export const summaryOf = (definition: ComponentDefinition): string => {
 /** What the catalog says of an element on hover: its name, where it goes when it is a part, and what it is. */
 export const hoverTextOf = (label: string, summary: string, partOf?: string): string =>
   [label, partOf ? `goes inside ${partOf}` : '', summary].filter(Boolean).join(' — ');
+
+/** The two ways to put what a tile shows on the page. */
+export const HOW_TO_ADD = 'Click to add, or drag it to a place';
 
 /**
  * The type an element only works somewhere inside — a carousel's track, an A/B test's variant — read where its

@@ -78,7 +78,7 @@ const RuntimeSize = ({ environment, size, status, sizes, onChange }: RuntimeSize
       )}
       {!restarting && (
         <span className="text-ui-fg-subtle text-xs">
-          The processing power and memory this runtime may use — each size bought on the space&apos;s billing runs one
+          The processing power and memory this runtime can use. Each size you buy in the space&apos;s billing runs one
           environment. Applying a new size restarts it.
         </span>
       )}

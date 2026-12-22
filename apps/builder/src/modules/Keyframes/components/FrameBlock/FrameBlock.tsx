@@ -45,8 +45,8 @@ const FrameBlock = ({ offset, rules, taken, removable, onMove, onRules, onRemove
           <button
             type="button"
             className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg mt-5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md"
-            title={`Take out the frame at ${offset}`}
-            aria-label={`Take out the frame at ${offset}`}
+            title={`Remove the frame at ${offset}`}
+            aria-label={`Remove the frame at ${offset}`}
             onClick={handleRemove}
           >
             <i className="fa-solid fa-trash-can text-xs" aria-hidden />

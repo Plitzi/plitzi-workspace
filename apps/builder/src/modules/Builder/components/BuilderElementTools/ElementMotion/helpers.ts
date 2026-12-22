@@ -36,45 +36,45 @@ export const ENTER_COPY: Record<MotionEnter, PresetCopy> = {
   pop: { label: 'Pop', hint: 'Grows past its size and settles back', phrase: 'pops into place' },
   'bounce-in': { label: 'Bounce in', hint: 'Falls into place and bounces', phrase: 'bounces into place' },
   tilt: { label: 'Tilt in', hint: 'Rises, turning straight as it lands', phrase: 'tilts into place' },
-  'spin-in': { label: 'Spin in', hint: 'Turns half round as it grows in', phrase: 'spins into place' }
+  'spin-in': { label: 'Spin in', hint: 'Makes a half turn as it grows in', phrase: 'spins into place' }
 };
 
 export const LOOP_COPY: Record<MotionLoop, PresetCopy> = {
   float: { label: 'Float', hint: 'Rises and settles, slowly', phrase: 'floats gently' },
-  pulse: { label: 'Pulse', hint: 'Grows a touch and back, like a breath', phrase: 'breathes' },
-  spin: { label: 'Spin', hint: 'Turns round, once every 12 s', phrase: 'keeps turning' },
+  pulse: { label: 'Pulse', hint: 'Grows slightly and back, like breathing', phrase: 'breathes' },
+  spin: { label: 'Spin', hint: 'Turns once every 12 s', phrase: 'keeps turning' },
   sway: { label: 'Sway', hint: 'Tilts side to side', phrase: 'sways side to side' },
   bounce: { label: 'Bounce', hint: 'Hops and lands, squashing a little', phrase: 'keeps bouncing' },
   wobble: { label: 'Wobble', hint: 'Rocks one way and the other', phrase: 'wobbles' },
-  orbit: { label: 'Orbit', hint: 'Circles round where it is, slowly', phrase: 'circles slowly' },
+  orbit: { label: 'Orbit', hint: 'Moves in a slow, small circle', phrase: 'circles slowly' },
   heartbeat: { label: 'Heartbeat', hint: 'Two quick beats, then a rest', phrase: 'beats like a heart' },
   drift: { label: 'Drift', hint: 'Drifts sideways and back', phrase: 'drifts side to side' }
 };
 
 export const ARRIVES_NONE: PresetCopy = {
   label: 'Already there',
-  hint: 'It is in place from the first paint',
+  hint: 'It is in place from the start',
   phrase: ''
 };
 
-export const LOOP_NONE: PresetCopy = { label: 'Stays still', hint: 'It stays where it arrived', phrase: '' };
+export const LOOP_NONE: PresetCopy = { label: 'Stays still', hint: 'It stays where it is', phrase: '' };
 
 export const TRIGGER_COPY: Record<MotionTrigger, { label: string; hint: string }> = {
   load: { label: 'On load', hint: 'As soon as the page is shown, with the timing below.' },
   view: {
     label: 'In view',
-    hint: 'Once, the first time the reader scrolls to it, with the timing below — then it stays.'
+    hint: 'Once, the first time the visitor scrolls to it, with the timing below. Then it stays.'
   },
   scroll: {
     label: 'With scroll',
-    hint: 'With the scroll itself, at the reader’s pace — fully in a third of the way into view, and back out as they scroll up past it. A browser that cannot follow the scroll plays it on load, with the timing below.'
+    hint: 'Follows the visitor’s scrolling. It is fully in place a third of the way into view and moves back as they scroll up. Browsers that do not support this play it on load, with the timing below.'
   }
 };
 
 /** When it arrives, as the summary says it. */
 const TRIGGER_PHRASE: Record<MotionTrigger, string> = {
   load: 'as the page loads',
-  view: 'once, as it comes into view',
+  view: 'once, when it comes into view',
   scroll: 'with the scroll'
 };
 

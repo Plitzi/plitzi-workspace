@@ -58,7 +58,7 @@ describe('sign-in modes', () => {
   it('says before saving what a new mode does to who is signed in', () => {
     expect(consequenceOf(saved, saved, 0)).toBeUndefined();
     expect(consequenceOf(saved, { ...saved, mode: 'none' }, 2)).toBe(
-      'Nobody can sign in, so the 2 pages that need it can’t be reached.'
+      'Nobody can sign in, so the 2 pages that need it can’t be opened.'
     );
     expect(consequenceOf({ ...saved, mode: 'site' }, { ...saved, mode: 'plitzi' }, 0)).toMatch(/accounts are kept/u);
     expect(consequenceOf(saved, { ...saved, mode: 'site' }, 0)).toMatch(/its own accounts, on its own \/auth/u);

@@ -66,7 +66,7 @@ const SketchToolbar = ({
       intent="secondary"
       iconPlacement="before"
       aria-label="Duplicate page"
-      title="Duplicate the page selected"
+      title="Duplicate the selected page"
       disabled={!canDuplicate}
       onClick={onDuplicatePage}
     >
@@ -78,7 +78,7 @@ const SketchToolbar = ({
       intent="secondary"
       iconPlacement="before"
       aria-label="Tidy up"
-      title="Tidy up: the sketch laid out in rows, nothing on anything — ⌘Z undoes it"
+      title="Tidy up: arrange the sketch in rows without overlaps. ⌘Z undoes it"
       onClick={onTidy}
     >
       <Button.Icon icon="fa-solid fa-table-cells-large" />

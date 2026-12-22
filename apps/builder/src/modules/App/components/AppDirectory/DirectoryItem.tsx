@@ -100,7 +100,12 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
 
   return (
     // The page open is marked by its row, not only its colour: found at a glance in a long list.
-    <Flex className={clsx('group rounded-md px-1', active ? 'bg-primary-500/10' : 'hover:bg-ui-hover')}>
+    <Flex
+      className={clsx(
+        'group min-h-7 items-center rounded-md px-1.5',
+        active ? 'bg-primary-500/10' : 'hover:bg-ui-hover'
+      )}
+    >
       <Link
         to={atPlace(id)}
         relative="path"
@@ -148,7 +153,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
               <AttentionMark
                 count={issues.count}
                 tone={issues.broken ? 'danger' : 'caution'}
-                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to look at here — the header's list says which`}
+                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to check here. The list in the header has the details`}
               />
             )}
             {protection && (

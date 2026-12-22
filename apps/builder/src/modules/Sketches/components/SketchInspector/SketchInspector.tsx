@@ -142,7 +142,7 @@ const SketchInspector = ({
       aria-label="Selected"
       className="border-ui-line bg-ui-panel relative z-10 flex max-h-full min-h-0 w-80 flex-col gap-2.5 overflow-y-auto rounded-lg border p-2.5 shadow-md"
     >
-      {inspected && <ViewTabs tabs={tabs} selected={tab} onSelect={onTab} label="What of it is shown" />}
+      {inspected && <ViewTabs tabs={tabs} selected={tab} onSelect={onTab} label="What to show" />}
       {inspected && tab === 'issues' && (
         <InspectorIssues
           page={inspected}
@@ -156,10 +156,10 @@ const SketchInspector = ({
       {inspected && tab === 'comments' && <InspectorComments page={inspected} nodeId={nodeId} composing={composing} />}
       {page && nodes.length === 0 && isLoose(page) && (
         <>
-          <h3 className="text-ui-fg text-sm font-semibold">Loose on the sketch</h3>
+          <h3 className="text-ui-fg text-sm font-semibold">Outside the pages</h3>
           <p className="text-ui-fg-subtle text-xs">
-            What is put down outside every page, to sort by hand: drag any of it onto a page, or into a layer of one. It
-            is never part of the space.
+            Things placed outside every page. Drag them onto a page or into one of its layers. They are never added to
+            the space.
           </p>
         </>
       )}
@@ -191,23 +191,25 @@ const SketchInspector = ({
         <>
           <div className="flex items-center gap-0.5">
             <h3 className="text-ui-fg grow text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
-            <InspectorAction icon="fa-regular fa-object-group" label="Make a layer of them (⌘G)" onAct={onGroup} />
+            <InspectorAction icon="fa-regular fa-object-group" label="Turn them into a layer (⌘G)" onAct={onGroup} />
             <InspectorAction
               icon="fa-regular fa-bookmark"
-              label="Keep them as a block, to put down again from the library"
+              label="Save them as a block, to use again from the library"
               pressed={keeping}
               onAct={handleKeeping}
             />
             <InspectorAction
               icon="fa-regular fa-trash-can"
-              label="Delete them — ⌘Z brings them back"
+              label="Delete them. ⌘Z brings them back"
               danger
               onAct={onDelete}
             />
           </div>
           {keeping && <KeepBlock page={page} ids={nodes} suggested="A block" change={change} />}
-          <p className="text-ui-fg-subtle text-xs">Drag one to move them together; arrows nudge them, ⇧ by 10.</p>
-          <div role="group" aria-label="Line them up" className="flex flex-wrap gap-1">
+          <p className="text-ui-fg-subtle text-xs">
+            Drag one to move them all. Use the arrow keys to move by 1, or with ⇧ by 10.
+          </p>
+          <div role="group" aria-label="Align" className="flex flex-wrap gap-1">
             {ARRANGEMENTS.map(each => (
               <ArrangeButton
                 key={each.id}

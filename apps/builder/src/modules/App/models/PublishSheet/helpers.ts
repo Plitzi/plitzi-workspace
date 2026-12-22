@@ -85,9 +85,9 @@ export const showsWords = ({ serves, revision }: Pick<SpaceTarget, 'serves' | 'r
 
 /** What each environment is for, said where one is chosen: names alone mean nothing to somebody new. */
 export const ENVIRONMENT_PURPOSE: Record<Environment, string> = {
-  main: 'Every change shows the moment you save it — unfinished ones too. There is nothing to publish next time.',
-  development: 'Versions you keep while you work, before anybody else sees them.',
-  staging: 'Versions you keep to check, before they go to production.',
+  main: 'Every change shows as soon as you save it, even if it is unfinished. You will not need to publish again.',
+  development: 'Versions you save while you work, before anyone else sees them.',
+  staging: 'Versions you save to check before they go to production.',
   production: 'The versions your visitors see.'
 };
 
@@ -126,7 +126,7 @@ export const approvedNames = (approvedBy: SpaceRelease['approvedBy']): string =>
 };
 
 /**
- * Why an environment's policy holds a publish back: Latest, which the next snapshot would change — kept first, or as
+ * Why an environment's policy holds a publish back: Latest, which the next version would change — kept first, or as
  * it is — or the version's own approvals not in, as the platform says (`refusal`).
  */
 export const approvalRefusalOf = (
@@ -142,8 +142,8 @@ export const approvalRefusalOf = (
   const label = ENVIRONMENT_META[environment].label;
 
   return keepsFirst
-    ? `${label} asks for approvals before publishing: keep your changes as a version (Snapshot), ask for its review, then publish it once approved.`
-    : `${label} asks for approvals before publishing: choose an approved version rather than Latest, which the next snapshot would change.`;
+    ? `${label} asks for approvals before publishing: save your changes as a version, ask for its review, then publish it once approved.`
+    : `${label} asks for approvals before publishing: choose an approved version rather than Latest, which the next version would change.`;
 };
 
 /**
@@ -205,23 +205,23 @@ const refusalOf = ({
   }
 
   if (!target.verified) {
-    return `${target.domain} is not connected yet: its DNS record is missing. Add it where the domain was bought — Settings → Domains says what to add — and publish here once it is checked.`;
+    return `${target.domain} is not connected yet: its DNS record is missing. Add it where you bought the domain (Settings → Domains shows what to add) and publish here once it is verified.`;
   }
 
   if (target.locked) {
-    return `${target.locked.requires} deploys it again — it keeps showing what it shows.`;
+    return `${target.locked.requires} is needed to deploy it again. Until then, it stays as it is.`;
   }
 
   if (environment === 'main' && holdsACopy) {
-    return `${target.domain} holds a copy of the site: it shows a version. Versions are included in the ${versionsFrom ?? 'next'} plan.`;
+    return `${target.domain} holds a copy of the site, so it can only show a version. Versions are included in the ${versionsFrom ?? 'next'} plan.`;
   }
 
   if (choosing) {
-    return 'Choose a version — or Latest, to keep your current changes as the first.';
+    return 'Choose a version, or Latest to save your current changes as the first.';
   }
 
   if (serverFeatures.length > 0) {
-    return `It runs ${serverFeatures.join(', ')} on a server: a prerendered site has none.`;
+    return `It runs ${serverFeatures.join(', ')} on a server, and a prerendered site does not have one.`;
   }
 
   return approvalRefusal ?? (alreadyLive ? `${target.domain} already shows it.` : undefined);

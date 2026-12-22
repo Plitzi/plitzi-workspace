@@ -12,7 +12,6 @@ import type { RefObject } from 'react';
 export type BuilderAreaOverlayProps = {
   refIframe: RefObject<HTMLIFrameElement | null>;
   baseElementId?: string;
-  zoom?: number;
   displayMode?: DisplayMode;
   previewMode?: boolean;
 };
@@ -21,7 +20,6 @@ const BuilderAreaOverlay = ({
   refIframe,
   baseElementId = '',
   previewMode = false,
-  zoom = 1,
   displayMode = 'desktop'
 }: BuilderAreaOverlayProps) => {
   const [[elementHovered, elementSelected]] = useBuilderStore(['elementHovered', 'elementSelected']);
@@ -35,10 +33,9 @@ const BuilderAreaOverlay = ({
         mode="select"
         refIframe={refIframe}
         displayMode={displayMode}
-        zoom={zoom}
       />
     ),
-    [elementSelected, baseElementId, refIframe, displayMode, zoom]
+    [elementSelected, baseElementId, refIframe, displayMode]
   );
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -98,16 +95,14 @@ const BuilderAreaOverlay = ({
           hideActions
           refIframe={refIframe}
           displayMode={displayMode}
-          zoom={zoom}
         />
       )}
       {!showDistance && elementSelected && overlaySelectMemo}
-      <BuilderOverlayDrag refIframe={refIframe} zoom={zoom} />
+      <BuilderOverlayDrag refIframe={refIframe} />
       {showDistance && elementSelected && elementHovered && elementHovered !== elementSelected && (
         <BuilderOverlayDistance
           baseElementId={baseElementId}
           refIframe={refIframe}
-          zoom={zoom}
           elementHovered={elementHovered}
           elementSelected={elementSelected}
         />

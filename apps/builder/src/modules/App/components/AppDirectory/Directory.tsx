@@ -10,8 +10,10 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { getPageFullPath } from '@plitzi/sdk-shared/navigation';
 import { folderTenantOf } from '@plitzi/sdk-shared/tenants';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
+import RowAction from '@pmodules/App/components/RowAction';
 import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 
 import DirectoryItem from './DirectoryItem';
@@ -180,6 +182,7 @@ const Directory = ({
               parentId={parentId}
               {...(tenant ? { tenant } : {})}
               servesBusinesses={section !== undefined}
+              submitLabel="Save"
             />
           </Modal.Body>
         )
@@ -244,7 +247,7 @@ const Directory = ({
               <AttentionMark
                 count={issues.count}
                 tone={issues.broken ? 'danger' : 'caution'}
-                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to look at in its pages`}
+                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to check in its pages`}
               />
             )}
           </Flex>
@@ -262,7 +265,7 @@ const Directory = ({
       }
 
       if (items.length > 0 || directories.length > 0) {
-        addToast("You can't remove this folder with elements or folders", {
+        addToast('Move or remove what is in this folder first', {
           appeareance: 'warning',
           autoDismiss: true,
           placement: 'top-right'
@@ -276,11 +279,10 @@ const Directory = ({
           <h4>Remove folder</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Do you want to remove this folder?</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        id
+        confirmFooter('Remove', id),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -334,7 +336,7 @@ const Directory = ({
                       {
                         id: `${collapseId}-layout`,
                         label: 'Layout',
-                        detail: 'The frame its pages render in',
+                        detail: 'The layout its pages are drawn in',
                         icon: 'fa-solid fa-border-all',
                         onSelect: () => onAdd('layout')
                       }
@@ -347,15 +349,8 @@ const Directory = ({
           {!isRootFolder && (
             // Under the pointer only, as a page's are: six folders' red bins at rest were the loudest thing in the tree.
             <Flex gap={2} items="center" className="hidden group-hover:flex">
-              <Icon size="xs" icon="fa-solid fa-gear" cursor="pointer" title="Settings" onClick={handleClickSettings} />
-              <Icon
-                size="xs"
-                icon="fas fa-trash-alt"
-                cursor="pointer"
-                intent="danger"
-                title="Remove folder"
-                onClick={handleClickRemoveFolder}
-              />
+              <RowAction icon="fa-solid fa-gear" title="Settings" onClick={handleClickSettings} />
+              <RowAction danger icon="fas fa-trash-alt" title="Remove folder" onClick={handleClickRemoveFolder} />
             </Flex>
           )}
         </ContainerCollapsable.Header>
@@ -399,7 +394,7 @@ const Directory = ({
           ))}
           {isSection && items.length === 0 && directories.length === 0 && (
             <Text size="xs" className="text-ui-fg-subtle px-1 py-1">
-              Nothing here yet — + makes its first page.
+              Nothing here yet. Press + to add the first page.
             </Text>
           )}
         </ContainerCollapsable.Content>

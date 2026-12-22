@@ -11,7 +11,7 @@ const runtimeValue = (runtime: SpaceVersionContents['runtime']): string => {
     return 'None';
   }
 
-  return runtime.source ? 'Its code, with the source it was packed from' : 'Its code, built only';
+  return runtime.source ? 'Its code, with its source' : 'Its code, without its source';
 };
 
 /** What a version holds, as the lines the builder shows — the plugins are listed on their own, by name. */

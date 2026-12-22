@@ -70,7 +70,7 @@ const SketchMenu = ({ sketch, pages, usage, change, onPlay }: SketchMenuProps) =
       <Button
         size="xs"
         intent="secondary"
-        title="More of this sketch: a new space of its pages, its flows"
+        title="More for this sketch: its flows, or a new space from its pages"
         aria-label="More of this sketch"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -89,7 +89,7 @@ const SketchMenu = ({ sketch, pages, usage, change, onPlay }: SketchMenuProps) =
           <h4 className="text-ui-fg text-xs font-semibold">Flows</h4>
           {sketch.flows.length === 0 && (
             <p className="text-ui-fg-subtle text-xs">
-              Pick a page and start a flow there; a button or a link goes to another page with “Goes to”.
+              Select a page and start a flow there. Use “Goes to” to take a button or a link to another page.
             </p>
           )}
           {sketch.flows.length > 0 && (
@@ -105,7 +105,7 @@ const SketchMenu = ({ sketch, pages, usage, change, onPlay }: SketchMenuProps) =
             </p>
           )}
           <p className="text-ui-fg-subtle text-xs">
-            Nothing on a sketch changes the space. Paste or drop a picture to keep it here; it never reaches the space.
+            Nothing in a sketch changes the space. Pictures you paste or drop stay here too.
           </p>
         </div>
       )}

@@ -57,9 +57,9 @@ const StoreChoice = ({ what, kept, value, onChange }: StoreChoiceProps) => {
           onChange={handleStore}
           aria-label={`Where its ${what} are kept`}
         >
-          <option value="platform">Plitzi — managed for you</option>
+          <option value="platform">Plitzi (managed for you)</option>
           <option value="database" disabled={missing !== undefined && kept.store !== 'database'}>
-            A database of your own — MySQL or MariaDB
+            Your own database (MySQL or MariaDB)
           </option>
         </Select>
         {value.store === 'database' && (
@@ -70,7 +70,7 @@ const StoreChoice = ({ what, kept, value, onChange }: StoreChoiceProps) => {
             onChange={handleCredential}
             aria-label="The database"
           >
-            <option value="">Pick one of the space's database credentials</option>
+            <option value="">Choose one of the space's database credentials</option>
             {databases.map(credential => (
               <option key={credential.identifier} value={credential.identifier}>
                 {credential.name} ({credential.database})
@@ -87,14 +87,14 @@ const StoreChoice = ({ what, kept, value, onChange }: StoreChoiceProps) => {
       )}
       {value.store === 'database' && databases.length === 0 && (
         <Notice tone="caution">
-          The space has no database credential yet: add one in Credentials — a custom one with an engine (mysql or
-          mariadb) and a dsn, as a db.query step reads.
+          The space has no database credentials yet. In Credentials, add a custom one with an engine (mysql or mariadb)
+          and a dsn.
         </Notice>
       )}
       {moves && (
         <Notice tone="info">
-          Saving moves every one of its {what} there, as it is — nothing about them changes, and nobody signs in again.
-          Writes to them wait while it does; the place they leave is emptied after.
+          Saving moves every one of its {what} there. Nothing about them changes, and nobody has to sign in again.
+          Changes to them wait until the move ends, and then the old copy is deleted.
         </Notice>
       )}
     </div>

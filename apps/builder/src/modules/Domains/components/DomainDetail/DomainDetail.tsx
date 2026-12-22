@@ -42,7 +42,7 @@ const DomainDetail = ({ target, catalog, onBack, onChanged, onRemoved }: DomainD
       description={
         target.ownAddress
           ? 'Your Plitzi address: it always shows your latest saved edits.'
-          : `Serves ${ENVIRONMENT_META[target.environment].label.toLowerCase()}. Publish a version to it from Publish, in the header.`
+          : `Serves ${ENVIRONMENT_META[target.environment].label.toLowerCase()}. To publish a version to it, use Publish in the header.`
       }
     >
       {target.ownAddress && <OwnAddress policy={security?.plitziCspMode} />}

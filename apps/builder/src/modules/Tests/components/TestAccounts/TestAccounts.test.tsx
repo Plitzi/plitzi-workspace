@@ -66,7 +66,7 @@ describe('the test accounts card', () => {
     fireEvent.click(screen.getByTitle('Remove editor'));
 
     expect(
-      screen.getByText('An editor edits a page plays as editor: play it as a guest or another account first.')
+      screen.getByText('An editor edits a page plays as editor. Choose a guest or another account for it first.')
     ).toBeTruthy();
     expect(store).not.toHaveBeenCalled();
   });
@@ -74,6 +74,6 @@ describe('the test accounts card', () => {
   it('warns of a role the space has removed since the account was given it', () => {
     area(vi.fn(), { viewer: ['pageView'] });
 
-    expect(screen.getByText(/The space has no role "editor" now/)).toBeTruthy();
+    expect(screen.getByText(/The space no longer has the role "editor"/)).toBeTruthy();
   });
 });

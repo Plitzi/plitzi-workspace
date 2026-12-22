@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 
 import { draftStatus } from './draftStatus';
+import { revisionName } from '../../../helpers/environments';
 import ChangesSummary from '../../ChangesSummary';
 
 import type { TargetAttention } from './targetAttention';
@@ -45,7 +46,7 @@ const DraftPanel = ({
   onPublish
 }: DraftPanelProps) => {
   const { words, pending } = draftStatus(newest, changes);
-  const since = newest ? `${newest.environment} r${String(newest.revision)}` : undefined;
+  const since = newest ? revisionName(newest.environment, newest.revision) : undefined;
 
   return (
     <div className="flex flex-col">
@@ -62,10 +63,10 @@ const DraftPanel = ({
         </span>
         <span className="text-ui-fg-subtle text-xs">
           {!newest
-            ? 'No version of it is kept yet: saving one keeps it to publish, compare and go back to.'
+            ? 'No versions yet. Save one to publish it, compare it or go back to it later.'
             : pending
-              ? 'Saved as you edit, and live only at the space’s own address: saving a version keeps it.'
-              : 'Everything you see is kept in the newest version.'}
+              ? 'Saved as you edit, and live only at the space’s own address. Save a version to keep it.'
+              : 'The newest version has everything you see.'}
         </span>
       </div>
 
@@ -87,7 +88,7 @@ const DraftPanel = ({
         >
           <i className="fa-solid fa-arrow-up-right-from-square w-3 text-center" />
           <span className="truncate">
-            Live as it is saved at <span className="text-ui-fg font-medium">{draftAddress}</span>
+            Always live, as you save, at <span className="text-ui-fg font-medium">{draftAddress}</span>
           </span>
         </a>
       )}

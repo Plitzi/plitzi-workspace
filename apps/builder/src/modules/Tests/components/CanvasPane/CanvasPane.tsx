@@ -5,6 +5,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 import BuilderArea from '@pmodules/Builder/components/BuilderArea';
+import { CANVAS_WIDTHS } from '@pmodules/Builder/helpers/canvasView';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -47,14 +48,16 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
   return (
     <div className="flex min-h-0 min-w-0 grow justify-center overflow-hidden">
       <div
-        className={clsx('border-ui-line bg-ui-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border', {
-          'w-full': displayMode === 'desktop',
-          'w-full max-w-3xl': displayMode === 'tablet',
-          'w-97.5': displayMode === 'mobile',
-          // Behind the page, the canvas' own theme — what shows while it is drawn anew for a play.
-          'bg-ui-panel': resolvedTheme === 'light',
-          'bg-zinc-950': resolvedTheme === 'dark'
-        })}
+        className={clsx(
+          'border-ui-line bg-ui-panel flex min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-xl border',
+          {
+            // Behind the page, the canvas' own theme — what shows while it is drawn anew for a play.
+            'bg-ui-panel': resolvedTheme === 'light',
+            'bg-zinc-950': resolvedTheme === 'dark'
+          }
+        )}
+        // The device's own width, and the border's two pixels: the page in it is drawn at its real size.
+        style={displayMode === 'desktop' ? undefined : { maxWidth: CANVAS_WIDTHS[displayMode] + 2 }}
         title={`${host}${flow?.page && flow.page !== '/' ? flow.page : ''}`}
       >
         {/* Drawn once the area has its journeys and the chosen one open: before, it drew the editor's page, then drew

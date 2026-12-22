@@ -141,7 +141,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
         <svg
           ref={svg}
           role="img"
-          aria-label="The whole sketch: click or drag to look there"
+          aria-label="Map of the sketch. Click or drag to move the view"
           className="border-ui-line cursor-grab touch-none border-b active:cursor-grabbing"
           width={map.width}
           height={map.height}
@@ -177,7 +177,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
                 strokeWidth={line * 1.5}
                 strokeDasharray={`${String(line * 4)} ${String(line * 3)}`}
               >
-                <title>{`${peer.name || 'Someone'} looks here`}</title>
+                <title>{`${peer.name || 'Someone'} is looking here`}</title>
               </rect>
               {peer.pointer && <circle cx={peer.pointer.x} cy={peer.pointer.y} r={line * 3.5} fill="currentColor" />}
             </g>

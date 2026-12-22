@@ -59,27 +59,27 @@ const ApiFields = ({
       {API_ADDRESSES.map(field => fieldRow(field, values[field.setting], handlers[field.setting]))}
       <Disclosure
         label="Where each value is in your API’s answer"
-        summary={pathsSet === 0 ? 'The usual names' : `${String(pathsSet)} named`}
+        summary={pathsSet === 0 ? 'Usual names' : `${String(pathsSet)} named`}
       >
         {API_PATHS.map(field => fieldRow(field, values[field.setting], handlers[field.setting]))}
       </Disclosure>
       <Disclosure
         label="Checking the session"
-        summary={sessionGate === 'strict' ? 'Waits for your API' : 'Draws first, checks behind'}
+        summary={sessionGate === 'strict' ? 'Waits for your API' : 'Shows the page first'}
       >
         <SettingRow
           label="Pages that need a session"
-          description="Drawn from the session the browser holds while it is checked, or only once your API answers."
+          description="Show the page straight away while the session is checked, or wait for your API to answer."
           htmlFor="sessionGate"
         >
           <Select size="sm" id="sessionGate" name="sessionGate" value={sessionGate} onChange={onSessionGate}>
-            <option value="optimistic">Draw first, check behind</option>
+            <option value="optimistic">Show the page first</option>
             <option value="strict">Wait for your API</option>
           </Select>
         </SettingRow>
         <SettingRow
           label="Check again after"
-          description="Seconds between checks while a page stays open. 300 when left empty."
+          description="Seconds between checks while a page is open. If empty, 300."
           htmlFor="sessionRevalidateSeconds"
         >
           <Input
@@ -97,7 +97,7 @@ const ApiFields = ({
             setting: 'sessionHintCookie',
             label: 'Session hint cookie',
             description:
-              'Optional — a readable cookie your API sets beside its session (expiry.refreshExpiry, in seconds): pages know who is signed in without asking.',
+              'Optional. A readable cookie that your API sets with the session (expiry.refreshExpiry, in seconds), so that pages know who is signed in without asking.',
             placeholder: 'session_hint'
           },
           values.sessionHintCookie,

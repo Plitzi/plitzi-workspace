@@ -29,7 +29,8 @@ export type PanelToolbarProps = {
 /**
  * The top of a sidebar panel: its search and its primary action, in one row — the same place in every panel, so what
  * makes something new is found where it was in the last one. Beside a search the action is its "+" alone, named on
- * hover and to a reader — a narrow panel left the search too short to read; alone, it says its name across the row.
+ * hover and to a reader, as wide as it is tall — a narrow panel left the search too short to read; alone, it says its
+ * name across the row.
  */
 const PanelToolbar = ({ children, action, secondary = [] }: PanelToolbarProps) => (
   <div className="flex shrink-0 items-center gap-1.5">
@@ -39,7 +40,7 @@ const PanelToolbar = ({ children, action, secondary = [] }: PanelToolbarProps) =
         key={label}
         size="sm"
         intent="secondary"
-        className="shrink-0"
+        className="w-8 shrink-0 px-0!"
         disabled={disabled}
         title={title ?? label}
         aria-label={label}
@@ -52,7 +53,7 @@ const PanelToolbar = ({ children, action, secondary = [] }: PanelToolbarProps) =
       <Button
         size="sm"
         iconPlacement="before"
-        className={children ? 'shrink-0' : 'grow'}
+        className={children ? 'w-8 shrink-0 px-0!' : 'grow'}
         disabled={action.disabled}
         title={action.title ?? (children ? action.label : undefined)}
         aria-label={children ? action.label : undefined}

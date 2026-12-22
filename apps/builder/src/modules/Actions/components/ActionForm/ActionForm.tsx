@@ -44,17 +44,17 @@ const emptyDocument = (): ActionDocument => ({ name: '', nodes: {} });
 const ACCESS_OPTIONS = [
   { label: 'Signed-in visitors', value: 'session' },
   { label: 'Visitors with permissions', value: 'role' },
-  { label: 'Anyone, signed out included', value: 'public' }
+  { label: 'Anyone, signed in or not', value: 'public' }
 ];
 
 type TriggerParams = Record<string, InteractionCallbackParam>;
 
 const callerParams: TriggerParams = {
-  access: { type: 'select', defaultValue: 'session', label: 'Who may', canBind: false, options: ACCESS_OPTIONS },
+  access: { type: 'select', defaultValue: 'session', label: 'Who can run it', canBind: false, options: ACCESS_OPTIONS },
   permissions: {
     type: 'text',
     defaultValue: '',
-    label: 'Permissions (comma separated)',
+    label: 'Permissions (comma-separated)',
     canBind: false,
     when: params => params.access === 'role'
   },
@@ -75,7 +75,7 @@ const signatureParams = (credentials: SpaceCredential[]): TriggerParams => ({
   signatureHeader: {
     type: 'select',
     defaultValue: 'x-signature',
-    label: 'Header the signature arrives in',
+    label: 'Header that carries the signature',
     canBind: false,
     options: [
       { label: 'x-signature (the default)', value: 'x-signature' },
@@ -90,7 +90,7 @@ const signatureParams = (credentials: SpaceCredential[]): TriggerParams => ({
     label: 'Algorithm',
     canBind: false,
     options: [
-      { label: 'SHA-256 (almost always this)', value: 'sha256' },
+      { label: 'SHA-256 (the usual choice)', value: 'sha256' },
       { label: 'SHA-1', value: 'sha1' }
     ],
     when: params => Boolean(params.signatureCredential)
@@ -98,14 +98,14 @@ const signatureParams = (credentials: SpaceCredential[]): TriggerParams => ({
   signatureSecretField: {
     type: 'text',
     defaultValue: '',
-    label: 'Which key of that credential holds the secret — blank means secret',
+    label: 'Key of the credential that holds the secret. Leave blank for “secret”',
     canBind: false,
     when: params => Boolean(params.signatureCredential)
   },
   signatureTimestampHeader: {
     type: 'text',
     defaultValue: '',
-    label: 'Only if the sender puts the signing time in its own header',
+    label: 'Only if the sender sends the signing time in a separate header',
     canBind: false,
     when: params => Boolean(params.signatureCredential)
   },
@@ -137,7 +137,7 @@ const triggerParamsFor = (credentials: SpaceCredential[]): Record<string, Trigge
     timezone: {
       type: 'text',
       defaultValue: '',
-      label: 'Timezone — an IANA name like America/Santiago. Empty means UTC',
+      label: 'Time zone: an IANA name such as America/Santiago. Leave blank for UTC',
       canBind: false
     }
   }
@@ -288,7 +288,7 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
       onBack={onCancel}
       backLabel="Actions"
       title={name || (action ? action.name : 'New action')}
-      description="The trigger's own name is the action's — open it to rename both at once."
+      description="The action takes its name from its trigger. Open the trigger to rename both."
       actions={
         <>
           <Button size="sm" intent="secondary" onClick={onCancel}>
@@ -305,7 +305,7 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
           title={problems === 1 ? '1 thing to look at' : `${String(problems)} things to look at`}
           description={
             report.errors.length > 0
-              ? 'It cannot be saved until the first ones are fixed. Each step marked in the list is one of them.'
+              ? 'Fix the first ones before saving. The steps that need attention are marked in the list.'
               : 'Each step marked in the list is one of them.'
           }
           rows
@@ -339,8 +339,8 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
         title="Flow"
         description={
           <>
-            What starts it, then each step the server takes — choose one to edit it. End with an <b>Output</b> step
-            naming what the caller gets back: only the last one that runs is answered.
+            Choose what starts it, then add the steps the server runs. Select one to edit it. End with an <b>Output</b>{' '}
+            step to set what the caller gets back. Only the last one that runs is used.
           </>
         }
         rows
@@ -360,7 +360,7 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
       {!action && (
         <ViewSection title="Test run">
           <span className="text-ui-fg-subtle text-xs">
-            Create it first: a test run runs the saved action, the way its trigger would.
+            Create it first: a test run uses the saved action, just as its trigger would.
           </span>
         </ViewSection>
       )}

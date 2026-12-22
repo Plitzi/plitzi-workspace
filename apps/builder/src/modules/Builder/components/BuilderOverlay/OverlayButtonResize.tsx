@@ -83,12 +83,14 @@ const OverlayButtonResize = ({
       const rect = elementDOM.getBoundingClientRect();
 
       if (!reverse) {
-        if (rect.x + auxWidth > window.innerWidth) {
-          auxWidth = window.innerWidth - rect.x;
+        // The page's own window: the canvas is laid out wider than the room it is shown in.
+        const { innerWidth, innerHeight } = elementDOM.ownerDocument.defaultView ?? window;
+        if (rect.x + auxWidth > innerWidth) {
+          auxWidth = innerWidth - rect.x;
         }
 
-        if (rect.y + auxHeight > window.innerHeight) {
-          auxHeight = window.innerHeight - rect.y;
+        if (rect.y + auxHeight > innerHeight) {
+          auxHeight = innerHeight - rect.y;
         }
       }
 

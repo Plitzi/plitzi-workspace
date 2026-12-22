@@ -74,7 +74,7 @@ const InlineText = ({ object, box, canvasHost, onDone, onCancel }: InlineTextPro
     <textarea
       {...SKETCH_UI}
       ref={field}
-      aria-label={`The words of ${object.kind}`}
+      aria-label={`Text of the ${object.kind}`}
       className="absolute resize-none overflow-hidden border-0 bg-transparent outline-2 outline-sky-500"
       style={{
         ...look,

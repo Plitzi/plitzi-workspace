@@ -54,7 +54,7 @@ const SheetFooter = ({
         title={
           schedule.lockedBy
             ? `Publishing at a set time is included in the ${schedule.lockedBy} plan`
-            : 'Publish at a moment of your choosing'
+            : 'Publish at a time you choose'
         }
         onClick={onSchedule}
       >

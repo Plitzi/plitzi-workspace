@@ -40,25 +40,25 @@ const AdvancedSettings = () => {
     <ViewPage
       narrow
       title="Advanced"
-      description="What few sites need. Every one of these works as it is; change one when you know why."
+      description="Settings that few sites need. The defaults work well, so only change one if you know why."
     >
       <ViewSection id="building" title="Building" rows>
         <SettingRow
           label="Breakpoints start from"
-          description="Which screen your styles are written for first, the others changing them. Switching it changes how the styles you have apply."
+          description="The screen your styles are written for first. Other screens then change them. Switching this changes how your existing styles apply."
           htmlFor="styleMode"
         >
           <Select size="sm" id="styleMode" name="mode" value={styleMode} onChange={handleMode}>
-            <option value="desktop-first">Desktop, then smaller</option>
-            <option value="mobile-first">Phone, then larger</option>
+            <option value="desktop-first">Desktop, then smaller screens</option>
+            <option value="mobile-first">Phone, then larger screens</option>
           </Select>
         </SettingRow>
         <SettingRow
-          label="Send every page with the first one"
+          label="Load every page at once"
           description={
             wholeDocument && pageIds.length > 1
-              ? `Each visitor downloads all ${String(pageIds.length)} pages on arrival. Only for pages that read each other’s elements while they run.`
-              : 'A visitor gets the page they open, and the others as they follow a link. Only for pages that read each other’s elements while they run.'
+              ? `Each visitor downloads all ${String(pageIds.length)} pages on arrival. Only needed if pages read each other’s elements while they run.`
+              : 'Visitors get the page they open, and the others when they follow a link. Turn it on only if pages read each other’s elements while they run.'
           }
           htmlFor="wholeDocument"
         >

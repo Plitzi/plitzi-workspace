@@ -49,7 +49,7 @@ const SiteSecurityFiles = () => {
       <SettingRow
         layout="stack"
         label="Where to report a flaw (security.txt)"
-        description="Whoever finds a security flaw in the site writes to you here, at /.well-known/security.txt. Empty, that address answers that the site publishes none."
+        description="Where to write to you about a security flaw in the site. It is published at /.well-known/security.txt. Leave it empty to publish nothing."
         htmlFor="securityTxt"
       >
         <TextArea
@@ -64,7 +64,7 @@ const SiteSecurityFiles = () => {
       </SettingRow>
       <SettingRow
         label="Dev tools on the published site"
-        description="Anyone who opens your site — its plitzi.app address, or a domain of yours — can then open them with Shift+F12 and read its elements, state and interactions. Switch it off when you are done."
+        description="Anyone who opens your site, at its plitzi.app address or your own domain, can open them with Shift+F12 and read its elements, state and interactions. Turn it off when you are done."
         htmlFor="debugMode"
       >
         <div className="flex justify-end">

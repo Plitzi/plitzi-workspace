@@ -24,30 +24,28 @@ export const stateKeyProblems = (texts: Record<StateKeySetting, string>): string
   const problems: string[] = [];
 
   if (transient.length > 0 && kept.length > 0) {
-    problems.push('Say one of the two: the keys never kept, or the only keys kept — leave the other empty.');
+    problems.push('Fill in only one of the two: “Never keep” or “Keep only”. Leave the other empty.');
   }
 
   if (dotted.length > 0) {
-    problems.push(
-      `${dotted.join(', ')}: name the top-level key a Set State step writes, without dots — anything under it goes with it.`
-    );
+    problems.push(`${dotted.join(', ')}: write only the top-level key, without dots. Everything under it is included.`);
   }
 
   if (unkeptPainted.length > 0) {
     problems.push(
-      `${unkeptPainted.join(', ')}: drawn on the server, but not among the keys kept — add ${them(unkeptPainted)} there, or leave ${them(unkeptPainted)} out.`
+      `${unkeptPainted.join(', ')}: used by the server, but not kept. Add ${them(unkeptPainted)} to the kept keys, or take ${them(unkeptPainted)} out.`
     );
   }
 
   if (unkeptBrowser.length > 0) {
     problems.push(
-      `${unkeptBrowser.join(', ')}: kept for the browser, but not among the keys kept — keep ${them(unkeptBrowser)}, or leave ${them(unkeptBrowser)} out.`
+      `${unkeptBrowser.join(', ')}: kept for the browser, but not among the kept keys. Keep ${them(unkeptBrowser)}, or leave ${them(unkeptBrowser)} out.`
     );
   }
 
   if (both.length > 0) {
     problems.push(
-      `${both.join(', ')}: in both lists. A key drawn on the server is kept; one never kept is not — remove it from one of them.`
+      `${both.join(', ')}: in both lists. A key used by the server has to be kept, so remove it from one of them.`
     );
   }
 

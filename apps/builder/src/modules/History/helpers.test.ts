@@ -200,11 +200,11 @@ describe('activityRows', () => {
 describe('emptyDescription', () => {
   it('says why a kind that is not a change found nothing beside a filter that reads changes alone', () => {
     expect(emptyDescription({ kinds: ['publish'], origin: 'mcp' })).toBe(
-      'Made by and the selected element narrow to changes alone: choose Changes or All.'
+      '“Made by” and “Only the selected element” only apply to changes. Choose Changes or All.'
     );
-    expect(emptyDescription({ kinds: ['publish'] })).toBe('Nothing recorded matches them: widen a filter to see more.');
+    expect(emptyDescription({ kinds: ['publish'] })).toBe('Nothing matches. Remove a filter to see more.');
     expect(emptyDescription({})).toBe(
-      'Every change saved from now on appears here, with what is published, the branches, the reviews and what fails.'
+      'From now on, every saved change appears here, along with publishes, branches, reviews and failures.'
     );
   });
 });
@@ -247,8 +247,8 @@ describe('labels', () => {
   });
 
   it('says how far a revision reaches, or that it predates the history', () => {
-    expect(snapshotLabel(snapshot(4, 0, 50))).toBe('Revision 4 · “v4” · includes up to #50');
-    expect(snapshotLabel(snapshot(1, 0))).toBe('Revision 1 · “v1” · published before this history');
+    expect(snapshotLabel(snapshot(4, 0, 50))).toBe('Version 4 · “v4” · includes up to #50');
+    expect(snapshotLabel(snapshot(1, 0))).toBe('Version 1 · “v1” · published before this history started');
   });
 
   it('numbers a row by the changes it covers', () => {
@@ -392,10 +392,10 @@ describe('groupThreads', () => {
 describe('rolledBackMessage', () => {
   it('says where the draft went back to, how many changes, and what it left', () => {
     expect(rolledBackMessage('change #12', { undone: 3, notUndone: [] })).toBe(
-      'Draft rolled back to change #12: 3 changes taken back'
+      'Draft rolled back to change #12: 3 changes undone'
     );
     expect(rolledBackMessage('production r4', { undone: 0, notUndone: ['functions'] })).toBe(
-      'Draft rolled back to production r4 · not taken back: functions'
+      'Draft rolled back to production r4 · not undone: functions'
     );
   });
 });

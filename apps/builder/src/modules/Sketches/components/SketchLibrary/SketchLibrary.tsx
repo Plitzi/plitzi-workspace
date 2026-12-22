@@ -127,7 +127,7 @@ const SketchLibrary = ({
     (e: FormEvent) => {
       e.preventDefault();
       const refused = onPaste(code);
-      setSaid(refused ?? 'Kept: it is the first of this sketch’s blocks above.');
+      setSaid(refused ?? 'Saved. It is the first of this sketch’s blocks above.');
       if (refused === undefined) {
         setCode('');
       }
@@ -145,8 +145,8 @@ const SketchLibrary = ({
       void copyText(blockCode(block)).then(done =>
         setSaid(
           done
-            ? `The code of “${block.name}” is copied: paste it in another sketch's library.`
-            : 'The browser did not let the code be copied: allow the clipboard and try again.'
+            ? `The code of “${block.name}” has been copied. Paste it in another sketch's library.`
+            : 'The browser blocked the copy. Allow access to the clipboard and try again.'
         )
       );
     },
@@ -196,16 +196,16 @@ const SketchLibrary = ({
         <Input
           size="xs"
           aria-label="Search the library"
-          placeholder="Search — hero, pricing, form…"
+          placeholder="Search: hero, pricing, form…"
           value={query}
           autoFocus
           onChange={setQuery}
         />
       </div>
       <div className="flex flex-col gap-1 px-3">
-        <span className="text-ui-fg-subtle text-xs">New pages drawn as</span>
+        <span className="text-ui-fg-subtle text-xs">Style of new pages</span>
         <ViewTabs
-          label="New pages drawn as"
+          label="Style of new pages"
           size="xs"
           tabs={FIDELITY_TABS}
           selected={newPagesAs}
@@ -213,12 +213,12 @@ const SketchLibrary = ({
         />
       </div>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-2 pb-3">
-        <section aria-label="Kept on this sketch" className="flex flex-col gap-1.5">
-          <h4 className="text-ui-fg-subtle px-1.5 pb-1 text-[11px] font-semibold uppercase">Kept on this sketch</h4>
+        <section aria-label="Saved in this sketch" className="flex flex-col gap-1.5">
+          <h4 className="text-ui-fg-subtle px-1.5 pb-1 text-[11px] font-semibold uppercase">Saved in this sketch</h4>
           {kept.length === 0 && (
             <p className="text-ui-fg-subtle px-1.5 text-xs">
-              What you lay out every time: select it and “Keep as a block” in its inspector. It shows up here, for
-              everyone on this sketch.
+              Blocks you use often. Select something and choose “Save as a block” in its inspector. It appears here for
+              everyone in this sketch.
             </p>
           )}
           {keptShown.length > 0 && (
@@ -301,7 +301,7 @@ const SketchLibrary = ({
           );
         })}
         {templates.length === 0 && blocks.length === 0 && keptShown.length === 0 && (
-          <p className="text-ui-fg-subtle px-1.5 text-xs">{`Nothing called “${query}”.`}</p>
+          <p className="text-ui-fg-subtle px-1.5 text-xs">{`No results for “${query}”.`}</p>
         )}
       </div>
     </aside>

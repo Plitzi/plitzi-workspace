@@ -27,7 +27,7 @@ const TenantPicker = ({ compact = false }: TenantPickerProps) => {
   if (compact) {
     return tenants.length === 0 ? (
       <span className="text-ui-fg-subtle py-1 pl-6 text-xs">
-        No tenant in the draft yet: add one in Settings → Tenants to draw these pages as it.
+        No tenants in the draft yet. Add one in Settings → Tenants to see these pages as that tenant.
       </span>
     ) : (
       <div className="flex items-center gap-2 py-0.5 pl-6">
@@ -36,7 +36,7 @@ const TenantPicker = ({ compact = false }: TenantPickerProps) => {
           <Select
             size="xs"
             name="previewTenant"
-            aria-label="The tenant these pages are drawn as"
+            aria-label="See these pages as this tenant"
             value={tried ?? preferred ?? ''}
             onChange={handleChange}
             disabled={isLoading}
@@ -62,7 +62,7 @@ const TenantPicker = ({ compact = false }: TenantPickerProps) => {
         onChange={handleChange}
         disabled={isLoading}
       >
-        <option value="">None — the space&apos;s own address</option>
+        <option value="">None (the space&apos;s own address)</option>
         {tenants.map(tenant => (
           <option key={tenant.id} value={tenant.id}>
             {tenant.name} · {tenant.slug}
@@ -71,8 +71,8 @@ const TenantPicker = ({ compact = false }: TenantPickerProps) => {
       </Select>
       <span className="text-ui-fg-subtle text-xs">
         {tenants.length === 0
-          ? 'No tenant is served in the draft yet: add one in Settings → Tenants to try the pages as it.'
-          : 'The canvas reads it as tenant.* and wears its colours, as a page at its address does. One of the draft’s tenants, never your customers’.'}
+          ? 'No active tenants in the draft yet. Add one in Settings → Tenants to try the pages as that tenant.'
+          : 'The canvas uses its colours and its tenant.* values, as its own pages do. These are the draft’s tenants, never your customers.'}
       </span>
     </div>
   );

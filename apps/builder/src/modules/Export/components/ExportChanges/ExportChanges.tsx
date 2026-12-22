@@ -22,7 +22,7 @@ const ExportChanges = ({ corrections }: ExportChangesProps) => {
   return (
     <div className="h-full overflow-auto">
       <p className="border-ui-line text-ui-fg-subtle border-b px-4 py-3 text-xs">
-        Leftovers an older builder wrote, tidied on the way. The code still builds the same page.
+        Leftovers from an older version of the builder, tidied during the export. The code still builds the same page.
       </p>
       {groups.map(group => (
         <ExportChangeGroup key={group.code} group={group} />

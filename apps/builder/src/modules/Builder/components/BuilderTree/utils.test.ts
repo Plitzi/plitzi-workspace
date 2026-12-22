@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { recursiveMap } from './utils';
+import { firstLevelsOf, recursiveMap } from './utils';
 
+import type { Node } from './utils';
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
 
 const element = (id: string, type: string, attributes: Record<string, unknown> = {}, items?: string[]): Element => ({
@@ -43,5 +44,31 @@ describe('the layers tree', () => {
       { id: 'weekly', icon: 'fa-solid fa-code-branch', hint: '1' },
       { id: 'yearly', icon: 'fa-solid fa-code-branch', hint: '2' }
     ]);
+  });
+});
+
+describe('what a tree nobody has opened yet starts with', () => {
+  // The first levels read an id and its items alone.
+  const node = (id: string, items?: Node[]) => ({ id, label: id, ...(items ? { items } : {}) }) as Node;
+  const page = node('home', [
+    node('hero', [node('title'), node('cta', [node('icon')])]),
+    node('footer', [node('legal')])
+  ]);
+
+  it('opens a small page whole', () => {
+    expect(firstLevelsOf(page)).toEqual({ home: true, hero: true, footer: true, cta: true });
+  });
+
+  it('stops at the level that no longer fits', () => {
+    expect(firstLevelsOf(page, 6)).toEqual({ home: true, hero: true, footer: true });
+  });
+
+  it('shows the sections of a page however many it has: closed, it is one row that says nothing', () => {
+    const long = node(
+      'home',
+      Array.from({ length: 40 }, (_, index) => node(`section-${String(index)}`, [node('x')]))
+    );
+
+    expect(firstLevelsOf(long)).toEqual({ home: true });
   });
 });

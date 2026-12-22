@@ -22,7 +22,7 @@ const UnreadableSnippet = ({ className, title, onRemove }: UnreadableSnippetProp
       className
     )}
   >
-    <span className="text-ui-fg-subtle text-xs">Not a snippet this builder can read</span>
+    <span className="text-ui-fg-subtle text-xs">This snippet cannot be read</span>
     <ResourceRemoveButton onRemove={onRemove} />
     <ResourceName name={title} />
   </div>

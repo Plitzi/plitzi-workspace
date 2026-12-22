@@ -59,7 +59,7 @@ const AddRemoteFont = ({ onAdd }: AddRemoteFontProps) => {
       <Flex direction="column" gap={1}>
         <Input size="xs" label="Family" placeholder="Founders Grotesk" value={family} onChange={setFamily} />
         <span className="text-ui-fg-subtle text-[11px]">
-          Exactly as the stylesheet names it — this is what font-family will say.
+          Exactly as in the stylesheet: this is the font-family value.
         </span>
       </Flex>
       <Flex direction="column" gap={1}>
@@ -87,8 +87,7 @@ const AddRemoteFont = ({ onAdd }: AddRemoteFontProps) => {
       </Flex>
       {error && <Notice tone="danger">{error}</Notice>}
       <span className="text-ui-fg-subtle text-[11px]">
-        Plitzi links this stylesheet as it is: it is fetched by the visitor from that origin, and never proxied or
-        cached here.
+        Plitzi links to this stylesheet as it is. Visitors load it directly from that address, and Plitzi keeps no copy.
       </span>
     </Flex>
   );

@@ -6,17 +6,17 @@ const POINTS = [
   {
     icon: 'fa-server',
     title: 'Read on the server',
-    text: 'A provider with a server runtime and the query /data/products.json — the page arrives with it.'
+    text: 'Use a provider with a server runtime and the query /data/products.json. The page arrives with the data already in it.'
   },
   {
     icon: 'fa-eye-slash',
-    title: 'Never served',
-    text: 'Nobody asks for the file itself; a page carries what it reads, so keep private fields in an action.'
+    title: 'Never public',
+    text: 'Nobody can request the file itself. A page includes whatever it reads, so keep private fields in an action.'
   },
   {
     icon: 'fa-clock-rotate-left',
     title: 'Published with the space',
-    text: 'The live site reads what the space was last published with; the builder, this draft.'
+    text: 'The live site reads the data from your last publish. The builder reads this draft.'
   }
 ];
 
@@ -30,7 +30,8 @@ const DataWelcome = ({ onStart }: DataWelcomeProps) => (
       <div className="flex flex-col gap-2">
         <h3 className="text-ui-fg text-lg font-semibold">The space’s own data</h3>
         <p className="text-ui-fg-muted text-sm">
-          A catalog, prices, a menu: JSON the pages read whole, kept with the space instead of in a service of its own.
+          A catalogue, a price list or a menu: JSON that your pages read, stored in the space instead of in a separate
+          service.
         </p>
       </div>
       <div className="grid w-full grid-cols-1 gap-2 text-left sm:grid-cols-3">
@@ -44,7 +45,8 @@ const DataWelcome = ({ onStart }: DataWelcomeProps) => (
       </div>
       <Button onClick={onStart}>Start with an example</Button>
       <span className="text-ui-fg-subtle text-[11px]">
-        Or work in your own editor: a project&apos;s <code>src/data/</code> goes up with <code>plitzi space push</code>.
+        Or work in your own editor: a project&apos;s <code>src/data/</code> is uploaded with{' '}
+        <code>plitzi space push</code>.
       </span>
     </div>
   </div>

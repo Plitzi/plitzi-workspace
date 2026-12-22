@@ -6,11 +6,12 @@ import { use, useCallback, useMemo, useState } from 'react';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import { SchemaVariables, StyleVariables } from '@plitzi/sdk-variables/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
-import ViewTabs from '@pmodules/App/components/ViewTabs';
 import { NotOnBranch } from '@pmodules/Branches';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BrandFields from '@pmodules/Tenants/components/BrandFields';
@@ -25,21 +26,22 @@ import type {
 } from '@plitzi/sdk-shared';
 
 /**
- * The kinds of variables, each a tab: the space's own, the style's tokens, what each tenant it serves sets for its
+ * The kinds of variables, each a chip — the panel's own tabs are above them (variables, feature flags), and a second row
+ * of the same would say both are one choice: the space's own, the style's tokens, what each tenant it serves sets for its
  * own pages — only where it serves tenants — and the address the page reads.
  */
 const VARIABLES_TABS = [
-  { id: 'space', label: 'Space' },
-  { id: 'style', label: 'Style' },
-  { id: 'tenant', label: 'Tenant' },
-  { id: 'url', label: 'URL' }
+  { value: 'space', label: 'Space' },
+  { value: 'style', label: 'Style' },
+  { value: 'tenant', label: 'Tenant' },
+  { value: 'url', label: 'URL' }
 ] as const;
 
-type VariablesTab = (typeof VARIABLES_TABS)[number]['id'];
+type VariablesTab = (typeof VARIABLES_TABS)[number]['value'];
 
-const WITHOUT_TENANTS = VARIABLES_TABS.filter(each => each.id !== 'tenant');
+const WITHOUT_TENANTS = VARIABLES_TABS.filter(each => each.value !== 'tenant');
 
-const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.some(each => each.id === value);
+const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.some(each => each.value === value);
 
 const Variables = () => {
   const { showDialog } = useModal();
@@ -114,7 +116,7 @@ const Variables = () => {
       } else {
         addToast(
           <span>
-            Variable with the name <b>{variable.name}</b> already exists
+            A variable named <b>{variable.name}</b> already exists
           </span>,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
@@ -135,11 +137,10 @@ const Variables = () => {
           <h4>Remove space variable</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Remove this variable?</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        name
+        confirmFooter('Remove', name),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -159,7 +160,7 @@ const Variables = () => {
       } else {
         addToast(
           <span>
-            Variable with the name <b>{name}</b> already exists
+            A variable named <b>{name}</b> already exists
           </span>,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
@@ -181,11 +182,10 @@ const Variables = () => {
           <h4>Remove style variable</h4>
         </Modal.Header>,
         <Modal.Body>
-          <h4>Do you want to remove this item ?</h4>
+          <h4>Remove this variable?</h4>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        name
+        confirmFooter('Remove', name),
+        { size: 'sm' }
       );
 
       if (response) {
@@ -212,7 +212,12 @@ const Variables = () => {
       <PanelToolbar action={tab === 'url' || adding ? undefined : { label: 'New variable', onClick: handleAdd }}>
         <PanelSearch placeholder="Search variables" value={filter} onChange={setFilter} />
       </PanelToolbar>
-      <ViewTabs tabs={contract ? VARIABLES_TABS : WITHOUT_TENANTS} selected={tab} onSelect={handleTab} />
+      <FilterChips<VariablesTab>
+        label="Kind of variable"
+        options={contract ? VARIABLES_TABS : WITHOUT_TENANTS}
+        value={tab}
+        onChange={handleTab}
+      />
       <div className="flex min-h-0 grow basis-0 flex-col">
         {tab === 'space' && (
           <SchemaVariables
@@ -224,8 +229,8 @@ const Variables = () => {
               <EmptyState
                 size="panel"
                 icon="fa-solid fa-sliders"
-                title={filter ? 'No space variable matches' : 'No space variables yet'}
-                description="A value the whole space reads — a name, a price, a switch — changed in one place."
+                title={filter ? 'No matching space variables' : 'No space variables yet'}
+                description="A value used across the space, such as a name, a price or a switch, that you change in one place."
               />
             }
             onAddingEnd={handleAddingEnd}
@@ -243,8 +248,8 @@ const Variables = () => {
               <EmptyState
                 size="panel"
                 icon="fa-solid fa-palette"
-                title={filter ? 'No style variable matches' : 'No style variables yet'}
-                description="A colour, a spacing or a shadow every style reads, for light and dark at once."
+                title={filter ? 'No matching style variables' : 'No style variables yet'}
+                description="A colour, a spacing or a shadow that any style can use, with values for light and dark."
               />
             }
             onAddingEnd={handleAddingEnd}
@@ -254,7 +259,7 @@ const Variables = () => {
           />
         )}
         {tab === 'tenant' && contract && (
-          <NotOnBranch what="What each tenant sets">
+          <NotOnBranch what="Tenant fields">
             <BrandFields contract={contract} filter={filter} adding={adding} onAddingEnd={handleAddingEnd} />
           </NotOnBranch>
         )}

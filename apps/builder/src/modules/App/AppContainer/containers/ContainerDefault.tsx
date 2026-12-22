@@ -1,7 +1,7 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { PopupSidePanel } from '@plitzi/plitzi-ui/Popup';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import SidePanel from '@pmodules/App/components/SidePanel';
 import useSidePanelRoom from '@pmodules/App/hooks/useSidePanelRoom';
 import Builder from '@pmodules/Builder';
 import { useOpenComponent } from '@pmodules/Components';
@@ -29,8 +29,8 @@ const ContainerDefault = ({ previewMode = false, externalStyle = '', canvas }: C
   const room = useSidePanelRoom(320, 260, 0.28);
 
   return (
-    <div className="flex w-full grow">
-      <div className="flex grow basis-0 flex-col">
+    <div className="flex w-full min-w-0 grow">
+      <div className="flex min-w-0 grow basis-0 flex-col">
         {canvas}
         {!canvas && component && !previewMode && (
           <ComponentBanner component={component} placements={placements} shownAs={shownAs} onShowAs={showAs} />
@@ -45,15 +45,11 @@ const ContainerDefault = ({ previewMode = false, externalStyle = '', canvas }: C
         )}
       </div>
       {!previewMode && (
-        <PopupSidePanel
-          className="max-h-[calc(100vh-48px)] overflow-y-auto"
-          size="md"
-          placementTabs="right"
+        <SidePanel
           placement="right"
           minWidth={room.minWidth}
           maxWidth={room.maxWidth}
           width={width}
-          canHide
           onResize={setWidth}
         />
       )}

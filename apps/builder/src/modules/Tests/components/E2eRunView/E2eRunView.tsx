@@ -45,7 +45,7 @@ const E2eRunView = ({ test, result, onBack }: E2eRunViewProps) => {
           {frame && <img src={frame} alt={`The page after step ${String(shown + 1)}`} className="block w-full" />}
           {!frame && (
             <div className="text-ui-fg-subtle flex h-96 items-center justify-center px-6 text-center text-xs">
-              No picture of this step: it was not played.
+              There is no picture of this step, because it was not played.
             </div>
           )}
         </div>

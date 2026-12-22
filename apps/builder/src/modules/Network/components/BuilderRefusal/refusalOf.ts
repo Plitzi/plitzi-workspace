@@ -18,7 +18,7 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
     return {
       kind: 'unreachable',
       title: 'The builder cannot reach Plitzi',
-      description: 'Nothing answered: the network, or the platform, is down for now. Your work is kept on the server.'
+      description: 'Your connection or Plitzi may be down. Your saved work is safe on the server.'
     };
   }
 
@@ -28,7 +28,7 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
       kind: 'outdated',
       title: 'Plitzi was updated',
       description:
-        'This builder is older than Plitzi takes now. Reload the page to load the current one: nothing you saved is lost.'
+        'This version of the builder is out of date. Reload the page to get the current one. Your saved work is safe.'
     };
   }
 
@@ -36,15 +36,15 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
     return {
       kind: 'signedOut',
       title: 'Your session has ended',
-      description: 'Sign in again and the builder opens where you were. Nothing you saved is lost.'
+      description: 'Sign in again to continue where you were. Your saved work is safe.'
     };
   }
 
   if (status === 404 || status === 403 || /not found/i.test(message)) {
     return {
       kind: 'notFound',
-      title: 'This space is not one you can open',
-      description: 'It was deleted, moved to a workspace you are not in, or your access to it was taken back.'
+      title: 'You cannot open this space',
+      description: 'It was deleted or moved to another workspace, or your access was removed.'
     };
   }
 

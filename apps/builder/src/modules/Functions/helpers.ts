@@ -398,10 +398,10 @@ export const withSize = (
 /** Why the panel cannot write a task's limits for you right now, or nothing when it can. */
 export const limitsBlockedBy = (ready: boolean, task: ListedTask): string => {
   if (!ready) {
-    return 'Reading the code… the limit can be set once it is read.';
+    return 'Reading the code… You can set the limit in a moment.';
   }
 
-  return task.at ? '' : 'Built by a call: set its limits: { cpuMs } in the code.';
+  return task.at ? '' : 'Created by a function call. Set limits: { cpuMs } in the code instead.';
 };
 
 /** The task or job written around an offset of a file — the one the cursor is in — or none. */
@@ -451,7 +451,7 @@ export const durationLabel = (seconds: number): string => {
 /** Who may watch a job besides whoever started it, as a sentence. */
 export const watchLabel = (watch: ActionAccess | undefined): string => {
   if (!watch) {
-    return 'Only whoever started it';
+    return 'Only the person who started it';
   }
 
   if (watch.mode === 'public') {

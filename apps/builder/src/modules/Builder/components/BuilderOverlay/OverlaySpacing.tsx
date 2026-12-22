@@ -12,7 +12,6 @@ export type OverlaySpacingProps = {
   hasItems?: boolean;
   refIframe?: RefObject<HTMLIFrameElement | null>;
   elementDOM?: HTMLElement | null;
-  zoom?: number;
 };
 
 const OverlaySpacing = ({
@@ -20,8 +19,7 @@ const OverlaySpacing = ({
   hoverRemove = false,
   hasItems = false,
   refIframe,
-  elementDOM,
-  zoom = 1
+  elementDOM
 }: OverlaySpacingProps) => {
   const [element = undefined] = useBuilderStore(`schema.flat.${id}`);
   const { eventBridge } = use(EventBridgeContext);
@@ -133,7 +131,7 @@ const OverlaySpacing = ({
       <div className="padding--right" style={calculateSpacingMemo.padding.right} />
 
       {hoverRemove && hasItems && (
-        <div className="overlay__delete-message-container" style={{ transform: `scale(${1 / zoom})` }}>
+        <div className="overlay__delete-message-container">
           <div className="overlay__delete-message">This element will be removed</div>
         </div>
       )}

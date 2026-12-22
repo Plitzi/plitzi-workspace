@@ -61,7 +61,7 @@ const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: Bui
           className="absolute top-[50%] h-100 w-100 translate-y-[-50%] bg-contain bg-no-repeat opacity-20"
           style={{ backgroundImage: `url("${PLITZI_MARK_DATA_URL}")` }}
         />
-        <div>Please add your first page</div>
+        <div>Add your first page</div>
       </div>
     );
   }
@@ -92,7 +92,7 @@ const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: Bui
             customCss={customCss}
             mobilePreview
             displayMode="mobile"
-            headerTitle="Mobile Preview"
+            headerTitle="Mobile preview"
             previewMode
             ground={ground}
           />

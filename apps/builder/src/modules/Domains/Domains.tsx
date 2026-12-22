@@ -67,7 +67,7 @@ const Domains = () => {
     <ViewPage
       narrow
       title="Domains"
-      description="Where your site is: your Plitzi address and the domains of your own. Open one to set everything of it."
+      description="The addresses of your site: your Plitzi address and your own domains. Open one to change its settings."
     >
       <AddDomain onAdded={handleAdded} />
       <ViewSection id="domains" title="Your domains" rows>
@@ -75,7 +75,7 @@ const Domains = () => {
           <span className="text-ui-fg-subtle px-5 py-4 text-xs">Reading the domains…</span>
         )}
         {!loading && targets.length === 0 && (
-          <EmptyState icon="fa-solid fa-link" title="No domain yet" description="Add one above." />
+          <EmptyState icon="fa-solid fa-link" title="No domains yet" description="Add one above." />
         )}
         {targets.length > 0 && (
           <ul aria-label="Your domains" className="divide-ui-line flex flex-col divide-y">

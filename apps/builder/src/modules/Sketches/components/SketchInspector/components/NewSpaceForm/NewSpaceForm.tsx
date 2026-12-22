@@ -89,7 +89,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
   if (!open) {
     return (
       <Button size="xs" intent="secondary" onClick={handleOpen}>
-        A new space of its pages…
+        New space from its pages…
       </Button>
     );
   }
@@ -108,7 +108,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
       {blocks.length > 0 && (
         <>
           <p className="text-ui-fg-muted text-xs">
-            Drawn more than once: make each one a component of the new space, its other places instances of it?
+            These appear more than once. Turn each one into a component of the new space?
           </p>
           <ul className="flex flex-col gap-1" aria-label="Repeated blocks">
             {blocks.map(block => (
@@ -126,7 +126,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
       <Checkbox
         size="xs"
         id="new-space-tries"
-        label="Take the tokens the pages try"
+        label="Use the token values tried on the pages"
         checked={takeTries}
         onChange={handleTries}
       />
@@ -134,7 +134,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
       {made && (
         <Notice tone="success">
           <span>
-            {`“${made.name}” is made. ${made.imagesToSet > 0 ? `Set its ${String(made.imagesToSet)} image(s), publish it,` : 'Publish it,'} and offer it as a template from its Template panel. `}
+            {`“${made.name}” has been created. ${made.imagesToSet > 0 ? `Set its ${String(made.imagesToSet)} image(s), publish it,` : 'Publish it,'} and offer it as a template from its Template panel. `}
             <a className="underline" href={`/spaces/${String(made.id)}/update`} target="_blank" rel="noreferrer">
               Open it
             </a>
@@ -147,7 +147,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
         disabled={busy || made !== undefined || chosen.length === 0 || name.trim() === ''}
         onClick={handleMake}
       >
-        {busy ? 'Making the space…' : 'Make the space'}
+        {busy ? 'Creating the space…' : 'Create space'}
       </Button>
     </div>
   );

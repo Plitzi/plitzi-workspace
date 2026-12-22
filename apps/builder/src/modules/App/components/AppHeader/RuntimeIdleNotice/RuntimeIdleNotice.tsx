@@ -57,7 +57,7 @@ const RuntimeIdleNotice = () => {
     <button
       id="header-runtime-idle"
       type="button"
-      title={`Nothing has used the ${closing.environment} runtime for a while: it stops by itself to spend nothing. Keep it running for longer.`}
+      title={`Nothing has used the ${closing.environment} runtime for a while, so it will stop to save resources. Click to keep it running.`}
       className={clsx(
         'flex h-7 cursor-pointer items-center gap-1.5 rounded px-2 text-xs text-amber-600 transition-colors select-none',
         'hover:bg-ui-hover dark:text-amber-400'

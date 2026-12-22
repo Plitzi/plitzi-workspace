@@ -206,11 +206,11 @@ describe('writing a mention', () => {
 describe('revertedMessage', () => {
   it('says what came back, what went and what stayed, in a line', () => {
     expect(revertedMessage({ restored: ['home', 'hero'], removed: ['note'], skipped: [], notUndone: [] })).toBe(
-      'Undone: 2 given back, 1 taken out'
+      'Undone: 2 restored, 1 removed'
     );
     expect(
       revertedMessage({ restored: ['home'], removed: [], skipped: [{ id: 'x', why: 'gone' }], notUndone: ['style'] })
-    ).toBe('Undone: 1 given back · 1 could not be · not undone: style');
+    ).toBe('Undone: 1 restored · 1 could not be · not undone: style');
   });
 });
 

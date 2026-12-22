@@ -104,7 +104,7 @@ const MotionTiming = ({ draft, canHoldItems, onChange }: MotionTimingProps) => {
             size="xs"
             type="number"
             min={0}
-            label="Children one by one (ms)"
+            label="Between children (ms)"
             placeholder={String(DEFAULT_STAGGER)}
             value={draft.stagger}
             onChange={handleStagger}
@@ -116,8 +116,8 @@ const MotionTiming = ({ draft, canHoldItems, onChange }: MotionTimingProps) => {
         <div className="flex flex-col gap-1">
           <Switch size="xs" label="Children arrive one by one" checked={staggered} onChange={handleStaggered} />
           <span className="text-ui-fg-subtle text-xs">
-            Each child a moment after the one before, rather than the element as a whole — a grid of cards, a
-            list&apos;s rows. Up to the first 24.
+            Each child appears just after the one before, instead of all at once: cards in a grid or rows in a list, for
+            example. Applies to the first 24.
           </span>
         </div>
       )}

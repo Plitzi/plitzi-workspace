@@ -68,7 +68,7 @@ const CommentMessageRow = ({ threadId, message, mine, client }: CommentMessageRo
           {internal && client !== undefined && (
             <span
               className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-100 px-1 text-[11px] font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
-              title={`Only the team reads it: ${client} does not`}
+              title={`Only the team can read it, not ${client}`}
             >
               <i className="fa-solid fa-lock text-[9px]" aria-hidden />
               Internal
@@ -86,8 +86,8 @@ const CommentMessageRow = ({ threadId, message, mine, client }: CommentMessageRo
                   aria-label={internal ? `Show it to ${client}` : 'Make it internal'}
                   title={
                     internal
-                      ? `Show it to ${client}: they read it on their review link`
-                      : 'Make it an internal note: only the team reads it'
+                      ? `Show it to ${client} on their review link`
+                      : 'Make it an internal note that only the team can read'
                   }
                   className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex size-5 cursor-pointer items-center justify-center rounded"
                   onClick={handleInternal}

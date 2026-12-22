@@ -31,7 +31,7 @@ const useFixSpaceIssues = () => {
     }
 
     await refresh();
-    addToast(applied.length > 0 ? `Fixed ${applied.length} issues.` : 'Nothing was left to fix.', {
+    addToast(applied.length > 0 ? `Fixed ${applied.length} issues.` : 'There was nothing left to fix.', {
       appeareance: applied.length > 0 ? 'success' : 'info',
       autoDismiss: true,
       placement: 'top-right'

@@ -1,6 +1,8 @@
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
+
 import CommentsContext from '../../../../CommentsContext';
 
 export type ThreadDeleteProps = { threadId: string };
@@ -16,14 +18,10 @@ const ThreadDelete = ({ threadId }: ThreadDeleteProps) => {
         <h4>Delete this thread?</h4>
       </Modal.Header>,
       <Modal.Body>
-        <p>
-          Every message of it goes, for everyone, and it cannot be brought back. Resolve it instead to keep it among the
-          resolved ones.
-        </p>
+        <p>All its messages are deleted for everyone, and this cannot be undone. To keep it, resolve it instead.</p>
       </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
+      confirmFooter('Delete', true),
+      { size: 'sm' }
     );
     if (confirmed) {
       await deleteThread(threadId);

@@ -73,7 +73,7 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
     ): Promise<string | undefined> => {
       const tree = takenTreeOf(getSchema(), source);
       if (!tree) {
-        return 'What it was taken from is no longer in the space: make it a page instead.';
+        return 'The original is no longer in the space. Create a page instead.';
       }
 
       const { flat, rootId, treeRootId } = tree;

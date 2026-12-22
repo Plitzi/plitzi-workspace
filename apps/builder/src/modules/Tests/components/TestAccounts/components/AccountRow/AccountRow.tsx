@@ -47,7 +47,7 @@ const AccountRow = ({ account, spaceRoles, locked, onEdit, onRemove }: AccountRo
         )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 pl-5">
-        {roles.length === 0 && <span className="text-ui-fg-subtle text-[11px]">Signed in, with no role</span>}
+        {roles.length === 0 && <span className="text-ui-fg-subtle text-[11px]">Signed in, without a role</span>}
         {roles.map(role => (
           <RoleChip key={role} role={role} gone={!spaceRoles.includes(role)} />
         ))}
@@ -55,9 +55,9 @@ const AccountRow = ({ account, spaceRoles, locked, onEdit, onRemove }: AccountRo
       {gone.length > 0 && (
         <p className="pl-5 text-[11px] text-amber-700 dark:text-amber-300">
           {gone.length === 1
-            ? `The space has no role "${gone[0]}" now`
-            : `The space has none of ${gone.join(', ')} now`}
-          : a journey plays it without — choose one it has.
+            ? `The space no longer has the role "${gone[0]}"`
+            : `The space no longer has the roles ${gone.join(', ')}`}
+          . Journeys play without it. Choose a role that exists.
         </p>
       )}
     </li>

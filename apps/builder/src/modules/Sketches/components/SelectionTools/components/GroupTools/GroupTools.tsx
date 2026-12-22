@@ -51,47 +51,22 @@ const GroupTools = ({ said, zoom, onAlign, onDelete }: GroupToolsProps) => {
     >
       <span className="text-ui-fg-muted px-1.5 text-xs whitespace-nowrap">{said}</span>
       <Divider />
-      <ToolButton<GroupTool>
-        tool="left"
-        icon="fa-solid fa-align-left"
-        label="Line up their left edges"
-        onUse={handleUse}
-      />
-      <ToolButton<GroupTool>
-        tool="center"
-        icon="fa-solid fa-align-center"
-        label="Line up their centres"
-        onUse={handleUse}
-      />
-      <ToolButton<GroupTool>
-        tool="right"
-        icon="fa-solid fa-align-right"
-        label="Line up their right edges"
-        onUse={handleUse}
-      />
-      <ToolButton<GroupTool>
-        tool="top"
-        icon="fa-solid fa-arrows-up-to-line"
-        label="Line up their tops"
-        onUse={handleUse}
-      />
-      <ToolButton<GroupTool>
-        tool="middle"
-        icon="fa-solid fa-grip-lines"
-        label="Line up their middles"
-        onUse={handleUse}
-      />
+      <ToolButton<GroupTool> tool="left" icon="fa-solid fa-align-left" label="Align left edges" onUse={handleUse} />
+      <ToolButton<GroupTool> tool="center" icon="fa-solid fa-align-center" label="Align centres" onUse={handleUse} />
+      <ToolButton<GroupTool> tool="right" icon="fa-solid fa-align-right" label="Align right edges" onUse={handleUse} />
+      <ToolButton<GroupTool> tool="top" icon="fa-solid fa-arrows-up-to-line" label="Align tops" onUse={handleUse} />
+      <ToolButton<GroupTool> tool="middle" icon="fa-solid fa-grip-lines" label="Align middles" onUse={handleUse} />
       <ToolButton<GroupTool>
         tool="bottom"
         icon="fa-solid fa-arrows-down-to-line"
-        label="Line up their bottoms"
+        label="Align bottoms"
         onUse={handleUse}
       />
       <Divider />
       <ToolButton<GroupTool>
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete them all (⌫) — ⌘Z brings them back"
+        label="Delete all (⌫). ⌘Z brings them back"
         danger
         onUse={handleUse}
       />

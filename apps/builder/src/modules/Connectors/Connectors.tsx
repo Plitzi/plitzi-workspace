@@ -1,6 +1,7 @@
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
@@ -54,9 +55,11 @@ const Connectors = () => {
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
-            <h4>Any element reading through this connector will stop resolving. Remove it?</h4>
+            <h4>Any element that reads through this connector will stop showing data. Remove it?</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
 
       if (confirmed) {
@@ -69,7 +72,11 @@ const Connectors = () => {
   return (
     // One child for the section's one grid row: the notice and the page beside it, as Functions holds them.
     <div className="flex min-h-0 grow basis-0 flex-col">
-      <PlanNotice atPanelEdge capability="connectors" meanwhile="The connectors the space has stay editable." />
+      <PlanNotice
+        atPanelEdge
+        capability="connectors"
+        meanwhile="You can still edit the connectors the space already has."
+      />
       {isLoading && <ViewPage title="Connectors" description="Loading connectors…" />}
       {!isLoading && error && (
         <ViewPage title="Connectors">

@@ -35,11 +35,11 @@ const FillTools = ({ page, nodes, colors, onChange }: FillToolsProps) => {
   return (
     <>
       <Swatches label="Fill" icon="fa-solid fa-fill-drip" colors={colors} value={first.look.fill} onPick={handleFill} />
-      <ToolButton tool="squarer" icon="fa-regular fa-square" label="Squarer corners" onUse={handleUse} />
+      <ToolButton tool="squarer" icon="fa-regular fa-square" label="Less rounded corners" onUse={handleUse} />
       <span className="text-ui-fg w-5 text-center text-xs tabular-nums" title="Corners">
         {radius}
       </span>
-      <ToolButton tool="rounder" icon="fa-regular fa-circle" label="Rounder corners" onUse={handleUse} />
+      <ToolButton tool="rounder" icon="fa-regular fa-circle" label="More rounded corners" onUse={handleUse} />
     </>
   );
 };

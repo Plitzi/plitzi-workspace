@@ -87,7 +87,7 @@ const TryField = ({ name, param, value, onChange }: TryFieldProps) => {
           id={id}
           size="xs"
           label={label}
-          placeholder="One a line"
+          placeholder="One per line"
           value={Array.isArray(value) ? value.join('\n') : fieldText(value)}
           onChange={handleList}
         />

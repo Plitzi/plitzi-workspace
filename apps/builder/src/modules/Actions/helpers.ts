@@ -8,7 +8,7 @@ export const TRIGGER_TITLES: Record<string, string> = {
   call: 'When a page calls it',
   webhook: 'When a webhook arrives',
   schedule: 'On a schedule',
-  later: 'When another run set it for later',
+  later: 'When another run schedules it',
   render: 'While a page renders'
 };
 
@@ -26,11 +26,11 @@ export const startsOf = (action: SpaceAction): { label: string; icon: string } =
   const kinds = [...new Set(actionTriggers(action.document).map(node => node.action))];
   const first = kinds.at(0);
   if (first === undefined) {
-    return { label: 'Nothing starts it yet', icon: 'fa-solid fa-circle-minus' };
+    return { label: 'No trigger yet', icon: 'fa-solid fa-circle-minus' };
   }
 
   return {
-    label: kinds.length === 1 ? (TRIGGER_TITLES[first] ?? first) : `${String(kinds.length)} ways in`,
+    label: kinds.length === 1 ? (TRIGGER_TITLES[first] ?? first) : `${String(kinds.length)} triggers`,
     icon: TRIGGER_ICONS[first] ?? 'fa-solid fa-bolt'
   };
 };
@@ -82,7 +82,7 @@ export const healthOf = (action: SpaceAction, lastRun: ActionEvent | undefined):
 export const HEALTH: Record<ActionHealth, { label: string; tone: StatusTone }> = {
   fix: { label: 'Needs a fix', tone: 'danger' },
   failed: { label: 'Last run failed', tone: 'caution' },
-  look: { label: 'To look at', tone: 'caution' },
+  look: { label: 'Needs attention', tone: 'caution' },
   off: { label: 'Off', tone: 'neutral' },
   on: { label: 'On', tone: 'success' }
 };

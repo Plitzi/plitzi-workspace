@@ -3,7 +3,7 @@ import { useCallback, use, useMemo, memo } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 
-import { CANVAS_ZOOMS, FIT_VALUE, zoomOptionsOf } from './zoomOptions';
+import { CANVAS_ZOOMS, FIT_VALUE, fitLabel, zoomOptionsOf } from './zoomOptions';
 import CanvasControlsContext from '../../CanvasControlsContext';
 
 /**
@@ -11,9 +11,9 @@ import CanvasControlsContext from '../../CanvasControlsContext';
  * (a sketch) — one list in the builder, never a second in the view.
  */
 const ZoomButtons = () => {
-  const { zoom: canvasZoom = 1, setZoom: setCanvasZoom, displayMode } = use(AppContext);
-  const { controls } = use(CanvasControlsContext);
-  const zoom = controls ? controls.zoom : canvasZoom;
+  const { zoom: canvasZoom, setZoom: setCanvasZoom } = use(AppContext);
+  const { controls, view } = use(CanvasControlsContext);
+  const zoom = controls ? controls.zoom : canvasZoom === 'fit' ? undefined : canvasZoom;
   const fit = controls?.fit;
   const { options, value } = useMemo(
     () => zoomOptionsOf(controls ? controls.zoomLevels : CANVAS_ZOOMS, zoom),
@@ -23,7 +23,11 @@ const ZoomButtons = () => {
   const handleChange = useCallback(
     (next: string) => {
       if (next === FIT_VALUE) {
-        fit?.();
+        if (controls) {
+          fit?.();
+        } else {
+          setCanvasZoom('fit');
+        }
 
         return;
       }
@@ -40,28 +44,15 @@ const ZoomButtons = () => {
     [controls, fit, setCanvasZoom]
   );
 
-  const width = useMemo(() => {
-    if (displayMode === 'desktop') {
-      return 1440;
-    }
-
-    if (displayMode === 'tablet') {
-      return 768;
-    }
-
-    return 425;
-  }, [displayMode]);
-
   return (
     <div className="flex items-center gap-2 min-[1920px]:gap-4">
-      {/* The canvas's width in pixels, from 1,536 px up: a reading, and the room Publish needed under it. */}
-      {!controls && (
-        <div className="hidden text-xs font-bold whitespace-nowrap min-[1920px]:inline">
-          {Math.floor(width / zoom)} PX
-        </div>
+      {/* How wide the page is laid out, from 1,920 px up: a reading, and the room Publish needed under it. */}
+      {!controls && view && (
+        <div className="hidden text-xs font-bold whitespace-nowrap min-[1920px]:inline">{view.width} px</div>
       )}
-      <Select size="sm" className="w-20" value={value} onChange={handleChange}>
+      <Select size="sm" className="w-28" aria-label="Zoom" value={value} onChange={handleChange}>
         {fit && <option value={FIT_VALUE}>Show all</option>}
+        {!controls && <option value={FIT_VALUE}>{zoom === undefined ? fitLabel(view?.scale) : 'Fit'}</option>}
         {options.map(option => (
           <option key={option.value} value={option.value}>
             {option.label}

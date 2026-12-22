@@ -170,7 +170,9 @@ const SitemapNode = ({
           <SitemapPath path={entry.path} />
         </div>
         <div
-          className={clsx('flex shrink-0 items-center', { 'opacity-0 group-hover:opacity-100': !selected })}
+          className={clsx('flex shrink-0 items-center', {
+            'opacity-0 group-hover:opacity-100 focus-within:opacity-100': !selected
+          })}
           onPointerDown={keepPress}
         >
           {entry.type === 'page' && onOpen && !current && (
@@ -201,7 +203,7 @@ const SitemapNode = ({
             </SitemapChip>
           )}
           {entry.isDefault && (
-            <SitemapChip icon="fa-solid fa-house" title="The page the site opens on">
+            <SitemapChip icon="fa-solid fa-house" title="The home page of the site">
               Home
             </SitemapChip>
           )}
@@ -215,7 +217,7 @@ const SitemapNode = ({
           {notFound && (
             <SitemapChip
               icon="fa-solid fa-file-circle-question"
-              title="Every address no other page answers lands here, sent with status 404"
+              title="Shown, with status 404, at any address that has no page"
               className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
             >
               404 page

@@ -95,10 +95,10 @@ describe('History', () => {
     expect(getByText('Changed content of element “hero”')).toBeTruthy();
     // Why an agent made it, as the agent said what the person asked for.
     expect(getByText('Say hello on the hero')).toBeTruthy();
-    expect(getByText('Revision 4 · “Launch” · includes up to #1')).toBeTruthy();
+    expect(getByText('Version 4 · “Launch” · includes up to #1')).toBeTruthy();
     expect(within(getByRole('list')).getByText('#2')).toBeTruthy();
-    expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Revision 4'));
-    expect(text.indexOf('Revision 4')).toBeLessThan(text.indexOf('Added element “card”'));
+    expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Version 4'));
+    expect(text.indexOf('Version 4')).toBeLessThan(text.indexOf('Added element “card”'));
   });
 
   it('unfolds a change into each field before and after, and takes someone to the element it touched', () => {
@@ -151,7 +151,7 @@ describe('History', () => {
     fireEvent.click(getByText('Added element “card”'));
 
     expect(getByText('From the branch menu: 3 changes')).toBeTruthy();
-    expect(getByText('1 earlier, not kept')).toBeTruthy();
+    expect(getByText('1 earlier change was not kept')).toBeTruthy();
     expect(getByText(': Updated element card')).toBeTruthy();
     expect(getByText('— “Name the card”', { exact: false })).toBeTruthy();
   });
@@ -207,7 +207,7 @@ describe('History', () => {
     const { getByRole, queryByText } = render(<History />);
 
     expect(queryByText('Say hello on the hero')).toBeTruthy();
-    fireEvent.click(getByRole('button', { name: 'Compact rows' }));
+    fireEvent.click(getByRole('button', { name: 'One line a row' }));
 
     expect(queryByText('Say hello on the hero')).toBeNull();
   });

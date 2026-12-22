@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 
 import { CREDENTIAL_KINDS } from '@plitzi/sdk-shared/credentials';
 import { formatDate } from '@plitzi/sdk-shared/dates';
+import RowAction from '@pmodules/App/components/RowAction';
 
 import type { SpaceCredentialProvider } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
@@ -100,7 +101,7 @@ const SpaceCredential = ({
             </span>
           )}
           {!isSupported && (
-            <span title="This credential belongs to a provider that cannot be used here.">
+            <span title="The provider of this credential cannot be used here.">
               <Badge intent="warning" solid={false} size="xs">
                 Not supported
               </Badge>
@@ -114,27 +115,12 @@ const SpaceCredential = ({
       {selected && <Icon size="xl" intent="primaryActive" icon="fa-solid fa-circle-check" className="cursor-default" />}
       {/* What a row lets you do, at its right on hover: replacing its values, removing it — or why it cannot be removed. */}
       <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-        {onEdit && (
-          <Icon
-            icon="fas fa-pen"
-            title="Replace its values"
-            className="hover:bg-ui-hover text-ui-fg-subtle hover:text-ui-fg cursor-pointer rounded-md p-2"
-            onClick={handleClickEdit}
-          />
-        )}
-        {onRemove && !inUse && (
-          <Icon
-            intent="danger"
-            icon="fas fa-trash-alt"
-            title="Remove"
-            className="cursor-pointer rounded-md p-2 hover:bg-red-50 dark:hover:bg-red-500/15"
-            onClick={handleClickRemove}
-          />
-        )}
+        {onEdit && <RowAction icon="fas fa-pen" title="Replace its values" onClick={handleClickEdit} />}
+        {onRemove && !inUse && <RowAction danger icon="fas fa-trash-alt" title="Remove" onClick={handleClickRemove} />}
         {onRemove && inUse && (
           <Icon
             icon="fa-solid fa-lock"
-            title={`In use — remove it from ${usedInLabel || 'what uses it'} first`}
+            title={`In use. Remove it from ${usedInLabel || 'where it is used'} first`}
             className="text-ui-fg-subtle cursor-default rounded-md p-2"
           />
         )}

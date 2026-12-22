@@ -50,7 +50,7 @@ const RuntimeVariables = ({ names, onChange }: RuntimeVariablesProps) => {
   return (
     <ViewSection
       title="Variables"
-      description="What the runtime starts with, read as environment variables. A value is written and never read back."
+      description="Environment variables for the runtime. Once saved, a value is never shown again."
     >
       <div className="flex items-end gap-2">
         <Input
@@ -75,7 +75,7 @@ const RuntimeVariables = ({ names, onChange }: RuntimeVariablesProps) => {
         </Button>
       </div>
       {problem && <Notice tone="danger">{problem}</Notice>}
-      {names.length === 0 && <span className="text-ui-fg-subtle text-xs">It starts with no variables.</span>}
+      {names.length === 0 && <span className="text-ui-fg-subtle text-xs">No variables yet.</span>}
       {names.length > 0 && (
         <div className="divide-ui-line border-ui-line flex flex-col divide-y rounded-lg border">
           {names.map(variable => (

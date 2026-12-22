@@ -26,11 +26,11 @@ const SiteAccountsFields = ({ mailCredential, keptIn, store, onMailCredential, o
     <>
       <SettingRow
         label="Emails are sent through"
-        description="The one that confirms an address and the one that resets a password — one of your SMTP credentials."
+        description="The SMTP credential used to confirm email addresses and reset passwords."
         htmlFor="mailCredential"
       >
         <Select size="sm" id="mailCredential" name="mailCredential" value={mailCredential} onChange={onMailCredential}>
-          <option value="">None — no email is sent</option>
+          <option value="">None (no email is sent)</option>
           {smtp.map(credential => (
             <option key={credential.identifier} value={credential.identifier}>
               {credential.name}
@@ -39,8 +39,8 @@ const SiteAccountsFields = ({ mailCredential, keptIn, store, onMailCredential, o
         </Select>
         {mailCredential === '' && (
           <Notice tone="caution">
-            Without one, nobody gets the email that confirms their address — and an unconfirmed account holds no role.
-            Add an SMTP server in Server → Credentials.
+            Without one, nobody can confirm their address, and unconfirmed accounts have no role. Add an SMTP server in
+            Server → Credentials.
           </Notice>
         )}
       </SettingRow>

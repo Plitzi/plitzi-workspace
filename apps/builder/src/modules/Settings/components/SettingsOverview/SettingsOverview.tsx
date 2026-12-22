@@ -59,15 +59,15 @@ const SettingsOverview = () => {
     {
       id: 'name',
       label: 'Name your site',
-      how: 'What a browser tab and a shared link call it.',
+      how: 'The name shown in browser tabs and shared links.',
       done: Boolean(settings.siteName),
       doneWith: settings.siteName,
       action: openSite
     },
     {
       id: 'language',
-      label: 'Say its language',
-      how: 'What browsers, screen readers and translators read your pages as.',
+      label: 'Set its language',
+      how: 'It tells browsers, screen readers and translators how to read your pages.',
       done: Boolean(settings.language),
       doneWith: settings.language,
       action: openSite
@@ -75,14 +75,14 @@ const SettingsOverview = () => {
     {
       id: 'icon',
       label: 'Give it an icon',
-      how: 'The small picture in the tab. Plitzi’s shows until you choose one.',
+      how: 'The small picture in the browser tab. Plitzi’s icon is used until you choose one.',
       done: Boolean(settings.favicon),
       action: openSite
     },
     {
       id: 'share',
-      label: 'Choose the picture a shared link shows',
-      how: 'For every page without one of its own.',
+      label: 'Choose a picture for shared links',
+      how: 'Used for every page that has no picture of its own.',
       done: Boolean(settings.shareImage),
       action: openSite
     }
@@ -91,14 +91,14 @@ const SettingsOverview = () => {
   return (
     <ViewPage
       title="Settings"
-      description="How your site introduces itself, who signs in and what it serves — each part as it stands now."
+      description="How your site presents itself, who can sign in and what it serves, as it is set now."
     >
       {settings.debugMode === true && (
         <Notice tone="caution">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               <b className="font-semibold">Dev tools are on for visitors.</b> Anyone who opens your site can read its
-              elements, state and interactions. Switch them off when you are done.
+              elements, state and interactions. Turn them off when you are done.
             </span>
             <Button size="xs" intent="secondary" onClick={handleOpenSecurity}>
               Open Security
@@ -110,20 +110,20 @@ const SettingsOverview = () => {
         <Checklist
           id="before-publish"
           title="Before you publish"
-          description="What a visitor sees of your site before any page: its name, language, icon and picture."
+          description="What visitors see before they open a page: the name, icon and picture of your site."
           steps={steps}
           onHide={handleHide}
         />
       )}
       <div className="@container">
-        <div className="grid gap-4 @2xl:grid-cols-2">
+        <div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
           <BlockCard
             id="site"
             title="Site"
             icon="fa-solid fa-globe"
             iconClassName="bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300"
             count={`${String(identity)}/4`}
-            description="Its name, language, icon, theme colour and the picture a shared link shows."
+            description="Its name, language, icon, theme colour and the picture for shared links."
             state={
               identity === 4
                 ? state('All set', 'success')
@@ -137,11 +137,11 @@ const SettingsOverview = () => {
             icon="fa-solid fa-magnifying-glass"
             iconClassName="bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"
             count={blocked}
-            description="Which AI crawlers may read it, and robots.txt and llms.txt."
+            description="Which AI crawlers can read it, robots.txt and llms.txt."
             state={
               blocked === 0
-                ? state('Every crawler may read it', 'neutral')
-                : state(`${plural(blocked, 'kind', 'kinds')} of AI crawler kept out`, 'success')
+                ? state('Every crawler can read it', 'neutral')
+                : state(`${plural(blocked, 'kind', 'kinds')} of AI crawler blocked`, 'success')
             }
             onOpen={handleOpen}
           />
@@ -151,7 +151,7 @@ const SettingsOverview = () => {
             icon="fa-solid fa-link"
             iconClassName="bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300"
             count={ownDomains.length}
-            description="Your Plitzi address and your own domains: their DNS, where each is served, automation and security."
+            description="Your Plitzi address and your own domains: their DNS, hosting, automation and security."
             state={domainsState(ownDomains)}
             onOpen={handleOpen}
           />
@@ -161,7 +161,7 @@ const SettingsOverview = () => {
             icon="fa-solid fa-shield-halved"
             iconClassName="bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
             count={null}
-            description="Each address’s Content-Security-Policy, https and framing, security.txt and the dev tools for visitors."
+            description="Content-Security-Policy, https and framing for each address, security.txt and dev tools for visitors."
             state={securityState(settings.debugMode === true, security, targets?.targets)}
             onOpen={handleOpen}
           />
@@ -184,13 +184,13 @@ const SettingsOverview = () => {
             icon="fa-solid fa-user-group"
             iconClassName="bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
             count={roles}
-            description="The roles a signed-in person may hold here, and who you gave them to."
+            description="The roles for signed-in visitors, and who has them."
             state={
               roles === 0
                 ? state('No roles yet', 'neutral')
                 : visitors.length === 0
-                  ? state('No one holds one yet', 'neutral')
-                  : state(`${plural(visitors.length, 'person holds', 'people hold')} one`, 'success')
+                  ? state('Nobody has one yet', 'neutral')
+                  : state(`${plural(visitors.length, 'person has', 'people have')} one`, 'success')
             }
             onOpen={handleOpen}
           />
@@ -200,7 +200,7 @@ const SettingsOverview = () => {
             icon="fa-solid fa-store"
             iconClassName="bg-ui-hover text-ui-fg-muted"
             count={tenancy?.enabled ? 'On' : 'Off'}
-            description="Many businesses served from this space, each with its brand, people and address."
+            description="Serve many businesses from this space, each with its own brand, people and address."
             state={
               tenancy?.enabled ? state('Serving tenants', 'success') : state('This space serves no tenants', 'neutral')
             }
@@ -212,7 +212,7 @@ const SettingsOverview = () => {
             icon="fa-solid fa-tower-broadcast"
             iconClassName="bg-ui-hover text-ui-fg-muted"
             count={channels}
-            description="Channels that carry what happens to every page listening, as it happens."
+            description="Channels that send updates to open pages as they happen."
             state={
               channels === 0 ? state('None yet', 'neutral') : state(plural(channels, 'channel', 'channels'), 'success')
             }
@@ -224,8 +224,8 @@ const SettingsOverview = () => {
             icon="fa-solid fa-sliders"
             iconClassName="bg-ui-hover text-ui-fg-muted"
             count={null}
-            description="Breakpoints, pages sent with the first one, the state kept between visits, notifications."
-            state={state('As Plitzi sets them, unless you changed one', 'neutral')}
+            description="Breakpoints, page loading, the state kept between visits and notifications."
+            state={state('Defaults, unless you changed one', 'neutral')}
             onOpen={handleOpen}
           />
         </div>

@@ -18,7 +18,7 @@ export const domainStanding = (target: SpaceTarget): { label: string; tone: Stat
   }
 
   if (target.dns.lastCheckFailed) {
-    return { label: 'DNS not seen lately', tone: 'caution' };
+    return { label: 'DNS not found recently', tone: 'caution' };
   }
 
   return { label: 'Connected', tone: 'success' };

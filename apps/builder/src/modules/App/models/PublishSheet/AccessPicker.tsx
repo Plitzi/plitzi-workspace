@@ -75,14 +75,14 @@ const AccessPicker = ({
         <option value="">Everybody</option>
         {passwords.map(password => (
           <option key={password.identifier} value={password.identifier}>
-            Only who has the password {password.name}
+            Only people with the password {password.name}
           </option>
         ))}
       </select>
       <span className="text-ui-fg-subtle text-xs">
         {passwords.length === 0
           ? 'To ask for a password, add a Site password in Server → Credentials.'
-          : (hint ?? 'Visitors are asked for it by their browser before any page shows.')}
+          : (hint ?? 'The browser asks visitors for it before showing any page.')}
       </span>
     </label>
   );

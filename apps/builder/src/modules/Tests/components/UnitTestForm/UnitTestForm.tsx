@@ -50,7 +50,7 @@ const UnitTestForm = ({ test, elements, onSave, onBack }: UnitTestFormProps) => 
         sources: JSON.parse(sources || '{}') as Record<string, unknown>
       };
     } catch {
-      setProblem('The state and the sources are JSON objects: {"plan": "app"}');
+      setProblem('Write the state and the sources as JSON objects, e.g. {"plan": "app"}');
 
       return;
     }
@@ -70,7 +70,7 @@ const UnitTestForm = ({ test, elements, onSave, onBack }: UnitTestFormProps) => 
       onBack={onBack}
       backLabel="Tests"
       title={title || 'Unit test'}
-      description="One element, resolved with no browser for the state you give it: what must hold of it then."
+      description="Check one element, without a browser, for the state you give it."
       actions={
         <>
           <Button size="sm" intent="secondary" onClick={onBack}>
@@ -105,7 +105,7 @@ const UnitTestForm = ({ test, elements, onSave, onBack }: UnitTestFormProps) => 
         <TextArea
           size="sm"
           name="sources"
-          label="Sources (JSON, by name — a list's row is list_<id>: { item, index })"
+          label="Sources (JSON by name. For a row of a list: list_<id>: { item, index })"
           value={sources}
           onChange={setSources}
         />

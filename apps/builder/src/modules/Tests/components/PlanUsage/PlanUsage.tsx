@@ -44,12 +44,12 @@ const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
 
   return (
     <section
-      aria-label="What the plan allows"
+      aria-label="Plan limits"
       className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-2 rounded-xl border px-4 py-3"
     >
       <span
         className="text-ui-fg flex items-center justify-between text-[13px] font-semibold"
-        title="Element checks, and journeys played here in the builder, count against nothing."
+        title="Element checks and journeys played in the builder do not count towards these limits."
       >
         {entitlements.tierLabel} plan
         {more && (
@@ -65,7 +65,7 @@ const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
       </span>
       <div className="flex flex-col gap-1">
         <span className={row}>
-          Journeys kept
+          Journeys
           <span>
             <b className={figure}>{journeys}</b> {kept === null ? '· no limit' : `of ${String(kept)}`}
           </span>
@@ -90,8 +90,8 @@ const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
         {limit !== null && plays && (
           <span className="text-ui-fg-subtle text-[11px]">
             {plays.used === null
-              ? 'The count could not be read just now — runs are not held back by it.'
-              : `${String(Math.max(0, limit - plays.used))} left · they start again on ${dayOf(plays.resetsOn)}`}
+              ? 'The count could not be loaded. You can still run journeys.'
+              : `${String(Math.max(0, limit - plays.used))} left · resets on ${dayOf(plays.resetsOn)}`}
           </span>
         )}
       </div>

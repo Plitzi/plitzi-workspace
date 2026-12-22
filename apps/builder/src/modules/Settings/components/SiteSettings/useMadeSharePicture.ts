@@ -38,13 +38,16 @@ const useMadeSharePicture = (): MadeSharePicture => {
     try {
       const response = await mutateNetwork('SpaceMakeShareImage', VARIABLES);
       if (!response.success || !response.result) {
-        setSaid({ tone: 'danger', text: messageOf(response.error, 'The picture was not made; the one before stays.') });
+        setSaid({
+          tone: 'danger',
+          text: messageOf(response.error, 'The picture could not be made, so the previous one stays.')
+        });
 
         return;
       }
 
       await mutate({ SpaceShareImage: response.result }, { revalidate: false });
-      setSaid({ tone: 'success', text: 'Made from your home page as it is now. Links shared from now on show it.' });
+      setSaid({ tone: 'success', text: 'Picture made from your home page. Links you share from now on will show it.' });
     } finally {
       setMaking(false);
     }

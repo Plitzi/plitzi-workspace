@@ -1,12 +1,12 @@
-import { set, pick } from '@plitzi/plitzi-ui/helpers';
-import { produce } from 'immer';
 import { useCallback, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { descendants } from '@plitzi/sdk-schema';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 
-import type { ComponentDefinition, Snippet } from '@plitzi/sdk-shared';
+import { elementToAdd } from '../ElementHelper';
+
+import type { Snippet } from '@plitzi/sdk-shared';
 import type { DragEvent } from 'react';
 
 export type UseDragElementProps = {
@@ -24,45 +24,9 @@ const useDragElement = ({ attributes, type, variables, manifest, label }: UseDra
 
   const onDragElement = useCallback(
     (e: DragEvent) => {
-      let element = pick(componentDefinitions.current[type], ['definition', 'attributes']);
-      if (!(element as ComponentDefinition | undefined)) {
+      const element = elementToAdd(componentDefinitions.current, { type, attributes, label });
+      if (!element) {
         return;
-      }
-
-      if (attributes) {
-        element = produce(element, draft => {
-          switch (type) {
-            case 'image':
-              if (attributes.src) {
-                set(draft, 'attributes.src', attributes.src);
-              }
-
-              break;
-            case 'video':
-              if (attributes.src) {
-                set(draft, 'attributes.src', attributes.src);
-              }
-
-              break;
-
-            case 'reference': {
-              if (attributes.referenceType && attributes.referenceId) {
-                set(draft, 'attributes.referenceType', attributes.referenceType);
-                set(draft, 'attributes.referenceId', attributes.referenceId);
-              }
-
-              break;
-            }
-
-            default:
-          }
-        });
-      }
-
-      if (label) {
-        element = produce(element, draft => {
-          set(draft, 'definition.label', label);
-        });
       }
 
       // No id: the document being dropped into mints the name, since only it knows what is already taken.

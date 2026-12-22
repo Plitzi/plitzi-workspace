@@ -21,11 +21,11 @@ export const groupByTree = (elements: ElementUsage[]): TreeGroup[] => {
 /** `3 elements in 2 places`, or what reads it when no element does. */
 export const usageSummary = (elements: ElementUsage[], references: SpaceReference[]): string => {
   if (elements.length === 0 && references.length === 0) {
-    return 'Named in the space, but no element uses it';
+    return 'Mentioned in the space, but no element uses it';
   }
 
   if (elements.length === 0) {
-    return `No element; read by ${String(references.length)} in the stylesheet or the settings`;
+    return `No elements. Used ${String(references.length)} ${references.length === 1 ? 'time' : 'times'} in the stylesheet or the settings`;
   }
 
   const trees = new Set(elements.map(usage => `${usage.tree.kind}:${usage.tree.id}`)).size;

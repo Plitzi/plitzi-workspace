@@ -30,12 +30,12 @@ const VisitorPicker = () => {
   );
 
   const options: { visitor: CanvasVisitor; title: string; hint: string; icon: string }[] = [
-    { visitor: { kind: 'editor' }, title: 'Your session', hint: 'The page as you are signed in', icon: 'fa-user-pen' },
-    { visitor: { kind: 'guest' }, title: 'A guest', hint: 'No session: what anybody sees', icon: 'fa-user-secret' },
+    { visitor: { kind: 'editor' }, title: 'Your session', hint: 'The page as you see it', icon: 'fa-user-pen' },
+    { visitor: { kind: 'guest' }, title: 'A guest', hint: 'Not signed in: what everyone sees', icon: 'fa-user-secret' },
     ...accounts.map(account => ({
       visitor: { kind: 'account', id: account.id } as const,
       title: account.id,
-      hint: account.roles?.length ? `Roles: ${account.roles.join(', ')}` : 'A test account with no role',
+      hint: account.roles?.length ? `Roles: ${account.roles.join(', ')}` : 'A test account without a role',
       icon: 'fa-id-badge'
     }))
   ];
@@ -43,7 +43,7 @@ const VisitorPicker = () => {
   return (
     <div className="flex flex-col gap-2">
       {journeyOnCanvas && (
-        <Notice tone="info">A journey is on the canvas and shows its own visitor; close it to choose one here.</Notice>
+        <Notice tone="info">A journey is open on the canvas with its own visitor. Close it to choose one here.</Notice>
       )}
       <div
         className={clsx('flex flex-col gap-1', { 'pointer-events-none opacity-50': journeyOnCanvas })}
@@ -85,7 +85,7 @@ const VisitorPicker = () => {
         })}
         {accounts.length === 0 && (
           <p className="text-ui-fg-subtle px-1 text-[11px]">
-            Test accounts are declared in Tests → Test accounts: each one a visitor with roles of the space's.
+            Add test accounts in Tests → Test accounts. Each one is a visitor with some of the space's roles.
           </p>
         )}
       </div>

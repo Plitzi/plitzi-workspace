@@ -13,9 +13,9 @@ export const LEVEL_ICON: Record<IssuesLevel, string> = {
 };
 
 export const LEVEL_TITLE: Record<IssuesLevel, string> = {
-  clean: 'Nothing wrong with the saved space',
-  warnings: 'Things that render, but most likely not as meant',
-  errors: 'Problems that stop this space from publishing'
+  clean: 'No problems found in the saved space',
+  warnings: 'Things to check: they do not stop a publish',
+  errors: 'Problems to fix before this space can be published'
 };
 
 /** Nothing wrong, and a shorter way to the same page: the accent, never the colours of a problem. */

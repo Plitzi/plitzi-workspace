@@ -166,7 +166,7 @@ const useSketchTools = ({
           each => at.x >= each.x && at.x <= each.x + each.width && at.y >= each.y && at.y <= each.y + each.height
         );
         if (!page) {
-          setHint('Put it on a page: a page holds what it is made of.');
+          setHint('Place it on a page.');
 
           return;
         }

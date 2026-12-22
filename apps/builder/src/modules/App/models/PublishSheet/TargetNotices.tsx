@@ -20,7 +20,7 @@ const TargetNotices = ({ target, working, onDeployAgain, onFollow }: TargetNotic
         <span className="flex items-center justify-between gap-3">
           <span>
             {target.lastDeploy?.status === 'failed'
-              ? `Its last deploy failed: ${target.lastDeploy.error ?? 'its log says why'}`
+              ? `Its last deploy failed: ${target.lastDeploy.error ?? 'see the log for the reason'}`
               : target.update?.words}
           </span>
           <Button size="xs" intent="secondary" className="shrink-0" disabled={working} onClick={onDeployAgain}>
@@ -34,7 +34,7 @@ const TargetNotices = ({ target, working, onDeployAgain, onFollow }: TargetNotic
         <span className="flex items-center justify-between gap-3">
           <span>Deploying {revisionName(target.running.environment, target.running.revision)}…</span>
           <Button size="xs" intent="secondary" onClick={onFollow}>
-            Follow it
+            See its progress
           </Button>
         </span>
       </Notice>

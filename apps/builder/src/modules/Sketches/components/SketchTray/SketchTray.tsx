@@ -24,12 +24,12 @@ export type SketchTrayProps = {
 };
 
 const CHIPS: readonly Omit<TrayChipProps, 'onPick'>[] = [
-  { what: 'note', icon: 'fa-regular fa-note-sticky', label: 'A note' },
-  { what: 'heading', icon: 'fa-solid fa-heading', label: 'A heading' },
-  { what: 'text', icon: 'fa-solid fa-paragraph', label: 'A text' },
-  { what: 'button', icon: 'fa-solid fa-hand-pointer', label: 'A button' },
-  { what: 'image', icon: 'fa-regular fa-image', label: 'An image' },
-  { what: 'input', icon: 'fa-solid fa-i-cursor', label: 'A field' }
+  { what: 'note', icon: 'fa-regular fa-note-sticky', label: 'Note' },
+  { what: 'heading', icon: 'fa-solid fa-heading', label: 'Heading' },
+  { what: 'text', icon: 'fa-solid fa-paragraph', label: 'Text' },
+  { what: 'button', icon: 'fa-solid fa-hand-pointer', label: 'Button' },
+  { what: 'image', icon: 'fa-regular fa-image', label: 'Image' },
+  { what: 'input', icon: 'fa-solid fa-i-cursor', label: 'Field' }
 ];
 
 const Divider = () => <span aria-hidden className="bg-ui-line-strong mx-1 h-6 w-px" />;
@@ -88,7 +88,7 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
             size="xs"
             className="grow"
             aria-label="Say something at your cursor"
-            placeholder="Say something at your cursor — Enter"
+            placeholder="Write a message and press Enter"
             value={text}
             maxLength={SAY_CHARS}
             autoFocus
@@ -121,7 +121,7 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
           type="button"
           aria-label="Laser pointer"
           aria-pressed={laser}
-          title="Laser pointer — show everyone where you point (K)"
+          title="Laser pointer: show everyone where you point (K)"
           className={clsx('flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm', {
             'bg-red-500 text-white': laser,
             'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !laser
@@ -134,7 +134,7 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
           type="button"
           aria-label="Say something at your cursor"
           aria-pressed={saying}
-          title="Say something at your cursor — everyone sees it for a moment (/)"
+          title="Chat at your cursor: everyone sees it for a moment (/)"
           className="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm"
           onClick={handleOpenSay}
         >
@@ -145,7 +145,7 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
           type="button"
           aria-label="React"
           aria-expanded={reacting}
-          title="React — everyone on the sketch sees it"
+          title="React: everyone in the sketch sees it"
           className="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm"
           onClick={handleReacting}
         >

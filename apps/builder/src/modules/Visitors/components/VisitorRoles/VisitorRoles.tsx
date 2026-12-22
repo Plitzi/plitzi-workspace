@@ -27,8 +27,9 @@ const VisitorRoles = ({ roles }: VisitorRolesProps) => {
       title="Roles"
       description={
         <>
-          What a signed-in visitor may do here. An action asks for a permission (<code>access: role</code>); a role is
-          the permissions it gives. Visitors hold only those of the roles you give them below — never their account’s.
+          What signed-in visitors can do here. Actions ask for a permission (<code>access: role</code>), and roles give
+          permissions. Visitors only have the permissions of the roles you give them below, never those of their Plitzi
+          account.
         </>
       }
     >

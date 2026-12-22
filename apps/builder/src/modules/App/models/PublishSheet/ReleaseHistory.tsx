@@ -30,11 +30,9 @@ const ReleaseHistory = ({ domain, releases, loading, onServeAgain, open = false 
       What was published on {domain}, and when
     </summary>
     <div className="mt-2 flex flex-col gap-1">
-      {loading && <span className="text-ui-fg-subtle">Reading the history…</span>}
+      {loading && <span className="text-ui-fg-subtle">Loading the history…</span>}
       {!loading && releases.length === 0 && (
-        <span className="text-ui-fg-subtle">
-          Nothing published on {domain} yet: its first publish starts its history.
-        </span>
+        <span className="text-ui-fg-subtle">Nothing has been published on {domain} yet.</span>
       )}
       {releases.map((release, index) => (
         <div
@@ -64,7 +62,7 @@ const ReleaseHistory = ({ domain, releases, loading, onServeAgain, open = false 
               className="border-ui-line text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover shrink-0 rounded-md border px-2 py-1"
               onClick={() => onServeAgain({ environment: release.environment, revision: release.revision })}
             >
-              Serve this again
+              Publish this again
             </button>
           )}
         </div>

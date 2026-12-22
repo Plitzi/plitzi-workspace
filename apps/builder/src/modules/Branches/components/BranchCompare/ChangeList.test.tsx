@@ -7,7 +7,7 @@ import ChangeList from './ChangeList';
 describe('ChangeList', () => {
   it('says how many, and opens to each, a line each', () => {
     render(<ChangeList lines={['Changed token “leaf”', 'Added class “card”']} />);
-    const toggle = screen.getByRole('button', { name: 'What it changes: 2 changes' });
+    const toggle = screen.getByRole('button', { name: '2 changes' });
 
     expect(screen.queryByText('Changed token “leaf”')).toBeNull();
     fireEvent.click(toggle);

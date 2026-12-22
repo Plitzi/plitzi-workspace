@@ -27,7 +27,7 @@ describe('what a version holds, line by line', () => {
       { label: 'Server actions', value: '18 actions' },
       { label: 'Connectors', value: 'None' },
       { label: 'Functions', value: '6 tasks · 1 route' },
-      { label: 'Runtime', value: 'Its code, with the source it was packed from' }
+      { label: 'Runtime', value: 'Its code, with its source' }
     ]);
   });
 
@@ -36,6 +36,6 @@ describe('what a version holds, line by line', () => {
 
     expect(rows.find(row => row.label === 'Server actions')?.value).toBe('None');
     expect(rows.find(row => row.label === 'Functions')?.value).toBe('None');
-    expect(rows.find(row => row.label === 'Runtime')?.value).toBe('Its code, built only');
+    expect(rows.find(row => row.label === 'Runtime')?.value).toBe('Its code, without its source');
   });
 });

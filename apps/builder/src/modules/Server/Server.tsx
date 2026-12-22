@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import Actions from '@pmodules/Actions/Actions';
-import useActionsAttention from '@pmodules/Actions/useActionsAttention';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import Notice from '@pmodules/App/components/Notice';
 import ViewNav from '@pmodules/App/components/ViewNav';
@@ -10,11 +9,11 @@ import Connectors from '@pmodules/Connectors/Connectors';
 import Credentials from '@pmodules/Credentials';
 import Data from '@pmodules/Data';
 import Functions from '@pmodules/Functions';
-import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import Runtime from '@pmodules/Runtime';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import ServerOverview from './components/ServerOverview';
+import useServerAttention from './useServerAttention';
 
 import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
 
@@ -47,11 +46,7 @@ const FOOTER: Gated[] = [
 const Server = () => {
   const [hasServerRendering] = useBuilderStore('hasServerRendering');
   const { may } = useSpaceAccess();
-  const attention = useActionsAttention(may('spaceCode'));
-  const { data: runtimeErrors = 0 } = useGraphQL(
-    may('spaceCode') ? 'SpaceRuntime' : null,
-    data => data?.SpaceRuntime.environments.filter(environment => Boolean(environment.error)).length
-  );
+  const { actions: attention, runtimeErrors } = useServerAttention();
   const { groups, footer } = useMemo(() => {
     const allowed = (sections: Gated[]) => sections.filter(section => may(section.needs));
     const build = allowed(BUILD);
@@ -73,7 +68,7 @@ const Server = () => {
               <AttentionMark
                 count={attention.count}
                 tone={attention.broken ? 'danger' : 'caution'}
-                label={`${String(attention.count)} ${attention.count === 1 ? 'action' : 'actions'} to look at`}
+                label={`${String(attention.count)} ${attention.count === 1 ? 'action' : 'actions'} to check`}
               />
             )
           }
@@ -114,9 +109,8 @@ const Server = () => {
         !hasServerRendering && (
           <Notice tone="caution">
             <span>
-              <b className="font-semibold">No server-rendered deployment.</b> What is here runs on a server or not at
-              all: an action reports itself inert and connectors resolve only in this preview. Publish it to a domain
-              Plitzi serves to reach visitors.
+              <b className="font-semibold">No server-rendered deployment.</b> Everything here needs a server. Until you
+              publish to a domain that Plitzi serves, actions do nothing and connectors only work in this preview.
             </span>
           </Notice>
         )

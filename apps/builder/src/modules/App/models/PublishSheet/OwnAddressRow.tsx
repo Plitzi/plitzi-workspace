@@ -37,7 +37,7 @@ const OwnAddressRow = ({ target, access, passwords, onChanged }: OwnAddressRowPr
       if (!response.result) {
         setSaid({
           tone: 'error',
-          words: response.error instanceof Error ? response.error.message : 'Its access was not changed.'
+          words: response.error instanceof Error ? response.error.message : 'Its access could not be changed.'
         });
 
         return;
@@ -45,7 +45,7 @@ const OwnAddressRow = ({ target, access, passwords, onChanged }: OwnAddressRowPr
 
       await onChanged();
       const password = passwords.find(each => each.identifier === identifier);
-      setSaid({ tone: 'ok', words: password ? `It asks for ${password.name} now.` : 'Everybody can see it now.' });
+      setSaid({ tone: 'ok', words: password ? `It now asks for ${password.name}.` : 'Everyone can see it now.' });
     },
     [mutate, onChanged, passwords, target.domain]
   );

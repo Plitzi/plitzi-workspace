@@ -81,10 +81,7 @@ const BranchesPane = () => {
   return (
     <div className="flex flex-col gap-2 text-[11px]">
       {(comparing !== undefined || comparingVersion !== undefined) && (
-        <section
-          aria-label="How the comparison is looked at"
-          className="border-ui-line flex flex-col gap-2 rounded-lg border p-2"
-        >
+        <section aria-label="Comparison view" className="border-ui-line flex flex-col gap-2 rounded-lg border p-2">
           {comparingVersion && (
             <span className="text-ui-fg flex items-center gap-1.5 font-medium">
               <i className="fa-solid fa-box-archive text-sky-600 dark:text-sky-400" aria-hidden />
@@ -117,8 +114,7 @@ const BranchesPane = () => {
         </section>
       )}
       <p className="text-ui-fg-subtle">
-        Set the page against a branch, as a visitor gets each at its own address: the other tabs’ choices are the
-        canvas’s, not theirs.
+        Compare the page with a branch, as visitors see each one. The choices in the other tabs do not apply here.
       </p>
       {failed && <p className="text-red-600 dark:text-red-400">The branches could not be read.</p>}
       {!failed && !branches && <p className="text-ui-fg-subtle">Loading…</p>}

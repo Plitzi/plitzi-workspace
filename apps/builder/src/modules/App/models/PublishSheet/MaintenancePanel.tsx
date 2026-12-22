@@ -41,7 +41,7 @@ const MaintenancePanel = () => {
       );
       setWorking(undefined);
       if (!result) {
-        setFailure(errorOf(error, `${environment} was not put under maintenance.`));
+        setFailure(errorOf(error, `${environment} could not be put under maintenance.`));
 
         return;
       }
@@ -59,7 +59,7 @@ const MaintenancePanel = () => {
       const { result, error } = await mutate('SpaceMaintenanceEnd', { environment }, true);
       setWorking(undefined);
       if (!result) {
-        setFailure(errorOf(error, `${environment} was not opened again.`));
+        setFailure(errorOf(error, `${environment} could not be opened again.`));
 
         return;
       }
@@ -79,14 +79,14 @@ const MaintenancePanel = () => {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-ui-fg-subtle text-xs">
-        Under maintenance, an environment&rsquo;s visitors see its maintenance page at every address, sent with 503 and
-        never indexed, and nothing of the space runs there — no action, function, job or schedule. Its own people see
-        that page too; the builder still draws every page, to work on. It needs a page whose type is &ldquo;The
-        maintenance page&rdquo;, published there.
+        While an environment is under maintenance, visitors see its maintenance page at every address, with status 503,
+        and nothing in the space runs there: no actions, functions, jobs or schedules. Your team sees that page too, but
+        the builder still shows every page so you can keep working. The environment needs a published page of the type
+        &ldquo;The maintenance page&rdquo;.
       </p>
       {begun && (
         <Notice tone="success" onClose={handleCloseBegun}>
-          {begun} is under maintenance: every visitor sees its maintenance page — you too, outside the builder.
+          {begun} is under maintenance. Every visitor sees its maintenance page, and so do you outside the builder.
         </Notice>
       )}
       {failure && <Notice tone="danger">{failure}</Notice>}

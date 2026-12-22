@@ -14,6 +14,12 @@
 - **A link to a section of the page on screen lands at once**, however it says to scroll (smooth, centred): with view
   transitions on it waited a second for a transition nothing ended, with server data it asked for the page again, and
   under maintenance or in a widget it went nowhere.
+- **A page left open for days stays live**: its realtime channel closed for good on a server that answered 5xx — every
+  release of it — and never noticed a connection lost while the computer slept or the network changed. It asks again in
+  each, and opens a stream anew that has gone silent. `refreshSeconds` asks at once when a page is shown again behind its
+  time, instead of a whole interval later.
+- **A notification's styles come with the SDK's stylesheet** instead of being written into the page as the first one is
+  shown.
 
 ## Server
 
@@ -43,6 +49,9 @@
   `anchor-invalid`): such a link went nowhere and nothing said so. A space with one says it in its problems and is not
   published until the section has that `anchor`; what a page draws out of sight (a plugin, raw markup, data) is never
   refused.
+- **Every problem somebody can meet without writing code is said in plain words too** (`plain: { title, text }` on what
+  `spaceIssues` answers): what a visitor meets and what to do, before the code and what to write instead.
+- **An empty page is not asked for its `main`** (`page-without-main`): there is nothing in it yet.
 - **A style variable's name may start with a digit** (`2xl`, `3xl`): every place that takes one now reads the same rule
   and suggests a name it accepts. The MCP deletes a token kept under a name it would refuse.
 - **`tw()` in Tailwind v3 draws the reset's border colour per breakpoint**: a colour at one width left the others the
@@ -115,6 +124,26 @@
 - **A panel whose read fails says so** instead of loading for ever; a branch that could not be removed says why. Enter
   makes the branch its form names.
 - The motion summary names the header's motion button as what holds the motion still, not a pause glyph.
+- **Adding an element is a click**: one in the Elements panel goes into what is selected, or after it — Enter and Space
+  too, where only dragging did it — and an empty page offers its first ones on the canvas. ⌘/Ctrl+D duplicates.
+- **The rails say their panels' names**, every one in sight and in groups: what the space is built from, how it looks, the
+  space seen whole, what proves and runs it. **Settings** stays at the foot however short the window is, and a mark says
+  which panel needs a look. The right rail starts with **Tools**, the selected element's.
+- The button for the mobile layout beside the canvas is drawn at the size of the others, and the dev tools' badge no
+  longer covers the left rail's last button.
+- A binding's kinds are named by what they change (**Visibility and variants**, where it said "InitialState"), Motion's names
+  are whole, and a list's order sits beside its count.
+- What a collaborator points at stays on its element as this canvas is resized or scrolled; it was left where the page
+  had been.
+- **What cannot be done is not offered**: an element says where it may go and what it holds before it is dropped, and one
+  that cannot be moved, duplicated or deleted shows no button for it.
+- **An issue reads as a sentence**: what a visitor would notice, and what to do. The code's name and the terms a developer
+  looks for are under "For developers" (`plain`, on `spaceIssues`).
+- **What removes something asks first and says what goes with it**, and every message was reread: grammar, one name for
+  each thing, no jargon where a word does.
+- **Help is in Plitzi's menu**, opening the docs the builder is given (`docsUrl`).
+- **Desktop draws the page as a desktop**: at a real screen's width, scaled to fit, not at whatever the panels leave.
+- **A new Link says "Link"** instead of being nothing to see or press.
 - **The header's buttons are 28 px squares**, not 16 px icons: easier to press, lit under the pointer, reached by a
   keyboard (the element outlines and the page's name were not). The motion's is a film strip — the agent's wand was
   drawn twice — and Activity is opened from the right rail alone, where it already was.
@@ -128,4 +157,6 @@
 - **Unchecked boxes are seen**: the map's legend, Publish, a branch's comparison and sharing a comment drew none.
 - **The Pages panel opens on one row** — find a page, new folder, new layout, new page — and the State Manager gives its
   room to the names of the keys; what its signs mean is on each column's heading.
+- **What you keep is a version, everywhere**: reviews, deliveries, tests, flags and the history called a "snapshot" what
+  the header's button calls "Save version". The CLI's command and the API's names stay.
 - Labels are in sentence case throughout ("Set as home page", "Line height"), and no words are smaller than 11 px.

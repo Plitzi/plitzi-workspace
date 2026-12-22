@@ -15,6 +15,7 @@ import { getInitialItems, makeIdMinter } from '@pmodules/Elements/ElementHelper'
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import { isInRoot } from './helpers/elementChain';
+import { holdsChildren } from './helpers/holdsChildren';
 import useUploadSnippet from './hooks/useUploadSnippet';
 
 import type { EventBridgeCallback } from '@plitzi/sdk-event-bridge';
@@ -92,7 +93,8 @@ const BuilderProvider = ({
         return defaultValue;
       }
 
-      let permissions = get(componentDefinitions.current, `${type}.content.builder`, {}) as PluginBuilder;
+      // A copy: what follows adjusts it for this element, and the registry's is every element's of the type.
+      let permissions = { ...(get(componentDefinitions.current, `${type}.builder`, {}) as PluginBuilder) };
       if (!path && element.id === baseElementId) {
         permissions = { ...permissions, canDelete: false, canSnippet: false, canMove: false };
       }
@@ -252,7 +254,7 @@ const BuilderProvider = ({
         return false;
       }
 
-      if (dropPosition === 'inside' && !Array.isArray(get(toElement, 'definition.items'))) {
+      if (dropPosition === 'inside' && !holdsChildren(toElement, componentDefinitions.current)) {
         return false;
       }
 
@@ -264,7 +266,11 @@ const BuilderProvider = ({
           variables: Schema['variables'];
         };
 
-        if (!dataParsed.baseElement) {
+        // A snippet is held to what any element dropped there is: the types the place takes, and those it does not.
+        if (
+          !dataParsed.baseElement ||
+          !isDragAllowed(toElement, toParentElement, dataParsed.baseElement.definition.type, dropPosition)
+        ) {
           return false;
         }
 
@@ -273,7 +279,11 @@ const BuilderProvider = ({
         // holds (`fitSnippet`). Re-cloning first would have renamed all of them and thrown the authored names away.
         const baseElement = {
           ...pick(dataParsed.baseElement, ['id', 'attributes', 'definition']),
-          definition: { ...dataParsed.baseElement.definition, rootId: baseElementId, parentId: toElementId }
+          definition: {
+            ...dataParsed.baseElement.definition,
+            rootId: baseElementId,
+            parentId: dropPosition === 'inside' ? toElementId : toParentId
+          }
         };
         const elements = Object.fromEntries(
           Object.values(dataParsed.elements).map((el: Element) => [

@@ -67,7 +67,7 @@ const PreviewVisitor = () => {
   if (docked) {
     return (
       <span
-        title="The visitor the preview shows the page to — its choices are beside the canvas"
+        title="Who the preview shows the page to. Change it beside the canvas"
         className="text-ui-fg-muted flex h-7 shrink-0 items-center gap-2 px-2 text-xs"
       >
         {summary}
@@ -79,7 +79,7 @@ const PreviewVisitor = () => {
     <HeaderPopover
       id="canvas-preview-visitor"
       label="The visitor the preview shows the page to"
-      title="The visitor the preview shows the page to — press to change it"
+      title="Who the preview shows the page to. Click to change it"
       triggerClassName="border-ui-line text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex h-7 shrink-0 items-center gap-2 rounded-lg border px-2 text-xs"
       trigger={summary}
     >

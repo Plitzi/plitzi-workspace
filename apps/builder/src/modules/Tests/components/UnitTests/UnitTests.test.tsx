@@ -63,7 +63,7 @@ describe('the unit tests listed', () => {
       />
     );
 
-    expect(screen.getAllByRole('img', { name: /^Needs a look/ })).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: /^Needs attention/ })).toHaveLength(1);
     expect(screen.getByText('No element "plan" in the space — name one by its id.')).toBeTruthy();
   });
 });

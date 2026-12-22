@@ -74,7 +74,7 @@ describe('a page’s actions in the Pages panel', () => {
     expect(before.attributes).toMatchObject({ slug: 'closed' });
     expect(after).toMatchObject({ id: 'paused', attributes: { pageType: 'maintenance', default: false } });
     expect(addToast).toHaveBeenCalledWith(
-      '"paused" is the maintenance page; "closed" is a page like any other now',
+      '"paused" is the maintenance page; "closed" is now an ordinary page',
       expect.anything()
     );
   });
@@ -93,7 +93,7 @@ describe('a page’s actions in the Pages panel', () => {
     expect(before.attributes).not.toHaveProperty('pageType');
     expect(after).toMatchObject({ id: 'sorry', attributes: { pageType: 'unavailable', default: false } });
     expect(addToast).toHaveBeenCalledWith(
-      '"sorry" is the unavailable page; "down" is a page like any other now',
+      '"sorry" is the unavailable page; "down" is now an ordinary page',
       expect.anything()
     );
   });

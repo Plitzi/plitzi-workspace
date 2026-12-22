@@ -34,14 +34,14 @@ const ComponentBanner = ({ component, placements, shownAs, onShowAs }: Component
     <Flex items="center" gap={2} className="border-ui-line bg-ui-panel border-b px-3 py-1.5">
       <Icon icon={REUSE.component.icon} intent="primaryActive" />
       <span className="min-w-0 grow truncate text-sm">
-        Editing component <b>{componentLabel(component)}</b> — every instance of it changes with what you edit here.
+        Editing component <b>{componentLabel(component)}</b>. Your changes apply to every instance.
       </span>
       {placements.length > 0 && (
         <label className="text-ui-fg-subtle flex shrink-0 items-center gap-1.5 text-xs">
           Shown as
           <select
             className="border-ui-line-strong bg-ui-raised text-ui-fg max-w-56 rounded border px-1.5 py-0.5 text-xs"
-            title="Which instance's words and ground the canvas shows it with"
+            title="The instance whose text and background the canvas uses"
             value={shownAs}
             onChange={handleShowAs}
           >

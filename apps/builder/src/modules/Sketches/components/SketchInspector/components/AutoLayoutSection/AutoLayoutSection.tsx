@@ -72,10 +72,10 @@ const AutoLayoutSection = ({ page, layer, change }: AutoLayoutSectionProps) => {
       {kept && (
         <div className="flex flex-col gap-1.5">
           <p className="text-ui-fg-subtle text-xs">
-            {`Its ${kept.mode} places what it holds: moving or taking out one moves the rest.`}
+            {`Its ${kept.mode} arranges its content: when you move or remove one, the rest move too.`}
           </p>
           <Button size="xs" intent="secondary" onClick={handleFree}>
-            Free them where they are
+            Free them in place
           </Button>
         </div>
       )}
@@ -89,13 +89,13 @@ const AutoLayoutSection = ({ page, layer, change }: AutoLayoutSectionProps) => {
       <Button
         size="xs"
         intent="secondary"
-        title="Lays out what it holds once; each stays free to move"
+        title="Arranges its content once. Each one can still be moved"
         onClick={handleLayOut}
       >
         <Button.Icon icon="fa-solid fa-table-columns" />
-        Lay them out
+        Arrange
       </Button>
-      <p className="text-ui-fg-subtle text-xs">Laid out once: each then stays where it is, free to move.</p>
+      <p className="text-ui-fg-subtle text-xs">Arranges its content once. Each one can still be moved.</p>
     </section>
   );
 };

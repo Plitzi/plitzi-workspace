@@ -9,12 +9,12 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
-import { processPaste } from '@pmodules/Builder/BuilderHelper';
-import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import { isEditingText } from '@pmodules/Builder/helpers/editingText';
+import usePaste from '@pmodules/Builder/hooks/usePaste';
 
 import BuilderTreeNodeControls from './BuilderTreeNodeControls';
 import BuilderTreeSearch from './BuilderTreeSearch';
-import { recursiveMap } from './utils';
+import { firstLevelsOf, recursiveMap } from './utils';
 
 import type { DropPosition, TreeChangeState } from '@plitzi/plitzi-ui/Tree';
 import type { Element } from '@plitzi/sdk-shared';
@@ -32,7 +32,7 @@ const BuilderTree = () => {
   const { componentDefinitions } = use(ComponentContext);
   const { previewMode } = use(AppContext);
   const { addToast } = useToast();
-  const { mutate } = useBuilderNetwork();
+  const paste = usePaste();
   const {
     baseContext: { baseElementId },
     builderHandler,
@@ -43,6 +43,7 @@ const BuilderTree = () => {
     'builder-state.builderTree.openedCache',
     {}
   );
+  const [firstLevels, setFirstLevels] = useState<{ rootId: string; opened: Record<string, boolean> }>();
   const [query, setQuery] = useState('');
 
   const isDragAllowed = useCallback(
@@ -166,9 +167,17 @@ const BuilderTree = () => {
     return [nodesMapped];
   }, [flat, componentDefinitions, baseElementId, previewMode]);
 
+  // Decided once for each root, as it is shown: worked out again on every edit, an element added could fold a level.
+  if (nodes.length > 0 && firstLevels?.rootId !== nodes[0].id) {
+    setFirstLevels({ rootId: nodes[0].id, opened: firstLevelsOf(nodes[0]) });
+  }
+
+  // What the person opened or folded is over it, branch by branch.
+  const itemsOpened = useMemo(() => ({ ...firstLevels?.opened, ...openedCache }), [firstLevels, openedCache]);
+
   const handleCopy = useCallback(
     (e: ClipboardEvent) => {
-      if (!elementSelected) {
+      if (!elementSelected || isEditingText(e.target)) {
         return;
       }
 
@@ -188,29 +197,12 @@ const BuilderTree = () => {
   );
 
   const handlePaste = useCallback(
-    async (e: ClipboardEvent) => {
-      if (!elementSelected) {
-        return;
-      }
-
-      const result = await processPaste(e.clipboardData, {
-        mutate,
-        builderDropElement,
-        elementSelected,
-        componentDefinitions: componentDefinitions.current,
-        baseElementId,
-        builderHandler
-      });
-
-      if (!result) {
-        addToast('Cant drop it here. Try another spot!', {
-          appeareance: 'error',
-          autoDismiss: true,
-          placement: 'top-right'
-        });
+    (e: ClipboardEvent) => {
+      if (!isEditingText(e.target)) {
+        void paste(e.clipboardData);
       }
     },
-    [addToast, baseElementId, builderDropElement, builderHandler, componentDefinitions, elementSelected, mutate]
+    [paste]
   );
 
   const itemControls = useMemo(() => <BuilderTreeNodeControls />, []);
@@ -228,7 +220,7 @@ const BuilderTree = () => {
           size="sm"
           intent="primary"
           items={nodes}
-          itemsOpened={openedCache}
+          itemsOpened={itemsOpened}
           itemHovered={elementHovered}
           itemSelected={elementSelected}
           itemControls={itemControls}

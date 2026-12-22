@@ -5,9 +5,18 @@ import type { TSpaceIssue, TSpaceIssues } from '@plitzi/sdk-shared/network';
 /** What the server answers a publish of a space that would ship broken with, carrying the issues it found. */
 export const SPACE_INVALID = 'SPACE_INVALID';
 
+/** The three lists the linter answers with, in the order they matter: what stops a publish first. */
+export type IssueKind = 'errors' | 'warnings' | 'suggestions';
+
+/** What each list is called wherever it is named: what to do about it, rather than how a programmer grades it. */
+export const ISSUE_KIND_LABELS: Record<IssueKind, string> = {
+  errors: 'To fix',
+  warnings: 'To check',
+  suggestions: 'To improve'
+};
+
 /** Said above the list when it is shown instead of the publish someone asked for. */
-export const PUBLISH_REFUSED =
-  'This space cannot be published yet: what is listed under Errors would ship broken. Fix it, and publish again.';
+export const PUBLISH_REFUSED = `This space cannot be published yet. Fix what is listed under “${ISSUE_KIND_LABELS.errors}”, then publish again.`;
 
 export type IssuesLevel = 'clean' | 'warnings' | 'errors';
 

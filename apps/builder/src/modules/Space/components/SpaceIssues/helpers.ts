@@ -1,7 +1,8 @@
-export type IssueSeverity = 'error' | 'warning';
+import type { TSpaceIssue } from '@plitzi/sdk-shared/network';
 
-/** The three lists the linter answers with, in the order they matter: what stops a publish first. */
-export type IssueKind = 'errors' | 'warnings' | 'suggestions';
+type TSpaceIssueWords = NonNullable<TSpaceIssue['plain']>;
+
+export type IssueSeverity = 'error' | 'warning';
 
 export const SEVERITY_TEXT: Record<IssueSeverity, string> = {
   error: 'text-red-600 dark:text-red-400',
@@ -29,19 +30,25 @@ export const titleOfCode = (code: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-export type CodeGroup<T> = { code: string; fix: string | null; items: T[] };
+/** What every entry of the linter carries; the plain words may be missing in a refused publish's, read off an error. */
+export type CodeEntry = { code: string; fix: string | null; plain?: TSpaceIssueWords | null };
+
+export type CodeGroup<T> = { code: string; fix: string | null; plain: TSpaceIssueWords | null; items: T[] };
 
 /**
  * The entries of one list by their code, in the order each code is first met: the linter lists the ones that matter
- * most first, so the groups keep that order. What to do is the code's row, so a group says it once.
+ * most first, so the groups keep that order. What to do and the plain words are the code's row, so a group says each once.
  */
-export const byCode = <T extends { code: string; fix: string | null }>(entries: readonly T[]): CodeGroup<T>[] => {
+export const byCode = <T extends CodeEntry>(entries: readonly T[]): CodeGroup<T>[] => {
   const groups = new Map<string, CodeGroup<T>>();
   for (const entry of entries) {
-    const group = groups.get(entry.code) ?? { code: entry.code, fix: entry.fix, items: [] };
+    const group = groups.get(entry.code) ?? { code: entry.code, fix: entry.fix, plain: entry.plain ?? null, items: [] };
     group.items.push(entry);
     groups.set(entry.code, group);
   }
 
   return [...groups.values()];
 };
+
+/** What taking a suggestion saves, in words. */
+export const savesText = (saves: number): string => `Saves ${String(saves)} element${saves === 1 ? '' : 's'}`;

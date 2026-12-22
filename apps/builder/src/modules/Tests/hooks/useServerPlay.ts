@@ -34,7 +34,7 @@ const useServerPlay = (): { play?: ServerPlay; settle: () => void } => {
           const state: FlowState = ended
             ? ok
               ? { state: 'passed', ms: 0, steps }
-              : { state: 'failed', read: 'It failed on the server: open its run to see the step.' }
+              : { state: 'failed', read: 'It failed on the server. Open its run to see the step.' }
             : { state: 'playing', played };
           // A journey's closing word carries no picture: the one after its last step stays.
           const kept = frame ?? (same?.now.test === test ? same.now.frame : undefined);

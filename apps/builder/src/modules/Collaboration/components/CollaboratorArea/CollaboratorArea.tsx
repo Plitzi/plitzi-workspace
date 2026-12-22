@@ -38,7 +38,6 @@ export type CollaboratorAreaProps = {
   title?: string;
   refIframe: RefObject<HTMLIFrameElement | null>;
   trackingContainerRef: RefObject<HTMLDivElement | null>;
-  zoom?: number;
   displayMode?: DisplayMode;
 };
 
@@ -57,13 +56,13 @@ const CollaboratorArea = ({
   title = '',
   refIframe,
   trackingContainerRef,
-  zoom = 1,
   displayMode = 'desktop'
 }: CollaboratorAreaProps) => {
   const [elementSelected, setElementSelected] = useState<string | undefined>(undefined);
   const [elementHovered, setElementHovered] = useState<string | undefined>(undefined);
   const refCursor = useRef<HTMLDivElement>(null);
   const refPositioned = useRef(false);
+  const refLastMove = useRef<Extract<RTMessageManagedServer, { type: RTEvent.MOUSE }>['payload']>(undefined);
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
     use(BuilderSubscriptionsContext);
   const { asked, placeOf, shown } = use(CollaboratorPlacesContext);
@@ -97,6 +96,7 @@ const CollaboratorArea = ({
       if (baseElementId !== payload.rootId || payload.action === 'mouseLeave') {
         refCursor.current.style.display = 'none';
         refPositioned.current = false;
+        refLastMove.current = undefined;
         if (debugMode) {
           clearPointer();
         }
@@ -115,6 +115,7 @@ const CollaboratorArea = ({
 
         case 'mouseMove': {
           const { x, y, dx, dy, anchorId, zoom: collaboratorZoom } = payload;
+          refLastMove.current = payload;
           const anchorDOM = follows
             ? cursorAnchorOf(anchorId, { rootId: baseElementId, containerDOM: trackingContainerRef.current })
             : undefined;
@@ -129,8 +130,7 @@ const CollaboratorArea = ({
             {
               rootId: baseElementId,
               containerDOM: trackingContainerRef.current,
-              iframeDOM: refIframe.current,
-              zoom
+              iframeDOM: refIframe.current
             }
           );
 
@@ -141,7 +141,7 @@ const CollaboratorArea = ({
           // The first position lands without the CSS transition, so the cursor appears where it belongs instead
           // of sliding in from the canvas origin.
           refCursor.current.style.transition = refPositioned.current ? '' : 'none';
-          refCursor.current.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
+          refCursor.current.style.translate = `${position.x}px ${position.y}px`;
           if (!refPositioned.current) {
             refPositioned.current = true;
             refCursor.current.style.display = 'flex';
@@ -149,7 +149,7 @@ const CollaboratorArea = ({
 
           const usernameDOM = refCursor.current.querySelector('.cursor-username');
           if (usernameDOM) {
-            usernameDOM.textContent = `${title}${collaboratorZoom !== 1 ? `(${collaboratorZoom * 100}%)` : ''}`;
+            usernameDOM.textContent = `${title}${collaboratorZoom !== 1 ? ` (${Math.round(collaboratorZoom * 100)}%)` : ''}`;
           }
 
           if (debugMode) {
@@ -162,18 +162,7 @@ const CollaboratorArea = ({
         default:
       }
     },
-    [
-      baseElementId,
-      clearPointer,
-      debugMode,
-      follows,
-      instanceId,
-      mirrorPointer,
-      refIframe,
-      title,
-      trackingContainerRef,
-      zoom
-    ]
+    [baseElementId, clearPointer, debugMode, follows, instanceId, mirrorPointer, refIframe, title, trackingContainerRef]
   );
 
   const realtimeCallbackElement = useCallback(
@@ -208,6 +197,23 @@ const CollaboratorArea = ({
     },
     [baseElementId, instanceId]
   );
+
+  // A pointer at rest sends nothing: this canvas resized, it is put again on what it points at.
+  useEffect(() => {
+    const canvas = trackingContainerRef.current;
+    if (!canvas) {
+      return undefined;
+    }
+
+    const resized = new ResizeObserver(() => {
+      if (refLastMove.current && refPositioned.current) {
+        realtimeCallbackMouse(refLastMove.current);
+      }
+    });
+    resized.observe(canvas);
+
+    return () => resized.disconnect();
+  }, [realtimeCallbackMouse, trackingContainerRef]);
 
   // A collaborator that leaves (or a debug session that ends) must not leave a stale pointer in the store.
   useEffect(() => {
@@ -300,7 +306,6 @@ const CollaboratorArea = ({
           baseElementId={baseElementId}
           mode="select"
           hideActions
-          zoom={zoom}
           isCollaborator
           displayMode={displayMode}
           color={color}
@@ -313,14 +318,13 @@ const CollaboratorArea = ({
           id={elementHovered}
           baseElementId={baseElementId}
           hideActions
-          zoom={zoom}
           isCollaborator
           displayMode={displayMode}
           color={color}
           collaboratorName={title}
         />
       )}
-      <CollaboratorCursor ref={refCursor} color={color} title={title} zoom={zoom} />
+      <CollaboratorCursor ref={refCursor} color={color} title={title} />
     </div>
   );
 };

@@ -57,48 +57,48 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
     const refused = await writeBack(page, source, against);
     setBusy(false);
     setOverwrite(false);
-    setSaid(refused ? { tone: 'danger', text: refused } : { tone: 'success', text: 'Written back to the space.' });
+    setSaid(refused ? { tone: 'danger', text: refused } : { tone: 'success', text: 'The space has been updated.' });
   }, [against, page, source, writeBack]);
 
   const where = takenFromWords(source, rootId);
 
   return (
     <div className="border-ui-line flex flex-col gap-2 rounded border p-2">
-      <h3 className="text-ui-fg text-xs font-semibold">Write it back to {where}</h3>
-      {!there && <Notice tone="caution">It is no longer in the space: make it a page instead.</Notice>}
+      <h3 className="text-ui-fg text-xs font-semibold">Update {where}</h3>
+      {!there && <Notice tone="caution">It is no longer in the space. Create a page instead.</Notice>}
       {plan && (
         <p className="text-ui-fg-muted text-xs">
           {changes === 0
-            ? 'Nothing changed on the sketch since it was taken'
+            ? 'Nothing has changed in the sketch'
             : [
-                counted(plan.attributes.length, 'element’s words', 'elements’ words'),
+                counted(plan.attributes.length, 'element’s text', 'elements’ texts'),
                 counted(plan.looks.length, 'look', 'looks'),
                 counted(plan.orders.length, 'container reordered', 'containers reordered'),
                 counted(plan.added.length, 'new part', 'new parts'),
                 counted(plan.removed.length, 'removed', 'removed')
               ].join(' · ')}
-          . Where things sit in a free layer is the space’s to lay out: positions are not written back.
+          . Positions inside a free layer are not sent to the space.
         </p>
       )}
       {plan && plan.bound.length > 0 && (
         <p className="text-ui-fg-muted text-xs">
-          {`Words bound to data (${plan.bound.join(', ')}) are drawn as one place showed them and never written back: ${source.kind === 'space-component' ? 'each instance gives its own' : 'they come from where they are bound'}.`}
+          {`Words bound to data (${plan.bound.join(', ')}) are only shown as an example and are not sent to the space: ${source.kind === 'space-component' ? 'each instance has its own' : 'they come from their data'}.`}
         </p>
       )}
       {page.breakpoint !== 'desktop' && (
         <p className="text-ui-fg-muted text-xs">
-          {`Drawn at a ${page.breakpoint}’s width: its looks go to the page’s ${page.breakpoint === 'phone' ? 'mobile' : 'tablet'} breakpoint; words and structure are one for every width.`}
+          {`Drawn at a ${page.breakpoint}’s width. Its styles go to the page’s ${page.breakpoint === 'phone' ? 'mobile' : 'tablet'} breakpoint. Text and structure are the same at every width.`}
         </p>
       )}
       {changedThere.length > 0 && (
         <>
           <Notice tone="caution">
-            {`Changed in the space since it was taken: ${changedThere.join(', ')}. Writing back puts the sketch’s over those.`}
+            {`Changed in the space since you made this sketch: ${changedThere.join(', ')}. Updating will replace them with the sketch’s.`}
           </Notice>
           <Checkbox
             size="xs"
             id="sketch-write-over"
-            label="Write over what changed there"
+            label="Replace what changed there"
             checked={overwrite}
             onChange={handleOverwrite}
           />
@@ -111,7 +111,7 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
         disabled={!allowed || busy || !plan || changes === 0 || (changedThere.length > 0 && !overwrite)}
         onClick={handleWrite}
       >
-        {busy ? 'Writing…' : 'Write the changes back'}
+        {busy ? 'Writing…' : 'Update the space'}
       </Button>
     </div>
   );

@@ -2,6 +2,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import ActivityRefreshContext from '../ActivityRefreshContext';
@@ -28,13 +29,13 @@ const useRollbackDraft = () => {
         </Modal.Header>,
         <Modal.Body>
           <p>
-            Its pages, components and styles go back to how they were then, in one change. Nothing is lost: the rollback
-            is in the Activity, and rolling back to the change before it undoes it. Undo in this builder starts over.
+            Its pages, components and styles go back to how they were then, in one change. Nothing is lost: to undo it,
+            roll back to the change before it in the Activity. You will not be able to undo your earlier edits with the
+            Undo button.
           </p>
         </Modal.Body>,
-        undefined,
-        { size: 'sm' },
-        true
+        confirmFooter('Roll back', true, 'primary'),
+        { size: 'sm' }
       );
       if (!confirmed) {
         return;

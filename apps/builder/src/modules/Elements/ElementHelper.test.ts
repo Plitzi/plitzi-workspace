@@ -4,7 +4,7 @@ import { elementDeclarations } from '@plitzi/sdk-elements/elements/declarations'
 
 import {
   ancestorTypeFor,
-  categoryDisplay,
+  categoryLabel,
   definitionsByCategory,
   getInitialItems,
   hoverTextOf,
@@ -152,9 +152,9 @@ describe('the elements panel’s catalog', () => {
   });
 
   it('shows a known category by its name and icon, and a plugin’s by the name it gave', () => {
-    expect(categoryDisplay('provider')).toEqual({ label: 'Data', icon: 'fa-solid fa-plug' });
-    expect(categoryDisplay('user')).toEqual({ label: 'User', icon: 'fa-solid fa-user' });
-    expect(categoryDisplay('Tickets')).toEqual({ label: 'Tickets', icon: 'fa-solid fa-puzzle-piece' });
+    expect(categoryLabel('provider')).toBe('Data');
+    expect(categoryLabel('user')).toBe('User');
+    expect(categoryLabel('Tickets')).toBe('Tickets');
   });
 
   it('says an element by the first sentence of its description', () => {

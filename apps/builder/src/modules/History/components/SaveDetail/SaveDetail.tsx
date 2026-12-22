@@ -42,7 +42,7 @@ const SaveDetail = ({ change }: SaveDetailProps) => {
         {change.inherits && <BranchBrought inherits={change.inherits} />}
         {change.truncated && (
           <p className={clsx('text-[11px]', MUTED)}>
-            Too large to keep whole: it names what changed, without the values.
+            Too large to store in full. It lists what changed, without the values.
           </p>
         )}
       </div>

@@ -131,16 +131,15 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
       </Flex>
       <Flex direction="column" gap={1}>
         <Input size="xs" label="Fallback" placeholder="system-ui, sans-serif" value={fallback} onChange={setFallback} />
-        <span className="text-ui-fg-subtle text-[11px]">What renders until the face arrives.</span>
+        <span className="text-ui-fg-subtle text-[11px]">Shown until the font has loaded.</span>
       </Flex>
       <input ref={inputRef} type="file" accept=".woff2,.woff,font/woff2,font/woff" className="text-xs" />
       <Button size="xs" className="ml-auto" loading={busy} disabled={!family || busy} onClick={handleUpload}>
-        Upload face
+        Upload font file
       </Button>
       {error && <Notice tone="danger">{error}</Notice>}
       <span className="text-ui-fg-subtle text-[11px]">
-        One file per weight and slant. You are responsible for holding a licence that allows this font to be served from
-        your site.
+        One file per weight and style. You need a licence that allows you to use this font on your site.
       </span>
     </Flex>
   );

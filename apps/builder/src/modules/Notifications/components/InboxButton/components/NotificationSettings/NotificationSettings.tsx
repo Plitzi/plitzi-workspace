@@ -92,7 +92,7 @@ const NotificationSettings = () => {
     }
 
     const answer = await mutate('SetNotificationPrefs', { slackId: value }, true);
-    setSlackRefused(answer.error ? (refusalOf(answer.error) ?? 'Your Slack member ID was not kept.') : undefined);
+    setSlackRefused(answer.error ? (refusalOf(answer.error) ?? 'Your Slack member ID could not be saved.') : undefined);
     if (answer.result) {
       setPrefs(answer.result);
     }
@@ -110,18 +110,18 @@ const NotificationSettings = () => {
   );
 
   if (!prefs) {
-    return <p className="text-ui-fg-subtle p-3">Reading your choices…</p>;
+    return <p className="text-ui-fg-subtle p-3">Loading your settings…</p>;
   }
 
   return (
     <div className="flex flex-col gap-3 p-3">
       <Select size="xs" label="This space" value={space} onChange={handleSpace}>
-        <option value="follow">Follow: publishes and the digest</option>
-        <option value="none">As it comes: followed once you work on it</option>
-        <option value="mute">Mute: only what asks you</option>
+        <option value="follow">Follow: get publishes and the digest</option>
+        <option value="none">Automatic: follow it once you work on it</option>
+        <option value="mute">Mute: only get what needs you</option>
       </Select>
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-ui-fg-muted mb-1">Mail me when</legend>
+        <legend className="text-ui-fg-muted mb-1">Email me when</legend>
         {NOTIFICATION_KINDS.map((kind: NotificationKind) => (
           <Checkbox
             key={kind}
@@ -140,7 +140,7 @@ const NotificationSettings = () => {
         <option value="never">Never</option>
       </Select>
       <p className="text-ui-fg-subtle text-[11px]">
-        8:00 where you are ({prefs.timeZone}). Everything is always here too.
+        At 8:00 in your time zone ({prefs.timeZone}). Everything also appears here.
       </p>
       <Input
         size="xs"
@@ -152,8 +152,8 @@ const NotificationSettings = () => {
       />
       {slackRefused && <Notice tone="caution">{slackRefused}</Notice>}
       <p className="text-ui-fg-subtle text-[11px]">
-        A space’s Slack channel mentions you with it on what concerns you, and Slack notifies you. In Slack: your
-        profile → ⋮ → Copy member ID. Without it you are named in words.
+        With it, a space’s Slack channel can mention you and Slack notifies you. Without it, only your name is written.
+        To find it in Slack: your profile → ⋮ → Copy member ID.
       </p>
     </div>
   );

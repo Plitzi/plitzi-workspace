@@ -75,13 +75,9 @@ const SiteSettings = () => {
   );
 
   return (
-    <ViewPage
-      narrow
-      title="Site"
-      description="How your site introduces itself — in a browser tab, a phone’s browser and a link someone shares."
-    >
+    <ViewPage narrow title="Site" description="How your site appears in browser tabs, on phones and in shared links.">
       <ViewSection id="identity" title="Identity" rows>
-        <SettingRow label="Site name" description="What a tab and a shared link call it." htmlFor="siteName">
+        <SettingRow label="Site name" description="Shown in browser tabs and shared links." htmlFor="siteName">
           <Input
             size="sm"
             id="siteName"
@@ -93,7 +89,7 @@ const SiteSettings = () => {
         </SettingRow>
         <SettingRow
           label="Language"
-          description="What browsers, screen readers and translators read your pages as — en, es, es-MX."
+          description="It tells browsers, screen readers and translators how to read your pages, e.g. en, es or es-MX."
           htmlFor="language"
         >
           <Input
@@ -107,7 +103,7 @@ const SiteSettings = () => {
         </SettingRow>
         <SettingRow
           label="Icon"
-          description="The small picture in the tab: an address, or a favicon in your project’s public/assets/. Plitzi’s until you name one."
+          description="The small picture in the browser tab: an address, or a file in your project’s public/assets/. Plitzi’s icon is used if this is empty."
           htmlFor="favicon"
         >
           <Input
@@ -121,7 +117,7 @@ const SiteSettings = () => {
         </SettingRow>
         <SettingRow
           label="Theme colour"
-          description="What a phone paints around your site, in each scheme. One alone serves both."
+          description="The colour phones show around your site, in light and dark. If you only set one, it is used for both."
         >
           <div className="flex gap-3">
             <ColourField name="themeColorLight" label="Light" value={light} onChange={handleColour('light')} />
@@ -142,8 +138,8 @@ const SiteSettings = () => {
       </ViewSection>
       <ViewSection
         id="sharing"
-        title="How it shows"
-        description="In a browser tab, and as a link someone shares. A page with a picture of its own shows that one — under Search & sharing in its settings; the rest show this."
+        title="Preview"
+        description="In a browser tab and as a shared link. A page can have its own picture, under Search & sharing in its settings."
       >
         <div className="@container">
           <div className="grid gap-6 @xl:grid-cols-2">
@@ -152,7 +148,7 @@ const SiteSettings = () => {
                 Share image
               </label>
               <span className="text-ui-fg-subtle text-xs leading-relaxed">
-                An address, or a file of your project’s public/ — about 1200 × 630.
+                An address, or a file in your project’s public/ folder. About 1200 × 630.
               </span>
               <Input
                 size="sm"

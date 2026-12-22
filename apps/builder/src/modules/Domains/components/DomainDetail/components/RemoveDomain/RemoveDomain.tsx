@@ -33,7 +33,7 @@ const RemoveDomain = ({ domain, onRemoved }: RemoveDomainProps) => {
     if (response.result) {
       onRemoved();
     } else {
-      setProblem(messageOf(response.error, 'The domain was not removed.'));
+      setProblem(messageOf(response.error, 'The domain could not be removed.'));
     }
   }, [domain, mutate, onRemoved]);
 
@@ -43,7 +43,7 @@ const RemoveDomain = ({ domain, onRemoved }: RemoveDomainProps) => {
     <ViewSection
       id="remove-domain"
       title="Remove this domain"
-      description="It stops serving your site at once, and its settings here are lost. Its DNS records stay where you added them."
+      description="It stops showing your site straight away, and its settings here are lost. Its DNS records stay where you added them."
     >
       {!confirming && (
         <div className="flex justify-end">

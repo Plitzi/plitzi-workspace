@@ -20,6 +20,10 @@ const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
   // The element checks' own: what a flow needs is said where the flows are.
   const problems = problemsOfKind(all, 'unit');
   const needs = problems.length + answer.unitFailed;
+  // With no check written there is no score to give: the list under it says how the first is made.
+  if (total === 0 && needs === 0) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -33,8 +37,8 @@ const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
           <b className="text-2xl font-semibold">{answer.unitPassed}</b>/{total} element checks pass
         </span>
         <span className="text-ui-fg-subtle">
-          <b className="text-ui-fg text-2xl font-semibold">{answer.tests.e2e?.length ?? 0}</b> journeys — played with
-          “Play all”, or “Run on the server”
+          <b className="text-ui-fg text-2xl font-semibold">{answer.tests.e2e?.length ?? 0}</b> journeys. Play them with
+          “Play all” or “Run on the server”
         </span>
       </div>
       {needs > 0 && (
@@ -45,8 +49,8 @@ const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
           <i className="fa-solid fa-circle-info mt-0.5 text-amber-500" />
           <div className="flex flex-col gap-1">
             <span className="font-medium">
-              {needs === 1 ? '1 element check needs a look' : `${String(needs)} element checks need a look`} — a
-              snapshot waits until it is fixed. Your site as published does not change meanwhile.
+              {needs === 1 ? '1 element check needs attention' : `${String(needs)} element checks need attention`}. You
+              cannot save a version until then. Your published site does not change.
             </span>
             <ul className="flex flex-col gap-0.5 text-xs text-amber-800 dark:text-amber-200">
               {problems.map(problem => {
@@ -62,9 +66,9 @@ const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
               {answer.unitFailed > 0 && (
                 <li>
                   {answer.unitFailed === 1
-                    ? '1 element check does not hold yet'
-                    : `${String(answer.unitFailed)} element checks do not hold yet`}{' '}
-                  — each says below what it read.
+                    ? '1 element check does not pass yet'
+                    : `${String(answer.unitFailed)} element checks do not pass yet`}{' '}
+                  . See what each one found below.
                 </li>
               )}
             </ul>

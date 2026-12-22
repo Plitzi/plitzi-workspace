@@ -82,17 +82,17 @@ describe('a branch’s card at its merge', () => {
   // Merging and closing, or merging to go on, as in git: two buttons, said apart — a box to tick was missed.
   it('merges and closes the branch, or merges it and keeps it open', async () => {
     render(draw('stays-open'));
-    await enabled('Merge & close');
+    await enabled('Merge and close');
     // The merge's other way, behind the split button's arrow.
     fireEvent.click(screen.getByRole('button', { name: 'Other ways to merge' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Merge, keep the branch open/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Merge and keep the branch open/ }));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'stays-open', choices: {}, close: false }, true)
     );
 
     cleanup();
     render(draw('closes'));
-    fireEvent.click(await enabled('Merge & close'));
+    fireEvent.click(await enabled('Merge and close'));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', choices: {}, close: true }, true)
     );
@@ -101,7 +101,7 @@ describe('a branch’s card at its merge', () => {
   // Merged and closed from its card, the space moving on asked the comparison of a branch gone, and was answered 404.
   it('asks nothing more of a branch its merge closed', async () => {
     const view = render(draw('closed-here'));
-    fireEvent.click(await enabled('Merge & close'));
+    fireEvent.click(await enabled('Merge and close'));
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
     const asked = query.mock.calls.length;
 
@@ -187,7 +187,7 @@ describe('a branch’s card at its merge', () => {
 
       expect(await screen.findByRole('button', { name: 'See changes' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Ask for review' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Merge & close' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Merge and close' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Compare' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
@@ -225,7 +225,7 @@ describe('a branch’s card at its merge', () => {
     it('sees its changes beside the draft, and brings the draft in on the line that says it moved on', async () => {
       asked({ behind: ['Changed the footer'] });
 
-      expect(await screen.findByText(/The draft moved on — 1 change to bring in/)).toBeTruthy();
+      expect(await screen.findByText(/The draft has moved on: 1 change to bring in/)).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
     });

@@ -18,7 +18,6 @@ import type { RefObject } from 'react';
 export type CommentPinsProps = {
   refIframe: RefObject<HTMLIFrameElement | null>;
   baseElementId: string;
-  zoom?: number;
 };
 
 /** How often the pins follow the page as it scrolls, resizes or changes: often enough to stay on their elements. */
@@ -29,7 +28,7 @@ const FOLLOW_MS = 80;
  * follows its element as the page scrolls, resizes or changes; pressed, it selects the element and brings its threads
  * into the Comments panel. Hidden when the person hides the pins.
  */
-const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) => {
+const CommentPins = ({ refIframe, baseElementId }: CommentPinsProps) => {
   const [flat] = useBuilderStore('schema.flat');
   const { pins, focusOn, openPopover } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
@@ -48,14 +47,14 @@ const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) =
     const next = gatherPins(
       [...pins].flatMap(([elementId, count]) => {
         const dom = doc.querySelector<HTMLElement>(`[data-id="${elementId}"][data-root-id="${baseElementId}"]`);
-        const box = dom ? processContainer(dom, refIframe.current, zoom) : undefined;
+        const box = dom ? processContainer(dom, refIframe.current) : undefined;
 
         return box && box.width > 0 ? [{ elementIds: [elementId], count, ...pinCorner(box) }] : [];
       })
     );
     // The pins are in the page they watch: a render that moved nothing must not tell the observers it did.
     setPlaced(previous => (samePlaces(previous, next) ? previous : next));
-  }, [baseElementId, pins, refIframe, zoom]);
+  }, [baseElementId, pins, refIframe]);
 
   const follow = useMemo(() => throttle(measure, FOLLOW_MS), [measure]);
 

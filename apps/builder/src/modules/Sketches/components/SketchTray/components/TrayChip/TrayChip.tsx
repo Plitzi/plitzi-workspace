@@ -35,7 +35,7 @@ const TrayChip = ({ what, icon, label, onPick }: TrayChipProps) => {
       type="button"
       draggable
       aria-label={label}
-      title={`${label} — drag it where it goes, or click and then click there`}
+      title={`${label}. Drag it to a place, or click it and then click the place`}
       className="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-9 cursor-grab items-center justify-center rounded-lg text-sm active:cursor-grabbing"
       onClick={handleClick}
       onDragStart={handleDragStart}

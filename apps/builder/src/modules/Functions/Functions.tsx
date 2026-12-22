@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
@@ -356,7 +357,7 @@ const Functions = () => {
   const handleRun = useCallback(
     async (task: string, params: Record<string, unknown>): Promise<ActionRunReport | undefined> => {
       if (!(await saveChanges())) {
-        throw new Error('Not run: the save did not go through — what it found is shown under the code.');
+        throw new Error('Not run, because the code could not be saved. The problems are shown below the code.');
       }
 
       return tryTask(task, params);
@@ -383,10 +384,12 @@ const Functions = () => {
       <Modal.Body>
         <div className="px-3 py-2">
           <h4>
-            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} are lost, and the code goes back to what was last saved. Discard them?`}
+            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the code will go back to the last save. Discard them?`}
           </h4>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Discard', true),
+      { size: 'sm' }
     );
     if (confirmed) {
       setFiles(saved);
@@ -405,11 +408,13 @@ const Functions = () => {
       <Modal.Body>
         <div className="px-3 py-2">
           <h4>
-            Every step that runs one of their tasks stops working in the builder. The live site keeps the ones it was
-            published with until the space is published again. Remove them?
+            Every step that runs one of these tasks will stop working in the builder. The live site keeps its own until
+            you publish again. Remove them?
           </h4>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      confirmFooter('Remove', true),
+      { size: 'sm' }
     );
     if (confirmed) {
       await remove();
@@ -422,7 +427,7 @@ const Functions = () => {
       <PlanNotice
         atPanelEdge
         capability="functions"
-        meanwhile="Functions can be written and saved; they do not run until then."
+        meanwhile="You can write and save functions, but they will not run until then."
       />
       {/* Saving, discarding and the files' state mean nothing before there is code: the welcome is the page. */}
       {hasFiles && (

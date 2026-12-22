@@ -28,9 +28,9 @@ export const DEFAULT_COMPARE_VIEW: CompareView = { mode: 'side', device: 'deskto
 /** What a mode asks of the reader, said beside its choice: none for side by side, which says itself. */
 export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
   side: '',
-  slider: 'Left of the line the draft (or the version it is set against), right of it what is compared: drag the line.',
+  slider: 'The draft, or the version it is compared with, is on the left of the line. Drag the line to compare.',
   difference:
-    'What is the same goes black: what changes is outlined. Both are held still — no motion, no badge — and drawn for the same first-time visitor, so what lights up is what differs.'
+    'Whatever is the same turns black, and changes are outlined. Both are shown without motion, for the same first-time visitor, so only real differences stand out.'
 };
 
 /** What the branch changes, by name, and which of them the pages shown have: what is listed beside a comparison. */

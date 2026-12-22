@@ -83,9 +83,9 @@ describe('SecuritySettings', () => {
 
     const list = within(getByRole('list', { name: 'Each address' }));
     expect(list.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      'shop.plitzi.appYour Plitzi address · Content-Security-Policy, https and framing: Plitzi’sEnforced',
-      'shop.exampleA CSP mode of its own · kept on https, with its sub-domains · framed by 1 other site too · a Content-Security-Policy of its own · 1 header of its ownEnforced',
-      'cafe.examplePlitzi’s default CSP mode · kept on https · framed only by your domainsReports only'
+      'shop.plitzi.appYour Plitzi address · its security is managed by PlitziEnforced',
+      'shop.exampleA CSP mode of its own · always https, including its sub-domains · framed by 1 other site too · a Content-Security-Policy of its own · 1 header of its ownEnforced',
+      'cafe.examplePlitzi’s default CSP mode · always https · framed only by your own domainsReports only'
     ]);
   });
 
@@ -102,7 +102,7 @@ describe('SecuritySettings', () => {
   it('says a domain of your own sets its own, and where one is added', () => {
     const { getByRole, getByText } = renderWith([OWN]);
 
-    expect(getByText(/No domain of your own yet/)).toBeTruthy();
+    expect(getByText(/No domains of your own yet/)).toBeTruthy();
     fireEvent.click(getByRole('button', { name: 'Add a domain' }));
     expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains', domain: '' });
   });

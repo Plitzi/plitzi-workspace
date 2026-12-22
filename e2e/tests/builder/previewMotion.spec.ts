@@ -81,8 +81,11 @@ describeTarget('builder', subject => {
 
   // Whoever is trying motion out reloads often: Play was lost with each reload, and the canvas was still again.
   test('keeps the motion playing across a reload of the builder', async ({ page }) => {
-    // Wide enough for the header's own button: below 1400 px it is an item of the canvas's view menu.
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // The builder opened twice.
+    test.slow();
+
+    // Wide enough for the header's own button: below 1920 px it is an item of the canvas's View menu.
+    await page.setViewportSize({ width: 1920, height: 1000 });
     await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
     const frame = canvas(page);
     await expect(frame.locator(`[data-plitzi-el="${IDS.own}"]`)).toBeAttached({ timeout: 60_000 });

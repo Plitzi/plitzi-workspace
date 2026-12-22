@@ -70,7 +70,7 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body className="gap-4">
         <p className="text-ui-fg-subtle text-sm">
-          Keep what is in the editor as a version you can publish, compare or go back to. Nothing a visitor sees changes
+          Keep the current draft as a version you can publish, compare or go back to. Visitors will not see any change
           yet.
         </p>
         <Form.Custom
@@ -95,12 +95,15 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
             loading={loading}
           />
         ) : (
-          <VersionContents environment="main" title={`The first ${ENVIRONMENT_META[chosen].label} version will keep`} />
+          <VersionContents
+            environment="main"
+            title={`The first ${ENVIRONMENT_META[chosen].label} version will include`}
+          />
         )}
         <Form.TextArea
           name="description"
           label="Description"
-          placeholder="What it holds — e.g. Spring menu, the new booking form"
+          placeholder="What is in it, for example: spring menu, new booking form"
           size="sm"
         />
         {/* What it holds is the description; why it is kept is the person's own words, shown in the Activity. */}
@@ -113,12 +116,12 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
         <ul className="text-ui-fg-subtle flex flex-col gap-1 text-xs">
           <li className="flex items-center gap-1.5">
             <i className="fa-solid fa-flask-vial w-3.5 text-center" />
-            The space’s tests run as it is saved; one that fails keeps it from being saved.
+            The space’s tests run before it is saved. If one fails, the version is not saved.
           </li>
           {warnings > 0 && (
             <li className="flex items-center gap-1.5">
               <i className="fa-solid fa-triangle-exclamation w-3.5 text-center text-amber-500" />
-              {warnings === 1 ? '1 issue' : `${String(warnings)} issues`} in Space Issues — they do not stop saving a
+              {warnings === 1 ? '1 thing' : `${String(warnings)} things`} to check in the space. You can still save the
               version.
             </li>
           )}
@@ -126,11 +129,11 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
             <details>
               <summary className="hover:text-ui-fg flex w-fit cursor-pointer items-center gap-1.5">
                 <i className="fa-solid fa-flag w-3.5 text-center" />
-                Feature flags go to the environment, not into the version
+                Feature flags belong to the environment, not to the version
               </summary>
               <p className="mt-1 pl-5">
                 Saving it sends the draft’s flags to {ENVIRONMENT_META[chosen].label} and keeps a copy only as a
-                fallback. Going back to an older version later keeps the environment’s flags as they are.
+                fallback. If you go back to an older version later, the environment’s flags do not change.
               </p>
             </details>
           </li>

@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useState } from 'react';
 
+import { confirmFooter } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -21,7 +22,7 @@ import type { MouseEvent } from 'react';
  * token has to exist before there is a manifest to reference it from.
  */
 const DESCRIPTION =
-  'What the space signs in with — to an API, its storage, a host it deploys to, a mail server. Encrypted at rest and read only on the server: a value never reaches the browser or a published page.';
+  'What the space uses to sign in to an API, a storage service, a host or a mail server. Credentials are encrypted and only read on the server: their values never reach the browser or a published page.';
 
 const Credentials = () => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
@@ -90,9 +91,11 @@ const Credentials = () => {
         </Modal.Header>,
         <Modal.Body>
           <div className="px-3 py-2">
-            <h4>Anything authenticating with this credential will stop working. Remove it?</h4>
+            <h4>Anything that signs in with this credential will stop working. Remove it?</h4>
           </div>
-        </Modal.Body>
+        </Modal.Body>,
+        confirmFooter('Remove', true),
+        { size: 'sm' }
       );
       if (!confirmed) {
         return;
@@ -143,7 +146,7 @@ const Credentials = () => {
             <EmptyState
               icon="fa-solid fa-key"
               title="No credentials yet"
-              description={`${DESCRIPTION} Add the first: a CMS token, a storage key, a deploy token.`}
+              description={`${DESCRIPTION} Add the first one: a CMS token, a storage key or a deploy token.`}
               action={createButton}
             />
           )}

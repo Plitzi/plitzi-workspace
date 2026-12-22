@@ -138,7 +138,7 @@ const ConnectorEndpointsEditor = ({ manifest, onChange }: ConnectorEndpointsEdit
       </div>
       {writes.length === 0 && (
         <div className="border-ui-line text-ui-fg-subtle rounded-md border border-dashed p-2 text-center text-xs">
-          Read-only. Anything not declared here is refused by the server.
+          Read-only. The server refuses anything that is not listed here.
         </div>
       )}
       {writes.map(([name, endpoint]) => (

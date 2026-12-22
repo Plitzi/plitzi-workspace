@@ -112,7 +112,7 @@ const SketchPalette = ({ commands, pages, root, onEntry }: SketchPaletteProps) =
     >
       <div
         role="dialog"
-        aria-label="Do anything on the sketch"
+        aria-label="Search the sketch’s commands"
         className="border-ui-line bg-ui-overlay flex max-h-[60vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border shadow-2xl"
         onClick={stopClick}
       >
@@ -123,7 +123,7 @@ const SketchPalette = ({ commands, pages, root, onEntry }: SketchPaletteProps) =
           aria-controls="sketch-palette-list"
           aria-activedescendant={active ? `sketch-palette-${active.id}` : undefined}
           value={query}
-          placeholder="Do anything: an action, a tool, a page, a block…"
+          placeholder="Search for an action, a tool, a page, a block…"
           className="border-ui-line text-ui-fg h-11 border-b bg-transparent px-4 text-sm outline-none"
           onChange={handleQuery}
           onKeyDown={handleKeyDown}
@@ -139,9 +139,7 @@ const SketchPalette = ({ commands, pages, root, onEntry }: SketchPaletteProps) =
               onHover={setActiveId}
             />
           ))}
-          {entries.length === 0 && (
-            <p className="text-ui-fg-subtle px-3 py-6 text-center text-sm">Nothing says that.</p>
-          )}
+          {entries.length === 0 && <p className="text-ui-fg-subtle px-3 py-6 text-center text-sm">No matches.</p>}
         </div>
       </div>
     </div>

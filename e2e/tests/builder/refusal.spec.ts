@@ -44,7 +44,7 @@ describeTarget('builder', subject => {
 
   for (const [answer, title, action] of [
     ['refused', 'Your session has ended', 'Sign in again'],
-    ['missing', 'This space is not one you can open', 'Back to your spaces'],
+    ['missing', 'You cannot open this space', 'Back to your spaces'],
     ['down', 'The builder cannot reach Plitzi', 'Try again']
   ] as const) {
     test(`says why it cannot open the space, and the way out, when the server ${answer === 'down' ? 'is unreachable' : `answers it ${answer}`}`, async ({

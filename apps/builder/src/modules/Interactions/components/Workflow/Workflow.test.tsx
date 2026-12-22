@@ -69,6 +69,6 @@ describe('Workflow — split', () => {
       await Promise.resolve();
     });
 
-    expect(getAllByTitle('Something here asks for a look')).toHaveLength(1);
+    expect(getAllByTitle('Something here needs attention')).toHaveLength(1);
   });
 });

@@ -35,7 +35,7 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
       const response = await mutate('SpaceTargetAutomation', { domain: target.domain, ...asked }, true);
       setBusy(false);
       if (!response.result) {
-        setProblem(messageOf(response.error, 'It was not changed.'));
+        setProblem(messageOf(response.error, 'It could not be changed.'));
 
         return;
       }
@@ -60,12 +60,12 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
     <ViewSection
       id="domain-automation"
       title="Automation"
-      description={lockedBy ? `Part of the ${lockedBy} plan.` : undefined}
+      description={lockedBy ? `Included in the ${lockedBy} plan.` : undefined}
       rows
     >
       <SettingRow
         label="Protected"
-        description="Only whoever manages the space publishes here, deploys it or rolls it back."
+        description="Only people who manage the space can publish here, deploy it or roll it back."
         htmlFor="domainProtected"
       >
         <div className="flex justify-end">
@@ -84,8 +84,8 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
           label="Deploy hook"
           description={
             target.hook
-              ? 'A secret address deploys it when called — a CI’s last step.'
-              : 'A secret address a CI calls to deploy it, or ?publish=latest to publish the newest snapshot first.'
+              ? 'A secret address that deploys it when called, for example as the last step of your CI.'
+              : 'A secret address your CI calls to deploy it. Add ?publish=latest to publish the newest version first.'
           }
         >
           <div className="flex justify-end gap-2">
@@ -95,7 +95,7 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
               </Button>
             )}
             <Button size="xs" intent="secondary" disabled={busy || lockedBy !== undefined} onClick={handleMakeHook}>
-              {target.hook ? 'Make a new one' : 'Make one'}
+              {target.hook ? 'Create a new one' : 'Create one'}
             </Button>
           </div>
         </SettingRow>
@@ -104,7 +104,7 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
         <div className="px-5 py-3">
           <Notice tone="caution">
             <span className="flex flex-col gap-1">
-              <span>Copy it now — it is shown this once. Call it with POST:</span>
+              <span>Copy it now: it is only shown once. Call it with POST:</span>
               <code className="bg-ui-raised rounded px-1.5 py-1 font-mono text-[11px] break-all select-all">
                 {hookUrl}
               </code>

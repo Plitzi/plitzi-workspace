@@ -56,15 +56,10 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
         <div className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300 flex flex-wrap items-center gap-2 rounded px-2 py-1.5 text-[11px]">
           <i className="fa-solid fa-circle-check" aria-hidden />
           <span className="min-w-0 grow">{statusSetterOf(thread)} says it’s done</span>
-          <Button size="xs" intent="secondary" title="Something is still missing: open it again" onClick={handleReopen}>
+          <Button size="xs" intent="secondary" title="Something is still missing. Reopen it" onClick={handleReopen}>
             Not yet
           </Button>
-          <Button
-            size="xs"
-            iconPlacement="before"
-            title="The work was done: resolve the thread"
-            onClick={handleResolve}
-          >
+          <Button size="xs" iconPlacement="before" title="The work is done. Resolve the thread" onClick={handleResolve}>
             <Button.Icon icon="fa-solid fa-check" />
             Confirm it’s done
           </Button>
@@ -79,7 +74,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
       {status !== 'resolved' && shared && (
         <div
           role="radiogroup"
-          aria-label="Who reads the reply"
+          aria-label="Who can read the reply"
           className="bg-ui-raised grid grid-cols-2 gap-1 rounded-md p-0.5"
         >
           <button
@@ -122,10 +117,10 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           {...(asNote ? { tone: 'note' as const } : {})}
           placeholder={
             asNote
-              ? 'Internal note — only the team reads it'
+              ? 'Internal note: only the team can read it'
               : shared
-                ? `Reply — ${client} reads it on their review link`
-                : 'Reply — @ to mention someone'
+                ? `Reply: ${client} will read it on their review link`
+                : 'Reply. Type @ to mention someone'
           }
           aria-label="Reply"
           value={answer}
@@ -134,7 +129,12 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
       )}
       <span className="flex flex-wrap items-center gap-1">
         {status === 'open' && (
-          <Button size="xs" intent="secondary" title="Say you are working on it: In progress" onClick={handleClaim}>
+          <Button
+            size="xs"
+            intent="secondary"
+            title="Mark it as in progress, so others know you are working on it"
+            onClick={handleClaim}
+          >
             I’m on it
           </Button>
         )}
@@ -142,7 +142,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           <Button
             size="xs"
             intent="secondary"
-            title="The work is done: whoever opened it confirms it"
+            title="The work is done. The person who opened the thread confirms it"
             onClick={handleDone}
           >
             Mark it done
@@ -165,7 +165,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
             size="xs"
             iconPlacement="before"
             className="ml-auto"
-            title={asNote ? 'Add it as an internal note: only the team reads it' : undefined}
+            title={asNote ? 'Add it as an internal note that only the team can read' : undefined}
             disabled={sending || !answer.trim()}
             onClick={handleReply}
           >

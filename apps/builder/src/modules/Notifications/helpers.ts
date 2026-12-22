@@ -5,24 +5,24 @@ import type { InboxItem, NotificationKind, SpaceEventKind } from '@plitzi/sdk-sh
 /** What each kind of notice is, as the settings list it: what it is about. */
 export const KIND_SAID: Readonly<Record<NotificationKind, string>> = {
   mention: 'Someone mentions you',
-  assigned: 'A comment is given to you',
+  assigned: 'A comment is assigned to you',
   'review-requested': 'You are asked to review a version',
-  'review-approved': 'A version you asked about is approved',
-  'review-changes': 'Changes are asked to a version of yours',
-  'review-rejected': 'A version of yours is rejected',
+  'review-approved': 'A version you sent for review is approved',
+  'review-changes': 'Changes are requested on your version',
+  'review-rejected': 'Your version is rejected',
   published: 'A space you follow is published',
   'followed-change': 'Something you follow changes',
-  'branch-behind': 'The draft moves past a branch of yours'
+  'branch-behind': 'The draft moves ahead of your branch'
 };
 
 /** What each of a space's events is, as its webhooks and Slack channel offer them. */
 export const EVENT_SAID: Readonly<Record<SpaceEventKind, string>> = {
   'comment.opened': 'A comment is opened',
-  'comment.replied': 'A comment is answered',
+  'comment.replied': 'A comment gets a reply',
   'comment.resolved': 'A comment is resolved',
-  'review.requested': 'A review is asked for',
+  'review.requested': 'A review is requested',
   'review.approved': 'A version is approved',
-  'review.changes_requested': 'Changes are asked to a version',
+  'review.changes_requested': 'Changes are requested on a version',
   'review.rejected': 'A version is rejected',
   'release.published': 'A domain is published',
   'release.rolled_back': 'A domain is rolled back'

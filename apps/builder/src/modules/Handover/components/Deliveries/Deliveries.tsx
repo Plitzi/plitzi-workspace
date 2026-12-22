@@ -4,6 +4,7 @@ import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { useCallback, useState } from 'react';
 
 import { notesWriterOf } from '@plitzi/sdk-shared/handover';
+import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
@@ -70,7 +71,7 @@ const Deliveries = () => {
 
     const answer = await mutate('SpaceMarkDelivered', { ...version, notes }, true);
     if (!answer.result) {
-      setRefused(refusalOf(answer.error) ?? 'The version could not be marked delivered.');
+      setRefused(refusalOf(answer.error) ?? 'The version could not be marked as delivered.');
 
       return;
     }
@@ -83,15 +84,15 @@ const Deliveries = () => {
   }, [mutate, notes, picked, refresh]);
 
   return (
-    <ViewPage title="Deliveries" description="The versions handed over to the client, with what each one brings.">
+    <ViewPage title="Deliveries" description="The versions delivered to the client, with what is new in each one.">
       {may('spacePublish') && (
         <ViewSection
-          title="Mark a version delivered"
-          description="Its notes are drafted from what it brings: edit them first."
+          title="Mark a version as delivered"
+          description="Its notes are drafted for you from the changes. Edit them first."
         >
           {refused && <Notice tone="caution">{refused}</Notice>}
           <Select size="xs" label="Version" value={picked} onChange={handlePick}>
-            <option value="">Pick a snapshot…</option>
+            <option value="">Pick a version…</option>
             {snapshots.map(snapshot => (
               <option key={snapshotKey(snapshot)} value={snapshotKey(snapshot)}>
                 {versionTitle(snapshot)}
@@ -103,16 +104,22 @@ const Deliveries = () => {
           {picked && (
             <p className="text-ui-fg-subtle text-[11px]">
               {drafted
-                ? `Written by ${notesWriterOf(drafted)}, ${new Date(drafted.at).toLocaleDateString()}: read them before delivering.`
-                : 'Drafted from what the version brings.'}
+                ? `Written by ${notesWriterOf(drafted)}, ${new Date(drafted.at).toLocaleDateString()}. Read them before delivering.`
+                : 'Drafted from the changes in the version.'}
             </p>
           )}
           <Button size="xs" className="self-end" disabled={!picked || !notes.trim()} onClick={handleDeliver}>
-            Mark delivered
+            Mark as delivered
           </Button>
         </ViewSection>
       )}
-      {deliveries.length === 0 && <p className="text-ui-fg-subtle text-sm">No version was delivered yet.</p>}
+      {deliveries.length === 0 && (
+        <EmptyState
+          icon="fa-solid fa-box-open"
+          title="No versions delivered yet"
+          description="Each version you mark as delivered is listed here with its notes: what the client received, and when."
+        />
+      )}
       {deliveries.map(delivery => (
         <ViewSection
           key={delivery.id}

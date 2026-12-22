@@ -18,7 +18,7 @@ const space = () =>
     ]
   });
 
-const NOT_FOUND = 'The 404 page: every address no other page answers lands here, sent with status 404';
+const NOT_FOUND = 'The 404 page: shown, with status 404, at any address that has no page';
 
 describeTarget('builder', subject => {
   test.use({ mockSpace: space() });
@@ -45,8 +45,8 @@ describeTarget('builder', subject => {
 
     await row('Gone').hover();
     await row('Gone').getByRole('button', { name: 'Use as 404 page' }).click();
-    await expect(page.getByText(/Lost.{1,2} the 404 page until now, gets the address .lost./)).toBeVisible();
-    await page.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(page.getByText(/Lost.{1,2}, the current 404 page, will be at .{1,3}lost/)).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Use as 404 page' }).click();
 
     await expect(row('Gone').getByRole('img', { name: NOT_FOUND })).toBeVisible();
     await expect(badge).toHaveCount(1);

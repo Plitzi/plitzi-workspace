@@ -45,12 +45,12 @@ const ColorField = ({ name, label, value, colors, onChange, onDone }: ColorField
       <div className="flex min-w-0 items-center gap-1">
         <span
           className="border-ui-line-strong relative size-6 shrink-0 overflow-hidden rounded-md border bg-[repeating-conic-gradient(#d4d4d8_0%_25%,transparent_0%_50%)] bg-size-[8px_8px]"
-          title="Pick any colour"
+          title="Choose any colour"
         >
           <span className="absolute inset-0" style={{ background: swatch }} />
           <input
             type="color"
-            aria-label={`${label}: pick any colour`}
+            aria-label={`${label}: choose any colour`}
             className="absolute inset-0 cursor-pointer opacity-0"
             value={hexOf(swatch)}
             onChange={handlePicked}

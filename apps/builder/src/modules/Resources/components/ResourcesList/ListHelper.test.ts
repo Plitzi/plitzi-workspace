@@ -24,7 +24,7 @@ describe('getDirectories', () => {
       file('pizarra/assets/icons/star.svg', 'image')
     ]);
 
-    expect(names(directories).toSorted()).toEqual(['All Resources', 'Plugins', 'Snippets', 'icons']);
+    expect(names(directories).toSorted()).toEqual(['All resources', 'Plugins', 'Snippets', 'icons']);
   });
 
   it('opens a private bucket on its server code alone: nothing is uploaded to it', () => {
@@ -41,6 +41,6 @@ describe('getDirectories', () => {
   it('still shows what a private bucket holds besides its server code', () => {
     const directories = getDirectories('pizarra/assets', [file('pizarra/assets/old.png', 'image')], 'private');
 
-    expect(names(directories)).toEqual(['All Resources', 'Server code']);
+    expect(names(directories)).toEqual(['All resources', 'Server code']);
   });
 });

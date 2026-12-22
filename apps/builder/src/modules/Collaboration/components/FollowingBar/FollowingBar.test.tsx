@@ -42,7 +42,7 @@ describe('FollowingBar', () => {
 
     expect(screen.getByRole('status').textContent).toContain('Following Ana Ruiz');
 
-    fireEvent.click(screen.getByLabelText('Onto other pages'));
+    fireEvent.click(screen.getByLabelText('Across pages'));
     expect(context.setAcrossPages).toHaveBeenCalledWith(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
@@ -54,7 +54,7 @@ describe('FollowingBar', () => {
     mount({ following: 'ana' }, true);
 
     expect(screen.getByRole('status').className).not.toContain('fixed');
-    expect(screen.queryByLabelText('Onto other pages')).toBeNull();
+    expect(screen.queryByLabelText('Across pages')).toBeNull();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDefined();
   });
 });

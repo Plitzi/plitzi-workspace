@@ -4,6 +4,7 @@ import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { CATEGORY_NAMES } from './helpers/categoryNames';
 import getBindingWarnings, { WARNING_ICON, worstLevel } from './helpers/getBindingWarnings';
 import transformerString from './helpers/transformerString';
 import whenString from './helpers/whenString';
@@ -14,7 +15,7 @@ import type { BindingTransformer, SourceField, SourceMeta, BindingCategory } fro
 export type BindingSelected = {
   id?: string;
   sources?: Record<string, SourceMeta>;
-  category?: string;
+  category?: BindingCategory;
   to?: string;
   source?: string;
   transformers?: BindingTransformer[];
@@ -28,7 +29,7 @@ export type BindingSelected = {
 const BindingSelected = ({
   id = '',
   sources,
-  category = '',
+  category = 'attributes',
   to = '',
   source = '',
   transformers,
@@ -81,15 +82,9 @@ const BindingSelected = ({
     }
   }, [sources, sourceName, processFields]);
 
-  const handleClickUpdateBinding = useCallback(
-    () => onUpdate?.(category as BindingCategory, id),
-    [category, id, onUpdate]
-  );
+  const handleClickUpdateBinding = useCallback(() => onUpdate?.(category, id), [category, id, onUpdate]);
 
-  const handleClickRemoveBinding = useCallback(
-    () => onRemove?.(category as BindingCategory, id),
-    [onRemove, category, id]
-  );
+  const handleClickRemoveBinding = useCallback(() => onRemove?.(category, id), [onRemove, category, id]);
 
   const transformerName = useMemo(() => transformerString(transformers), [transformers]);
   const whenStr = useMemo(() => whenString(when), [when]);
@@ -101,10 +96,7 @@ const BindingSelected = ({
   const warningLevel = worstLevel(warnings);
   const warningTitle = warnings.map(w => w.message).join('\n\n');
 
-  const handleChangeEnabled = useCallback(
-    () => onEnable?.(category as BindingCategory, id, !enabled),
-    [enabled, category, id, onEnable]
-  );
+  const handleChangeEnabled = useCallback(() => onEnable?.(category, id, !enabled), [enabled, category, id, onEnable]);
 
   return (
     <div
@@ -132,7 +124,7 @@ const BindingSelected = ({
         <div className="flex truncate px-1 py-0.5 text-xs" title={name}>
           <div className="font-bold">From:</div>
           <div className="ml-1 truncate capitalize">
-            {!loading ? (fieldPath ? `${sourceDisplayName} [${name}]` : 'None') : 'Loading...'}
+            {!loading ? (fieldPath ? `${sourceDisplayName} [${name}]` : 'None') : 'Loading…'}
           </div>
         </div>
         <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={source}>
@@ -141,7 +133,7 @@ const BindingSelected = ({
         </div>
         <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={to}>
           <div className="font-bold">To:</div>
-          <div className="ml-1 truncate capitalize">{`${category} ${to}`}</div>
+          <div className="ml-1 truncate">{`${CATEGORY_NAMES[category]} · ${to}`}</div>
         </div>
         <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={transformerName}>
           <div className="font-bold">Transformers:</div>

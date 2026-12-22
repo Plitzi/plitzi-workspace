@@ -427,7 +427,7 @@ describe('the Functions panel', () => {
     fireEvent.click(jobs.getByText('train'));
 
     expect(screen.getByText('Up to 1 h 30 min')).toBeDefined();
-    expect(screen.getByText('Only whoever started it')).toBeDefined();
+    expect(screen.getByText('Only the person who started it')).toBeDefined();
     expect(queue.asked.at(-1)).toBe('train');
     expect(screen.getByText('40% · epoch 4 of 10')).toBeDefined();
     expect(screen.getByText('Out of memory')).toBeDefined();
@@ -461,6 +461,6 @@ describe('the Functions panel', () => {
     fireEvent.click(within(screen.getByRole('region', { name: 'Jobs' })).getByText('export-all'));
 
     expect(queue.asked.at(-1)).toBe('');
-    expect(screen.getByText('Save the code, and the code can start it.')).toBeDefined();
+    expect(screen.getByText('Save the code to be able to start it.')).toBeDefined();
   });
 });

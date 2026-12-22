@@ -27,7 +27,7 @@ describe('the waits for the canvas drawn anew', () => {
     const played = waits.wait();
     vi.advanceTimersByTime(500);
 
-    await expect(superseded).rejects.toThrow('did not show again in time');
+    await expect(superseded).rejects.toThrow('took too long to load');
     const iframe = document.createElement('iframe');
     waits.mounted(iframe);
 

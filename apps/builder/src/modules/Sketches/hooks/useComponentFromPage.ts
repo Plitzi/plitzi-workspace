@@ -58,7 +58,7 @@ const useComponentFromPage = (document: Pick<SketchDocument, 'change'>): Compone
     async (page: SketchPage, authored: Snippet, conversion: SketchConversion, component: SpaceComponent) => {
       const insertion = insertionOf(authored, component.rootId);
       if (!insertion) {
-        return { done: false, reason: 'What converts held no element: nothing was written.' } as const;
+        return { done: false, reason: 'There was nothing to convert, so nothing was saved.' } as const;
       }
 
       await eventBridge.emit(
@@ -98,7 +98,7 @@ const useComponentFromPage = (document: Pick<SketchDocument, 'change'>): Compone
       const component = emptyComponent(name, getSchema(), componentDefinitions.current.container);
       await eventBridge.emit('main', 'schemaAddComponent', { ...component, slots: [] });
       if (!(await whenHolds(() => componentOf(component.id) !== undefined))) {
-        return { done: false, reason: 'The component could not be made: nothing of the sketch was written.' };
+        return { done: false, reason: 'The component could not be created. Nothing was changed.' };
       }
 
       return fill(page, authored, conversion, component);
@@ -117,7 +117,7 @@ const useComponentFromPage = (document: Pick<SketchDocument, 'change'>): Compone
       if ((component.slots ?? []).length > 0) {
         return {
           done: false,
-          reason: `“${component.label ?? componentId}” declares slots, which its instances fill: explore it in a sketch and write the changes back to it, or make a new component.`
+          reason: `“${component.label ?? componentId}” has slots that its instances fill. Explore it in a sketch and update it from there, or create a new component.`
         };
       }
 

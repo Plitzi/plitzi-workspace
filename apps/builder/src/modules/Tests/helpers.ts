@@ -60,8 +60,8 @@ export const STEP_KINDS: Record<E2eStep['kind'], KindSpec> = {
     label: 'Scroll',
     fields: [
       element(),
-      { name: 'dx', label: 'Its content across (px — 0 both ways: into view)', kind: 'number' },
-      { name: 'dy', label: 'Its content down (px)', kind: 'number' }
+      { name: 'dx', label: 'Scroll across (px). With 0 in both, scroll to it', kind: 'number' },
+      { name: 'dy', label: 'Scroll down (px)', kind: 'number' }
     ]
   },
   drag: {
@@ -72,7 +72,7 @@ export const STEP_KINDS: Record<E2eStep['kind'], KindSpec> = {
       { name: 'dy', label: 'Down (px)', kind: 'number' }
     ]
   },
-  waitFor: { label: 'Wait for it to show', fields: [element()] },
+  waitFor: { label: 'Wait until it is shown', fields: [element()] },
   goto: { label: 'Go to a page', fields: [{ name: 'path', label: 'Page address (/pricing)', kind: 'text' }] },
   back: { label: 'Go back', fields: [] },
   reload: { label: 'Reload the page', fields: [] },
@@ -93,7 +93,7 @@ export const STEP_KINDS: Record<E2eStep['kind'], KindSpec> = {
   tick: { label: 'Let time pass', fields: [{ name: 'ms', label: 'Milliseconds', kind: 'number' }] },
   expectShown: { label: 'Check it shows', fields: [element()] },
   expectHidden: { label: 'Check it is hidden', fields: [element()] },
-  expectText: { label: 'Check its words', fields: [element(), { name: 'text', label: 'Text', kind: 'text' }] },
+  expectText: { label: 'Check its text', fields: [element(), { name: 'text', label: 'Text', kind: 'text' }] },
   expectState: {
     label: 'Check a state value',
     fields: [
@@ -122,7 +122,7 @@ export const STEP_KINDS: Record<E2eStep['kind'], KindSpec> = {
     fields: [{ name: 'relation', label: 'Relation (a.bottom + 8 <= b.top)', kind: 'text' }]
   },
   expectCheck: {
-    label: 'Check an element check holds',
+    label: 'Run an element check',
     fields: [{ name: 'check', label: 'Element check', kind: 'check' }]
   }
 };

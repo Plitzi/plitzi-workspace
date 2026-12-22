@@ -32,9 +32,9 @@ const OverlapNotice = ({ page, sketch, pages, change }: OverlapNoticeProps) => {
   return (
     <Notice tone="caution">
       <span className="flex flex-col items-start gap-1">
-        {`It sits on ${overlaps.map(each => `“${each.title}”`).join(', ')}.`}
+        {`It overlaps ${overlaps.map(each => `“${each.title}”`).join(', ')}.`}
         <Button size="xs" intent="secondary" onClick={handleMove}>
-          Move it clear
+          Move it away
         </Button>
       </span>
     </Notice>

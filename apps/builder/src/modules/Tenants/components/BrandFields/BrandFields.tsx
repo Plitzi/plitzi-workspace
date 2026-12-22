@@ -167,13 +167,13 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
   const handleAdd = useCallback(() => {
     const key = newKey.trim();
     if (!key) {
-      setProblem('Name the field first, like "accent": it is what a page reads, {{ tenant.brand.accent }}.');
+      setProblem('Name the field first, e.g. "accent". Pages read it as {{ tenant.brand.accent }}.');
 
       return;
     }
 
     if (Object.hasOwn(contract.brand, key)) {
-      setProblem(`There is a field "${key}" already.`);
+      setProblem(`There is already a field named "${key}".`);
 
       return;
     }
@@ -207,8 +207,9 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
   return (
     <div className="flex min-h-0 grow basis-0 flex-col gap-2 overflow-y-auto">
       <span className="text-ui-fg-subtle text-xs">
-        Each tenant sets its own; a page reads one as <code>{'{{ tenant.brand.<field> }}'}</code>, and the default where
-        a tenant set none. A colour with a token is the CSS variable <code>--token</code> on its pages.
+        Each tenant sets its own values. Pages read them as <code>{'{{ tenant.brand.<field> }}'}</code>, or get the
+        default if a tenant has not set one. A colour with a token becomes the CSS variable <code>--token</code> on the
+        tenant’s pages.
       </span>
       {adding && (
         <div className="border-ui-line flex flex-col gap-2 rounded-sm border px-3 py-2">
@@ -244,7 +245,7 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
           size="panel"
           icon="fa-solid fa-store"
           title={filter ? 'No tenant field matches' : 'No tenant fields yet'}
-          description="A name, a logo, a colour: what every tenant sets for its own pages."
+          description="What each tenant sets for its own pages, such as a name, a logo or a colour."
         />
       )}
       {fields.map(([key, field]) => (
@@ -304,7 +305,7 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
               name={`${key}-choices`}
               value={optionsText(field.options)}
               onChange={handleChoices(key)}
-              label="Options — value: Label = CSS, separated by commas"
+              label="Options, as value: Label = CSS, separated by commas"
               placeholder="square: Square = 0px, round: Rounded = 12px"
             />
           )}
@@ -314,7 +315,7 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
               name={`${key}-feature`}
               value={field.feature ?? ''}
               onChange={handleFeature(key)}
-              label="Comes with the plans that include"
+              label="Included in plans with"
             >
               <option value="">Every plan</option>
               {features.map(feature => (
@@ -354,7 +355,7 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
             type="checkbox"
             checked={field.pii === true}
             onChange={handleFlag(key, 'pii')}
-            label=" Personal data: sealed, never shown to a visitor"
+            label=" Personal data: encrypted, and never shown to visitors"
           />
         </div>
       ))}

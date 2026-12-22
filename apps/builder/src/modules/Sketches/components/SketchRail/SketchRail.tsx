@@ -91,7 +91,7 @@ const SketchRail = ({
       <RailButton<Toggle>
         value="group"
         icon="fa-regular fa-object-group"
-        label="Make a layer of what is selected"
+        label="Turn the selection into a layer"
         shortcut="⌘G"
         disabled={!canGroup}
         onPress={handleToggle}
@@ -106,7 +106,7 @@ const SketchRail = ({
       <RailButton<Toggle>
         value="layers"
         icon="fa-solid fa-layer-group"
-        label="The page's layers"
+        label="Layers of the page"
         pressed={layersOpen}
         onPress={handleToggle}
       />

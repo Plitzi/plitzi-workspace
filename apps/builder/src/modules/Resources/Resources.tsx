@@ -1,3 +1,4 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
@@ -62,20 +63,32 @@ const Resources = () => {
 
   const handleRemove = useCallback(() => void mutateCdns(), [mutateCdns]);
 
+  const cdns = data?.SpaceCdns.edges ?? [];
+
   return (
     <div className="flex w-full grow basis-0 flex-col gap-4 overflow-y-auto p-2">
-      <PanelToolbar action={{ label: 'New CDN provider', onClick: () => void handleClickAddCdn() }} />
-      {!isLoading && (data?.SpaceCdns.edges.length ?? 0) === 0 && (
+      {!isLoading && cdns.length > 0 && (
+        <PanelToolbar action={{ label: 'New CDN provider', onClick: () => void handleClickAddCdn() }}>
+          <h3 className="text-ui-fg px-1 text-[13px] font-semibold">CDN providers</h3>
+        </PanelToolbar>
+      )}
+      {!isLoading && cdns.length === 0 && (
         <EmptyState
           size="panel"
           icon="fa-solid fa-cloud-arrow-up"
           title="No CDN providers yet"
-          description="Where the space's images, videos and files are kept: connect a bucket once, then upload to it from here."
+          description="This is where the space's images, videos and files are stored. Connect a bucket once, then upload to it from here."
+          action={
+            <Button size="sm" iconPlacement="before" onClick={handleClickAddCdn}>
+              <Button.Icon icon="fa-solid fa-plus" />
+              New CDN provider
+            </Button>
+          }
         />
       )}
       {!isLoading && (
         <div className="flex flex-col gap-4">
-          {data?.SpaceCdns.edges.map(cdn => (
+          {cdns.map(cdn => (
             <ResourcesCdn
               key={cdn.identifier}
               cdn={cdn}

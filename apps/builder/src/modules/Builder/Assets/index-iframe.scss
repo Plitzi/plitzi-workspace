@@ -45,6 +45,11 @@
   $danger: #ef4444;
   $dangerStrong: #dc2626;
   $dangerTint: rgba(239, 68, 68, 0.1);
+  // The canvas is a page laid out at a desktop's width and scaled to its room (`CanvasStage`, which sets this): the
+  // marks undo that scale, so an outline and a name are the size they are drawn at whatever the page's is.
+  $unscale: calc(1 / var(--canvas-scale, 1));
+  $edge: calc(2px * #{$unscale});
+  $hair: calc(1px * #{$unscale});
   $labelFont: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   .builder-iframe {
@@ -57,15 +62,15 @@
     &.builder--display-component-border {
       &.display-component-border--black {
         .plitzi-component {
-          outline: 1px dashed rgba(12, 12, 20, 0.2);
-          outline-offset: -1px;
+          outline: $hair dashed rgba(12, 12, 20, 0.2);
+          outline-offset: calc(-1 * #{$hair});
         }
       }
 
       &.display-component-border--white {
         .plitzi-component {
-          outline: 1px dashed rgba(255, 255, 255, 0.3);
-          outline-offset: -1px;
+          outline: $hair dashed rgba(255, 255, 255, 0.3);
+          outline-offset: calc(-1 * #{$hair});
         }
       }
 
@@ -74,11 +79,15 @@
 
         // Above the page's own stacking (sticky headers, dropdowns) and below the builder's overlays, which have to
         // stay readable over the shell they point at. Drawn once measured (`data-plitzi-mask`, sdk-elements'
-        // LayoutContainer), as four bands of shade around the page's hole (`--plitzi-mask-*`, `maskHoleOf`): a
-        // `clip-path` with a hole kept the size the shell was first drawn at, and what the page added below it stayed
-        // dimmed. Without a hole the top band covers the whole shell: everything it shows is chrome.
+        // LayoutContainer), as four bands around the page's hole (`--plitzi-mask-*`, `maskHoleOf`): a `clip-path` with
+        // a hole kept the size the shell was first drawn at, and what the page added below it stayed veiled. Without a
+        // hole the top band covers the whole shell: everything it shows is chrome.
+        //
+        // The veil is the scheme's own ground (`Canvas`), so the shell fades towards the page it frames — paler on a
+        // light space, deeper on a dark one — where a shade of black dirtied a light space and was lost on a dark one.
+        // The hatching is what says it is not edited here: a faded header alone reads as the space's own look.
         &[data-plitzi-mask]::before {
-          $shade: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5));
+          $band: linear-gradient(#000, #000);
           $top: var(--plitzi-mask-top, 100%);
           $bottom: var(--plitzi-mask-bottom, 100%);
           $left: var(--plitzi-mask-left, 0px);
@@ -88,12 +97,15 @@
           position: absolute;
           z-index: $overlayZIndex + 89000;
           background:
-            $shade 0 0 / 100% $top no-repeat,
-            $shade 0 $bottom / 100% calc(100% - #{$bottom}) no-repeat,
-            $shade 0 $top / $left $between no-repeat,
-            $shade $right $top / calc(100% - #{$right}) $between no-repeat;
+            repeating-linear-gradient(135deg, rgba($mark, 0.16) 0 1px, transparent 1px 9px),
+            color-mix(in srgb, Canvas 50%, transparent);
           content: '';
           inset: 0;
+          mask:
+            $band 0 0 / 100% $top no-repeat,
+            $band 0 $bottom / 100% calc(100% - #{$bottom}) no-repeat,
+            $band 0 $top / $left $between no-repeat,
+            $band $right $top / calc(100% - #{$right}) $between no-repeat;
           pointer-events: none;
         }
 
@@ -129,6 +141,8 @@
       color: #fff;
       font: 600 11px/1 $labelFont;
       transform: translate(-30%, -70%);
+      transform-origin: 0 0;
+      scale: $unscale;
       box-shadow: 0 1px 3px rgba(12, 12, 20, 0.3);
       cursor: pointer;
       pointer-events: auto;
@@ -157,8 +171,8 @@
 
     .plitzi-component--overlay-distance-selected,
     .plitzi-component--overlay-distance-hovered {
-      outline: 2px solid red;
-      outline-offset: -2px;
+      outline: $edge solid red;
+      outline-offset: calc(-1 * #{$edge});
     }
 
     .plitzi-component--overlay-distance {
@@ -178,8 +192,9 @@
         padding: 2px;
         background-color: red;
         color: white;
-        line-height: 10px;
-        font-size: 10px;
+        line-height: 11px;
+        font-size: 11px;
+        scale: $unscale;
       }
     }
 
@@ -198,16 +213,25 @@
     margin: 0px;
   }
 
+  // Words being edited in place: the marks step aside, the outline alone saying which element it is.
+  .builder-iframe:has(.plitzi-component [contenteditable='true']) {
+    .overlay__bar,
+    .overlay__button-resize,
+    .overlay__spacing {
+      visibility: hidden;
+    }
+  }
+
   .builder__overlay {
-    height: calc(100% - 4px);
-    width: calc(100% - 4px);
-    left: 2px;
-    top: 2px;
+    height: calc(100% - 2 * #{$edge});
+    width: calc(100% - 2 * #{$edge});
+    left: $edge;
+    top: $edge;
     position: absolute;
     pointer-events: none;
     user-select: none;
     outline-style: solid;
-    outline-width: 2px;
+    outline-width: $edge;
 
     &.overlay--drag {
       height: auto;
@@ -225,6 +249,7 @@
         justify-content: center;
         align-items: center;
         overflow: hidden;
+        scale: $unscale;
       }
 
       .overlay__drop-message {
@@ -248,8 +273,6 @@
         background-color: $dangerTint;
       }
 
-      .overlay__size,
-      .overlay__element-name,
       .overlay__drop-message {
         background-color: $dangerStrong;
         color: white;
@@ -269,8 +292,6 @@
         background-color: $markTint;
       }
 
-      .overlay__size,
-      .overlay__element-name,
       .overlay__drop-message {
         background-color: $markStrong;
         color: white;
@@ -282,43 +303,65 @@
       }
     }
 
-    .overlay__size {
-      padding: 0 4px;
-      right: 0;
-      bottom: 0;
+    // What is selected, said in one bar outside it: its name and size, then what can be done with it.
+    .overlay__bar {
+      height: 26px;
+      width: max-content;
       position: absolute;
-      border-top-left-radius: 4px;
+      z-index: $overlayZIndex + 90000;
+      display: flex;
+      border-radius: 6px;
+      background-color: $markStrong;
       color: white;
-      font-weight: 600;
-      line-height: 18px;
-      font-family: $labelFont;
-      font-size: 10px;
+      box-shadow: 0 1px 3px rgba(12, 12, 20, 0.3);
+      pointer-events: all;
+      overflow: hidden;
+      -webkit-text-fill-color: white;
+      scale: $unscale;
+
+      &.bar--above {
+        bottom: calc(100% + 2 * #{$edge});
+        transform-origin: bottom left;
+      }
+
+      &.bar--below {
+        top: calc(100% + 2 * #{$edge});
+        transform-origin: top left;
+      }
+
+      &.bar--inside {
+        margin-left: 8px;
+        top: 4px;
+        transform-origin: top left;
+      }
+    }
+
+    &.overlay--red .overlay__bar {
+      background-color: $dangerStrong;
+    }
+
+    .overlay__size {
+      margin-left: 6px;
+      flex-shrink: 0;
+      opacity: 0.8;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
 
     .overlay__element-name {
-      max-width: calc(100% - 28px);
-      margin-right: 12px;
-      padding: 0 4px;
-      left: 0;
-      top: 0;
-      position: absolute;
+      min-width: 0;
+      padding: 0 8px;
       display: flex;
       align-items: center;
-      border-bottom-right-radius: 4px;
-      color: white;
       font-weight: 600;
       line-height: 18px;
       font-family: $labelFont;
-      font-size: 10px;
-      letter-spacing: 0.01em;
+      font-size: 11px;
       white-space: nowrap;
-      text-overflow: ellipsis;
-      pointer-events: all;
-      overflow: hidden;
 
       i {
-        margin-right: 4px;
+        margin-right: 5px;
+        font-size: 10px;
       }
 
       .name-editable-container {
@@ -328,8 +371,6 @@
       }
 
       .name-editable-container:focus-visible {
-        margin: 1px;
-        margin-bottom: 3px;
         padding: 0 4px;
         text-overflow: clip;
         overflow: auto;
@@ -406,6 +447,7 @@
       display: flex;
       overflow: hidden;
       transform-origin: bottom left;
+      scale: $unscale;
     }
 
     .overlay__delete-message {
@@ -421,93 +463,31 @@
       overflow: hidden;
     }
 
-    .overlay__button-container {
-      padding: 4px;
-      position: absolute;
-      z-index: $overlayZIndex + 90000;
+    .overlay__actions {
       display: flex;
-      justify-content: center;
-      align-items: center;
-      pointer-events: none;
-      gap: 4px;
-
-      &.button-container--bottom-inside {
-        left: 50%;
-        bottom: 0;
-        transform: translateX(-50%);
-      }
-
-      &.button-container--top {
-        left: 50%;
-        top: -44px;
-        transform: translateX(-50%);
-      }
-
-      &.button-container--top-right {
-        right: 0;
-        top: -44px;
-      }
-
-      &.button-container--top-left {
-        left: 0;
-        top: -44px;
-      }
-
-      &.button-container--bottom-right {
-        right: 0;
-        bottom: -44px;
-      }
-
-      &.button-container--bottom-left {
-        bottom: -44px;
-      }
-
-      &.button-container--bottom {
-        left: 50%;
-        bottom: -44px;
-        transform: translateX(-50%);
-      }
+      flex-shrink: 0;
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     .overlay__button {
-      height: 30px;
-      width: 30px;
+      height: 26px;
+      width: 26px;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-radius: 8px;
-      box-shadow:
-        0 1px 2px rgba(12, 12, 20, 0.2),
-        0 6px 16px -6px rgba(12, 12, 20, 0.45);
-      font-size: 14px;
+      background-color: transparent;
+      color: white;
+      font-size: 12px;
       cursor: pointer;
-      pointer-events: all;
-      transition:
-        background-color 140ms ease,
-        transform 140ms ease;
+      transition: background-color 140ms ease;
 
-      &:active {
-        transform: scale(0.94);
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.2);
       }
 
-      &.button--red {
-        background-color: $dangerStrong;
-        color: white;
-        -webkit-text-fill-color: white;
-
-        &:hover {
-          background-color: #b91c1c;
-        }
-      }
-
-      &.button--blue {
-        background-color: $markStrong;
-        color: white;
-        -webkit-text-fill-color: white;
-
-        &:hover {
-          background-color: #4b31e0;
-        }
+      &:focus-visible {
+        outline: 2px solid white;
+        outline-offset: -3px;
       }
     }
 
@@ -529,36 +509,36 @@
         left: 0;
         top: 0;
         position: absolute;
-        transform: translate(-50%, -50%);
+        transform: translate(-50%, -50%) scale($unscale);
       }
 
       &.resize--top-right {
         right: 0;
         top: 0;
         position: absolute;
-        transform: translate(50%, -50%);
+        transform: translate(50%, -50%) scale($unscale);
       }
 
       &.resize--bottom-left {
         left: 0;
         bottom: 0;
         position: absolute;
-        transform: translate(-50%, 50%);
+        transform: translate(-50%, 50%) scale($unscale);
       }
 
       &.resize--bottom-right {
         right: 0;
         bottom: 0;
         position: absolute;
-        transform: translate(50%, 50%);
+        transform: translate(50%, 50%) scale($unscale);
       }
     }
 
     .overlay__collaborator-name {
       max-width: 100px;
       padding: 2px 4px;
-      left: -2px;
-      top: -20px;
+      left: calc(-1 * #{$edge});
+      bottom: 100%;
       position: absolute;
       border-top-right-radius: 4px;
       background-color: #4ade8040;
@@ -567,23 +547,32 @@
       line-height: 14px;
       font-size: 12px;
       white-space: nowrap;
-      white-space: nowrap;
       text-overflow: ellipsis;
       pointer-events: all;
       cursor: pointer;
       -webkit-text-fill-color: white;
       overflow: hidden;
+      transform-origin: bottom left;
+      scale: $unscale;
 
       &.collaborator-name--bottom {
-        top: 0px;
+        top: 0;
+        bottom: auto;
         border-top-right-radius: 0;
         border-bottom-right-radius: 4px;
+        transform-origin: top left;
+      }
+
+      &.collaborator-name--under {
+        top: 100%;
+        bottom: auto;
+        border-radius: 0 0 4px;
+        transform-origin: top left;
       }
 
       &.collaborator-name--xs {
         max-width: 40px;
         padding: 2px 4px;
-        top: -16px;
         line-height: 12px;
         font-size: 9px;
       }
@@ -615,8 +604,9 @@
     flex-direction: column;
     // Positions arrive ~20 times a second: interpolating between them turns the sampling (and the odd pixel of
     // layout difference when the anchor changes) into movement instead of a jump.
-    transition: transform 90ms linear;
+    transition: translate 90ms linear;
     transform-origin: 0 0;
+    scale: $unscale;
 
     .cursor-username {
       margin-left: 12px;

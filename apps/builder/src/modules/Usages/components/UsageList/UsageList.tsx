@@ -11,6 +11,7 @@ import { CATEGORY_COPY, UNUSED_NOTE } from '../../helpers/copy';
 import { isUsageSort, isUsageWidth, listUsages, USAGE_SORTS, USAGE_WIDTHS } from '../../helpers/listing';
 import { isUnused } from '../../helpers/usageIndex';
 import UsageRow from '../UsageRow';
+import UsageStart from '../UsageStart';
 
 import type { UsageCategory, UsageItem } from '../../helpers/usageIndex';
 
@@ -115,13 +116,13 @@ const UsageList = ({ category, items }: UsageListProps) => {
               aria-label={UNUSED_NOTE}
               role="img"
             />
-            {narrowed && (
+            {category === 'classes' && narrowed && (
               <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px] tabular-nums">
-                {listed.length} of {items.length}
+                {`${String(listed.length)} of ${String(items.length)}`}
               </span>
             )}
           </div>
-          <div className="flex items-center justify-end gap-1.5 px-1">
+          <div className="flex items-center gap-1.5 px-1">
             {category === 'classes' && (
               <Select
                 size="xs"
@@ -138,13 +139,18 @@ const UsageList = ({ category, items }: UsageListProps) => {
                 ))}
               </Select>
             )}
+            {category !== 'classes' && (
+              <span className="text-ui-fg-subtle min-w-0 grow truncate text-[11px] tabular-nums">
+                {`${String(listed.length)} of ${String(items.length)}`}
+              </span>
+            )}
             <Select
               size="xs"
               value={sort}
               title="Order"
               aria-label="Order"
               onChange={handleSort}
-              className={category === 'classes' ? 'min-w-0 grow basis-0' : 'w-auto'}
+              className={category === 'classes' ? 'min-w-0 grow basis-0' : 'w-auto shrink-0'}
             >
               {USAGE_SORTS.map(option => (
                 <option key={option.id} value={option.id}>
@@ -156,9 +162,17 @@ const UsageList = ({ category, items }: UsageListProps) => {
         </>
       )}
       <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto">
-        {items.length === 0 && <EmptyState size="panel" icon={copy.icon} title={copy.empty} />}
+        {items.length === 0 && (
+          <EmptyState
+            size="panel"
+            icon={copy.icon}
+            title={copy.empty}
+            description={copy.first}
+            action={<UsageStart category={category} />}
+          />
+        )}
         {items.length > 0 && listed.length === 0 && (
-          <EmptyState size="panel" icon="fa-solid fa-magnifying-glass" title="Nothing matches" />
+          <EmptyState size="panel" icon="fa-solid fa-magnifying-glass" title="No matches" />
         )}
         {listed.slice(0, limit).map(item => (
           <UsageRow

@@ -13,18 +13,20 @@ import type { MouseEvent } from 'react';
 
 export const pageFormSchema = z.object({
   name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
-  slug: z.string().regex(/^[a-z0-9-]+$/i),
+  slug: z.string().regex(/^[a-z0-9-]+$/i, { message: 'Letters, numbers and hyphens' }),
   id: z.string().refine(isValidElementId, { message: 'Start with a letter, then letters, numbers and hyphens' }),
   pageFolder: z.string().optional(),
   tenant: siteFieldSchema
 });
 
-export type PageFormValues = z.infer<typeof pageFormSchema>;
+/** What a person is asked: the page's id is the space's own, made from its name as the page is. */
+const pageAskedSchema = pageFormSchema.omit({ id: true });
+
+export type PageFormValues = z.infer<typeof pageAskedSchema>;
 
 export type PageFormProps = {
   name?: string;
   slug?: string;
-  id?: string;
   pageFolder?: string;
   pageFolders?: PageFolder[];
   /** The site it is made for, in a space that serves tenants: the section it is made from. */
@@ -35,9 +37,8 @@ export type PageFormProps = {
 };
 
 const PageForm = ({
-  name = 'New Page',
+  name = 'New page',
   slug = 'new-page',
-  id = 'new-page',
   pageFolder = '',
   pageFolders,
   tenant,
@@ -46,18 +47,19 @@ const PageForm = ({
   onSubmit
 }: PageFormProps) => {
   const form = useForm({
-    defaultValues: { name, slug, id, pageFolder, tenant: tenant ?? '' },
-    config: { schema: pageFormSchema }
+    defaultValues: { name, slug, pageFolder, tenant: tenant ?? '' },
+    config: { schema: pageAskedSchema }
   });
 
   const handleChangeName = useCallback(
     (value: string) => {
-      const derived = value
-        .replaceAll(' ', '-')
-        .toLowerCase()
-        .replaceAll(/([^a-z0-9-]+)/gi, '');
-      form.formMethods.setValue('slug', derived);
-      form.formMethods.setValue('id', derived);
+      form.formMethods.setValue(
+        'slug',
+        value
+          .replaceAll(' ', '-')
+          .toLowerCase()
+          .replaceAll(/([^a-z0-9-]+)/gi, '')
+      );
     },
     [form.formMethods]
   );
@@ -67,9 +69,8 @@ const PageForm = ({
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
-        <Form.Input name="name" onChange={handleChangeName} label="Page name" size="sm" />
-        <Form.Input name="slug" label="Slug / Path" size="sm" />
-        <Form.Input name="id" label="Name" size="sm" />
+        <Form.Input name="name" onChange={handleChangeName} label="Name" size="sm" />
+        <Form.Input name="slug" label="Address" placeholder="about-us" size="sm" />
         <Form.Select name="pageFolder" label="Page folder" placeholder="None" size="sm">
           {pageFolders &&
             Object.values(pageFolders).map(({ id, name }) => (
@@ -81,11 +82,11 @@ const PageForm = ({
         {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">
-          Submit
+          Create page
         </Button>
       </Form.Footer>
     </Form>
