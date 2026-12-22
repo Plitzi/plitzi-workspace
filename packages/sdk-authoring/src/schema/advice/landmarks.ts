@@ -36,11 +36,11 @@ const mainOf = (schema: Schema, pageId: string): 'found' | 'none' | 'unreadable'
  * A page that draws no `main` — neither it nor its layouts: the landmark a screen reader's "skip to the content" and a
  * browser agent go to, where the page's own content starts after the bar and the menus. Nothing is wrong with what is
  * drawn, and it renders as written: the landmark is offered, as every suggestion is. A page with markup the linter cannot
- * read (raw HTML, a plugin's element) is not judged — it may well hold one.
+ * read (raw HTML, a plugin's element) is not judged — it may well hold one — nor one with nothing in it yet.
  */
 export const suggestMain = (schema: Schema): Suggestion[] =>
   schema.pages.flatMap(pageId =>
-    mainOf(schema, pageId) === 'none'
+    (schema.flat[pageId].definition.items?.length ?? 0) > 0 && mainOf(schema, pageId) === 'none'
       ? [
           {
             code: 'page-without-main' as const,

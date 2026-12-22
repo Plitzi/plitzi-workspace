@@ -50,8 +50,8 @@ export const isThisMachine = async (host: string): Promise<boolean> => {
 
 const NOT_YOURS = (host: string): string =>
   `${host} is not a verified domain of any space of yours, so it is not imported. If the site is yours: add its ` +
-  'domain to one of your spaces under Domains in the dashboard, publish the `_plitzi` TXT record it shows, verify ' +
-  'it, and import again.';
+  'domain to one of your spaces under Settings → Domains in the builder, publish the `_plitzi` TXT record it shows, ' +
+  'verify it, and import again.';
 
 export const siteOwnership = async (url: URL, options: OwnershipOptions): Promise<SiteOwnership> => {
   if (await isThisMachine(url.hostname)) {

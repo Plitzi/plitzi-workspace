@@ -1,7 +1,8 @@
-import { authoringCodeEntry } from './codes';
+import { authoringCodeEntry, plainWordsOf } from './codes';
 import { FIXABLE_CODES } from './lint';
 
 import type { Suggestion } from './advice';
+import type { PlainWords } from './codes';
 import type { SchemaValidationError } from '@plitzi/sdk-schema';
 
 /** One thing the space would render wrong, as every surface lists it — the builder's Space check, an agent's read. */
@@ -14,6 +15,8 @@ export type SpaceIssue = {
   fixable: boolean;
   /** What to write instead, from the row of the code it was raised with; null for a structural code with no row. */
   fix: string | null;
+  /** The same in plain words, for somebody who builds by hand; null for a code only code meets. */
+  plain: PlainWords | null;
 };
 
 /** A shorter way to the same page — not a problem: the space renders as written. */
@@ -26,6 +29,8 @@ export type SpaceSuggestion = {
   saves: number;
   /** The short way, from the row of its code. */
   fix: string | null;
+  /** The same in plain words, for somebody who builds by hand; null for a code only code meets. */
+  plain: PlainWords | null;
 };
 
 /** `errors` render broken (publishing is refused while there is one), `warnings` most likely not as meant. */
@@ -37,7 +42,8 @@ export const toSpaceIssue = ({ code, message, elementId }: SchemaValidationError
   message,
   elementId: elementId ?? null,
   fixable: FIXABLE_CODES.has(code),
-  fix: authoringCodeEntry(code)?.fix ?? null
+  fix: authoringCodeEntry(code)?.fix ?? null,
+  plain: plainWordsOf(code) ?? null
 });
 
 /** A suggestion as the surfaces list it: its elements, what taking it saves, and the short way from its code's row. */
@@ -46,5 +52,6 @@ export const toSpaceSuggestion = ({ code, message, elementIds, saves }: Suggesti
   message,
   elementIds,
   saves,
-  fix: authoringCodeEntry(code)?.fix ?? null
+  fix: authoringCodeEntry(code)?.fix ?? null,
+  plain: plainWordsOf(code) ?? null
 });

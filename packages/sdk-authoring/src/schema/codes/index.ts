@@ -33,7 +33,10 @@ import { VARIANTS_CODES } from './variantsElements';
 
 import type { AuthoringCodeEntry } from './entry';
 
+export { plainWordsOf } from './plain';
+
 export type { AuthoringCodeEntry } from './entry';
+export type { PlainWords } from './plain';
 
 /** Every code authoring and its lint answer with — what each means and what to write instead: `plitzi explain <code>`. */
 export const AUTHORING_CODES = {

@@ -32,6 +32,10 @@ describe('page-without-main, a suggestion', () => {
     ).toEqual(['home']);
   });
 
+  it('says nothing of a page with nothing in it yet', () => {
+    expect(offered({ name: 'New', permanentUrl: 'new', pages: [page('home', [])] })).toEqual([]);
+  });
+
   it('reads a provider drawn as main', () => {
     expect(
       offered({

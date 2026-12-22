@@ -365,8 +365,7 @@ export const isOnThisMachine = (origin: string): boolean =>
  * A server of this machine serving HTTPS: a project's own, with a certificate made for the browsers of its network
  * (mkcert) that nothing here was told to trust. What answers is checked by its name instead (`/health`).
  */
-export const isLocalTls = (origin: string): boolean =>
-  new URL(origin).protocol === 'https:' && isOnThisMachine(origin);
+export const isLocalTls = (origin: string): boolean => new URL(origin).protocol === 'https:' && isOnThisMachine(origin);
 
 /** `/health`, read the way the tools read the pages: a local certificate taken as it is. */
 export const readHealth = (origin: string): Promise<unknown> => {
