@@ -12,8 +12,8 @@ import ViewSection from '@pmodules/App/components/ViewSection';
 
 import SkillEditor from './components/SkillEditor';
 import SkillNotes from './components/SkillNotes';
-import SkillStarters from './components/SkillStarters';
-import { draftOf, importedSkill, NEW_SKILL, saidOf, skillPart, withoutSkill } from './helpers';
+import SkillTemplates from './components/SkillTemplates';
+import { draftOf, importedSkill, saidOf, skillPart, withoutSkill } from './helpers';
 import useSkills from './useSkills';
 
 import type { InstructionsFiles, SkillDraft } from './helpers';
@@ -34,17 +34,19 @@ const Skills = () => {
   const { showDialog } = useModal();
   const fileInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing>();
+  const [choosing, setChoosing] = useState(false);
   const [problem, setProblem] = useState('');
   const files = draft?.files ?? NO_FILES;
   const skills = useMemo(() => skillsOf(files), [files]);
 
   const open = useCallback((next: Editing | undefined) => {
     setProblem('');
+    setChoosing(false);
     setEditing(next);
   }, []);
 
-  const handleNew = useCallback(() => open({ name: '', start: NEW_SKILL }), [open]);
-  const handleStarter = useCallback(
+  const handleNew = useCallback(() => setChoosing(true), []);
+  const handleTemplate = useCallback(
     (skill: SkillText) => open({ name: '', start: { ...skill, references: {} } }),
     [open]
   );
@@ -103,6 +105,21 @@ const Skills = () => {
     return <SkillEditor {...editing} files={files} onSave={save} onClose={handleClose} />;
   }
 
+  if (choosing) {
+    return (
+      <ViewPage
+        narrow
+        onBack={handleClose}
+        backLabel="Skills"
+        title="New skill"
+        description="Start from the template closest to your task, then change the words to yours."
+        className="@container"
+      >
+        <SkillTemplates onChoose={handleTemplate} />
+      </ViewPage>
+    );
+  }
+
   return (
     <ViewPage
       narrow
@@ -127,10 +144,12 @@ const Skills = () => {
                 <Button size="sm" intent="secondary" onClick={handleImport}>
                   Import
                 </Button>
-                <Button size="sm" iconPlacement="before" onClick={handleNew}>
-                  <Button.Icon icon="fa-solid fa-plus" />
-                  New skill
-                </Button>
+                {skills.length > 0 && (
+                  <Button size="sm" iconPlacement="before" onClick={handleNew}>
+                    <Button.Icon icon="fa-solid fa-plus" />
+                    New skill
+                  </Button>
+                )}
                 <input
                   ref={fileInput}
                   type="file"
@@ -143,7 +162,14 @@ const Skills = () => {
             }
           >
             {problem && <Notice tone="danger">{problem}</Notice>}
-            {skills.length === 0 && <SkillStarters onChoose={handleStarter} />}
+            {skills.length === 0 && (
+              <>
+                <p className="text-ui-fg-muted text-sm leading-relaxed">
+                  No skills yet. Start from the template closest to a task you repeat, then change the words to yours.
+                </p>
+                <SkillTemplates onChoose={handleTemplate} />
+              </>
+            )}
             {skills.map(skill => (
               <ResourceRow
                 key={skill.name}

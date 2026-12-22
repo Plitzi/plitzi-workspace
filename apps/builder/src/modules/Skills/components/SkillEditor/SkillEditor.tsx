@@ -1,19 +1,24 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
-import TextArea from '@plitzi/plitzi-ui/TextArea';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import { skillNameOf } from '@plitzi/sdk-shared/instructions';
+import { skillFileOf, skillNameOf } from '@plitzi/sdk-shared/instructions';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import SaveBar from '@pmodules/App/components/SaveBar';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
+import SkillField from './components/SkillField';
 import SkillFiles from './components/SkillFiles';
+import SkillGuide from './components/SkillGuide';
+import SkillPreview from './components/SkillPreview';
 import { problemsIn, saidOf, skillPart, withSkill } from '../../helpers';
+import { blanksIn, partsFrom, readParts, writeParts } from '../../skillParts';
 
 import type { InstructionsFiles, SkillDraft } from '../../helpers';
+import type { SkillPart, SkillParts } from '../../skillParts';
 import type { SkillsChange } from '../../useSkills';
 import type { InstructionsSaveResult } from '@plitzi/sdk-shared/instructions';
 
@@ -29,16 +34,58 @@ export type SkillEditorProps = {
   onClose: () => void;
 };
 
-const STEPS_PLACEHOLDER =
-  'Write it as you would explain it to a new colleague:\n1. Use the “post” page as the model.\n2. Write a title of up to eight words.\n3. …';
+type PartField = { part: SkillPart; label: string; hint: string; placeholder: string; rows: number };
+
+const FIELDS: PartField[] = [
+  {
+    part: 'goal',
+    label: 'Goal',
+    hint: 'What there is when it is done. It helps the agent decide when the steps do not cover something.',
+    placeholder: 'A new post that looks like the others, ready for a person to read.',
+    rows: 2
+  },
+  {
+    part: 'steps',
+    label: 'Steps',
+    hint: 'One action for each line, in order, as you would explain it to a new colleague.',
+    placeholder: '1. Use the newest post as the model.\n2. Write a title of up to eight words.\n3. …',
+    rows: 7
+  },
+  {
+    part: 'rules',
+    label: 'Rules',
+    hint: 'What it must always or never do. Say what to do instead, and be exact: “up to 60 characters”, not “short”.',
+    placeholder: '- Never make up a price: ask for it.\n- Do not change the other posts.',
+    rows: 5
+  },
+  {
+    part: 'example',
+    label: 'Example',
+    hint: 'One result that you would accept as it is. An agent copies an example better than it follows a description.',
+    placeholder: 'Title: “How we choose our coffee”',
+    rows: 4
+  },
+  {
+    part: 'checks',
+    label: 'Before you finish',
+    hint: 'What the agent has to check before it says it is done. Write things that it can see.',
+    placeholder: '- The post is in the list and its link opens it.\n- It reads well at phone width.',
+    rows: 4
+  }
+];
+
+const fieldId = (part: SkillPart): string => `skill-${part}`;
 
 /**
- * One skill, in the three things it is: its name, when an agent should use it — the only part it sees until then — and
- * what to do. Written as a person speaks; the file's own format is never theirs to know.
+ * One skill: its name, when an agent should use it — the only part it sees until then — and what to do, asked in the
+ * parts an agent follows best. Written as a person speaks; the file's own format is never theirs to know. A skill
+ * brought in with a shape of its own is one text, and stays so until its writer wants it in parts.
  */
 const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: SkillEditorProps) => {
   const { showDialog } = useModal();
   const [draft, setDraft] = useState<SkillDraft>(start);
+  // What is typed is kept as typed, spaces and all: the text is made of the parts, never read back while writing.
+  const [parts, setParts] = useState<SkillParts | undefined>(() => readParts(start.body));
   const [from, setFrom] = useState(files);
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -47,6 +94,14 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
     ? [draft.name, draft.description, draft.body].some(text => text.trim() !== '')
     : JSON.stringify(draft) !== JSON.stringify(start);
   const slug = skillNameOf(draft.name);
+  const blanks = blanksIn(draft.name, draft.description, draft.body);
+  const guide = [
+    { id: 'skill-when', label: 'When to use it', done: draft.description.trim() !== '' },
+    ...(parts ? FIELDS.map(({ part, label }) => ({ id: fieldId(part), label, done: parts[part].trim() !== '' })) : [])
+  ];
+
+  const shownAs = slug === '' ? 'your-skill' : slug;
+  const preview = withSkill(files, { ...draft, name: shownAs }, name)[skillFileOf(shownAs)];
 
   const change = useCallback((next: Partial<SkillDraft>) => {
     setProblems([]);
@@ -56,6 +111,31 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
   const handleName = useCallback((value: string) => change({ name: value }), [change]);
   const handleDescription = useCallback((value: string) => change({ description: value }), [change]);
   const handleBody = useCallback((value: string) => change({ body: value }), [change]);
+  const handleParts = useMemo(() => {
+    const handlerOf = (part: SkillPart) => (value: string) => {
+      if (parts) {
+        const next = { ...parts, [part]: value };
+        setParts(next);
+        change({ body: writeParts(next) });
+      }
+    };
+
+    return {
+      goal: handlerOf('goal'),
+      steps: handlerOf('steps'),
+      rules: handlerOf('rules'),
+      example: handlerOf('example'),
+      checks: handlerOf('checks')
+    };
+  }, [change, parts]);
+
+  const handleShape = useCallback(() => {
+    const next = parts ? undefined : partsFrom(draft.body);
+    setParts(next);
+    if (next) {
+      change({ body: writeParts(next) });
+    }
+  }, [change, draft.body, parts]);
   const handleFiles = useCallback((references: Record<string, string>) => change({ references }), [change]);
 
   const saveSkill = useCallback(async () => {
@@ -119,19 +199,8 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
           {`Left out of the file: ${leftOut.join(', ')}. A skill here is only text, so it cannot give an agent tools or run anything.`}
         </Notice>
       )}
-      <ViewSection
-        id="skill"
-        title="The skill"
-        footer={
-          <SaveBar
-            dirty={dirty}
-            saving={saving}
-            note="Agents can use it the next time they start on this space."
-            saveLabel={isNew ? 'Create skill' : 'Save'}
-            onSave={handleSave}
-          />
-        }
-      >
+      {parts && <SkillGuide items={guide} blanks={blanks} />}
+      <ViewSection id="skill" title="The skill">
         <Input
           size="sm"
           id="skill-name"
@@ -146,33 +215,70 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
             Agents see it as <code className="text-ui-fg-muted font-mono">{slug}</code>
           </span>
         )}
-        <TextArea
-          size="sm"
+        <SkillField
           id="skill-when"
-          name="skillWhen"
           label="When to use it"
-          placeholder="Use it when somebody asks for a new blog post."
-          rows={2}
+          hint="The agent sees only this until it opens the skill. Say what the skill does, and the words people use when they ask for it."
+          placeholder="How we write a blog post. Use it when somebody asks for a post, an article or a piece of news."
+          rows={3}
           value={draft.description}
           onChange={handleDescription}
         />
-        <TextArea
-          size="sm"
-          id="skill-steps"
-          name="skillSteps"
-          label="What to do"
-          placeholder={STEPS_PLACEHOLDER}
-          rows={14}
-          value={draft.body}
-          onChange={handleBody}
-        />
+      </ViewSection>
+      <ViewSection
+        id="skill-text"
+        title="What to do"
+        description={parts ? undefined : 'This skill is one text. Split into parts, it is easier to keep complete.'}
+        actions={
+          <Button size="xs" intent="secondary" onClick={handleShape}>
+            {parts ? 'Write as one text' : 'Split into parts'}
+          </Button>
+        }
+      >
+        {parts ? (
+          <div className="flex flex-col gap-6">
+            {FIELDS.map(({ part, ...field }) => (
+              <SkillField
+                key={part}
+                {...field}
+                id={fieldId(part)}
+                optional={part !== 'steps'}
+                value={parts[part]}
+                onChange={handleParts[part]}
+              />
+            ))}
+          </div>
+        ) : (
+          <SkillField
+            id="skill-body"
+            label="Text"
+            hint="The whole skill, as its file has it."
+            placeholder="1. Use the newest post as the model."
+            rows={18}
+            value={draft.body}
+            onChange={handleBody}
+          />
+        )}
+      </ViewSection>
+      <SkillFiles files={draft.references} onChange={handleFiles} />
+      <SkillPreview text={preview} />
+      {/* In sight all along the form, with why it was not saved: the skill is longer than the screen. */}
+      <div className="border-ui-line bg-ui-raised sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border px-5 py-3 shadow-lg">
         {problems.map(problem => (
           <Notice key={problem} tone="danger">
             {problem}
           </Notice>
         ))}
-      </ViewSection>
-      <SkillFiles files={draft.references} onChange={handleFiles} />
+        <div className="flex items-center gap-3">
+          <SaveBar
+            dirty={dirty}
+            saving={saving}
+            note="Agents can use it the next time they start on this space."
+            saveLabel={isNew ? 'Create skill' : 'Save'}
+            onSave={handleSave}
+          />
+        </div>
+      </div>
     </ViewPage>
   );
 };

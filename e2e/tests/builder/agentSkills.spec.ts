@@ -2,7 +2,7 @@ import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
 
 /**
  * Server → Skills: what the space tells the agents that work on it, written as a person speaks — its notes, and a skill
- * started from an example — and the Agent panel's way there. Captured in both of the builder's themes.
+ * started from a template, in its parts — and the Agent panel's way there. Captured in both of the builder's themes.
  */
 describeTarget('builder', subject => {
   test('teaches agents how a space is worked on, from the Agent panel to a skill saved', async ({ page, capture }) => {
@@ -34,12 +34,21 @@ describeTarget('builder', subject => {
       await expect(notes).toHaveValue('Call people guests, never users.');
     });
 
-    await test.step('a skill started from an example', async () => {
+    await test.step('a skill started from a template, whole in every part', async () => {
       await page.getByRole('button', { name: /Write in our voice/ }).click();
       await expect(page.getByRole('textbox', { name: 'When to use it' })).not.toHaveValue('');
+      await expect(page.getByText(/Change what is in brackets/)).toContainText('[guests]');
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Our Voice');
       await expect(page.getByText('our-voice', { exact: true })).toBeVisible();
       await capture('skill-editor-dark');
+      await page.getByRole('button', { name: 'Before you finish, written' }).click();
+      const checks = page.getByRole('textbox', { name: 'Before you finish' });
+      await expect(checks).toBeFocused();
+      await checks.fill('- Every button starts with a verb.');
+      await page.getByRole('button', { name: 'What the agent reads' }).click();
+      await expect(page.getByText(/^## Before you finish/m)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Create skill' })).toBeInViewport({ ratio: 1 });
+      await capture('skill-editor-parts-dark');
       await page.getByRole('button', { name: 'Create skill' }).click();
       await expect(page.getByRole('button', { name: 'New skill' })).toBeVisible();
       await expect(page.getByText('our-voice', { exact: true })).toBeVisible();
@@ -50,6 +59,15 @@ describeTarget('builder', subject => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.getByText('our-voice', { exact: true })).toBeVisible({ timeout: 60_000 });
       await capture('skills-light');
+      await page.getByRole('button', { name: /^our-voice/ }).click();
+      await expect(page.getByRole('textbox', { name: 'Before you finish' })).toHaveValue(
+        '- Every button starts with a verb.'
+      );
+      await capture('skill-editor-light');
+      await page.getByRole('button', { name: 'Skills', exact: true }).last().click();
+      await page.getByRole('button', { name: 'New skill' }).click();
+      await expect(page.getByRole('button', { name: /^Blank/ })).toBeVisible();
+      await capture('skill-templates-light');
     });
   });
 });

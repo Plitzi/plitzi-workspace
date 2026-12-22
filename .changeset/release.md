@@ -118,8 +118,9 @@
 ## Builder
 
 - **Server → Skills teaches agents how you work**: what always to keep in mind, and skills written in plain words —
-  when to use it, what to do — started from an example, imported from a `SKILL.md` or written from nothing. The Agent
-  panel leads to it.
+  when to use it, the goal, the steps, the rules, an example and what to check at the end, which is what an agent follows
+  best. Each part says what a good answer holds, and a guide shows what is still empty. Start from one of eight templates
+  or from nothing, or import a `SKILL.md`: one of another shape is kept as it is. The Agent panel leads to it.
 - **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
   bucket of yours. **Server → Storage** says how much of the plan they take and on what, warns before it is full, and
   removes old versions and what nothing loads any more, saying first what that frees.

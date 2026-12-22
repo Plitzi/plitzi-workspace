@@ -15,39 +15,6 @@ export type InstructionsFiles = Readonly<Record<string, string>>;
 /** A skill as the editor holds it: its words, and its other files by their path inside it (`references/prices.md`). */
 export type SkillDraft = SkillText & { references: Record<string, string> };
 
-export const NEW_SKILL: SkillDraft = { name: '', description: '', body: '', references: {} };
-
-/** Ideas to start from, each a whole skill to change: an empty form says little about what one is. */
-export const STARTERS: { icon: string; label: string; skill: SkillText }[] = [
-  {
-    icon: 'fa-solid fa-pen-nib',
-    label: 'Write in our voice',
-    skill: {
-      name: 'Our voice',
-      description: 'Use it before you write or change any text of the site: titles, buttons, messages, emails.',
-      body: '- Short sentences, and words our customers use.\n- Speak to one person: “you”, never “users”.\n- A button says what it does: “Book a table”, not “Submit”.\n- No exclamation marks, and no promises we cannot keep.'
-    }
-  },
-  {
-    icon: 'fa-solid fa-file-circle-plus',
-    label: 'Add a page our way',
-    skill: {
-      name: 'Add a page',
-      description: 'Use it when somebody asks for a new page.',
-      body: '1. Use the main layout, so the page has our header and footer.\n2. Reuse the components the space already has before you make a new one.\n3. Use our colors and fonts from the variables, never new ones.\n4. Give the page a title and a description for search engines.\n5. Look at it on a phone width before you say it is done.'
-    }
-  },
-  {
-    icon: 'fa-solid fa-list-check',
-    label: 'Check before publishing',
-    skill: {
-      name: 'Check before publishing',
-      description: 'Use it before you say that a change is ready to publish.',
-      body: '1. Read every page you changed and correct the spelling.\n2. Open every link and button you added.\n3. Check that images have a description and that the page works in dark mode.\n4. Say what you changed, page by page, and what is left to do.'
-    }
-  }
-];
-
 const folderOf = (name: string): string => `skills/${name}/`;
 
 /** The files of one skill, or of none when it is new. */

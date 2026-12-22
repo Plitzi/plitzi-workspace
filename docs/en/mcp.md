@@ -97,6 +97,10 @@ in each conversation:
 | `skills/<name>/SKILL.md` | How one task is done here: its name, when to use it (`description`), the steps — 32 KB at most | When the task comes up |
 | `skills/<name>/references/<file>.md` | What a skill needs only sometimes | When the skill sends it there |
 
+A skill is followed best in parts, and the builder asks for them: `## Goal`, `## Steps`, `## Rules`, `## Example` and
+`## Before you finish`, in that order and any of them left out (steps alone need no heading). A skill of another shape is
+as valid: the builder shows it as one text and offers to split it.
+
 At most 30 skills and 512 KB in all. The format is the open one for skills: a `SKILL.md` written elsewhere is imported,
 and one written here works in other tools.
 

@@ -25,7 +25,9 @@ is recorded in `.plitzi/space.json`: commit it. It follows the version the proje
 … --revision …` moves it to another, `--revision latest` lets go of a pin.
 
 `SPACE.md` and `.claude/skills/space-*` are the space's people's, for everyone who works on it: change them only when the
-person asks, and a push sends them (`instructions`). What only this project needs goes in `NOTES.md`, which is never sent.
+person asks, and a push sends them (`instructions`). Write one in the parts the builder shows it in —
+`## Goal`, `## Steps`, `## Rules`, `## Example`, `## Before you finish`, in that order, only those it needs — and a
+`description` that says when to use it. What only this project needs goes in `NOTES.md`, which is never sent.
 
 `space push` is the way back: what changed in the project, as the space's **draft** — publishing stays the builder's. At a
 terminal it lists the parts with what changed ticked; otherwise it sends what changed, or the parts named:

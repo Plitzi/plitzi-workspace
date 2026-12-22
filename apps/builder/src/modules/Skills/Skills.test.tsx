@@ -41,6 +41,13 @@ const STALE = answer({
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const newBlank = () => {
+  press('New skill');
+  fireEvent.click(screen.getByRole('button', { name: /^Blank/ }));
+};
+const valueOf = (label: string) => screen.getByLabelText<HTMLTextAreaElement>(label).value;
+const savedFile = (file: string) =>
+  (mutateNetwork.mock.calls[0] as [string, { files: Record<string, string> }])[1].files[file];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -51,10 +58,10 @@ beforeEach(() => {
 describe('Skills', () => {
   it('writes a new skill in plain words, over the copy it was read at', async () => {
     render(<Skills />);
-    press('New skill');
+    newBlank();
     type('Name', 'Publish a post');
     type('When to use it', 'Use it: when somebody asks for a post.');
-    type('What to do', '1. Copy the last post.');
+    type('Steps', '1. Copy the last post.');
     press('Create skill');
 
     await waitFor(() =>
@@ -72,8 +79,8 @@ describe('Skills', () => {
 
   it('says what is missing before it asks the server, and what a skill may not do', () => {
     render(<Skills />);
-    press('New skill');
-    type('What to do', 'Then: !`rm -rf .`');
+    newBlank();
+    type('Steps', 'Then: !`rm -rf .`');
     press('Create skill');
     expect(screen.getByRole('alert').textContent).toContain('Give the skill a name');
 
@@ -89,13 +96,46 @@ describe('Skills', () => {
     expect(mutateNetwork).not.toHaveBeenCalled();
   });
 
-  it('starts the first skill from one already whole', () => {
+  it('starts from a template whole in every part, and says what is left to change in it', async () => {
     kept({});
     render(<Skills />);
     fireEvent.click(screen.getByRole('button', { name: /Write in our voice/ }));
 
-    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Our voice');
-    expect(screen.getByLabelText<HTMLTextAreaElement>('What to do').value).toContain('Short sentences');
+    expect(valueOf('Name')).toBe('Our voice');
+    ['When to use it', 'Goal', 'Steps', 'Rules', 'Example', 'Before you finish'].forEach(part =>
+      expect(valueOf(part), part).not.toBe('')
+    );
+    expect(screen.getByRole('status').textContent).toContain('[guests]');
+
+    type('Goal', 'Warm and direct.');
+    type('Rules', '## Always\n- Call them guests.');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText(/everything an agent needs/)).toBeTruthy();
+    type('Example', '');
+    expect(screen.getByRole('button', { name: 'Example, empty' })).toBeTruthy();
+
+    press('Create skill');
+    await waitFor(() => expect(mutateNetwork).toHaveBeenCalled());
+    const file = savedFile(skillFileOf('our-voice'));
+    // A heading of its own stays inside the part it was written in.
+    expect(file).toContain('## Goal\n\nWarm and direct.\n\n## Steps\n\n1. ');
+    expect(file).toContain('## Rules\n\n### Always\n- Call them guests.\n\n## Before you finish');
+  });
+
+  it('keeps a skill of another shape as one text, until its writer splits it', async () => {
+    const body = '# Deploy\n\nAsk first.\n\n## Notes\n\nOn Fridays, no.\n\n## Rules\n\n- Never alone.';
+    kept({ 'skills/deploy/SKILL.md': writeSkillFile({ name: 'deploy', description: 'Use it to deploy.', body }) });
+    render(<Skills />);
+    fireEvent.click(screen.getByRole('button', { name: /^deploy/ }));
+    expect(valueOf('Text')).toBe(body);
+
+    press('Split into parts');
+    expect(valueOf('Rules')).toBe('- Never alone.');
+    expect(valueOf('Steps')).toBe('### Deploy\n\nAsk first.\n\n### Notes\n\nOn Fridays, no.');
+
+    press('Save');
+    await waitFor(() => expect(mutateNetwork).toHaveBeenCalled());
+    expect(savedFile('skills/deploy/SKILL.md')).toContain('## Steps\n\n### Deploy');
   });
 
   it('renames a skill with its folder, and removes one only once confirmed', async () => {
