@@ -128,7 +128,7 @@ describe('plitzi space pull', () => {
   it('brings what the space tells its agents: its notes in SPACE.md, its skills beside the CLI’s', async () => {
     const skill = '---\nname: tone\ndescription: "Use it for any text."\n---\n\nShort sentences.\n';
     platform.instructions = {
-      files: { 'AGENTS.md': 'Call them guests.\n', 'skills/tone/SKILL.md': skill },
+      files: { 'AGENTS.md': 'Call them guests.', 'skills/tone/SKILL.md': skill },
       version: 'i1'
     };
 

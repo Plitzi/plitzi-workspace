@@ -710,7 +710,8 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
     console.log(chalk.dim(`Already ${space.name}’s: ${unchanged.join('; ')}.`));
   }
 
-  if (sent.length > 0) {
+  // What agents are told is no part of a version: they read it from now on, and there is nothing to publish.
+  if (sent.some(item => item.part !== 'instructions')) {
     console.log(
       chalk.green(`\nPushed to ${pushedTo}.`) +
         chalk.dim(

@@ -188,6 +188,8 @@ describe('plitzi space push', () => {
 
   it('sends SPACE.md and the space’s own skills, never the project’s notes nor the CLI’s skills', async () => {
     const skill = '---\nname: space-tone\ndescription: "Use it for any text."\n---\n\nShort sentences.\n';
+    const said: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((line: unknown) => said.push(String(line)));
     await write('SPACE.md', 'Call them guests.\n');
     await write('NOTES.md', 'The staging password is on the wall.\n');
     await write('.claude/skills/space-tone/SKILL.md', skill);
@@ -201,6 +203,9 @@ describe('plitzi space push', () => {
       'skills/tone/SKILL.md': skill.replace('space-tone', 'tone')
     });
     expect((await readOrigin(project))?.instructions).toBe('i1');
+    // No version holds them: nothing says to publish.
+    expect(said.join('\n')).toContain('instructions for agents are the project’s now');
+    expect(said.join('\n')).not.toContain('Publish it');
 
     // Written in the builder since: refused, and theirs is still there.
     platform.instructions = { files: { 'AGENTS.md': 'Call them friends.' }, version: 'i9' };

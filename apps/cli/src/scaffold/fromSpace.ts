@@ -281,7 +281,8 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
   // What it tells its agents: the notes in a file of their own, the skills beside the CLI's under the space's name.
   const { [NOTES_FILE]: notes, ...skills } = exported.instructions?.files ?? {};
   if (notes) {
-    files[SPACE_NOTES] = notes;
+    // Written in the builder it ends where its last word does: as a file it ends its line, or the next one runs into it.
+    files[SPACE_NOTES] = `${notes.trimEnd()}\n`;
   }
 
   Object.entries(servedSkills(skills)).forEach(([path, text]) => {
