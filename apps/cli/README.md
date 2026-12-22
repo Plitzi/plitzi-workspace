@@ -689,8 +689,8 @@ plitzi space releases                                 # every domain: what it se
 plitzi space releases example.com --json              # one domain's releases, newest first
 ```
 
-The builder's **Snapshot** and **Publish** for a terminal, a CI job or an agent, held to the same rules on the platform:
-a snapshot to the plan, the space's issues and its tests; a publish to the plan and the revision's tests. Every publish
+The builder's **Save version** and **Publish** for a terminal, a CI job or an agent, held to the same rules on the platform:
+a snapshot — the version it saves — to the plan, the space's issues and its tests; a publish to the plan and the revision's tests. Every publish
 and rollback is a release of the domain — what it serves from then on, what it served before, who — and a rollback is
 never refused by plan nor re-judged by tests: it puts back what was live. Feature flags and the space's data are the
 environment's, not the snapshot's, and stay as they are. The MCP's `plitzi_publish`, `plitzi_rollback` and

@@ -349,3 +349,25 @@ jobs:
           NPM_TOKEN: ${{ secrets[matrix.registry.token] }}
           NODE_AUTH_TOKEN: ${{ secrets[matrix.registry.token] }}
           HOME: ${{ github.workspace }}
+
+  # A release is published from the tag with a body of GitHub's own — a link to the comparison: what the version changed is
+  # in the CLI's changelog, and plitzi.com's "What's new" shows what the release says. Once published, never before: notes
+  # of a version npm does not have would announce nothing.
+  notes:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Write the release's notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          node packages/sdk-shared/scripts/releaseNotes.mjs "$GITHUB_REF_NAME" > notes.md
+          if [ -n "$BODY" ]; then
+            printf '\n%s\n' "$BODY" >> notes.md
+          fi
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md

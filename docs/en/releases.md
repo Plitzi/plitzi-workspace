@@ -85,7 +85,10 @@ changeset with what a project still on that version changes by hand.
    yarn changeset version
    ```
 
-3. Create a **GitHub release** with the generated changelog and tags.
+3. Create a **GitHub release** on the tag `v<version>`. Its notes write themselves: once the packages are published, CI's
+   `notes` job puts the version's own, read off the CLI's changelog
+   (`packages/sdk-shared/scripts/releaseNotes.mjs v<version>` prints them), above whatever body it was made with.
+   plitzi.com's "What's new" shows what the release says.
 
 4. CI can publish to npm with:
 
