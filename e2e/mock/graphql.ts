@@ -291,7 +291,8 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
           label: `production v${String(revision)}`,
           detail: revision === 2 ? 'The new menu' : 'First version',
           at: 1_760_000_000 + revision * 86_400,
-          heldBy: revision === 2 ? 'Live on shop.example' : null
+          heldBy: revision === 2 ? 'Live on shop.example' : null,
+          place: revision === 2 ? 'domains' : null
         })),
         files: [2, 1].map(revision => ({
           __typename: 'SpaceStorageItemFile',

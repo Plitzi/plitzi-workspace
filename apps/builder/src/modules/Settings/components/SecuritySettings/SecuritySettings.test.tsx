@@ -63,7 +63,7 @@ const renderWith = (
 
   return render(
     <SidebarPanelContext value={{ openPanel }}>
-      <ViewNavContext value={{ openId: 'security', open }}>
+      <ViewNavContext value={{ openId: 'security', open, onOpenAgain: () => () => undefined }}>
         <EventBridgeContext value={{ eventBridge }}>
           <SecuritySettings />
         </EventBridgeContext>

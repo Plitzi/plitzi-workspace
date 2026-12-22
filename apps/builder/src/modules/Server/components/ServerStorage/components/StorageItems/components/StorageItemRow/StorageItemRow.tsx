@@ -1,8 +1,10 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 
 import { ageAgo } from '@pmodules/App/helpers/age';
 import { formatBytes } from '@pmodules/App/helpers/bytes';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 import type { SpaceStorageItem } from '@plitzi/sdk-shared';
 
@@ -16,12 +18,27 @@ export type StorageItemRowProps = {
   /** Whether this person may remove anything. */
   editable: boolean;
   onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
 };
 
-/** One thing the storage keeps files for: one to choose, or held — with no box to tick, and why. */
-const StorageItemRow = ({ item, weight, shared, checked, editable, onToggle }: StorageItemRowProps) => {
-  const { id, label, detail, at, heldBy } = item;
+/** The way to what holds an item, for what holds it in the builder. */
+const PLACES: Record<NonNullable<SpaceStorageItem['place']>, { label: string; panel: string; section?: string }> = {
+  domains: { label: 'Open Domains', panel: 'settings', section: 'domains' },
+  reviews: { label: 'Open Reviews', panel: 'reviews' }
+};
+
+/** One thing the storage keeps files for: one to remove, or held — with no box to tick, why, and the way to let it go. */
+const StorageItemRow = ({ item, weight, shared, checked, editable, onToggle, onRemove }: StorageItemRowProps) => {
+  const { id, label, detail, at, heldBy, place } = item;
+  const { openPanel } = use(SidebarPanelContext);
+  const holder = editable && place !== null ? PLACES[place] : undefined;
   const handleToggle = useCallback(() => onToggle(id), [id, onToggle]);
+  const handleRemove = useCallback(() => onRemove(id), [id, onRemove]);
+  const handleOpen = useCallback(() => {
+    if (holder) {
+      openPanel(holder.panel, holder.section === undefined ? undefined : { section: holder.section });
+    }
+  }, [holder, openPanel]);
   const said = [detail, at === null ? '' : ageAgo(at * 1000)].filter(part => part !== '').join(' · ');
 
   const named = (
@@ -55,6 +72,23 @@ const StorageItemRow = ({ item, weight, shared, checked, editable, onToggle }: S
         <span className="text-ui-fg tabular-nums">{weight === 0 ? 'No server code' : formatBytes(weight, 1)}</span>
         {shared && <span className="text-ui-fg-subtle">partly shared</span>}
       </span>
+      {holder && (
+        <Button size="xs" intent="secondary" className="shrink-0" onClick={handleOpen}>
+          {holder.label}
+        </Button>
+      )}
+      {editable && heldBy === null && (
+        <Button
+          size="xs"
+          intent="secondary"
+          border="none"
+          className="text-ui-fg-subtle shrink-0 hover:text-red-600 dark:hover:text-red-400"
+          title={`Remove ${label}`}
+          onClick={handleRemove}
+        >
+          <Button.Icon icon="fa-regular fa-trash-can" />
+        </Button>
+      )}
     </li>
   );
 };

@@ -1,10 +1,8 @@
 import { useCallback } from 'react';
 
-import { TEMPLATES } from '../../skillTemplates';
+import { SCRATCH, TEMPLATES } from '../../skillTemplates';
 
 import type { SkillText } from '@plitzi/sdk-shared/instructions';
-
-const BLANK: SkillText = { name: '', description: '', body: '' };
 
 type TemplateCardProps = {
   icon: string;
@@ -34,19 +32,18 @@ const TemplateCard = ({ icon, label, about, skill, onChoose }: TemplateCardProps
 
 export type SkillTemplatesProps = { onChoose: (skill: SkillText) => void };
 
-/** What a new skill starts from: one already whole, to change — or nothing. */
+/** What a new skill starts from: every part of one ready to fill in, or one already whole, to change. */
 const SkillTemplates = ({ onChoose }: SkillTemplatesProps) => (
-  <div className="grid auto-rows-fr gap-3 @lg:grid-cols-2">
-    {TEMPLATES.map(template => (
-      <TemplateCard key={template.label} {...template} onChoose={onChoose} />
-    ))}
-    <TemplateCard
-      icon="fa-solid fa-plus"
-      label="Blank"
-      about="The same parts, with nothing written yet."
-      skill={BLANK}
-      onChoose={onChoose}
-    />
+  <div className="flex flex-col gap-3">
+    <TemplateCard {...SCRATCH} onChoose={onChoose} />
+    <h4 className="text-ui-fg-subtle pt-1 text-[11px] font-semibold tracking-wider uppercase">
+      Or change one that is already written
+    </h4>
+    <div className="grid auto-rows-fr gap-3 @lg:grid-cols-2">
+      {TEMPLATES.map(template => (
+        <TemplateCard key={template.label} {...template} onChoose={onChoose} />
+      ))}
+    </div>
   </div>
 );
 

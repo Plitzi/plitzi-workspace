@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { skillFileOf, writeSkillFile } from '@plitzi/sdk-shared/instructions';
@@ -41,9 +41,12 @@ const STALE = answer({
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const PARTS = ['When to use it', 'Goal', 'Steps', 'Rules', 'Example', 'Before you finish'];
+/** From scratch, with what its writer has not said taken out. */
 const newBlank = () => {
   press('New skill');
-  fireEvent.click(screen.getByRole('button', { name: /^Blank/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Start from scratch/ }));
+  PARTS.forEach(part => type(part, ''));
 };
 const valueOf = (label: string) => screen.getByLabelText<HTMLTextAreaElement>(label).value;
 const savedFile = (file: string) =>
@@ -102,9 +105,7 @@ describe('Skills', () => {
     fireEvent.click(screen.getByRole('button', { name: /Write in our voice/ }));
 
     expect(valueOf('Name')).toBe('Our voice');
-    ['When to use it', 'Goal', 'Steps', 'Rules', 'Example', 'Before you finish'].forEach(part =>
-      expect(valueOf(part), part).not.toBe('')
-    );
+    PARTS.forEach(part => expect(valueOf(part), part).not.toBe(''));
     expect(screen.getByRole('status').textContent).toContain('[guests]');
 
     type('Goal', 'Warm and direct.');
@@ -120,6 +121,48 @@ describe('Skills', () => {
     // A heading of its own stays inside the part it was written in.
     expect(file).toContain('## Goal\n\nWarm and direct.\n\n## Steps\n\n1. ');
     expect(file).toContain('## Rules\n\n### Always\n- Call them guests.\n\n## Before you finish');
+  });
+
+  it('starts from scratch with every part shaped, and asks before keeping what is in brackets', async () => {
+    render(<Skills />);
+    press('New skill');
+    fireEvent.click(screen.getByRole('button', { name: /^Start from scratch/ }));
+    PARTS.forEach(part => {
+      expect(valueOf(part), part).toContain('[');
+      expect(screen.getByRole('button', { name: `${part}, unfinished` })).toBeTruthy();
+    });
+
+    type('Name', 'Our menu');
+    showDialog.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    press('Create skill');
+    await waitFor(() => expect(showDialog).toHaveBeenCalledTimes(1));
+    expect(mutateNetwork).not.toHaveBeenCalled();
+    press('Create skill');
+    await waitFor(() => expect(mutateNetwork).toHaveBeenCalledTimes(1));
+    expect(savedFile(skillFileOf('our-menu'))).toContain('## Before you finish');
+  });
+
+  it('lists every skill with what it has, and keeps the list beside the one open', async () => {
+    const body = '## Goal\n\nWarm.\n\n## Steps\n\n1. [Read].';
+    const menu = writeSkillFile({ name: 'menu', description: 'Use it for the menu.', body });
+    kept({ ...FILES, 'skills/menu/SKILL.md': menu });
+    render(<Skills />);
+    const row = screen.getByRole('button', { name: /^menu/ });
+    expect(row.textContent).toContain('Goal, written');
+    expect(row.textContent).toContain('Steps, unfinished');
+    expect(row.textContent).toContain('Rules, empty');
+
+    fireEvent.click(row);
+    const list = within(screen.getByRole('navigation', { name: 'Your skills' }));
+    expect(list.getByRole('button', { name: 'menu' }).getAttribute('aria-current')).toBe('true');
+    fireEvent.click(list.getByRole('button', { name: 'tone' }));
+    await waitFor(() => expect(valueOf('Name')).toBe('tone'));
+
+    type('Name', 'our tone');
+    showDialog.mockResolvedValueOnce(false);
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Your skills' })).getByText('menu'));
+    await waitFor(() => expect(showDialog).toHaveBeenCalledTimes(1));
+    expect(valueOf('Name')).toBe('our tone');
   });
 
   it('keeps a skill of another shape as one text, until its writer splits it', async () => {
@@ -172,7 +215,7 @@ describe('Skills', () => {
     const theirs = { ...FILES, 'skills/menu/SKILL.md': TONE.replace('name: tone', 'name: menu') };
     reread.mockResolvedValueOnce({ SpaceInstructions: { files: theirs, version: 'v2' } });
     render(<Skills />);
-    type('What every agent should keep in mind', 'We are a hotel.');
+    type('General instructions for every agent', 'We are a hotel.');
     press('Save');
     await waitFor(() =>
       expect(mutateNetwork).toHaveBeenLastCalledWith('SpaceSaveInstructions', {
@@ -186,7 +229,7 @@ describe('Skills', () => {
     reread.mockResolvedValueOnce({
       SpaceInstructions: { files: { ...FILES, 'AGENTS.md': 'We are a bar.' }, version: 'v3' }
     });
-    type('What every agent should keep in mind', 'We are a museum.');
+    type('General instructions for every agent', 'We are a museum.');
     press('Save');
     expect((await screen.findByRole('alert')).textContent).toContain('Somebody else changed this');
     expect(mutateNetwork).toHaveBeenCalledTimes(1);

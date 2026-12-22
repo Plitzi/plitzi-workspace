@@ -41,11 +41,11 @@ export const PART_LABELS: Record<SpaceStorage['parts'][number]['kind'], string> 
 };
 
 export const GROUPS: { id: SpaceStorageItemGroup; title: string }[] = [
+  { id: 'draft', title: 'Your draft' },
   { id: 'version', title: 'Versions' },
   { id: 'deploy', title: 'Kept deploys' },
   { id: 'plugin', title: 'Plugin functions' },
-  { id: 'source', title: 'Sources' },
-  { id: 'draft', title: 'The draft' }
+  { id: 'source', title: 'Sources' }
 ];
 
 /** What the files of one item weigh, those it shares included. */
@@ -56,9 +56,13 @@ export const weightOf = (id: string, files: SpaceStorageItems['files']): number 
 export const freedBy = (chosen: ReadonlySet<string>, files: SpaceStorageItems['files']): number =>
   files.reduce((sum, file) => (file.items.every(id => chosen.has(id)) ? sum + file.bytes : sum), 0);
 
-/** Everything that may go and is no version: a version is history somebody may want, the rest nothing loads. */
+/** Everything that may go. */
+export const removableOf = (items: SpaceStorageItem[]): string[] =>
+  items.filter(({ heldBy }) => heldBy === null).map(({ id }) => id);
+
+/** What may go and nothing loads: a version is history somebody may want, and the draft is what they work on. */
 export const unusedOf = (items: SpaceStorageItem[]): string[] =>
-  items.filter(({ group, heldBy }) => group !== 'version' && heldBy === null).map(({ id }) => id);
+  removableOf(items.filter(({ group }) => group !== 'version' && group !== 'draft'));
 
 /** The versions that may go, but for the newest `keep` of each environment. */
 export const olderThanLatest = (items: SpaceStorageItem[], keep: number): string[] => {

@@ -13,6 +13,27 @@ const template = ({ name, description, parts, ...card }: Written): SkillTemplate
 });
 
 /**
+ * A skill from nothing: every part with its shape, and in brackets what to say in each. An empty form asks a person to
+ * know already what a good skill is made of.
+ */
+export const SCRATCH: SkillTemplate = template({
+  icon: 'fa-solid fa-plus',
+  label: 'Start from scratch',
+  about: 'For any other task. Each part says what to write in it.',
+  name: '',
+  description: 'How we [do this task]. Use it when somebody asks to [the words people use when they ask for it].',
+  parts: {
+    goal: '[What there is when it is done, in one sentence.]',
+    steps:
+      '1. Read [the page, the list or the text to look at first].\n2. Ask for [what you need to know and nobody said].\n3. [The first thing to do.]\n4. [The next thing to do.]\n5. Show the result, and say what you changed.',
+    rules:
+      '- Always [what every result must have].\n- Never [what must not happen]. Instead, [what to do].\n- Do not change [what is not part of this task].',
+    example: '[One result that you would accept as it is.]',
+    checks: '- [Something you can see on the page that shows it is done.]\n- [What people often forget.]'
+  }
+});
+
+/**
  * Whole skills to start from, each in every part, with `[what only its writer knows]` left to say: changing a good one
  * teaches what a skill is better than an empty form does.
  */

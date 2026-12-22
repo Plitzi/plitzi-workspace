@@ -13,6 +13,7 @@ const SpaceStorageItemsQuery = /* GraphQL */ `
         detail
         at
         heldBy
+        place
       }
       files {
         kind

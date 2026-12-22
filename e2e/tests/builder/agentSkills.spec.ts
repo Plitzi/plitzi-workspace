@@ -21,12 +21,12 @@ describeTarget('builder', subject => {
       await expect(link).toBeInViewport({ ratio: 1 });
       await capture('agent-panel-link');
       await link.click();
-      await expect(page.getByRole('heading', { name: 'Always keep in mind' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'General instructions' })).toBeVisible();
       await expect(link).toBeHidden();
     });
 
     await test.step('notes every agent reads', async () => {
-      const notes = page.getByRole('textbox', { name: 'What every agent should keep in mind' });
+      const notes = page.getByRole('textbox', { name: 'General instructions for every agent' });
       await notes.fill('Call people guests, never users.');
       await capture('skills-empty-dark');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -50,8 +50,12 @@ describeTarget('builder', subject => {
       await expect(page.getByRole('button', { name: 'Create skill' })).toBeInViewport({ ratio: 1 });
       await capture('skill-editor-parts-dark');
       await page.getByRole('button', { name: 'Create skill' }).click();
+      // What only its writer knows is still in brackets: said before agents read it so.
+      await expect(page.getByRole('heading', { name: 'Some of it is still in brackets' })).toBeVisible();
+      await capture('skill-brackets-dark');
+      await page.getByRole('button', { name: 'Create it anyway' }).click();
       await expect(page.getByRole('button', { name: 'New skill' })).toBeVisible();
-      await expect(page.getByText('our-voice', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^our-voice/ })).toContainText('Goal, unfinished');
     });
 
     await test.step('it is there on the next load, in the light theme', async () => {
@@ -64,10 +68,19 @@ describeTarget('builder', subject => {
         '- Every button starts with a verb.'
       );
       await capture('skill-editor-light');
-      await page.getByRole('button', { name: 'Skills', exact: true }).last().click();
+      // The menu's own entry leads back to the list, as Back does.
+      await page
+        .getByRole('navigation', { name: 'Server' })
+        .getByRole('button', { name: 'Skills', exact: true })
+        .click();
       await page.getByRole('button', { name: 'New skill' }).click();
-      await expect(page.getByRole('button', { name: /^Blank/ })).toBeVisible();
+      const scratch = page.getByRole('button', { name: /^Start from scratch/ });
+      await expect(scratch).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Your skills' })).toContainText('our-voice');
       await capture('skill-templates-light');
+      await scratch.click();
+      await expect(page.getByRole('textbox', { name: 'Steps' })).not.toHaveValue('');
+      await capture('skill-scratch-light');
     });
   });
 });

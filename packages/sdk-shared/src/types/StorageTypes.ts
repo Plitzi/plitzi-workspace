@@ -32,6 +32,8 @@ export type SpaceStorageItem = {
   at: number | null;
   /** Why it may not be removed; null for what may. */
   heldBy: string | null;
+  /** Where in the builder what holds it is changed; null when nowhere does, or it may go. */
+  place: 'domains' | 'reviews' | null;
 };
 
 /** The items, and the files they name: one is freed when every item that names it is gone. */

@@ -81,8 +81,8 @@ const SkillNotes = ({ files, onSave }: SkillNotesProps) => {
   return (
     <ViewSection
       id="agent-notes"
-      title="Always keep in mind"
-      description="Every agent reads this first, whatever you ask it. Keep it short: what your site is, how you write and what not to touch."
+      title="General instructions"
+      description="This is not a skill. It is one text for the whole space, and agents read it at the start of every conversation, whatever you ask for. Write what is always true: what your site is, how you write and what not to touch. Leave how to do one task to a skill."
       actions={
         <span className="text-ui-fg-subtle text-xs tabular-nums">
           {`${kb(bytes)} of ${kb(INSTRUCTIONS_LIMITS.notesBytes)} KB`}
@@ -102,7 +102,7 @@ const SkillNotes = ({ files, onSave }: SkillNotesProps) => {
         size="sm"
         id="agent-notes-text"
         name="agentNotes"
-        aria-label="What every agent should keep in mind"
+        aria-label="General instructions for every agent"
         placeholder={PLACEHOLDER}
         rows={7}
         value={text}

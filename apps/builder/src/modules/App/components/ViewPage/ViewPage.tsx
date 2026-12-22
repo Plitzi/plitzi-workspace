@@ -1,10 +1,13 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
+import { use, useEffect, useEffectEvent } from 'react';
+
+import { ViewNavContext } from '@pmodules/App/components/ViewNav';
 
 import type { ReactNode } from 'react';
 
 export type ViewPageProps = {
-  /** Where "Back" goes — a form inside a view: the list it was opened from. */
+  /** Where "Back" goes, and the view's own entry in its menu — a form inside a view: the list it was opened from. */
   onBack?: () => void;
   backLabel?: string;
   /** The thing being edited. A list needs none: the tab above already names it. */
@@ -36,6 +39,11 @@ const ViewPage = ({
   className,
   children
 }: ViewPageProps) => {
+  const { onOpenAgain } = use(ViewNavContext);
+  const goBack = useEffectEvent(() => onBack?.());
+  const hasBack = onBack !== undefined;
+  useEffect(() => (hasBack ? onOpenAgain(() => goBack()) : undefined), [hasBack, onOpenAgain]);
+
   const hasHeader = [onBack, title, description, actions].some(Boolean);
 
   return (

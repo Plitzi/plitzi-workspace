@@ -15,7 +15,8 @@ import SkillFiles from './components/SkillFiles';
 import SkillGuide from './components/SkillGuide';
 import SkillPreview from './components/SkillPreview';
 import { problemsIn, saidOf, skillPart, withSkill } from '../../helpers';
-import { blanksIn, partsFrom, readParts, writeParts } from '../../skillParts';
+import { blanksIn, partsFrom, readParts, someOf, standingOf, writeParts } from '../../skillParts';
+import SkillsAside from '../SkillsAside';
 
 import type { InstructionsFiles, SkillDraft } from '../../helpers';
 import type { SkillPart, SkillParts } from '../../skillParts';
@@ -30,8 +31,12 @@ export type SkillEditorProps = {
   /** Said above the form of a skill brought in: what of its file was left out. */
   leftOut?: string[];
   files: InstructionsFiles;
+  /** The space's skills, by name: the way to another one from here. */
+  names: string[];
   onSave: (change: SkillsChange) => Promise<InstructionsSaveResult | undefined>;
   onClose: () => void;
+  onSelect: (name: string) => void;
+  onNew: () => void;
 };
 
 type PartField = { part: SkillPart; label: string; hint: string; placeholder: string; rows: number };
@@ -81,7 +86,17 @@ const fieldId = (part: SkillPart): string => `skill-${part}`;
  * parts an agent follows best. Written as a person speaks; the file's own format is never theirs to know. A skill
  * brought in with a shape of its own is one text, and stays so until its writer wants it in parts.
  */
-const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: SkillEditorProps) => {
+const SkillEditor = ({
+  name,
+  start,
+  leftOut = [],
+  files,
+  names,
+  onSave,
+  onClose,
+  onSelect,
+  onNew
+}: SkillEditorProps) => {
   const { showDialog } = useModal();
   const [draft, setDraft] = useState<SkillDraft>(start);
   // What is typed is kept as typed, spaces and all: the text is made of the parts, never read back while writing.
@@ -90,14 +105,12 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const isNew = name === '';
-  const dirty = isNew
-    ? [draft.name, draft.description, draft.body].some(text => text.trim() !== '')
-    : JSON.stringify(draft) !== JSON.stringify(start);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(start);
   const slug = skillNameOf(draft.name);
   const blanks = blanksIn(draft.name, draft.description, draft.body);
   const guide = [
-    { id: 'skill-when', label: 'When to use it', done: draft.description.trim() !== '' },
-    ...(parts ? FIELDS.map(({ part, label }) => ({ id: fieldId(part), label, done: parts[part].trim() !== '' })) : [])
+    { id: 'skill-when', label: 'When to use it', standing: standingOf(draft.description) },
+    ...(parts ? FIELDS.map(({ part, label }) => ({ id: fieldId(part), label, standing: standingOf(parts[part]) })) : [])
   ];
 
   const shownAs = slug === '' ? 'your-skill' : slug;
@@ -150,6 +163,25 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
       return;
     }
 
+    if (isNew && blanks.length > 0) {
+      const anyway = await showDialog(
+        <Modal.Header>
+          <h4>Some of it is still in brackets</h4>
+        </Modal.Header>,
+        <Modal.Body>
+          <div className="flex flex-col gap-2 text-sm">
+            <p>{`Agents read it as it is written: ${someOf(blanks)}.`}</p>
+            <p>Change it to your own words, or empty the parts that you do not need.</p>
+          </div>
+        </Modal.Body>,
+        confirmFooter('Create it anyway', true, 'primary'),
+        { size: 'sm' }
+      );
+      if (!anyway) {
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const result = await onSave({ isPart: skillPart(name, slug), from, apply });
@@ -162,124 +194,137 @@ const SkillEditor = ({ name, start, leftOut = [], files, onSave, onClose }: Skil
     } finally {
       setSaving(false);
     }
-  }, [draft, files, from, name, onClose, onSave, slug]);
+  }, [blanks, draft, files, from, isNew, name, onClose, onSave, showDialog, slug]);
 
   const handleSave = useCallback(() => {
     void saveSkill();
   }, [saveSkill]);
 
-  const handleBack = useCallback(async () => {
-    if (!dirty) {
-      onClose();
+  /** Leaves the form for wherever it is asked to go, once what is not saved may be lost. */
+  const leave = useCallback(
+    async (go: () => void) => {
+      const confirmed =
+        !dirty ||
+        (await showDialog(
+          <Modal.Header>
+            <h4>Discard changes</h4>
+          </Modal.Header>,
+          <Modal.Body>
+            <div className="px-3 py-2">
+              <h4>This skill has changes that are not saved. Discard them?</h4>
+            </div>
+          </Modal.Body>,
+          confirmFooter('Discard', true),
+          { size: 'sm' }
+        ));
+      if (confirmed) {
+        go();
+      }
+    },
+    [dirty, showDialog]
+  );
 
-      return;
-    }
-
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Discard changes</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="px-3 py-2">
-          <h4>This skill has changes that are not saved. Discard them?</h4>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Discard', true),
-      { size: 'sm' }
-    );
-    if (confirmed) {
-      onClose();
-    }
-  }, [dirty, onClose, showDialog]);
+  const handleBack = useCallback(() => void leave(onClose), [leave, onClose]);
+  const handleNew = useCallback(() => void leave(onNew), [leave, onNew]);
+  const handleSelect = useCallback(
+    (next: string) => {
+      if (next !== name) {
+        void leave(() => onSelect(next));
+      }
+    },
+    [leave, name, onSelect]
+  );
 
   return (
-    <ViewPage narrow onBack={handleBack} backLabel="Skills" title={isNew ? 'New skill' : name}>
-      {leftOut.length > 0 && (
-        <Notice tone="caution">
-          {`Left out of the file: ${leftOut.join(', ')}. A skill here is only text, so it cannot give an agent tools or run anything.`}
-        </Notice>
-      )}
-      {parts && <SkillGuide items={guide} blanks={blanks} />}
-      <ViewSection id="skill" title="The skill">
-        <Input
-          size="sm"
-          id="skill-name"
-          name="skillName"
-          label="Name"
-          placeholder="Publish a post"
-          value={draft.name}
-          onChange={handleName}
-        />
-        {slug !== '' && slug !== draft.name && (
-          <span className="text-ui-fg-subtle text-xs">
-            Agents see it as <code className="text-ui-fg-muted font-mono">{slug}</code>
-          </span>
-        )}
-        <SkillField
-          id="skill-when"
-          label="When to use it"
-          hint="The agent sees only this until it opens the skill. Say what the skill does, and the words people use when they ask for it."
-          placeholder="How we write a blog post. Use it when somebody asks for a post, an article or a piece of news."
-          rows={3}
-          value={draft.description}
-          onChange={handleDescription}
-        />
-      </ViewSection>
-      <ViewSection
-        id="skill-text"
-        title="What to do"
-        description={parts ? undefined : 'This skill is one text. Split into parts, it is easier to keep complete.'}
-        actions={
-          <Button size="xs" intent="secondary" onClick={handleShape}>
-            {parts ? 'Write as one text' : 'Split into parts'}
-          </Button>
-        }
-      >
-        {parts ? (
-          <div className="flex flex-col gap-6">
-            {FIELDS.map(({ part, ...field }) => (
-              <SkillField
-                key={part}
-                {...field}
-                id={fieldId(part)}
-                optional={part !== 'steps'}
-                value={parts[part]}
-                onChange={handleParts[part]}
-              />
-            ))}
-          </div>
-        ) : (
-          <SkillField
-            id="skill-body"
-            label="Text"
-            hint="The whole skill, as its file has it."
-            placeholder="1. Use the newest post as the model."
-            rows={18}
-            value={draft.body}
-            onChange={handleBody}
-          />
-        )}
-      </ViewSection>
-      <SkillFiles files={draft.references} onChange={handleFiles} />
-      <SkillPreview text={preview} />
-      {/* In sight all along the form, with why it was not saved: the skill is longer than the screen. */}
-      <div className="border-ui-line bg-ui-raised sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border px-5 py-3 shadow-lg">
-        {problems.map(problem => (
-          <Notice key={problem} tone="danger">
-            {problem}
+    <SkillsAside names={names} current={name} onSelect={handleSelect} onNew={handleNew}>
+      <ViewPage narrow onBack={handleBack} backLabel="Skills" title={isNew ? 'New skill' : name}>
+        {leftOut.length > 0 && (
+          <Notice tone="caution">
+            {`Left out of the file: ${leftOut.join(', ')}. A skill here is only text, so it cannot give an agent tools or run anything.`}
           </Notice>
-        ))}
-        <div className="flex items-center gap-3">
-          <SaveBar
-            dirty={dirty}
-            saving={saving}
-            note="Agents can use it the next time they start on this space."
-            saveLabel={isNew ? 'Create skill' : 'Save'}
-            onSave={handleSave}
+        )}
+        {parts && <SkillGuide items={guide} blanks={blanks} />}
+        <ViewSection id="skill" title="The skill">
+          <Input
+            size="sm"
+            id="skill-name"
+            name="skillName"
+            label="Name"
+            placeholder="Publish a post"
+            value={draft.name}
+            onChange={handleName}
           />
+          {slug !== '' && slug !== draft.name && (
+            <span className="text-ui-fg-subtle text-xs">
+              Agents see it as <code className="text-ui-fg-muted font-mono">{slug}</code>
+            </span>
+          )}
+          <SkillField
+            id="skill-when"
+            label="When to use it"
+            hint="The agent sees only this until it opens the skill. Say what the skill does, and the words people use when they ask for it."
+            placeholder="How we write a blog post. Use it when somebody asks for a post, an article or a piece of news."
+            rows={3}
+            value={draft.description}
+            onChange={handleDescription}
+          />
+        </ViewSection>
+        <ViewSection
+          id="skill-text"
+          title="What to do"
+          description={parts ? undefined : 'This skill is one text. Split into parts, it is easier to keep complete.'}
+          actions={
+            <Button size="xs" intent="secondary" onClick={handleShape}>
+              {parts ? 'Write as one text' : 'Split into parts'}
+            </Button>
+          }
+        >
+          {parts ? (
+            <div className="flex flex-col gap-6">
+              {FIELDS.map(({ part, ...field }) => (
+                <SkillField
+                  key={part}
+                  {...field}
+                  id={fieldId(part)}
+                  optional={part !== 'steps'}
+                  value={parts[part]}
+                  onChange={handleParts[part]}
+                />
+              ))}
+            </div>
+          ) : (
+            <SkillField
+              id="skill-body"
+              label="Text"
+              hint="The whole skill, as its file has it."
+              placeholder="1. Use the newest post as the model."
+              rows={18}
+              value={draft.body}
+              onChange={handleBody}
+            />
+          )}
+        </ViewSection>
+        <SkillFiles files={draft.references} onChange={handleFiles} />
+        <SkillPreview text={preview} />
+        {/* In sight all along the form, with why it was not saved: the skill is longer than the screen. */}
+        <div className="border-ui-line bg-ui-raised sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border px-5 py-3 shadow-lg">
+          {problems.map(problem => (
+            <Notice key={problem} tone="danger">
+              {problem}
+            </Notice>
+          ))}
+          <div className="flex items-center gap-3">
+            <SaveBar
+              dirty={isNew || dirty}
+              saving={saving}
+              note="Agents can use it the next time they start on this space."
+              saveLabel={isNew ? 'Create skill' : 'Save'}
+              onSave={handleSave}
+            />
+          </div>
         </div>
-      </div>
-    </ViewPage>
+      </ViewPage>
+    </SkillsAside>
   );
 };
 

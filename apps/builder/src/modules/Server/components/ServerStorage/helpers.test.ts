@@ -22,7 +22,8 @@ const version = (environment: string, revision: number, heldBy: string | null = 
   label: `${environment} v${String(revision)}`,
   detail: '',
   at: revision,
-  heldBy
+  heldBy,
+  place: null
 });
 
 describe('where a storage stands', () => {

@@ -15,13 +15,14 @@ export type StorageGroupProps = {
   going: ReadonlySet<string>;
   editable: boolean;
   onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
 };
 
 /** How many are listed before the rest are asked for. */
 const SHOWN = 8;
 
 /** What the storage keeps of one kind — versions, deploys —, the newest first. */
-const StorageGroup = ({ title, items, files, going, editable, onToggle }: StorageGroupProps) => {
+const StorageGroup = ({ title, items, files, going, editable, onToggle, onRemove }: StorageGroupProps) => {
   const [open, setOpen] = useState(false);
   const shown = open ? items : items.slice(0, SHOWN);
 
@@ -39,6 +40,7 @@ const StorageGroup = ({ title, items, files, going, editable, onToggle }: Storag
             checked={going.has(item.id)}
             editable={editable}
             onToggle={onToggle}
+            onRemove={onRemove}
           />
         ))}
       </ul>

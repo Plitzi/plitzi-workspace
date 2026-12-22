@@ -55,7 +55,7 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
   })) as unknown as typeof useGraphQL);
 
   return render(
-    <ViewNavContext value={{ openId: 'overview', open }}>
+    <ViewNavContext value={{ openId: 'overview', open, onOpenAgain: () => () => undefined }}>
       <SettingsOverview />
     </ViewNavContext>
   );

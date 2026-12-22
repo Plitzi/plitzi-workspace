@@ -98,3 +98,38 @@ export const blanksIn = (...texts: string[]): string[] => [
     )
   )
 ];
+
+const BLANKS_SHOWN = 4;
+
+/** The first of them, and how many more: a skill from nothing has a dozen. */
+export const someOf = (blanks: string[]): string =>
+  blanks.length > BLANKS_SHOWN + 1
+    ? `${blanks.slice(0, BLANKS_SHOWN).join(', ')} and ${String(blanks.length - BLANKS_SHOWN)} more`
+    : blanks.join(', ');
+
+/** How a part stands: `unfinished` still has something in brackets that only its writer knows. */
+export type PartStanding = 'empty' | 'unfinished' | 'written';
+
+export const standingOf = (text: string): PartStanding => {
+  if (text.trim() === '') {
+    return 'empty';
+  }
+
+  return blanksIn(text).length > 0 ? 'unfinished' : 'written';
+};
+
+export const PART_LABELS: Record<SkillPart, string> = HEADINGS;
+
+export type SkillOutline = {
+  /** Every part, and how it stands — none for a skill that is one text. */
+  parts: { label: string; standing: PartStanding }[];
+};
+
+/** What a kept skill has and lacks, as its list says it. */
+export const outlineOf = (body: string): SkillOutline => {
+  const parts = readParts(body);
+
+  return {
+    parts: parts ? SKILL_PARTS.map(part => ({ label: PART_LABELS[part], standing: standingOf(parts[part]) })) : []
+  };
+};

@@ -1,28 +1,26 @@
-import clsx from 'clsx';
 import { useCallback } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 
-export type SkillGuideItem = { id: string; label: string; done: boolean };
+import { someOf } from '../../../../skillParts';
+import PartMark from '../../../PartMark';
 
-const GuideStep = ({ id, label, done }: SkillGuideItem) => {
+import type { PartStanding } from '../../../../skillParts';
+
+export type SkillGuideItem = { id: string; label: string; standing: PartStanding };
+
+const GuideStep = ({ id, label, standing }: SkillGuideItem) => {
   const handleClick = useCallback(() => document.getElementById(id)?.focus(), [id]);
 
   return (
     <li>
       <button
         type="button"
-        aria-label={`${label}, ${done ? 'written' : 'empty'}`}
+        aria-label={`${label}, ${standing}`}
         className="border-ui-line bg-ui-panel text-ui-fg-muted hover:text-ui-fg focus-visible:ring-primary-500/40 flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
         onClick={handleClick}
       >
-        <i
-          className={clsx(
-            'text-xs',
-            done ? 'fa-solid fa-circle-check text-green-600 dark:text-green-400' : 'fa-regular fa-circle'
-          )}
-          aria-hidden
-        />
+        <PartMark standing={standing} />
         {label}
       </button>
     </li>
@@ -36,12 +34,12 @@ export type SkillGuideProps = {
 };
 
 const summaryOf = (items: SkillGuideItem[], blanks: string[]): string => {
-  if (items.some(({ done }) => !done)) {
+  if (items.some(({ standing }) => standing === 'empty')) {
     return 'The more of these a skill has, the better an agent follows it.';
   }
 
   return blanks.length > 0
-    ? 'Every part is written. Now make the words yours.'
+    ? 'Every part has its shape. Now make the words yours.'
     : 'This skill has everything an agent needs.';
 };
 
@@ -55,7 +53,7 @@ const SkillGuide = ({ items, blanks }: SkillGuideProps) => (
       ))}
     </ul>
     {blanks.length > 0 && (
-      <Notice tone="caution">{`Change what is in brackets to your own words: ${blanks.join(', ')}.`}</Notice>
+      <Notice tone="caution">{`Change what is in brackets to your own words: ${someOf(blanks)}.`}</Notice>
     )}
   </div>
 );

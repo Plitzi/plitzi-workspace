@@ -28,11 +28,11 @@ describeTarget('builder', subject => {
       await expect(page.getByRole('checkbox', { name: /production v2/ }), 'live on a domain').toHaveCount(0);
       const old = page.getByRole('checkbox', { name: /production v1/ });
       await old.check();
-      await expect(page.getByRole('status').filter({ hasText: '1 item chosen, 3 MB freed' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '1 item selected, 3 MB freed' })).toBeVisible();
       await capture(`storage-${theme}`);
     }
 
-    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove selected' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('This frees 3 MB and cannot be undone.');
     await capture('storage-confirm');

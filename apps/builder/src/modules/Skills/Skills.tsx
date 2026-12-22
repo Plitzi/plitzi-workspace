@@ -6,12 +6,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { skillsOf } from '@plitzi/sdk-shared/instructions';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
-import ResourceRow from '@pmodules/App/components/ResourceRow';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 import SkillEditor from './components/SkillEditor';
 import SkillNotes from './components/SkillNotes';
+import SkillRow from './components/SkillRow';
+import SkillsAside from './components/SkillsAside';
 import SkillTemplates from './components/SkillTemplates';
 import { draftOf, importedSkill, saidOf, skillPart, withoutSkill } from './helpers';
 import useSkills from './useSkills';
@@ -25,8 +26,8 @@ const NO_FILES: InstructionsFiles = {};
 type Editing = { name: string; start: SkillDraft; leftOut?: string[] };
 
 /**
- * How the people of a space want its agents to work: what they always keep in mind, and the skills they pick up when a
- * task asks for one. Written here in plain words, and handed to any agent that works on the space — over the MCP, and in
+ * How the people of a space want its agents to work: the skills they pick up when a task asks for one, and the general
+ * instructions they read every time. Written here in plain words, and handed to any agent that works on the space — over the MCP, and in
  * a project the CLI takes out.
  */
 const Skills = () => {
@@ -38,6 +39,7 @@ const Skills = () => {
   const [problem, setProblem] = useState('');
   const files = draft?.files ?? NO_FILES;
   const skills = useMemo(() => skillsOf(files), [files]);
+  const names = useMemo(() => skills.map(({ name }) => name), [skills]);
 
   const open = useCallback((next: Editing | undefined) => {
     setProblem('');
@@ -45,7 +47,10 @@ const Skills = () => {
     setEditing(next);
   }, []);
 
-  const handleNew = useCallback(() => setChoosing(true), []);
+  const handleNew = useCallback(() => {
+    open(undefined);
+    setChoosing(true);
+  }, [open]);
   const handleTemplate = useCallback(
     (skill: SkillText) => open({ name: '', start: { ...skill, references: {} } }),
     [open]
@@ -102,21 +107,35 @@ const Skills = () => {
   );
 
   if (editing) {
-    return <SkillEditor {...editing} files={files} onSave={save} onClose={handleClose} />;
+    return (
+      <SkillEditor
+        // Another skill is another form: nothing of the one before stays in it.
+        key={editing.name}
+        {...editing}
+        files={files}
+        names={names}
+        onSave={save}
+        onClose={handleClose}
+        onSelect={handleSelect}
+        onNew={handleNew}
+      />
+    );
   }
 
   if (choosing) {
     return (
-      <ViewPage
-        narrow
-        onBack={handleClose}
-        backLabel="Skills"
-        title="New skill"
-        description="Start from the template closest to your task, then change the words to yours."
-        className="@container"
-      >
-        <SkillTemplates onChoose={handleTemplate} />
-      </ViewPage>
+      <SkillsAside names={names} current="" onSelect={handleSelect} onNew={handleNew}>
+        <ViewPage
+          narrow
+          onBack={handleClose}
+          backLabel="Skills"
+          title="New skill"
+          description="What should your agents learn to do?"
+          className="@container"
+        >
+          <SkillTemplates onChoose={handleTemplate} />
+        </ViewPage>
+      </SkillsAside>
     );
   }
 
@@ -124,7 +143,7 @@ const Skills = () => {
     <ViewPage
       narrow
       title="Skills"
-      description="Teach AI agents how you work. Any agent that connects to this space gets this, such as Claude or Codex. Visitors never see it."
+      description="Teach AI agents, such as Claude or Codex, how you work. Skills teach one task each, and general instructions are for every task. Visitors never see them."
     >
       {isLoading && (
         <div className="flex justify-center py-12">
@@ -134,10 +153,9 @@ const Skills = () => {
       {error && <Notice tone="danger">{`The skills could not be read: ${error}`}</Notice>}
       {draft && (
         <>
-          <SkillNotes files={files} onSave={save} />
           <ViewSection
             id="skills"
-            title="Skills"
+            title="Your skills"
             description="One task each. An agent reads a skill only when the task you ask for matches it."
             actions={
               <>
@@ -165,24 +183,20 @@ const Skills = () => {
             {skills.length === 0 && (
               <>
                 <p className="text-ui-fg-muted text-sm leading-relaxed">
-                  No skills yet. Start from the template closest to a task you repeat, then change the words to yours.
+                  No skills yet. Think of a task you explain again and again, and write it once.
                 </p>
                 <SkillTemplates onChoose={handleTemplate} />
               </>
             )}
-            {skills.map(skill => (
-              <ResourceRow
-                key={skill.name}
-                id={skill.name}
-                icon="fa-solid fa-graduation-cap"
-                title={skill.name}
-                subtitle={<span className="font-sans">{skill.description}</span>}
-                removeTitle={`Remove ${skill.name}`}
-                onSelect={handleSelect}
-                onRemove={handleRemove}
-              />
-            ))}
+            {skills.length > 0 && (
+              <ul className="flex flex-col gap-3">
+                {skills.map(skill => (
+                  <SkillRow key={skill.name} skill={skill} onSelect={handleSelect} onRemove={handleRemove} />
+                ))}
+              </ul>
+            )}
           </ViewSection>
+          <SkillNotes files={files} onSave={save} />
         </>
       )}
     </ViewPage>

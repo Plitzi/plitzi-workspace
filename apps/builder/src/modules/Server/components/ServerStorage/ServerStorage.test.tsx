@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import ServerStorage from './ServerStorage';
 
 import type { SpaceStorage, SpaceStorageItem, SpaceStorageItems } from '@plitzi/sdk-shared';
+import type { ReactElement } from 'react';
 
 const { clean, showDialog, addToast, reread, access } = vi.hoisted(() => ({
   clean: vi.fn(),
@@ -46,12 +48,13 @@ const item = (id: string, extra: Partial<SpaceStorageItem> = {}): SpaceStorageIt
   detail: '',
   at: 1,
   heldBy: null,
+  place: null,
   ...extra
 });
 
 const CONTENT: SpaceStorageItems = {
   items: [
-    item('version:production:3', { label: 'production v3', at: 3, heldBy: 'Live on shop.example' }),
+    item('version:production:3', { label: 'production v3', at: 3, heldBy: 'Live on shop.example', place: 'domains' }),
     item('version:production:2', { label: 'production v2', at: 2 }),
     item('version:production:1', { label: 'production v1', at: 1 }),
     item('plugin:old', { group: 'plugin', environment: null, label: 'Server functions of board' })
@@ -63,7 +66,7 @@ const CONTENT: SpaceStorageItems = {
   ]
 };
 
-const renderWith = (storage: SpaceStorage | null, content: SpaceStorageItems = CONTENT) => {
+const renderWith = (storage: SpaceStorage | null, content: SpaceStorageItems = CONTENT, openPanel = vi.fn()) => {
   vi.mocked(useGraphQL).mockImplementation(((key: string) => ({
     data: key === 'SpaceStorage' ? storage : content,
     error: undefined,
@@ -72,7 +75,11 @@ const renderWith = (storage: SpaceStorage | null, content: SpaceStorageItems = C
     // The hook answers what its key names; the two this view reads.
   })) as unknown as typeof useGraphQL);
 
-  return render(<ServerStorage />);
+  return render(
+    <SidebarPanelContext value={{ openPanel }}>
+      <ServerStorage />
+    </SidebarPanelContext>
+  );
 };
 
 beforeEach(() => {
@@ -116,10 +123,10 @@ describe('ServerStorage', () => {
     renderWith(STORAGE);
 
     fireEvent.click(screen.getByRole('checkbox', { name: /production v2/ }));
-    expect(screen.getByText('1 item chosen, 0 Bytes freed')).toBeDefined();
+    expect(screen.getByText('1 item selected, 0 Bytes freed')).toBeDefined();
     fireEvent.click(screen.getByRole('checkbox', { name: /production v1/ }));
-    expect(screen.getByText('2 items chosen, 5 MB freed')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.getByText('2 items selected, 5 MB freed')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
 
     await waitFor(() => {
       expect(clean).toHaveBeenCalledWith('SpaceCleanStorage', {
@@ -135,8 +142,8 @@ describe('ServerStorage', () => {
     showDialog.mockResolvedValue(undefined);
     renderWith(STORAGE);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choose what is not used (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select what is not used (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
 
     await waitFor(() => {
       expect(showDialog).toHaveBeenCalled();
@@ -156,16 +163,52 @@ describe('ServerStorage', () => {
   it('asks for no choice where the space uses all it keeps', () => {
     renderWith(STORAGE, { ...CONTENT, items: CONTENT.items.map(each => ({ ...each, heldBy: 'Part of the draft' })) });
 
-    expect(screen.getByText('Nothing to remove: the space uses all of it.')).toBeTruthy();
+    expect(screen.getByText(/Everything here is in use/)).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Empty storage' })).toHaveProperty('disabled', true);
+  });
+
+  it('empties all that may go at once, the draft’s code included, saying what stops working', async () => {
+    showDialog.mockResolvedValue('storage');
+    clean.mockResolvedValue({ success: true, result: { removed: ['draft:main:Data'], freed: MB, kept: [] } });
+    renderWith(STORAGE, {
+      items: [
+        item('draft:main:Data', { group: 'draft', environment: null, label: 'Data' }),
+        item('version:production:3', { heldBy: 'Live on shop.example', place: 'domains' })
+      ],
+      files: [{ kind: 'data', bytes: MB, items: ['draft:main:Data'] }]
+    });
+    expect(screen.getByRole('button', { name: 'Nothing unused' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Empty storage' }));
+
+    await waitFor(() => {
+      expect(clean).toHaveBeenCalledWith('SpaceCleanStorage', { items: ['draft:main:Data'] });
+    });
+    const [, body] = showDialog.mock.calls[0] as [unknown, ReactElement];
+    render(body);
+    expect(screen.getByText(/Your draft loses its data/)).toBeTruthy();
+  });
+
+  it('removes one thing from its own row, and leads to what holds another', async () => {
+    showDialog.mockResolvedValue('storage');
+    clean.mockResolvedValue({ success: true, result: { removed: ['plugin:old'], freed: MB, kept: [] } });
+    const openPanel = vi.fn();
+    renderWith(STORAGE, CONTENT, openPanel);
+
+    fireEvent.click(screen.getByTitle('Remove Server functions of board'));
+    await waitFor(() => {
+      expect(clean).toHaveBeenCalledWith('SpaceCleanStorage', { items: ['plugin:old'] });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Domains' }));
+    expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains' });
   });
 
   it('shows whoever does not manage the space what there is, with nothing to remove', () => {
     access.manages = false;
     renderWith(STORAGE);
 
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove|Empty|Open/ })).toBeNull();
     expect(screen.getByText('production v1')).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
   });

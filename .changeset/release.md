@@ -120,13 +120,17 @@
 
 ## Builder
 
-- **Server → Skills teaches agents how you work**: what always to keep in mind, and skills written in plain words —
-  when to use it, the goal, the steps, the rules, an example and what to check at the end, which is what an agent follows
-  best. Each part says what a good answer holds, and a guide shows what is still empty. Start from one of eight templates
-  or from nothing, or import a `SKILL.md`: one of another shape is kept as it is. The Agent panel leads to it.
+- **Server → Skills teaches agents how you work**: skills, each how one task is done, and general instructions, which
+  agents read whatever they are asked. A skill is written in plain words — when to use it, the goal, the steps, the
+  rules, an example and what to check at the end, which is what an agent follows best. Start from scratch, with every
+  part shaped and what to say in brackets, from one of eight templates, or import a `SKILL.md`: one of another shape is
+  kept as it is. The list says which parts each skill has, and stays beside the one open. The Agent panel leads to it.
 - **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
   bucket of yours. **Server → Storage** says how much of the plan they take and on what, warns before it is full, and
-  removes old versions and what nothing loads any more, saying first what that frees.
+  removes one thing, several or all that may go — old versions, what nothing loads any more, the draft's own functions,
+  data and runtime —, saying first what that frees and what stops working. What is in use says what uses it, and leads
+  there.
+- **Pressing the open entry of Server or Settings again goes back to its list** from a form, as Back does.
 - **The Agent panel numbers its steps right**: the Claude app is another way of connecting, not a third step; what is done
   inside a step goes by letter, and the space's name stands out wherever it is said.
 - **A CDN's buckets have no visibility to choose**: they serve the space's images, videos, files and plugins.
