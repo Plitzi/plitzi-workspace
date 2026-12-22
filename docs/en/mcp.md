@@ -106,7 +106,7 @@ and one written here works in other tools.
 
 - **How they arrive.** The primer carries the notes whole and one line for each skill (`spaceInstructions`). The skills
   join the server's own, each as `space-<name>`, so none passes for one of Plitzi's. A client without skills reads them
-  at `plitzi://instructions` and `plitzi://instructions/<file>`.
+  at `plitzi://instructions` and `plitzi://instructions/<file>`, by the same names.
 - **A project has them too.** `plitzi create --from` and `plitzi space pull` write the notes as `SPACE.md` and the skills as
   `.claude/skills/space-<name>/`; `plitzi space push` sends them back
   ([projects from spaces](./projects-from-spaces.md#plitzi-space-push)).

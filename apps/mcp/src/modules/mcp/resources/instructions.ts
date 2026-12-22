@@ -1,4 +1,4 @@
-import { skillsOf } from '@plitzi/sdk-shared/instructions';
+import { servedSkillName, skillsOf } from '@plitzi/sdk-shared/instructions';
 
 import { envelope } from './envelope';
 import { afterPrefix, instructionFileUri, instructionsUri } from '../helpers';
@@ -28,11 +28,13 @@ export const instructionsOf = (space: Space) => {
       ? {}
       : {
           skills: skills.map(({ name, description, file }) => ({
-            name,
+            name: servedSkillName(name),
             when: description,
             read: instructionFileUri(file)
           })),
-          use: 'When a task is one of these, read its skill before you start.'
+          use:
+            'When a task is one of these, read its skill before you start. A client that lists skills lists these too, by ' +
+            'the same name and with the same text: read each once.'
         })
   };
 };

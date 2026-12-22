@@ -8,6 +8,7 @@ import BranchWatch from '@pmodules/Branches/components/BranchWatch';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
 import NavigationProvider from '@pmodules/Navigation/NavigationProvider';
 import MissedChanges from '@pmodules/Network/components/MissedChanges';
+import SiteOrigin from '@pmodules/Network/components/SiteOrigin';
 import NetworkContextProvider from '@pmodules/Network/NetworkContextProvider';
 import NetworkSubscriptionsContextProvider from '@pmodules/Network/NetworkSubscriptionsContextProvider';
 import PluginsContextProvider from '@pmodules/Plugins/PluginsContextProvider';
@@ -92,7 +93,9 @@ const AppProvider = ({
                                 {/* The tenant the canvas is tried as: everything below reads it as the server's. */}
                                 <TenantPreview>
                                   <JourneyVisitor>
-                                    <NavigationProvider>{children}</NavigationProvider>
+                                    <NavigationProvider>
+                                      <SiteOrigin>{children}</SiteOrigin>
+                                    </NavigationProvider>
                                   </JourneyVisitor>
                                 </TenantPreview>
                               </AuthContextProvider>

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
@@ -31,6 +30,7 @@ import { registerResources } from './resources';
 import { skillsFor } from './skills';
 import { tools } from './tools';
 import { maintenanceTool } from './tools/maintenance';
+import { closedInput } from './tools/operations/closed';
 
 import type { Space } from './helpers';
 import type { ResourceProxy } from './proxy';
@@ -541,7 +541,10 @@ export const createMcpServer = async ({
     const config = {
       title: tool.title,
       description: tool.description,
-      inputSchema: z.object(operationsCarried && tool.compactInputShape ? tool.compactInputShape : tool.inputShape),
+      inputSchema: closedInput(
+        tool.name,
+        operationsCarried && tool.compactInputShape ? tool.compactInputShape : tool.inputShape
+      ),
       // A host may run a tool that only reads without asking the person first; one that writes, it should ask.
       annotations: { readOnlyHint: tool.access === 'read' }
     };

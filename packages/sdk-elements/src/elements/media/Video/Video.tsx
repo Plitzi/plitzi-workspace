@@ -3,6 +3,7 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { InteractionsContext } from '@plitzi/sdk-interactions';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
 import { videoOf } from './helpers';
 import useReducedMotion from '../../../canvas/useReducedMotion';
@@ -69,6 +70,8 @@ const Video = ({
     definition: { styleSelectors }
   } = useElement();
   const gate = useConsentGate(consent);
+  const address = useSiteAddress(src ?? '');
+  const posterAddress = useSiteAddress(poster);
   const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
   const held = useReducedMotion() && reducedMotion === 'poster';
   const ownRef = useRef<HTMLElement | null>(null);
@@ -105,8 +108,8 @@ const Video = ({
     return (
       <RootElement ref={nodeRef} className={clsx('plitzi-component__video video--edit-mode', className)}>
         <video
-          src={src}
-          poster={poster || undefined}
+          src={address || undefined}
+          poster={posterAddress || undefined}
           autoPlay={autoPlay}
           playsInline={playsInline}
           loop={loop}
@@ -139,8 +142,8 @@ const Video = ({
       draggable={false}
       ref={nodeRef}
       className={clsx('plitzi-component__video', className)}
-      src={src}
-      poster={poster || undefined}
+      src={address || undefined}
+      poster={posterAddress || undefined}
       controls={autoPlay && held ? true : undefined}
       playsInline={playsInline}
       loop={loop}

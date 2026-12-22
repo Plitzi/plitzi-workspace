@@ -3,6 +3,7 @@ import { descendants } from '@plitzi/sdk-schema';
 import { pageTypeOf, UNAVAILABLE_WHEN_ATTRIBUTE, unavailableWhenOf } from '@plitzi/sdk-shared/navigation';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
+import { pageSeoToAI } from './pages/pageSeo';
 import {
   bindingsToAI,
   computeVersion,
@@ -186,6 +187,7 @@ export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style)
     ...specialTypeOf(pageEl.attributes),
     enabled: pageEl.attributes.enabled !== false,
     ...(isDocumentScroll(pageEl.attributes.documentScroll) ? { documentScroll: pageEl.attributes.documentScroll } : {}),
+    ...pageSeoToAI(pageEl.attributes),
     ...(tenant ? { tenant } : {}),
     routeParams: slugRouteParams(slug),
     tree: orderedChildren(schema, pageEl).map(child => skeletonNode(schema, child, style))

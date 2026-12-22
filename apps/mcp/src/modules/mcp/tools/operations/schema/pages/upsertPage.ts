@@ -21,6 +21,7 @@ import {
 } from '../../../../helpers';
 import { elementFlag, styleRefs } from '../shared';
 import { guardNewRef, layoutsUri, pageUri, pagesUri } from '../write';
+import { pageSeoShape, withPageSeo } from './pageSeo';
 
 import type { Space } from '../../../../helpers';
 import type { OpResult } from '../../../../helpers';
@@ -122,6 +123,7 @@ export const upsertPageOp = z
         'Site of a space that serves tenants (settings.tenants): "required" a tenant\'s, "none" the space\'s ' +
           "own; null for both. Two sites' pages may share a slug — each address draws its own"
       ),
+    ...pageSeoShape,
     flag: elementFlag.nullable().optional(),
     style: styleRefs
       .optional()
@@ -288,6 +290,13 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       existing.attributes.documentScroll = op.documentScroll;
     }
 
+    const head = withPageSeo(op.ref, existing.attributes, op);
+    if ('refused' in head) {
+      return head.refused;
+    }
+
+    existing.attributes = head.attributes;
+
     if (op.style) {
       existing.definition.styleSelectors = selectorsOf(op.style);
     }
@@ -333,9 +342,14 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       ? { [UNAVAILABLE_WHEN_ATTRIBUTE]: [...op.unavailableWhen] }
       : {})
   };
+  const head = withPageSeo(op.ref, attributes, op);
+  if ('refused' in head) {
+    return head.refused;
+  }
+
   const page: Element = {
     id,
-    attributes,
+    attributes: head.attributes,
     definition: {
       rootId: id,
       label: op.label ?? op.ref,

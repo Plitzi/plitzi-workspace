@@ -1,3 +1,4 @@
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
 import { isHeadAddress, spaceIdentity } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { tenantIdentity, tenantOfSource } from '@plitzi/sdk-shared/tenants';
@@ -28,6 +29,8 @@ const SharePreview = ({ title, description, image, imageAlt }: SharePreviewProps
   const templated = picture !== undefined && TEMPLATE.test(picture);
   const shown = picture !== undefined && !templated && isHeadAddress(picture) ? picture : undefined;
 
+  const address = useSiteAddress(shown ?? '');
+
   return (
     <div className="flex flex-col gap-1">
       <label className="text-xs">Link preview</label>
@@ -37,7 +40,7 @@ const SharePreview = ({ title, description, image, imageAlt }: SharePreviewProps
           <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">{title}</span>
           <span className="line-clamp-3 text-xs text-zinc-700 dark:text-zinc-300">{description}</span>
         </div>
-        {shown && <img src={shown} alt={imageAlt ?? ''} className="aspect-[1200/630] w-full object-cover" />}
+        {shown && <img src={address} alt={imageAlt ?? ''} className="aspect-[1200/630] w-full object-cover" />}
         {templated && (
           <div className="flex aspect-[1200/630] w-full items-center justify-center bg-zinc-200 px-3 text-center text-xs text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
             The picture each address reads: {picture}

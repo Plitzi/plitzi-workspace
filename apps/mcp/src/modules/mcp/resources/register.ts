@@ -151,13 +151,13 @@ export const registerResources = (
     [
       'Layouts',
       `plitzi://schema/${placeSegment(env)}/layouts`,
-      'Shared layout shells (header/sidebar/footer) and the pages rendered inside each — read one as a page'
+      'Shared layout shells (header/sidebar/footer) and the pages rendered inside each — `/{ref}` for one'
     ],
     [
       'Components',
       `plitzi://schema/${placeSegment(env)}/components`,
       'The space’s components — a subtree written once, placed as instances: ref, label, props, slots, rootRef and ' +
-        'instances — read one as a page'
+        'instances — `/{ref}` for one'
     ],
     ['Folders', `plitzi://folders/${placeSegment(env)}`, 'Page folders (the sidebar tree): ref, name, slug, parentId'],
     ['Style definitions', `plitzi://definitions/${placeSegment(env)}`, 'Style definition refs (names)'],
@@ -392,6 +392,16 @@ export const registerResources = (
       'Style definition (schema alias)',
       `plitzi://schema/${placeSegment(env)}/definitions/{ref}`,
       'Alias of plitzi://definitions/{env}/{ref}'
+    ],
+    [
+      'Layout',
+      `plitzi://schema/${placeSegment(env)}/layouts/{ref}`,
+      'One layout as a skeleton tree: alias of plitzi://schema/{env}/pages/{ref}'
+    ],
+    [
+      'Component',
+      `plitzi://schema/${placeSegment(env)}/components/{ref}`,
+      'One component as a skeleton tree: alias of plitzi://schema/{env}/pages/{ref}'
     ],
     [
       'Style variables by category (schema alias)',

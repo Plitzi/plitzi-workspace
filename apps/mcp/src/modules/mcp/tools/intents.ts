@@ -56,7 +56,7 @@ const locate = (ctx: ToolContext, ref: string): { element: Element; root: string
           message: `"${ref}" is a ${kind}, not an element on one: this tool edits the elements inside it`,
           hint:
             kind === 'page'
-              ? `plitzi://schema/{env}/pages/${ref} lists them by ref; plitzi_apply upsertPage { ref: "${ref}", style: { base: [...] } } gives the page its own classes`
+              ? `plitzi://schema/{env}/pages/${ref} lists them by ref; plitzi_apply upsertPage { ref: "${ref}", … } writes the page itself: its classes (style), its title and description for search engines (seoTitle, seoDescription)`
               : `plitzi://schema/{env}/pages/${ref} lists them by ref; plitzi_apply upsertLayout edits the layout itself`
         }
       ]

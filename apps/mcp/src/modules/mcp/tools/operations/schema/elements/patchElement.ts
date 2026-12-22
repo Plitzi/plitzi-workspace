@@ -80,7 +80,7 @@ export const patchElement = (space: Space, env: Env, op: PatchElement): OpResult
       'ref',
       `Element "${op.ref}" not found in page "${op.pageRef}"`,
       isRoot
-        ? "A page's own classes and tag are upsertPage's (style); patchElement changes the elements inside it"
+        ? "A page itself is upsertPage's — its classes (style), its title and description for search engines (seoTitle, seoDescription); patchElement changes the elements inside it"
         : 'patchElement only updates an existing element; use upsertElement to create one'
     );
   }

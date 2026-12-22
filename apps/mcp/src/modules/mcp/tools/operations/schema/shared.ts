@@ -201,7 +201,7 @@ export const elementInput: z.ZodType<ElementInput> = z.lazy(() =>
   closedObject(
     'An element',
     { ...elementShape, children: z.array(elementInput).optional() },
-    'plitzi_describe_operation { type: "upsertElement" }'
+    'plitzi_describe_operation { type: "upsertElement" } lists its fields'
   )
 );
 

@@ -10,7 +10,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { sectionScrollOf } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
-import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
+import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@plitzi/sdk-shared/react';
 import { ownHtml } from '@plitzi/sdk-shared/security';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { fontLinkAssets, fontsToHead, fontUrlResolver, layoutGridCss } from '@plitzi/sdk-shared/style';
@@ -92,6 +92,7 @@ const BuilderArea = ({
   const trackingContainerRef = useRef<HTMLDivElement | null>(null);
   const { assets } = use(PluginAssetsContext);
   const { server } = useBuilderNetwork();
+  const siteOrigin = use(SiteOriginContext);
   const designs = useSpaceAccess().may('spaceUpdate');
   const {
     multiPagesMode,
@@ -119,11 +120,11 @@ const BuilderArea = ({
 
   const css = useMemo(() => {
     const cssVariables = schemaVariablesToCss(variables as Record<string, string>);
-    const cacheParsed = processCssTokens(cache, variables as Record<string, string>);
+    const own = `${processCssTokens(cache, variables as Record<string, string>)}\n${customCss}\n${externalStyle}`;
 
     // The faces stay outside the layer: they declare what a family IS, and nothing in the cascade competes with them.
-    return `${fontHead.faces}\n:root{${cssVariables}}\n${styleFrame}\n@layer plitzi-builder-runtime{${cacheParsed}\n${customCss}\n${externalStyle}}`;
-  }, [customCss, cache, externalStyle, variables, fontHead.faces]);
+    return `${fontHead.faces}\n:root{${cssVariables}}\n${styleFrame}\n@layer plitzi-builder-runtime{${siteAddressesInCss(siteOrigin, own)}}`;
+  }, [customCss, cache, externalStyle, variables, fontHead.faces, siteOrigin]);
   // Apart from the space's own CSS, so turning the grid on does not process the whole stylesheet again.
   const frameCss = useMemo(
     () =>

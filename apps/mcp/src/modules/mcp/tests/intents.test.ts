@@ -53,7 +53,7 @@ describe('the intent tools', () => {
           code: 'bad-value',
           path: 'ref',
           message: '"home" is a page, not an element on one: this tool edits the elements inside it',
-          hint: 'plitzi://schema/{env}/pages/home lists them by ref; plitzi_apply upsertPage { ref: "home", style: { base: [...] } } gives the page its own classes'
+          hint: 'plitzi://schema/{env}/pages/home lists them by ref; plitzi_apply upsertPage { ref: "home", … } writes the page itself: its classes (style), its title and description for search engines (seoTitle, seoDescription)'
         }
       ]
     });

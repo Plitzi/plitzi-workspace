@@ -1,6 +1,5 @@
-import { z } from 'zod';
-
 import { environment } from './environment';
+import { closedInput } from '../operations/closed';
 
 import type { Space } from '../../helpers';
 import type { ResourceProxy } from '../../proxy';
@@ -52,7 +51,7 @@ import type {
   SketchUsageRead,
   SketchWriteOutcome
 } from '@plitzi/sdk-shared/sketch';
-import type { ZodObject, ZodRawShape } from 'zod';
+import type { z, ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
  *  write tools use them). Built by whoever hosts the tools — the MCP server, or a host calling them in-process — so
@@ -246,7 +245,8 @@ export interface ToolDef {
  *  Adding a tool is: call defineTool in its own file and append it to the `tools` registry. */
 export const defineTool = <Shape extends ZodRawShape>(spec: ToolSpec<Shape>): ToolDef => {
   const { runPublic } = spec;
-  const parse = (args: unknown) => z.object(spec.inputShape).parse(args);
+  const schema = closedInput(spec.name, spec.inputShape);
+  const parse = (args: unknown) => schema.parse(args);
 
   return {
     name: spec.name,

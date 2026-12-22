@@ -1,7 +1,7 @@
 import { isEnvironmentOfASpace, placeKey } from '@plitzi/sdk-shared/branches';
 
 import { EXPLAIN_LISTS, isExplainUri, nothingToExplain } from './explain';
-import { afterPrefix, aliasedRoots, guideTopicUri, itemTemplates, placeSegment, primerUri } from '../helpers';
+import { afterPrefix, aliasedRoots, guideTopicUri, itemTemplates, pageUri, placeSegment, primerUri } from '../helpers';
 import { guideTopics } from '../helpers/guide';
 
 import type { Env } from '../types';
@@ -13,6 +13,12 @@ export const canonicalUri = (env: Env, uri: string): string => {
   const rest = afterPrefix(uri, `plitzi://schema/${placeSegment(env)}/`);
   if (rest === undefined) {
     return uri;
+  }
+
+  // A layout or a component is read as a page is: the address its own list suggests is that one.
+  const tree = afterPrefix(rest, 'layouts/') ?? afterPrefix(rest, 'components/');
+  if (tree !== undefined) {
+    return pageUri(env, tree);
   }
 
   for (const root of aliasedRoots) {

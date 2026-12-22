@@ -10,6 +10,7 @@ import SaveBar from '@pmodules/App/components/SaveBar';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
+import SkillBlanks, { BLANKS_BOX } from './components/SkillBlanks';
 import SkillField from './components/SkillField';
 import SkillFiles from './components/SkillFiles';
 import SkillGuide from './components/SkillGuide';
@@ -52,15 +53,15 @@ const FIELDS: PartField[] = [
   {
     part: 'steps',
     label: 'Steps',
-    hint: 'One action for each line, in order, as you would explain it to a new colleague.',
+    hint: 'One action for each line, in order. Say what each thing is on the page: “the name is a heading, the price is a text”.',
     placeholder: '1. Use the newest post as the model.\n2. Write a title of up to eight words.\n3. …',
     rows: 7
   },
   {
     part: 'rules',
     label: 'Rules',
-    hint: 'What it must always or never do. Say what to do instead, and be exact: “up to 60 characters”, not “short”.',
-    placeholder: '- Never make up a price: ask for it.\n- Do not change the other posts.',
+    hint: 'What it must always or never do, and what to write when nobody said something: “no price: write Ask us, never guess”. Be exact: “up to 60 characters”, not “short”.',
+    placeholder: '- If nobody said the price, write “Ask us”. Never guess it.\n- Do not change the other posts.',
     rows: 5
   },
   {
@@ -108,6 +109,7 @@ const SkillEditor = ({
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
   const slug = skillNameOf(draft.name);
   const blanks = blanksIn(draft.name, draft.description, draft.body);
+  const nameBlanks = blanksIn(draft.name);
   const guide = [
     { id: 'skill-when', label: 'When to use it', standing: standingOf(draft.description) },
     ...(parts ? FIELDS.map(({ part, label }) => ({ id: fieldId(part), label, standing: standingOf(parts[part]) })) : [])
@@ -250,6 +252,8 @@ const SkillEditor = ({
             id="skill-name"
             name="skillName"
             label="Name"
+            className={nameBlanks.length > 0 ? BLANKS_BOX : undefined}
+            aria-describedby={nameBlanks.length > 0 ? 'skill-name-blanks' : undefined}
             placeholder="Publish a post"
             value={draft.name}
             onChange={handleName}
@@ -259,6 +263,7 @@ const SkillEditor = ({
               Agents see it as <code className="text-ui-fg-muted font-mono">{slug}</code>
             </span>
           )}
+          <SkillBlanks id="skill-name-blanks" blanks={nameBlanks} />
           <SkillField
             id="skill-when"
             label="When to use it"

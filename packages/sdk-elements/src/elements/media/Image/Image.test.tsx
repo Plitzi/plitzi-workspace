@@ -1,6 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
+import { SiteOriginContext } from '@plitzi/sdk-shared/react';
+
 import { Image } from './Image';
 import ElementContext from '../../../Element/ElementContext';
 import { skipHocEntry } from '../../../tests/elementTestUtils';
@@ -51,6 +53,18 @@ describe('Image Tests', () => {
     );
 
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/);
+  });
+
+  it('asks the space’s own host for a file its functions serve, drawn on another', () => {
+    const { container } = render(
+      <SiteOriginContext value="https://pizarra.plitzi.app">
+        <ElementContext value={skipHocEntry()}>
+          <Image src="/fn/brand/mark.svg" />
+        </ElementContext>
+      </SiteOriginContext>
+    );
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://pizarra.plitzi.app/fn/brand/mark.svg');
   });
 
   /** The fallback loads, so without the marker a broken image and a working one are the same thing on the page. */

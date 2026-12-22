@@ -152,3 +152,11 @@ describe('plitzi_look at a page a look cannot see as its visitors do', () => {
     });
   });
 });
+
+describe('a field a tool does not have', () => {
+  it('is refused with what the tool takes, never dropped', () => {
+    const { ctx, rendered } = looking();
+    expect(() => lookTool.execute({ page: 'menu' }, ctx)).toThrow(/plitzi_look has no field .*page.*pageRef/);
+    expect(rendered).toEqual([]);
+  });
+});

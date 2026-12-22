@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
 import { getFallbackSVGBase64 } from './ImageHelper';
 import withElement from '../../../Element/hocs/withElement';
@@ -82,6 +83,7 @@ const Image = ({
    */
   const [failed, setFailed] = useState<readonly string[]>([]);
   const src = [srcProp, fallbackSrc].find(each => each && !failed.includes(each)) ?? fallback;
+  const address = useSiteAddress(src);
   const broken = Boolean(srcProp) && failed.includes(srcProp ?? '');
   const ownPlaceholder = src === fallback;
   const handleError = useCallback(() => setFailed(was => (was.includes(src) ? was : [...was, src])), [src]);
@@ -110,7 +112,7 @@ const Image = ({
       <RootElement ref={nodeRef} className={clsx('plitzi-component__image image--edit-mode', className)}>
         <img
           draggable={false}
-          src={src}
+          src={address}
           alt={alt}
           loading={loading}
           fetchPriority={fetchPriority}
@@ -127,7 +129,7 @@ const Image = ({
       draggable={false}
       ref={nodeRef}
       className={clsx('plitzi-component__image', className)}
-      src={src}
+      src={address}
       {...dimensions}
       alt={alt}
       loading={loading}

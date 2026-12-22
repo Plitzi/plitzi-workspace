@@ -2,6 +2,8 @@ import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
+
 import useSettingsUpdate from '../../useSettingsUpdate';
 import ConsentSettings from '../ConsentSettings';
 
@@ -35,6 +37,7 @@ const Settings = ({
   onUpdate
 }: SettingsProps) => {
   const update = useSettingsUpdate(onUpdate);
+  const address = useSiteAddress(src);
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
@@ -45,7 +48,7 @@ const Settings = ({
             <div className="border-ui-line-strong bg-ui-panel absolute top-2 left-2 rounded-tl rounded-br border p-1 text-xs">
               Preview
             </div>
-            <video className="h-full w-full rounded-sm" src={src} autoPlay playsInline loop muted>
+            <video className="h-full w-full rounded-sm" src={address} autoPlay playsInline loop muted>
               <track kind="captions" />
             </video>
           </div>

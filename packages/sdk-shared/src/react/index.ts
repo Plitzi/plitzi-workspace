@@ -6,3 +6,4 @@
 export * from './sharedContext';
 export * from './generateFacade';
 export * from './enclosingSpace';
+export * from './siteOrigin';

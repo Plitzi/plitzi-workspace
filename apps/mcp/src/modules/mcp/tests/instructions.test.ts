@@ -15,7 +15,9 @@ describe('the space’s own instructions', () => {
     expect(read({ 'AGENTS.md': NOTES, 'skills/tone/SKILL.md': SKILL }, 'plitzi://primer/main')).toMatchObject({
       spaceInstructions: {
         notes: NOTES,
-        skills: [{ name: 'tone', when: 'Use it: before writing.', read: 'plitzi://instructions/skills/tone/SKILL.md' }]
+        skills: [
+          { name: 'space-tone', when: 'Use it: before writing.', read: 'plitzi://instructions/skills/tone/SKILL.md' }
+        ]
       }
     });
   });

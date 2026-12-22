@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
+
 import { hueOf, initialsOf } from './faces';
 
 import type { CSSProperties } from 'react';
@@ -18,6 +20,7 @@ export type AvatarFaceProps = {
  */
 const AvatarFace = ({ src = '', name = '', imageClassName }: AvatarFaceProps) => {
   const [failed, setFailed] = useState<string | undefined>(undefined);
+  const address = useSiteAddress(src);
   const initials = initialsOf(name);
   // A picture that failed before the page hydrated fired its `error` with nobody listening: it is read off the node.
   const seen = useCallback(
@@ -34,7 +37,7 @@ const AvatarFace = ({ src = '', name = '', imageClassName }: AvatarFaceProps) =>
       <img
         ref={seen}
         className={clsx('plitzi-component__avatar-image', imageClassName)}
-        src={src}
+        src={address}
         alt=""
         draggable={false}
         onError={() => setFailed(src)}

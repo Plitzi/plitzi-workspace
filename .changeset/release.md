@@ -89,6 +89,13 @@
   their way, read when that task comes up. An agent gets them in the primer (`spaceInstructions`), as skills named
   `space-<name>`, and at `plitzi://instructions`. They grant nothing, and an agent never writes them over the MCP. The
   format is `@plitzi/sdk-shared/instructions`; a deployment hands them over with `authoring.instructions`.
+- **An agent writes what a page says to search engines and in a shared link**: `upsertPage` takes `seoTitle`,
+  `seoDescription`, `robots`, `seoImage`, `seoImageAlt`, `seoType` and `structuredData`, as a project's page does, and a
+  page read says them back. The guide said they were `upsertPage`'s, and it had none of them.
+- **A tool refuses a field it does not have**, naming the ones it takes, as an operation already did:
+  `plitzi_look { page: "menu" }` showed the home as if that were the answer.
+- **A layout or a component is read at the address its list suggests** (`plitzi://schema/{env}/layouts/<ref>`), and a
+  space's skill goes by one name, `space-<name>`, wherever an agent finds it.
 - **What agents are taught caught up with the last releases**:
   - a link to a section of the page shown is `aria-current="location"` while that section is read;
   - a batch is refused for what it breaks anywhere, and every element it writes is checked, a tree's children however
@@ -125,6 +132,10 @@
   rules, an example and what to check at the end, which is what an agent follows best. Start from scratch, with every
   part shaped and what to say in brackets, from one of eight templates, or import a `SKILL.md`: one of another shape is
   kept as it is. The list says which parts each skill has, and stays beside the one open. The Agent panel leads to it.
+- **A field of a skill with something still in brackets is marked where it is written**, and says which words to change.
+  The templates say what each thing is on the page and what to write when nobody said it.
+- **A file the space's own functions serve (`/fn/…`) shows on the canvas**: pictures, videos, avatars and backgrounds were
+  asked of the builder's host, which has none of them.
 - **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
   bucket of yours. **Server → Storage** says how much of the plan they take and on what, warns before it is full, and
   removes one thing, several or all that may go — old versions, what nothing loads any more, the draft's own functions,

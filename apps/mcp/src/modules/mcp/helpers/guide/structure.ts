@@ -160,6 +160,11 @@ Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, n
   a page read reports its current \`enabled\`). Disabling only affects the **published SDK runtime** — the page stops
   being routable/accessible to end users. It stays fully **editable here**: you can still read it and apply any op to
   a disabled page. This does not delete it — \`deletePage\` does.
+- **What a page says to search engines and in a shared link** is \`upsertPage\`'s: \`seoTitle\`, \`seoDescription\`,
+  \`robots\` (\`"noindex"\`), \`seoImage\` with \`seoImageAlt\`, \`seoType\`, \`structuredData\` (JSON-LD) — the
+  names a project's page has. Each stays when left out and goes with \`null\`; a page read says them back. A title, a
+  description or an image may be a template over the page's \`runtime: "server"\` providers and \`navigation\`. The
+  space's own name and picture are \`patchSettings\`' (\`siteName\`, \`shareImage\`).
 - **A page that fills the window** (a dashboard, a board) takes \`upsertPage\`'s \`documentScroll: "locked"\`: the
   document holds still and only parts with \`overflow: auto\` scroll, so a finger on a tablet no longer drags and
   bounces the page. \`"noBounce"\` keeps the scroll without the rubber band; \`null\` undoes either. Never an

@@ -3,6 +3,7 @@ import type { ElementRuntime, WhileRunning } from '@plitzi/sdk-shared';
 import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
+import type { OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -128,7 +129,18 @@ export interface AISkeletonNode {
   children?: AISkeletonNode[];
 }
 
-export interface AIPageSkeleton {
+/** What a page says in its head, by `upsertPage`'s names: to search engines, and in the card of a shared link. */
+export interface AIPageSeo {
+  seoTitle?: string;
+  seoDescription?: string;
+  robots?: string;
+  seoImage?: string;
+  seoImageAlt?: string;
+  seoType?: OgType;
+  structuredData?: Record<string, unknown>[];
+}
+
+export interface AIPageSkeleton extends AIPageSeo {
   ref: string;
   label: string;
   slug: string;

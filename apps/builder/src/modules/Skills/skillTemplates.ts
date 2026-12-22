@@ -25,9 +25,9 @@ export const SCRATCH: SkillTemplate = template({
   parts: {
     goal: '[What there is when it is done, in one sentence.]',
     steps:
-      '1. Read [the page, the list or the text to look at first].\n2. Ask for [what you need to know and nobody said].\n3. [The first thing to do.]\n4. [The next thing to do.]\n5. Show the result, and say what you changed.',
+      '1. Read [the page, the list or the text to look at first].\n2. Ask for [what you need to know and nobody said].\n3. Add [each piece and what it is: a heading for the name, a text for the price].\n4. [The next thing to do.]\n5. Show the result, and say what you changed.',
     rules:
-      '- Always [what every result must have].\n- Never [what must not happen]. Instead, [what to do].\n- Do not change [what is not part of this task].',
+      '- Always [what every result must have].\n- Never [what must not happen]. Instead, [what to do].\n- If nobody said [a detail], write “[the exact words to put]”. Never guess it.\n- Do not change [what is not part of this task].',
     example: '[One result that you would accept as it is.]',
     checks: '- [Something you can see on the page that shows it is done.]\n- [What people often forget.]'
   }
@@ -67,9 +67,9 @@ export const TEMPLATES: SkillTemplate[] = [
     parts: {
       goal: 'A new post that looks like the others, ready for a person to read before it goes live.',
       steps:
-        '1. Ask what the post is about and who it is for, if you were not told.\n2. Open the newest post and use it as the model.\n3. Write a title, a summary of one sentence, and three to five short sections.\n4. Add one image, with a description of what it shows.\n5. Add the post to the list at [the page that lists the posts].',
+        '1. Ask what the post is about and who it is for, if you were not told.\n2. Open the newest post and use it as the model.\n3. Write the title as the main heading, a summary of one sentence as a text, and three to five short sections, each with a smaller heading.\n4. Add one image, with a description of what it shows.\n5. Add the post to the list at [the page that lists the posts].',
       rules:
-        '- Never make up facts, quotes or numbers: ask for them.\n- Leave the other posts as they are.\n- Do not publish. A person does it.',
+        '- Never make up facts, quotes or numbers. If nobody said one, leave it out and tell the person which.\n- If nobody said who writes it, sign it as “[our name]”.\n- Leave the other posts as they are.\n- Do not publish. A person does it.',
       example: 'Title: “How we choose our coffee”\nSummary: “Three farms, one visit a year, and what we taste for.”',
       checks:
         '- The title has up to eight words.\n- The new post is in the list and its link opens it.\n- It reads well at phone width.'
@@ -85,9 +85,9 @@ export const TEMPLATES: SkillTemplate[] = [
     parts: {
       goal: 'The new [product] is in the list, with the same details and the same look as the others.',
       steps:
-        '1. Ask for what is missing: name, price, a short description and a photo.\n2. Find where the list takes its items from, and add the new one there.\n3. Fill in every field the other items have.\n4. Put it [at the end of its category].',
+        '1. Ask for what is missing: name, price, a short description and a photo.\n2. Find where the list takes its items from, and add the new one there.\n3. Use the same pieces as the other items: a heading for the name, a text for the description, a text for the price, an image for the photo.\n4. Put it [at the end of its category].',
       rules:
-        '- Prices are in [euros], written like [12,50 €].\n- Never guess a price or a photo: ask.\n- Do not change the other items.',
+        '- Prices are in [euros], written like [12,50 €].\n- If nobody said the price, write “[Ask us]”. Never guess it.\n- If there is no photo, add the item without one and say so. Never use the photo of another.\n- Do not change the other items.',
       example: 'Name: “Lemon cake”\nDescription: “Baked every morning, with lemons from the garden.”\nPrice: [4,50 €]',
       checks:
         '- The item shows in the list, and its own page opens if it has one.\n- The photo has a description.\n- The other items did not move or change.'
@@ -103,9 +103,9 @@ export const TEMPLATES: SkillTemplate[] = [
     parts: {
       goal: 'A page that looks like it was always part of the site, and that people can find.',
       steps:
-        '1. Look at [the page you like most] to see how our pages are built.\n2. Use the same layout, so the page has our header and footer.\n3. Reuse the components of the space before you make a new one.\n4. Write the texts, with one main title and one main button.\n5. Add the page to the menu, if it should be there.',
+        '1. Look at [the page you like most] to see how our pages are built.\n2. Use the same layout, so the page has our header and footer.\n3. Reuse the components of the space before you make a new one.\n4. Write one main heading, a smaller heading for each section, texts under them, and one main button. A button that opens a page is a link.\n5. Add the page to the menu, if it should be there.',
       rules:
-        '- Colors and fonts come from the variables of the space, never new ones.\n- One main button for each page. The others look secondary.\n- Do not leave sample text in the page.',
+        '- Colors and fonts come from the variables of the space, never new ones.\n- One main button for each page. The others look secondary.\n- Do not leave sample text in the page. If nobody gave you a text, leave that section out and say which.',
       example:
         'Order of a page: title and main button, three reasons, a customer’s words, questions, main button again.',
       checks:
@@ -157,7 +157,7 @@ export const TEMPLATES: SkillTemplate[] = [
     parts: {
       goal: 'Whoever searches for [what we offer, in our city] understands from the result why to open the page.',
       steps:
-        '1. Say in one sentence what the page answers.\n2. Write its title, with the words people search for first.\n3. Write its description: what they find, and why here.\n4. Check that the page has one main title and that the rest are in order.\n5. Link to it from the pages where it helps.',
+        '1. Say in one sentence what the page answers.\n2. Write the page’s title for search engines, with the words people search for first.\n3. Write the page’s description for search engines: what they find, and why here.\n4. Check that the page has one main heading and that the smaller ones follow in order.\n5. Link to it from the pages where it helps.',
       rules:
         '- Titles of up to 60 characters, descriptions of up to 155.\n- No two pages have the same title.\n- Never repeat words only for search engines, and never promise what the page does not have.',
       example:

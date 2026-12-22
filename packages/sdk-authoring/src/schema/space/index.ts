@@ -5,6 +5,7 @@
  */
 
 export { PAGE_SPEC_FIELDS } from './values';
+export { seoAttributes } from './seo';
 export { authorSpace } from './author';
 export { planFixes } from './fixes';
 export type { FixPlan, PlanProblem, PlannedFix, SpecEdit } from './fixes';

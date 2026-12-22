@@ -4,6 +4,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo } from 'react';
 
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
 import useSettingsUpdate from '../../useSettingsUpdate';
 
@@ -37,6 +38,7 @@ const Settings = ({
   const urlPreview = useMemo(() => processTwig(src, variables, true) as string, [variables, src]);
 
   const update = useSettingsUpdate(onUpdate);
+  const address = useSiteAddress(urlPreview);
 
   // An empty field is no size at all: 0 is what the element reads as "not given".
   const handleChangeNumber = useCallback(
@@ -58,7 +60,7 @@ const Settings = ({
             <div className="border-ui-line-strong bg-ui-panel absolute top-2 left-2 rounded-tl rounded-br border p-1 text-xs">
               Preview
             </div>
-            <img src={urlPreview} alt="" className="h-full w-full rounded-sm" />
+            <img src={address} alt="" className="h-full w-full rounded-sm" />
           </div>
         )}
       </div>

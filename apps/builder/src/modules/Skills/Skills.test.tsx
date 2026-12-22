@@ -142,6 +142,26 @@ describe('Skills', () => {
     expect(savedFile(skillFileOf('our-menu'))).toContain('## Before you finish');
   });
 
+  it('marks each field with something still in brackets where it is written, and says what', () => {
+    render(<Skills />);
+    press('New skill');
+    fireEvent.click(screen.getByRole('button', { name: /^Start from scratch/ }));
+    const said = (label: string): string | undefined =>
+      (screen.getByRole('textbox', { name: label }).getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map(id => document.getElementById(id)?.textContent ?? '')
+        .find(text => text.startsWith('Change to your own words'));
+
+    expect(said('Goal')).toContain('[What there is when it is done, in one sentence.]');
+    type('Goal', 'The menu is up to date.');
+    expect(said('Goal')).toBeUndefined();
+    expect(said('Rules')).toContain('[what every result must have]');
+
+    expect(said('Name')).toBeUndefined();
+    type('Name', 'Add a [product]');
+    expect(said('Name')).toContain('[product]');
+  });
+
   it('lists every skill with what it has, and keeps the list beside the one open', async () => {
     const body = '## Goal\n\nWarm.\n\n## Steps\n\n1. [Read].';
     const menu = writeSkillFile({ name: 'menu', description: 'Use it for the menu.', body });

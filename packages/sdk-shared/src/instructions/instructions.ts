@@ -20,6 +20,9 @@ export const INSTRUCTIONS_LIMITS = {
 /** What the space's skills are called where they sit beside Plitzi's own, so none passes for one of those. */
 const SERVED_PREFIX = 'space-';
 
+/** The name a skill of the space goes by wherever an agent finds it. */
+export const servedSkillName = (name: string): string => `${SERVED_PREFIX}${name}`;
+
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SKILL_PATH = /^skills\/([^/]+)\/(SKILL\.md|references\/[A-Za-z0-9][A-Za-z0-9._-]*\.md)$/;
 
@@ -214,7 +217,7 @@ export const servedSkills = (files: Readonly<Record<string, string>>): Record<st
       }
 
       const [, folder, inside] = match;
-      const name = `${SERVED_PREFIX}${folder}`;
+      const name = servedSkillName(folder);
 
       return [[`${name}/${inside}`, inside === 'SKILL.md' ? renamed(text, folder, name) : text]];
     })

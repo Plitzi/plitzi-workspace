@@ -82,6 +82,11 @@ describe('MCP shared layouts', () => {
 
     expect(shell.ref).toBe('main-layout');
     expect(JSON.stringify(shell)).toContain('sidebar');
+
+    // Its own list is under `layouts`, so that is the address an agent tries first.
+    expect(readResource(space, { environment: 'main' }, 'plitzi://schema/main/layouts/main-layout')?.data).toEqual(
+      shell
+    );
   });
 
   it('edits the chrome through the shell, and every page sees it', async () => {

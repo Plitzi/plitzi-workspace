@@ -51,9 +51,9 @@ and go on with the tools you have meanwhile.
   fix. \`plitzi://explain/steps\` (or elements, triggers, codes, transformers, states) lists every one of a kind.
 - \`plitzi://schema/{env}/pages\` — page **summaries** (ref, label, elementCount, folder). No element trees.
 - \`plitzi://schema/{env}/layouts\` — the shared **layout shells** (header/sidebar/footer) and the pages rendered
-  inside each. Read one like a page. See \`plitzi://guide/layouts\`.
+  inside each. \`/{ref}\` for one, read as a page is. See \`plitzi://guide/layouts\`.
 - \`plitzi://schema/{env}/components\` — the space's **components** (reusable subtrees): their props, slots, root and
-  how many places render each. Read one like a page. See \`plitzi://guide/components\`.
+  how many places render each. \`/{ref}\` for one, read as a page is. See \`plitzi://guide/components\`.
 - \`plitzi://folders/{env}\` — page **folders** (the sidebar tree): ref, name, slug, parentId. \`/{ref}\` for one.
 - \`plitzi://schema/{env}/pages/{ref}\` — one page as a **skeleton tree**: each node is \`ref/type/label\` **plus the
   style classes it attaches** (\`base\`, and \`slots\` for non-base slots) — names only, no CSS. So you can map every

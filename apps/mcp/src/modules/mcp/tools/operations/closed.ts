@@ -21,10 +21,10 @@ const unknownFields = (
     return nearest ? `"${key}" (did you mean "${nearest}"?)` : `"${key}"`;
   });
 
-  return `${owner} has no field ${named.join(', ')}: ${listed} lists its fields`;
+  return `${owner} has no field ${named.join(', ')}: ${listed}`;
 };
 
-/** A part of an operation (`an element`), closed: its fields as `shape` declares them, and no other. */
+/** A part of an operation (`an element`), closed: its fields as `shape` declares them, and no other — `listed` says where. */
 export const closedObject = <Shape extends z.ZodRawShape>(owner: string, shape: Shape, listed: string) => {
   const fields = Object.keys(shape);
 
@@ -32,6 +32,13 @@ export const closedObject = <Shape extends z.ZodRawShape>(owner: string, shape: 
     error: issue => (issue.code === 'unrecognized_keys' ? unknownFields(owner, issue.keys, fields, listed) : undefined)
   });
 };
+
+/**
+ * What a tool takes, closed as its operations are: `plitzi_look { page: "menu" }`, its field being `pageRef`, showed the
+ * home as if that were the answer.
+ */
+export const closedInput = <Shape extends z.ZodRawShape>(tool: string, shape: Shape) =>
+  closedObject(tool, shape, `it takes ${Object.keys(shape).join(', ') || 'none'}`);
 
 /** An operation's type, as its schema states it. */
 export const typeOf = (operation: z.ZodObject): string =>
@@ -41,7 +48,7 @@ export const typeOf = (operation: z.ZodObject): string =>
 export const closed = <Shape extends z.ZodRawShape>(operation: z.ZodObject<Shape>) => {
   const type = typeOf(operation);
 
-  return closedObject(type, operation.shape, `plitzi_describe_operation { type: "${type}" }`).describe(
+  return closedObject(type, operation.shape, `plitzi_describe_operation { type: "${type}" } lists its fields`).describe(
     operation.description ?? ''
   );
 };

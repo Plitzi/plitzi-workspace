@@ -43,7 +43,7 @@ const call = (id: number) => ({
   jsonrpc: '2.0',
   id,
   method: 'tools/call',
-  params: { name: 'plitzi_describe_operation', arguments: { op: 'element.add' } }
+  params: { name: 'plitzi_describe_operation', arguments: { type: 'upsertElement' } }
 });
 
 // A deployment may cap the tool calls its MCP answers (`admitToolCalls`): a refused call reads the refusal as its

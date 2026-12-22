@@ -10,7 +10,7 @@ import { InteractionsSourcesProvider } from '@plitzi/sdk-interactions';
 import { evaluateRuleGroup } from '@plitzi/sdk-shared/conditions';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
-import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
+import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@plitzi/sdk-shared/react';
 import { MOTION_SEEN_CSS } from '@plitzi/sdk-shared/schema';
 import { ownHtml } from '@plitzi/sdk-shared/security';
 import { useBuilderStore, useRenderOverride } from '@plitzi/sdk-shared/store';
@@ -108,13 +108,14 @@ const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: Bu
     }, {});
   }, [variables, whenData]);
 
+  const siteOrigin = use(SiteOriginContext);
   const css = useMemo(() => {
     const cssVariables = schemaVariablesToCss(variablesParsed);
-    const cacheParsed = processCssTokens(styleCache, variablesParsed);
+    const own = `${processCssTokens(styleCache, variablesParsed)}\n${settings?.customCss ?? ''}`;
 
     // No SDK root watches a preview for what comes into view: an arrival waiting to be seen is played as if seen.
-    return `:root{${cssVariables}}\n${styleFrame}\n${MOTION_SEEN_CSS}\n@layer plitzi-builder-runtime{${cacheParsed}\n${settings?.customCss ?? ''}}`;
-  }, [settings?.customCss, styleCache, variablesParsed]);
+    return `:root{${cssVariables}}\n${styleFrame}\n${MOTION_SEEN_CSS}\n@layer plitzi-builder-runtime{${siteAddressesInCss(siteOrigin, own)}}`;
+  }, [settings?.customCss, styleCache, variablesParsed, siteOrigin]);
 
   const { components } = use(ComponentContext);
   const Plugin = useMemo(() => {
