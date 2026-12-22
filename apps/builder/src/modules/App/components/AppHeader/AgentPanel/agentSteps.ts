@@ -1,3 +1,9 @@
+/** Where a line's words name the space: drawn apart from the words around it, written in what is copied. */
+export const SPACE_NAME = '{space}';
+
+/** The words as they are copied, the space named in them. */
+export const withSpaceName = (words: string, name: string): string => words.split(SPACE_NAME).join(name);
+
 /** One step of a line done in several places — a terminal, the agent, the browser: what to do, and what to type. */
 export type AgentStep = { say: string; code?: string };
 
@@ -14,8 +20,11 @@ export type AgentLine = {
   steps?: AgentStep[];
 };
 
-/** One way of working with an agent: what is set up once, and what to tell it as the work goes. */
-export type AgentWay = { setup: AgentLine[]; prompts: AgentLine[] };
+/**
+ * One way of working with an agent: what is set up once, step by step — or in one go some other way, no step of those
+ * (`instead`) —, and what to tell it as the work goes.
+ */
+export type AgentWay = { setup: AgentLine[]; instead?: AgentLine; prompts: AgentLine[] };
 
 /** The space the lines are written for, and where this deployment's MCP server answers — none where it runs none. */
 export type AgentSpace = { name: string; permanentUrl: string; mcpServer?: string };
@@ -72,9 +81,9 @@ export const AGENTS = [
 export type AgentId = (typeof AGENTS)[number]['id'];
 
 /** Signing in, step by step: where each thing is typed, and the browser where the space is chosen. */
-const signInSteps = (agent: (typeof AGENTS)[number], name: string): AgentStep[] => {
+const signInSteps = (agent: (typeof AGENTS)[number]): AgentStep[] => {
   const { signIn } = agent;
-  const browser = { say: `Plitzi opens in your browser: sign in, and choose ${name}.` };
+  const browser = { say: `Plitzi opens in your browser: sign in, and choose ${SPACE_NAME}.` };
   if ('terminal' in signIn) {
     return [{ say: 'In a terminal:', code: signIn.terminal }, browser];
   }
@@ -106,7 +115,7 @@ export const isAgentId = (value: unknown): value is AgentId => AGENTS.some(agent
  * pull.
  */
 export const agentSteps = (
-  { name, permanentUrl, mcpServer }: AgentSpace,
+  { permanentUrl, mcpServer }: Omit<AgentSpace, 'name'>,
   agentId: AgentId
 ): { collaborator?: AgentWay; local: AgentWay } => {
   const agent = AGENTS.find(each => each.id === agentId) ?? AGENTS[0];
@@ -130,31 +139,29 @@ export const agentSteps = (
             },
             {
               id: 'login',
-              label: `Sign in, and choose ${name}`,
+              label: `Sign in, and choose ${SPACE_NAME}`,
               text: 'terminal' in agent.signIn ? agent.signIn.terminal : agent.signIn.type,
               kind: 'steps',
-              steps: signInSteps(agent, name),
-              note: `It only sees ${name}. To use another space, sign out of ${SERVER} in ${agent.label} and sign in again.`
-            },
-            ...(agent.id === 'claude'
-              ? [
-                  {
-                    id: 'claude-app',
-                    label: 'Or in the Claude app',
-                    text: mcpServer,
-                    kind: 'command' as const,
-                    note: `Go to Settings → Connectors → Add custom connector and enter this address. When you connect, sign in to Plitzi and choose ${name}.`
-                  }
-                ]
-              : [])
+              steps: signInSteps(agent),
+              note: `It only sees ${SPACE_NAME}. To use another space, sign out of ${SERVER} in ${agent.label} and sign in again.`
+            }
           ],
+          ...(agent.id === 'claude' && {
+            instead: {
+              id: 'claude-app',
+              label: 'Connect the Claude app',
+              text: mcpServer,
+              kind: 'command',
+              note: `Go to Settings → Connectors → Add custom connector and enter this address. When you connect, sign in to Plitzi and choose ${SPACE_NAME}.`
+            }
+          }),
           prompts: [
             {
               id: 'join',
               label: 'To start',
               kind: 'prompt',
               text:
-                `Open my Plitzi space "${name}" with the ${SERVER} tools and tell me what its pages are. I am in its ` +
+                `Open my Plitzi space "${SPACE_NAME}" with the ${SERVER} tools and tell me what its pages are. I am in its ` +
                 'builder, and I see each change you make as you make it. If you cannot see it, say so and do not pick ' +
                 'another: I sign in again and choose it.'
             },
@@ -183,7 +190,7 @@ export const agentSteps = (
           label: 'Bring this space to your computer and start it',
           text: `${create} && cd ${folder} && plitzi space use && npm run start:dev`,
           kind: 'command',
-          note: `plitzi space use asks in the browser which space the CLI should use. Choose ${name}, so that your work is sent here.`
+          note: `plitzi space use asks in the browser which space the CLI should use. Choose ${SPACE_NAME}, so that your work is sent here.`
         },
         {
           id: 'start',
@@ -198,12 +205,12 @@ export const agentSteps = (
       prompts: [
         {
           id: 'all',
-          label: 'Or do all of it from an empty folder',
+          label: 'Do all of it from an empty folder',
           kind: 'prompt',
           text:
-            `Use the Plitzi CLI to work on my Plitzi space "${name}" on this computer: install it if it is missing ` +
+            `Use the Plitzi CLI to work on my Plitzi space "${SPACE_NAME}" on this computer: install it if it is missing ` +
             '(npm install -g @plitzi/cli), sign me in with plitzi login, bring the space here with ' +
-            `${create}, connect the CLI to it with plitzi space use (I choose ${name} in the browser), start it with ` +
+            `${create}, connect the CLI to it with plitzi space use (I choose ${SPACE_NAME} in the browser), start it with ` +
             `npm run start:dev in ${folder}/ and tell me the address it serves. Then read ${folder}/${guide}.`
         },
         {

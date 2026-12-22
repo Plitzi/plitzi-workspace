@@ -109,6 +109,8 @@
 - **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
   bucket of yours. **Settings → Storage** says how much of the plan they take and on what, warns before it is full, and
   removes old versions and what nothing loads any more, saying first what that frees.
+- **The Agent panel numbers its steps right**: the Claude app is another way of connecting, not a third step; what is done
+  inside a step goes by letter, and the space's name stands out wherever it is said.
 - **A CDN's buckets have no visibility to choose**: they serve the space's images, videos, files and plugins.
 - **An edit is saved on the element it was made on**: typed and followed at once by a click on another element, it was
   written over that one. Only what was changed is saved, so what somebody else changed of the element stays.

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { AGENTS, agentSteps } from './agentSteps';
+import { AGENTS, agentSteps, withSpaceName } from './agentSteps';
 
 import type { AgentId } from './agentSteps';
 
-const SPACE = { name: 'Ceniza', permanentUrl: 'ceniza', mcpServer: 'https://mcp-dev.plitzi.com/mcp' };
+const SPACE = { permanentUrl: 'ceniza', mcpServer: 'https://mcp-dev.plitzi.com/mcp' };
 
 const stepsFor = (agent: AgentId) => {
   const { collaborator, local } = agentSteps(SPACE, agent);
@@ -40,9 +40,9 @@ describe('agentSteps', () => {
       gemini: '/mcp auth plitzi',
       codex: 'codex mcp login plitzi'
     });
-    expect(signedIn.claude?.label).toBe('Sign in, and choose Ceniza');
-    expect(signedIn.gemini?.steps?.at(-1)?.say).toBe('Plitzi opens in your browser: sign in, and choose Ceniza.');
-    expect(signedIn.gemini?.note).toContain('It only sees Ceniza');
+    expect(signedIn.claude?.label).toBe('Sign in, and choose {space}');
+    expect(signedIn.gemini?.steps?.at(-1)?.say).toBe('Plitzi opens in your browser: sign in, and choose {space}.');
+    expect(signedIn.gemini?.note).toContain('It only sees {space}');
   });
 
   // `/mcp` alone says nothing: it is typed inside a session of the agent, which has to be started — anew, for Claude.
@@ -50,7 +50,7 @@ describe('agentSteps', () => {
     expect(stepsFor('claude').collaborator.setup.find(line => line.id === 'login')?.steps).toEqual([
       { say: 'Start a new Claude Code session — a session that is already open will not see Plitzi:', code: 'claude' },
       { say: 'Inside it, type this, pick plitzi, then Authenticate:', code: '/mcp' },
-      { say: 'Plitzi opens in your browser: sign in, and choose Ceniza.' }
+      { say: 'Plitzi opens in your browser: sign in, and choose {space}.' }
     ]);
     expect(stepsFor('codex').collaborator.setup.find(line => line.id === 'login')?.steps?.[0]).toEqual({
       say: 'In a terminal:',
@@ -59,8 +59,18 @@ describe('agentSteps', () => {
   });
 
   it('offers the Claude app’s connector beside Claude Code alone', () => {
-    expect(stepsFor('claude').collaborator.setup.map(line => line.id)).toEqual(['add', 'login', 'claude-app']);
-    expect(stepsFor('gemini').collaborator.setup.map(line => line.id)).toEqual(['add', 'login']);
+    expect(stepsFor('claude').collaborator.instead?.id).toBe('claude-app');
+    expect(stepsFor('gemini').collaborator.instead).toBeUndefined();
+    // Another way of doing the steps is not one more of them.
+    AGENTS.forEach(({ id }) => {
+      expect(stepsFor(id).collaborator.setup.map(line => line.id)).toEqual(['add', 'login']);
+    });
+  });
+
+  it('names the space in what is copied', () => {
+    const start = stepsFor('claude').collaborator.prompts.find(line => line.id === 'join')?.text ?? '';
+
+    expect(withSpaceName(start, 'Ceniza')).toContain('Open my Plitzi space "Ceniza" with the plitzi tools');
   });
 
   it('takes the space out by its address into a folder of that name, every choice of create said', () => {
@@ -85,7 +95,7 @@ describe('agentSteps', () => {
   });
 
   it('offers the computer alone where the deployment runs no MCP server', () => {
-    const none = agentSteps({ name: 'Ceniza', permanentUrl: 'ceniza' }, 'claude');
+    const none = agentSteps({ permanentUrl: 'ceniza' }, 'claude');
 
     expect(none.collaborator).toBeUndefined();
     expect(none.local.setup.length).toBe(3);

@@ -4,9 +4,10 @@ import { useCallback, useState } from 'react';
 
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 
-import { AGENTS, agentSteps, isAgentId } from './agentSteps';
+import { AGENTS, agentSteps, isAgentId, SPACE_NAME } from './agentSteps';
 import AgentLine from './components/AgentLine';
 import AgentSettings from './components/AgentSettings';
+import SpaceNamed from './components/SpaceNamed';
 import { keepChoice, readChoice, TABS, WAYS } from './helpers';
 
 import type { AgentSpace } from './agentSteps';
@@ -82,7 +83,8 @@ const AgentPanel = (space: AgentSpace) => {
         <div className="flex min-w-0 grow flex-col">
           <span className="text-ui-fg text-sm font-semibold">{settingsOpen ? 'Agent settings' : 'AI agent'}</span>
           <span className="text-ui-fg-subtle truncate text-xs">
-            {settingsOpen ? 'How any agent’s changes appear here' : `On ${space.name}`}
+            {settingsOpen && 'How any agent’s changes appear here'}
+            {!settingsOpen && <SpaceNamed words={`On ${SPACE_NAME}`} name={space.name} />}
           </span>
         </div>
         {!settingsOpen && (
@@ -141,14 +143,27 @@ const AgentPanel = (space: AgentSpace) => {
               label="Set it up, or see what to tell it"
             />
             {choice.tab === 'setup' &&
-              steps.setup.map((line, index) => <AgentLine key={line.id} line={line} step={index + 1} />)}
+              steps.setup.map((line, index) => (
+                <AgentLine key={line.id} line={line} space={space.name} step={index + 1} />
+              ))}
+            {choice.tab === 'setup' && steps.instead && (
+              <>
+                <div className="text-ui-fg-subtle flex items-center gap-3 text-[11px]">
+                  <span className="border-ui-line grow border-t" />
+                  or, instead of these steps
+                  <span className="border-ui-line grow border-t" />
+                </div>
+                <AgentLine line={steps.instead} space={space.name} />
+              </>
+            )}
             {choice.tab === 'setup' && way === 'local' && (
               <span className="text-ui-fg-subtle text-[11px] leading-snug">
                 Use one way at a time: while the space is out as a project, any change made here or over MCP means it
                 has to pull before it can push.
               </span>
             )}
-            {choice.tab === 'prompts' && steps.prompts.map(line => <AgentLine key={line.id} line={line} />)}
+            {choice.tab === 'prompts' &&
+              steps.prompts.map(line => <AgentLine key={line.id} line={line} space={space.name} />)}
           </div>
         </>
       )}

@@ -32,6 +32,21 @@ describe('AgentPanel', () => {
     expect(screen.queryByText(/gemini mcp add/)).toBeNull();
   });
 
+  it('numbers the steps alone, by letter inside one, and sets the space’s name apart', () => {
+    render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
+
+    expect(screen.getAllByText(/^\d+$/).map(each => each.textContent)).toEqual(['1', '2']);
+    expect(screen.getAllByText(/^[a-z]\.$/).map(each => each.textContent)).toEqual(['a.', 'b.', 'c.']);
+    expect(screen.getByText('or, instead of these steps')).toBeTruthy();
+
+    const named = screen.getAllByText('Ceniza');
+    expect(named.length).toBeGreaterThan(3);
+    named.forEach(each => {
+      expect(each.tagName).toBe('STRONG');
+    });
+    expect(screen.queryByText(/\{space\}/)).toBeNull();
+  });
+
   it('turns to the computer’s project, and keeps the agent, the way and the tab for the next time it opens', () => {
     const { unmount } = render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
     chooseAgent('opencode');
