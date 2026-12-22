@@ -13,7 +13,6 @@ export const cdnAccountShape = {
 export const cdnBucketShape = {
   bucketName: z.string().min(2).max(255),
   region: z.string().optional(),
-  visibility: z.enum(['public', 'private']),
   domain: z.string().optional()
 };
 
@@ -28,19 +27,19 @@ export const checkCdnAccount = (
 };
 
 /**
- * What a bucket needs beyond its shape: an S3 bucket lives in a region of its own, and a public bucket is read at its
- * domain — a private one has none: only Plitzi reads it, with the CDN's credential.
+ * What a bucket needs beyond its shape: an S3 bucket lives in a region of its own, and its files are read at its
+ * domain.
  */
 export const checkCdnBucket = (
   provider: 's3' | 'r2',
-  { region, visibility, domain }: { region?: string; visibility: 'public' | 'private'; domain?: string },
+  { region, domain }: { region?: string; domain?: string },
   ctx: RefinementCtx
 ): void => {
   if (provider === 's3' && (region?.trim().length ?? 0) < 2) {
     ctx.addIssue({ code: 'custom', path: ['region'], message: 'An S3 bucket needs its region' });
   }
 
-  if (visibility === 'public' && (domain?.trim().length ?? 0) < 2) {
-    ctx.addIssue({ code: 'custom', path: ['domain'], message: 'A public bucket needs its domain' });
+  if ((domain?.trim().length ?? 0) < 2) {
+    ctx.addIssue({ code: 'custom', path: ['domain'], message: 'A bucket needs its domain' });
   }
 };

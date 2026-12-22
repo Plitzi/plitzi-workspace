@@ -131,12 +131,14 @@ export type FunctionsDraft = {
 };
 
 /**
- * Why nothing was saved: `version`, the draft moved on since the copy this save started from; `storage`, the space has
- * no private bucket to keep server code in (the error says how to add one); `runner`, no functions runner answered to
+ * Why nothing was saved: `version`, the draft moved on since the copy this save started from; `storage`, Plitzi's
+ * storage does not take it — the plan has none, it is full, it is out of reach or it did not answer (the error says which); `runner`, no functions runner answered to
  * read the code — the platform's failure, never the code's, so saving the same files again later is the fix.
  */
 export type FunctionsRefusal =
-  { status: 409; error: string; limit: 'version' | 'storage' } | { status: 503; error: string; limit: 'runner' };
+  | { status: 409; error: string; limit: 'version' }
+  | { status: 402 | 409 | 503; error: string; limit: 'storage' }
+  | { status: 503; error: string; limit: 'runner' };
 
 export type FunctionsSaveResult =
   | { ok: true; version: string; manifest: FunctionsManifest }

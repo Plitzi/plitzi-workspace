@@ -36,8 +36,6 @@ export interface UploadPluginOptions extends AccountOptions, DryRunOptions {
 export interface Bucket {
   identifier: string;
   name: string;
-  /** A private bucket has no public address: it keeps the space's server code, and no page could load a plugin from it. */
-  visibility: 'public' | 'private';
   domain: string;
 }
 
@@ -48,7 +46,7 @@ export interface Cdn {
   buckets: Bucket[];
 }
 
-/** Where a plugin can go: a public bucket of one of the space's CDNs. */
+/** Where a plugin can go: a bucket of one of the space's CDNs. */
 export interface Target {
   cdn: Cdn;
   bucket: Bucket;
@@ -143,8 +141,7 @@ const manifestOf = (zip: Uint8Array): Manifest | undefined => {
 };
 
 /**
- * The public bucket a plugin goes in — the one `--cdn` and `--bucket` name, the only one there is, or the one picked.
- * A private bucket keeps server code and has no public address, so it is never one.
+ * The bucket a plugin goes in — the one `--cdn` and `--bucket` name, the only one there is, or the one picked.
  */
 export const chooseTarget = async (
   cdns: Cdn[],
@@ -157,22 +154,13 @@ export const chooseTarget = async (
     return undefined;
   }
 
-  const candidates = cdns
+  const targets = cdns
     .filter(cdn => !givenCdn || cdn.identifier === givenCdn)
     .flatMap(cdn => cdn.buckets.map(bucket => ({ cdn, bucket })));
   if (givenBucket) {
-    const named = candidates.find(({ bucket }) => bucket.identifier === givenBucket);
+    const named = targets.find(({ bucket }) => bucket.identifier === givenBucket);
     if (!named) {
       fail('missing', `${spaceName} has no bucket "${givenBucket}"${givenCdn ? ` in the CDN "${givenCdn}"` : ''}.`);
-
-      return undefined;
-    }
-
-    if (named.bucket.visibility === 'private') {
-      fail(
-        'not-allowed',
-        `"${givenBucket}" is a private bucket: it has no public address, so no page could load a plugin from it.`
-      );
 
       return undefined;
     }
@@ -180,11 +168,10 @@ export const chooseTarget = async (
     return named;
   }
 
-  const targets = candidates.filter(({ bucket }) => bucket.visibility === 'public');
   if (targets.length === 0) {
     fail(
       'missing',
-      `${spaceName} has no public bucket to put a plugin in. Add one to a CDN in the builder, under Resources.`
+      `${spaceName} has no bucket to put a plugin in. Add a CDN with one in the builder, under Assets → Files.`
     );
 
     return undefined;
@@ -201,7 +188,7 @@ export const chooseTarget = async (
         {
           flag: '--bucket',
           choices: targets.map(({ bucket }) => bucket.identifier),
-          question: `Which of ${spaceName}'s public buckets does the plugin go in? (narrow with --cdn)`
+          question: `Which of ${spaceName}'s buckets does the plugin go in? (narrow with --cdn)`
         }
       ],
       'plitzi plugin upload stopped before uploading anything: which bucket serves the plugin is a choice'
@@ -214,7 +201,7 @@ export const chooseTarget = async (
   try {
     return await askPick(
       rl,
-      `Which of ${spaceName}'s public buckets does the plugin go in?`,
+      `Which of ${spaceName}'s buckets does the plugin go in?`,
       targets.map(target => ({
         label: `${target.cdn.name} — ${target.bucket.name} ${chalk.dim(`${target.bucket.identifier} · ${target.bucket.domain}`)}`,
         value: target

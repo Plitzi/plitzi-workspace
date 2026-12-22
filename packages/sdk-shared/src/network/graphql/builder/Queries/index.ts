@@ -41,6 +41,8 @@ import SpaceSecurityQuery from './Space/SpaceSecurityQuery';
 import SpaceShareImageQuery from './Space/SpaceShareImageQuery';
 import SpaceSinceLastLookedQuery from './Space/SpaceSinceLastLookedQuery';
 import SpaceSnapshotsQuery from './Space/SpaceSnapshotsQuery';
+import SpaceStorageItemsQuery from './Space/SpaceStorageItemsQuery';
+import SpaceStorageQuery from './Space/SpaceStorageQuery';
 import SpaceTargetsQuery from './Space/SpaceTargetsQuery';
 import SpaceTeamMetricsQuery from './Space/SpaceTeamMetricsQuery';
 import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
@@ -95,6 +97,8 @@ import type { TSpaceSecurityQuery } from './Space/SpaceSecurityQuery';
 import type { TSpaceShareImageQuery } from './Space/SpaceShareImageQuery';
 import type { TSpaceSinceLastLookedQuery } from './Space/SpaceSinceLastLookedQuery';
 import type { TSpaceSnapshotsQuery } from './Space/SpaceSnapshotsQuery';
+import type { TSpaceStorageItemsQuery } from './Space/SpaceStorageItemsQuery';
+import type { TSpaceStorageQuery } from './Space/SpaceStorageQuery';
 import type { TSpaceTargetsQuery } from './Space/SpaceTargetsQuery';
 import type { TSpaceTeamMetricsQuery } from './Space/SpaceTeamMetricsQuery';
 import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
@@ -165,6 +169,8 @@ export type BuilderQueriesMap = {
   SpaceMaintenance: TSpaceMaintenanceQuery;
   SpaceTargets: TSpaceTargetsQuery;
   SpaceSecurity: TSpaceSecurityQuery;
+  SpaceStorage: TSpaceStorageQuery;
+  SpaceStorageItems: TSpaceStorageItemsQuery;
   SpaceScheduledPublishes: TSpaceScheduledPublishesQuery;
   SpacePublishCheck: TSpacePublishCheckQuery;
   SpaceDeployDetail: TSpaceDeployDetailQuery;
@@ -221,6 +227,8 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceMaintenance: SpaceMaintenanceQuery,
   SpaceTargets: SpaceTargetsQuery,
   SpaceSecurity: SpaceSecurityQuery,
+  SpaceStorage: SpaceStorageQuery,
+  SpaceStorageItems: SpaceStorageItemsQuery,
   SpaceScheduledPublishes: SpaceScheduledPublishesQuery,
   SpacePublishCheck: SpacePublishCheckQuery,
   SpaceDeployDetail: SpaceDeployDetailQuery,

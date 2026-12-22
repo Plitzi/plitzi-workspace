@@ -1,12 +1,11 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
+import Form, { useForm } from '@plitzi/plitzi-ui/Form';
 import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
 import CdnBucketFields from './CdnBucketFields';
 import { cdnBucketShape, checkCdnBucket } from './cdnSchemas';
 
-import type { CdnVisibility } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
 
 const bucketFormSchemaFor = (provider: 's3' | 'r2') =>
@@ -22,7 +21,6 @@ export type ResourceCdnBucketFormProps = {
   name?: string;
   bucketName?: string;
   region?: string;
-  visibility?: CdnVisibility;
   domain?: string;
   /** What its button does, in words: making one, or saving the one there is. */
   submitLabel?: string;
@@ -36,15 +34,13 @@ const ResourceCdnBucketForm = ({
   name = '',
   bucketName = '',
   region = '',
-  visibility = 'public',
   domain = '',
   submitLabel = 'Add bucket',
   onSubmit,
   onClose
 }: ResourceCdnBucketFormProps) => {
   const schema = useMemo(() => bucketFormSchemaFor(provider), [provider]);
-  const form = useForm({ defaultValues: { name, bucketName, region, visibility, domain }, config: { schema } });
-  const watchVisibility = useFormWatch(form.formMethods, 'visibility');
+  const form = useForm({ defaultValues: { name, bucketName, region, domain }, config: { schema } });
 
   const handleSubmitInternal = useCallback(
     (values: ResourceCdnBucketFormValues) => onSubmit?.(undefined, values),
@@ -55,7 +51,7 @@ const ResourceCdnBucketForm = ({
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
         <Form.Input name="name" label="Name (defaults to the bucket’s)" size="xs" />
-        <CdnBucketFields provider={provider} visibility={watchVisibility} />
+        <CdnBucketFields provider={provider} />
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm" intent="secondary">

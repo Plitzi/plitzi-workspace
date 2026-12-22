@@ -45,7 +45,7 @@ export interface FakePlatform {
     identifier: string;
     name: string;
     provider: string;
-    buckets: { identifier: string; name: string; visibility: 'public' | 'private'; domain: string }[];
+    buckets: { identifier: string; name: string; domain: string }[];
   }[];
   /** Access tokens the platform accepts; emptied to have it answer 401. */
   valid: Set<string>;
@@ -57,8 +57,8 @@ export interface FakePlatform {
   expiresIn: number;
   /** Space 3's functions draft: saved whole, a new version each time; a file containing `BROKEN` does not build. */
   functions: { files: Record<string, string>; version: string };
-  /** Space 3 has no private bucket: a push of the functions is refused for storage, as the platform does (409, `storage`). */
-  noPrivateBucket: boolean;
+  /** Space 3's storage is full: a push of the functions is refused, as the platform does (402, `storage`). */
+  storageFull: boolean;
   /** Every task tried, with its params. */
   tried: { task: string; params: unknown }[];
   /** Space 3's data — its files' text by path — and which copy of it this is. */
@@ -230,10 +230,10 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         const broken = Object.entries(sent.files).find(([, text]) => text.includes('BROKEN'));
         if (sent.base !== undefined && sent.base !== platform.functions.version) {
           json(res, 409, { ok: false, refusal: { status: 409, error: 'moved on', limit: 'version' } });
-        } else if (platform.noPrivateBucket) {
-          json(res, 409, {
+        } else if (platform.storageFull) {
+          json(res, 402, {
             ok: false,
-            refusal: { status: 409, error: 'This space has no private bucket', limit: 'storage' }
+            refusal: { status: 402, error: 'The storage of this space is full', limit: 'storage' }
           });
         } else if (broken) {
           json(res, 422, { ok: false, problems: [{ file: broken[0], line: 2, message: 'Expected ";"' }] });
@@ -579,10 +579,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         identifier: 'cdn-main',
         name: 'Main',
         provider: 'r2',
-        buckets: [
-          { identifier: 'main-files', name: 'Files', visibility: 'public', domain: 'https://cdn.example.com' },
-          { identifier: 'main-code', name: 'Code', visibility: 'private', domain: '' }
-        ]
+        buckets: [{ identifier: 'main-files', name: 'Files', domain: 'https://cdn.example.com' }]
       }
     ],
     valid: new Set(),
@@ -590,7 +587,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     renewable: new Set(),
     expiresIn: 3600,
     functions: { files: {}, version: 'v0' },
-    noPrivateBucket: false,
+    storageFull: false,
     data: { files: {}, version: 'd0' },
     assets: {},
     tried: [],

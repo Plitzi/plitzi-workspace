@@ -80,7 +80,7 @@ const ORDER: readonly PushPart[] = ['plugins', 'files', 'functions', 'data', 'ru
 export interface PushOptions extends AccountOptions, DryRunOptions {
   /** Replace the space's draft even when it moved on since the project last had it, or holds work of its own. */
   force?: boolean;
-  /** Which of the space's CDNs a plugin goes to, and which public bucket: asked for when there are several. */
+  /** Which of the space's CDNs a plugin goes to, and which bucket: asked for when there are several. */
   cdn?: string;
   bucket?: string;
 }

@@ -14,7 +14,7 @@ const snippetFormSchema = z.object({
   target: z.string().min(1)
 });
 
-/** What the form answers: the snippet, and the public bucket of which CDN it goes in. */
+/** What the form answers: the snippet, and the bucket of which CDN it goes in. */
 export type SnippetFormValues = {
   name: string;
   description?: string;
@@ -32,15 +32,13 @@ export type SnippetFormProps = {
 /** A snippet's place, as the select carries it: the CDN and the bucket, which no identifier contains the separator of. */
 const SEPARATOR = '::';
 
-/** Where a snippet can go: every public bucket of the space's CDNs — a private one keeps server code and serves nothing. */
+/** Where a snippet can go: every bucket of the space's CDNs. */
 const targetsOf = (cdns: Cdn[]) =>
   cdns.flatMap(cdn =>
-    cdn.buckets
-      .filter(bucket => bucket.visibility === 'public')
-      .map(bucket => ({
-        value: `${cdn.identifier}${SEPARATOR}${bucket.identifier}`,
-        label: cdn.buckets.length > 1 ? `${cdn.name} — ${bucket.name}` : cdn.name
-      }))
+    cdn.buckets.map(bucket => ({
+      value: `${cdn.identifier}${SEPARATOR}${bucket.identifier}`,
+      label: cdn.buckets.length > 1 ? `${cdn.name} — ${bucket.name}` : cdn.name
+    }))
   );
 
 const SnippetForm = ({ name = 'New snippet', description = '', onSubmit, onClose }: SnippetFormProps) => {

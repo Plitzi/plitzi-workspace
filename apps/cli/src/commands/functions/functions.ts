@@ -284,7 +284,7 @@ export const pushFunctionsOf = async (
     return 'failed';
   }
 
-  // A 409 is also a space with no private bucket for its code (`limit: 'storage'`): only `version` is a newer copy.
+  // A 409 is also a server with no storage for its code (`limit: 'storage'`): only `version` is a newer copy.
   if (reply.status === 409 && reply.data.refusal?.limit === 'version') {
     fail(
       'changed-since',

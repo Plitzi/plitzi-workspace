@@ -68,7 +68,7 @@ export const registerSpace = (space: Command): void => {
     )
     .option('-f, --force', 'Replace the space’s draft even when it changed since, or holds work this project never had')
     .option('--cdn <identifier>', 'Which of the space’s CDNs a plugin goes to, when it has several')
-    .option('--bucket <identifier>', 'Which public bucket a plugin goes in, when there are several')
+    .option('--bucket <identifier>', 'Which bucket a plugin goes in, when there are several')
     .option(...API_OPTION)
     .option(...DRY_RUN_OPTION)
     .action((parts: string[], options: PushOptions) => push(parts, options));

@@ -79,7 +79,7 @@ What a function cannot be — Node packages, a connection held open, state acros
   run at its size. `runtime vars set NAME` reads the value from stdin (`printf %s "$V" | …`), never echo it in a command
   line; `vars unset NAME` removes one.
 - `runtime size small|medium|large`, `stop`, `start` — the draft's unless `--environment` names a published one.
-- It needs a plan that includes runtimes and a private bucket on the space's CDN; a refusal says which is missing.
+- It needs a plan that includes runtimes, with room in its storage; a refusal says which is missing.
 
 ## The person's backend: a CMS, their SSO, their API or database
 

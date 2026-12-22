@@ -1,16 +1,9 @@
 import type { ResourceDirectory } from './ResourcesList';
-import type { CdnVisibility, Resource } from '@plitzi/sdk-shared';
+import type { Resource } from '@plitzi/sdk-shared';
 
 const defaultFolderName = 'All resources';
 
-/** A private bucket's server code — the space's functions and runtime — kept by saves and pushes, not by hand. */
-const serverCodeFolderName = 'Server code';
-
 const sortDirectories = (a: ResourceDirectory, b: ResourceDirectory) => {
-  if (a.name === serverCodeFolderName || b.name === serverCodeFolderName) {
-    return a.name === serverCodeFolderName ? 1 : -1;
-  }
-
   if (a.name === defaultFolderName) {
     return -1;
   }
@@ -38,23 +31,21 @@ const sortDirectories = (a: ResourceDirectory, b: ResourceDirectory) => {
   return a.name.localeCompare(b.name);
 };
 
-/** A private bucket takes no upload, so it opens on its server code alone; a public one on where uploads go. */
-const foldersShownFor = (visibility: CdnVisibility): { [key: string]: Resource[] } =>
-  visibility === 'private' ? { [serverCodeFolderName]: [] } : { [defaultFolderName]: [], Snippets: [], Plugins: [] };
-
-/** Plugins, server code and snippets have folders of their own; anything else goes where its path puts it. */
+/** Plugins and snippets have folders of their own; anything else goes where its path puts it. */
 const FOLDER_OF_TYPE: Partial<Record<Resource['type'], string>> = {
   plugin: 'Plugins',
-  server: serverCodeFolderName,
   snippet: 'Snippets'
 };
 
 const getDirectories = (
   prefix: string = 'https://cdn.plitzi.com/website/assets/',
-  items: Resource[] = [],
-  visibility: CdnVisibility = 'public'
+  items: Resource[] = []
 ): ResourceDirectory[] => {
-  const directoriesMap = new Map(Object.entries(foldersShownFor(visibility)));
+  const directoriesMap = new Map<string, Resource[]>([
+    [defaultFolderName, []],
+    ['Snippets', []],
+    ['Plugins', []]
+  ]);
   const addTo = (folder: string, item: Resource): void => {
     directoriesMap.set(folder, [...(directoriesMap.get(folder) ?? []), item]);
   };
@@ -74,12 +65,12 @@ const getDirectories = (
 
   return [...directoriesMap.entries()]
     .map(([name, items]) => {
-      const isDefault = [defaultFolderName, 'Plugins', 'Snippets', serverCodeFolderName].includes(name);
+      const isDefault = [defaultFolderName, 'Plugins', 'Snippets'].includes(name);
 
       return {
         name,
         items,
-        canDrop: !['Plugins', 'Snippets', serverCodeFolderName].includes(name),
+        canDrop: !['Plugins', 'Snippets'].includes(name),
         canRemove: !isDefault,
         isDefault
       };

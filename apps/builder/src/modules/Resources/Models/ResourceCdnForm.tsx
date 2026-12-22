@@ -30,13 +30,11 @@ const ResourceCdnForm = ({ onSubmit, onClose }: ResourceCdnFormProps) => {
       endpoint: '',
       bucketName: '',
       region: '',
-      visibility: 'public' as const,
       domain: ''
     },
     config: { schema: resourceCdnFormSchema }
   });
   const provider = useFormWatch(form.formMethods, 'provider');
-  const visibility = useFormWatch(form.formMethods, 'visibility');
 
   const handleChangeProvider = useCallback(() => {
     form.formMethods.setValue('endpoint', '');
@@ -53,7 +51,7 @@ const ResourceCdnForm = ({ onSubmit, onClose }: ResourceCdnFormProps) => {
       <Form.Body>
         <CdnAccountFields provider={provider} onChangeProvider={handleChangeProvider} />
         <p className="text-ui-fg-muted text-xs font-semibold">Its first bucket</p>
-        <CdnBucketFields provider={provider} visibility={visibility} />
+        <CdnBucketFields provider={provider} />
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm" intent="secondary">

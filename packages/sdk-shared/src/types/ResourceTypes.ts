@@ -1,8 +1,7 @@
 import type { PluginManifest } from './PluginTypes';
 import type { SpaceCredential } from './SpaceTypes';
 
-/** `server`: a file of the space's server code — its functions or runtime — in a private bucket. */
-export type ResourceType = 'image' | 'video' | 'document' | 'application' | 'plugin' | 'snippet' | 'server';
+export type ResourceType = 'image' | 'video' | 'document' | 'application' | 'plugin' | 'snippet';
 
 export type Resource =
   | {
@@ -14,8 +13,6 @@ export type Resource =
       path: string;
       type: Exclude<ResourceType, 'plugin'>;
       size: number;
-      /** For server code, the versions of the space that run it (`draft`, `production r3`); it cannot be removed while any do. */
-      usedBy: string[];
     }
   | {
       id: string;
@@ -26,7 +23,6 @@ export type Resource =
       type: 'plugin';
       size: number;
       metadata: PluginManifest;
-      usedBy: string[];
     };
 
 export type ResourceWithFile = Resource & { file: File };
@@ -37,13 +33,7 @@ export type ResourceFile = File & {
   metadata?: PluginManifest;
 };
 
-/**
- * Who may read a bucket's files. `public`: anybody, at its domain — plugins, images, snippets. `private`: only the
- * platform, with its CDN's credential — the space's server code. A private bucket has no domain.
- */
-export type CdnVisibility = 'public' | 'private';
-
-/** One bucket of a CDN, with its own configuration. */
+/** One bucket of a CDN, with its own configuration: anybody reads its files — plugins, images, snippets — at its domain. */
 export type CdnBucket = {
   identifier: string;
   name: string;
@@ -51,8 +41,7 @@ export type CdnBucket = {
   bucketName: string;
   /** An S3 bucket's own region; `auto` on R2. */
   region: string;
-  visibility: CdnVisibility;
-  /** Where a public bucket's files are served; empty for a private one. */
+  /** Where its files are served. */
   domain: string;
 };
 

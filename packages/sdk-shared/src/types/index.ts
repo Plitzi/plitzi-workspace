@@ -17,6 +17,7 @@ export * from './JobTypes';
 export * from './RealtimeTypes';
 export * from './ComponentTypes';
 export * from './StateTypes';
+export * from './StorageTypes';
 export * from './CommonTypes';
 export * from './AuthTypes';
 export * from './ResourceTypes';

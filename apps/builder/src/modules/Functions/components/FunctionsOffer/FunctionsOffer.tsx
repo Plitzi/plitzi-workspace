@@ -10,8 +10,8 @@ export type FunctionsOfferProps = {
 };
 
 /**
- * The functions the space's template brought, offered to install: a space made from a template has no private bucket to
- * keep server code on at first, so they wait here until it has one. Installing saves them as the space's own.
+ * The functions the space's template brought, offered to install: a space made from a template may be on a plan
+ * that keeps no server code, so they wait here until it can. Installing saves them as the space's own.
  */
 const FunctionsOffer = ({ template, isInstalling = false, onInstall }: FunctionsOfferProps) => (
   <div className="mx-auto w-full max-w-5xl px-6 py-6 2xl:max-w-7xl">
@@ -21,7 +21,7 @@ const FunctionsOffer = ({ template, isInstalling = false, onInstall }: Functions
       description={
         <>
           <b>{template}</b>, the template of this space, comes with its own functions. Install them to run them here.
-          They are stored in the space’s private bucket: if there is none, add one first in Assets → Files.
+          Plitzi keeps them with your space, which needs a paid plan.
         </>
       }
       action={

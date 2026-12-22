@@ -2,8 +2,7 @@ import clsx from 'clsx';
 import { useMemo } from 'react';
 
 import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
-
-import { formatBytes } from './helpers';
+import { formatBytes } from '@pmodules/App/helpers/bytes';
 
 export type ContentPluginProps = {
   className?: string;

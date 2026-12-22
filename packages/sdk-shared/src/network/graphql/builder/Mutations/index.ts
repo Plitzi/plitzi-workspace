@@ -43,7 +43,6 @@ import SpaceUpdatePageMutation from './Space/pages/SpaceUpdatePageMutation';
 import SpaceAddResourceMutation from './Space/resources/SpaceAddResourceMutation';
 import SpaceMoveResourceMutation from './Space/resources/SpaceMoveResourceMutation';
 import SpaceRemoveResourceMutation from './Space/resources/SpaceRemoveResourceMutation';
-import SpaceRemoveUnusedServerCodeMutation from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
 import SpaceRemoveRuntimeMutation from './Space/runtime/SpaceRemoveRuntimeMutation';
 import SpaceRemoveRuntimeVariableMutation from './Space/runtime/SpaceRemoveRuntimeVariableMutation';
 import SpaceSetRuntimeSizeMutation from './Space/runtime/SpaceSetRuntimeSizeMutation';
@@ -118,6 +117,7 @@ import SpaceWebhookPingMutation from './Space/SpaceWebhookPingMutation';
 import SpaceWebhookRemoveMutation from './Space/SpaceWebhookRemoveMutation';
 import SpaceWebhookTurnSecretMutation from './Space/SpaceWebhookTurnSecretMutation';
 import SpaceWebhookUpdateMutation from './Space/SpaceWebhookUpdateMutation';
+import SpaceCleanStorageMutation from './Space/storage/SpaceCleanStorageMutation';
 import SpaceAddTenantDomainMutation from './Space/tenants/SpaceAddTenantDomainMutation';
 import SpaceCreateTenantMutation from './Space/tenants/SpaceCreateTenantMutation';
 import SpaceDeleteTenantMutation from './Space/tenants/SpaceDeleteTenantMutation';
@@ -191,7 +191,6 @@ import type { TSpaceUpdatePageMutation } from './Space/pages/SpaceUpdatePageMuta
 import type { TSpaceAddResourceMutation } from './Space/resources/SpaceAddResourceMutation';
 import type { TSpaceMoveResourceMutation } from './Space/resources/SpaceMoveResourceMutation';
 import type { TSpaceRemoveResourceMutation } from './Space/resources/SpaceRemoveResourceMutation';
-import type { TSpaceRemoveUnusedServerCodeMutation } from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
 import type { TSetNotificationPrefsMutation } from './Space/SetNotificationPrefsMutation';
 import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
 import type { TSpaceAddDomainMutation } from './Space/SpaceAddDomainMutation';
@@ -250,6 +249,7 @@ import type { TSpaceWebhookPingMutation } from './Space/SpaceWebhookPingMutation
 import type { TSpaceWebhookRemoveMutation } from './Space/SpaceWebhookRemoveMutation';
 import type { TSpaceWebhookTurnSecretMutation } from './Space/SpaceWebhookTurnSecretMutation';
 import type { TSpaceWebhookUpdateMutation } from './Space/SpaceWebhookUpdateMutation';
+import type { TSpaceCleanStorageMutation } from './Space/storage/SpaceCleanStorageMutation';
 import type { TSpaceAddTenantDomainMutation } from './Space/tenants/SpaceAddTenantDomainMutation';
 import type { TSpaceCreateTenantMutation } from './Space/tenants/SpaceCreateTenantMutation';
 import type { TSpaceDeleteTenantMutation } from './Space/tenants/SpaceDeleteTenantMutation';
@@ -293,7 +293,7 @@ export type BuilderMutationsMap = {
   SpaceAddResource: TSpaceAddResourceMutation;
   SpaceMoveResource: TSpaceMoveResourceMutation;
   SpaceRemoveResource: TSpaceRemoveResourceMutation;
-  SpaceRemoveUnusedServerCode: TSpaceRemoveUnusedServerCodeMutation;
+  SpaceCleanStorage: TSpaceCleanStorageMutation;
   SpaceAddCdn: TSpaceAddCdnMutation;
   SpaceUpdateCdn: TSpaceUpdateCdnMutation;
   SpaceSetCdnCredential: TSpaceSetCdnCredentialMutation;
@@ -447,7 +447,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceAddResource: SpaceAddResourceMutation,
   SpaceMoveResource: SpaceMoveResourceMutation,
   SpaceRemoveResource: SpaceRemoveResourceMutation,
-  SpaceRemoveUnusedServerCode: SpaceRemoveUnusedServerCodeMutation,
+  SpaceCleanStorage: SpaceCleanStorageMutation,
   SpaceAddCdn: SpaceAddCdnMutation,
   SpaceUpdateCdn: SpaceUpdateCdnMutation,
   SpaceSetCdnCredential: SpaceSetCdnCredentialMutation,

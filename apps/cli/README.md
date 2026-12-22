@@ -1288,7 +1288,7 @@ sends what changed since the project last had the space — or only the parts na
 in the order that names come before what names them:
 
 1. `plugins` — every plugin whose source changed, packed and uploaded to the space's CDN (`--cdn`/`--bucket` when it
-   has several public buckets);
+   has several buckets);
 2. `files` — each changed file of `public/assets/`, put at the same path under the space's `assets/` on its CDN
    (images, sounds, videos and JSON; any other type is named and stays here);
 3. `functions` — `src/functions/`, built and checked on the platform, refused when the space's moved on since;
@@ -1435,10 +1435,11 @@ up in the live one because of a flag.
 `plugin upload` takes the zip named, or the one `plugin pack` left in the project (the newest, when there are several —
 asked at a terminal). It is checked for its `plugin-manifest.json` before anything is sent. Without a connection, or
 without a space, the browser opens for what is missing, so the first upload is one command too. It goes on one of the
-space's public buckets — `--bucket <identifier>` (narrowed to one CDN with `--cdn <identifier>`), or asked when there
-are several; a private bucket is refused, since no page could load from it — and is installed, as the builder does when
+space's buckets — `--bucket <identifier>` (narrowed to one CDN with `--cdn <identifier>`), or asked when there
+are several — and is installed, as the builder does when
 a zip is dropped under Resources: added, or the plugin already there moved to the new version with its settings kept. The
-source `plugin pack` wrote beside the zip goes up after it, into the space's private bucket.
+source `plugin pack` wrote beside the zip goes up after it, into the space's storage on Plitzi — as its functions, runtime and data do: how much it holds is the
+plan's, and **Settings → Storage** in the builder says what is in it and removes what is no longer wanted.
 
 `--api` (or `PLITZI_API_URL`) points it at another platform, a self-hosted or local one; the CLI trusts the
 certificate authorities the system trusts, as the browser beside it does.

@@ -67,9 +67,10 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
         ? cdns
             .filter(cdn => cdn.provider === signIn.cdn)
             .flatMap(cdn =>
-              cdn.buckets
-                .filter(each => each.visibility === 'public')
-                .map(each => ({ value: `${cdn.identifier}/${each.identifier}`, label: `${cdn.name} · ${each.name}` }))
+              cdn.buckets.map(each => ({
+                value: `${cdn.identifier}/${each.identifier}`,
+                label: `${cdn.name} · ${each.name}`
+              }))
             )
         : [],
     [cdns, signIn]

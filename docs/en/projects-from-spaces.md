@@ -28,7 +28,7 @@ Pizarra is the yardstick: a board works on `localhost` from a fresh `create`, is
 | Functions | the stored source, unchanged | `src/functions/` | `loadFunctions`, in the project's process |
 | Runtime | its source snapshot | every file it imports, and `src/runtime/index.ts` handing over the module they start at | `serveRuntime`, in the project's process |
 | Plugins | each plugin's source snapshot | `src/plugins/<Name>/` and the shared files they import | registered with `action: 'compile'`: built here, rendered on the server, one copy of React |
-| Files | the space's public buckets | `public/`, every CDN address in the code rewritten to the project's own | served by the project (`publicDir`) |
+| Files | the space's buckets | `public/`, every CDN address in the code rewritten to the project's own | served by the project (`publicDir`) |
 | Variables, credentials | names only | `.env.example` names them; `.env` holds a signing key made for the project | the project's environment |
 | Tenants | **local:** the environment's tenants, as each is to its visitors — name, slug, brand without its personal fields, status, plan (`TakenTenant`). Their people, secrets, domains and subscription stay on Plitzi. **cloud:** none, Plitzi serves them | `.plitzi/tenants.json`, committed | what `state/tenants.json` starts with while there is none (`createFileTenants`'s `taken`); `tenants` in `src/config/serverOptions.ts` keeps them instead, and says these are not served |
 
@@ -57,8 +57,7 @@ is read past, and an import only its types come from (`geojson`) names the packa
 each file's bytes in base64, gzipped as it travels and as it is kept. The format, the paths a snapshot may hold and the
 credential check live there alone, read by the CLI that packs one and the platform that keeps one.
 
-**Where.** In the space's private bucket, as server code of kind `source` (`server/sources/<sha256>.json.gz`), named
-by its bytes. `space_source` records the latest one of each plugin and of the runtime.
+**Where.** In the space's storage, as server code of kind `source` (`sources/<sha256>.json.gz`), named by its bytes. `space_source` records the latest one of each plugin and of the runtime.
 
 **Versions.** `main`/0 holds the latest kept. Making a snapshot (`SpacePublish`) copies them to that environment and
 revision, with the schema, style, actions, connectors, functions and runtime it freezes — so a snapshot taken out
@@ -107,7 +106,7 @@ reading it is not enough. It answers `SpaceExport` (`@plitzi/sdk-shared/source`,
 - the functions' files and the version of them;
 - the merged source tree, the packages it needs, and where the runtime and each plugin start;
 - what there is no source of, built (`builtOnly`);
-- the files of the space's public buckets, by address and by where they go;
+- the files of the space's buckets, by address and by where they go;
 - the names of its variables and credentials — never a value — and of its visitor roles;
 - a report: paths two snapshots held differently, packages asked for at different ranges, what the decompiler repaired.
 
@@ -267,7 +266,7 @@ for in the builder: the settings, the actions, the connectors.
   ways: `space push` puts a changed one there (named exactly, replacing what the path held) and sends each path to one as its
   CDN address; the rest of `public/` is the project's own.
 - **Data.** `src/data/` is the space's own data on Plitzi (`SpaceData`, one row per version, its files kept in the
-  space's private bucket as its functions are): saved whole by `space push` (`PUT /spaces/:spaceId/data`, under
+  space's storage as its functions are): saved whole by `space push` (`PUT /spaces/:spaceId/data`, under
   `spaceManage`; each file JSON at a plain path, 8 MB in all), frozen with each publish, and read by the page server of
   the version it renders (`adapters.space.data`, resolved as `dataDir` resolves it self-hosted). The
   export carries it, so `create --from` and `space pull` write it back. The same draft is edited in the builder (Server ›

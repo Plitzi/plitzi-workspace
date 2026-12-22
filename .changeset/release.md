@@ -96,6 +96,8 @@
 
 ## CLI
 
+- **`plitzi plugin upload` takes any bucket of the space's CDNs**: they are all public now, so there is no private one to
+  refuse. An older CLI finds none on Plitzi: upgrade it.
 - **A new browser-rendered project (`plitzi create --mode client`) passes its own `plitzi verify`**: its `src/main.ts` did
   not typecheck, the dev tools' two stylesheets and the first page's mark answered 404, and its page for an address
   nothing answers was asked a 404 no Vite server sends. In a project made before: type the plugin modules with
@@ -104,6 +106,10 @@
 
 ## Builder
 
+- **Plitzi keeps a space's server code**: its functions, runtime, data, sources and kept deploys no longer need a private
+  bucket of yours. **Settings → Storage** says how much of the plan they take and on what, warns before it is full, and
+  removes old versions and what nothing loads any more, saying first what that frees.
+- **A CDN's buckets have no visibility to choose**: they serve the space's images, videos, files and plugins.
 - **An edit is saved on the element it was made on**: typed and followed at once by a click on another element, it was
   written over that one. Only what was changed is saved, so what somebody else changed of the element stays.
 - **A page or a folder somebody else adds is put in place, never added again**: two builders open on one space added

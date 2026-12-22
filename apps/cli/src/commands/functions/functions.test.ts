@@ -132,13 +132,13 @@ describe('plitzi functions', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it('says what the space lacks when it has nowhere to keep the code, not that it moved on', async () => {
-    platform.noPrivateBucket = true;
+  it('says why the storage does not take the code, not that it moved on', async () => {
+    platform.storageFull = true;
     await write('index.ts', 'export default {};');
 
     await push(['functions'], { api: platform.api });
 
-    expect(said.err).toContain('This space has no private bucket');
+    expect(said.err).toContain('The storage of this space is full');
     expect(said.err).not.toContain('changed since your pull');
     expect(process.exitCode).toBe(1);
   });

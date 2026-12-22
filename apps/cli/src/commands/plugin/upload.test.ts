@@ -120,12 +120,12 @@ describe('plitzi plugin upload', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  it('puts the choice of bucket to the person, not to whoever ran it, when the space has several public ones', async () => {
+  it('puts the choice of bucket to the person, not to whoever ran it, when the space has several', async () => {
     platform.cdns.push({
       identifier: 'cdn-eu',
       name: 'Europe',
       provider: 'r2',
-      buckets: [{ identifier: 'eu-files', name: 'Files', visibility: 'public', domain: 'https://eu.example.com' }]
+      buckets: [{ identifier: 'eu-files', name: 'Files', domain: 'https://eu.example.com' }]
     });
 
     await uploadPluginCommand(await pluginZip(), { api: platform.api });
@@ -140,7 +140,7 @@ describe('plitzi plugin upload', () => {
       identifier: 'cdn-eu',
       name: 'Europe',
       provider: 'r2',
-      buckets: [{ identifier: 'eu-files', name: 'Files', visibility: 'public', domain: 'https://eu.example.com' }]
+      buckets: [{ identifier: 'eu-files', name: 'Files', domain: 'https://eu.example.com' }]
     });
     const zip = await pluginZip();
 
@@ -152,11 +152,11 @@ describe('plitzi plugin upload', () => {
     expect(platform.uploads).toHaveLength(1);
   });
 
-  it('uploads to the bucket named, and never to a private one no page could load it from', async () => {
+  it('uploads to the bucket named, and says so when the space has none by that name', async () => {
     const zip = await pluginZip();
 
-    await uploadPluginCommand(zip, { api: platform.api, bucket: 'main-code' });
-    expect(said.err).toContain('"main-code" is a private bucket');
+    await uploadPluginCommand(zip, { api: platform.api, bucket: 'main-photos' });
+    expect(said.err).toContain('has no bucket "main-photos"');
     expect(platform.uploads).toHaveLength(0);
 
     await uploadPluginCommand(zip, { api: platform.api, bucket: 'main-files' });

@@ -180,7 +180,7 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
 - **Secrets never reach the agent.** It writes [connector](./connectors.md) manifests and
   [server actions](./server-actions.md) that *name* a credential; the space owner attaches the secret in the builder.
   An integration an agent builds saves without one and works once the owner adds it.
-- **The agent is told what is public.** Every document of a space and every file on its public buckets reaches anyone
+- **The agent is told what is public.** Every document of a space and every file on its CDN reaches anyone
   who opens it, so the guide sends a secret to a credential and data for some visitors only to a server-rendered
   provider or an action that checks who asks — never into a page, a variable or a public file.
 - **A space is reached through a member's consent alone.** Only an `agent` grant attaches one. A site's own credential

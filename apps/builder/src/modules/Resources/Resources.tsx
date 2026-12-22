@@ -45,12 +45,12 @@ const Resources = () => {
       return;
     }
 
-    const { name, provider, endpoint, bucketName, region, visibility, domain } = response;
+    const { name, provider, endpoint, bucketName, region, domain } = response;
     const responseMutation = await mutate('SpaceAddCdn', {
       name,
       provider,
       endpoint,
-      buckets: [{ bucketName, region, visibility, domain }]
+      buckets: [{ bucketName, region, domain }]
     });
     if (!responseMutation.success) {
       return;

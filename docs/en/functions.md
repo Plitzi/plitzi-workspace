@@ -221,17 +221,16 @@ see [AI agents](./mcp.md).
 
 Every save is in the space's [change history](./history.md), file by file, with who made it.
 
-**Where they are kept**: in a **private bucket** of the space's own CDN, like its [runtime](./runtimes.md)'s code — the
-source and what was built from it, named by what they hold, so a publish copies a name and not the files. A CDN is your
-storage account (S3 or R2), which you run and pay for, and holds as many buckets as you give it, each public or private.
-Server code never goes in a public one: in the builder's **Assets → Files**, add a bucket to a CDN with its visibility set to
-**Private** (a bucket with no public access, read by the platform with the CDN's credential); until then a save is
-refused, saying so. With several, the oldest private bucket is used. Resources lists the files under **Server code**
-with the versions that run each, and what none runs any more can be removed from there. A bucket that keeps code a
-version runs cannot be made public, pointed at another bucket or removed.
+**Where they are kept**: in **Plitzi's storage**, in a folder only this space's credential opens, like its
+[runtime](./runtimes.md)'s code and its data — the source and what was built from it, named by what they hold, so a
+publish copies a name and not the files. Nothing has to be connected first; images, videos and plugins stay on the
+space's own CDN. How much a space may keep is its plan's: past it a save that needs more room is refused (`storage`),
+saying how much there is and what to do, and what is published keeps running. In the builder, **Settings → Storage** says
+what it holds and removes old versions and whatever nothing loads any more. When the plan ends nothing new is saved, and
+90 days later what is there goes out of reach — never deleted: a plan taken again gives it all back.
 
-**A space made from a template** does not get the template's functions copied — it has no private bucket yet. The
-Functions panel (**Server → Functions**) offers them instead: once the space has a private bucket, **Install the template's functions** saves the
+**A space made from a template** does not get the template's functions copied: a free space keeps none. The
+Functions panel (**Server → Functions**) offers them instead: on a plan with storage, **Install the template's functions** saves the
 template's source as the space's own, built and checked like any save.
 
 ## 4. Trying it, and what ships
@@ -590,8 +589,8 @@ export default defineFunctions({
   again in place (`server.functions.setPlugin(type, definition)`) — the server is not restarted.
 - **A packed plugin** carries its server half as source: `plitzi plugin pack` writes `functions.source.json`
   (`PLUGIN_FUNCTIONS_SOURCE`, `@plitzi/sdk-shared/actions`) beside the bundle and names it in the manifest (`functions`). Uploaded to a space, the platform builds and checks it as the
-  plugin's and keeps it in the space's private bucket like the space's own functions — never on the public CDN with
-  the rest of the plugin. An upload whose server half does not check out, or to a space with no private bucket, is
+  plugin's and keeps it in the space's storage like the space's own functions — never on the public CDN with
+  the rest of the plugin. An upload whose server half does not check out, or does not fit in the storage, is
   refused with what to do. A server of one's own that runs a packed plugin loads it with `loadFunctionsSource`.
 - **A deployment** hands the server halves of the plugins a space uses to a run through
   `adapters.space.pluginFunctions(spaceId, at)` — a `SpaceFunctions` per plugin type, run by the same runner as

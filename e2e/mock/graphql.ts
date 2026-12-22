@@ -207,6 +207,87 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     }
   }),
   SpaceDataQuery: () => ({ data: { SpaceData: { __typename: 'SpaceData', files: {}, version: 'e2e' } } }),
+  /** Settings reads both as it opens: a space with no tenants, no accounts of its own and nobody given a role. */
+  SpaceTenancyQuery: () => ({
+    data: {
+      SpaceTenancy: {
+        __typename: 'SpaceTenancy',
+        enabled: false,
+        addressing: ['domain', 'subdomain'],
+        required: false,
+        servesEnvironment: null,
+        servesRevision: null,
+        store: 'platform',
+        credential: null,
+        spaceHost: 'space.plitzi.test',
+        accounts: {
+          __typename: 'SpaceAccountsSettings',
+          enabled: false,
+          store: 'platform',
+          credential: null,
+          mailCredential: null
+        }
+      }
+    }
+  }),
+  SpaceVisitorsQuery: () => ({ data: { SpaceVisitors: [] } }),
+  /** A space whose storage holds two versions, one of them older than what is live: what Settings → Storage lists. */
+  SpaceStorageQuery: () => ({
+    data: {
+      SpaceStorage: {
+        __typename: 'SpaceStorage',
+        used: 6 * 1024 * 1024,
+        included: 25 * 1024 * 1024,
+        plan: 'Site',
+        parts: [{ __typename: 'SpaceStoragePart', kind: 'runtime', bytes: 6 * 1024 * 1024 }],
+        more: {
+          __typename: 'SpaceStorageMore',
+          requires: 'App',
+          included: 100 * 1024 * 1024,
+          upgradeUrl: 'https://plitzi.test/pricing'
+        },
+        closesAt: null,
+        closed: false
+      }
+    }
+  }),
+  SpaceStorageItemsQuery: () => ({
+    data: {
+      SpaceStorageItems: {
+        __typename: 'SpaceStorageItems',
+        items: [2, 1].map(revision => ({
+          __typename: 'SpaceStorageItem',
+          id: `version:production:${String(revision)}`,
+          group: 'version',
+          environment: 'production',
+          label: `production v${String(revision)}`,
+          detail: revision === 2 ? 'The new menu' : 'First version',
+          at: 1_760_000_000 + revision * 86_400,
+          heldBy: revision === 2 ? 'Live on shop.example' : null
+        })),
+        files: [2, 1].map(revision => ({
+          __typename: 'SpaceStorageItemFile',
+          kind: 'runtime',
+          bytes: 3 * 1024 * 1024,
+          items: [`version:production:${String(revision)}`]
+        }))
+      }
+    }
+  }),
+  SpaceCleanStorageMutation: (_space, variables) => {
+    const removed = Array.isArray(variables.items) ? variables.items : [];
+
+    return {
+      data: {
+        SpaceCleanStorage: {
+          __typename: 'SpaceStorageCleanup',
+          removed,
+          freed: removed.length * 3 * 1024 * 1024,
+          kept: []
+        }
+      }
+    };
+  },
   /** A space with no server actions still has to ANSWER: the builder reads `.edges` off whatever comes back, and
    *  the fallback acknowledgement gives it `true`. That crashed the panel's provider on boot — which took the
    *  whole app down, since it mounts above the canvas. */

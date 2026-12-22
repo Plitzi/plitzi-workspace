@@ -521,7 +521,7 @@ export const buildProgram = (): Command => {
     .argument('[zip]', 'The zip plitzi plugin pack built. Left out: the one packed in this project.')
     .description('Upload a packed plugin to a CDN of the space you work in, and install it there')
     .option('--cdn <identifier>', 'Which of the space’s CDNs the bucket is in.')
-    .option('--bucket <identifier>', 'Which public bucket the plugin goes in. Asked for when there are several.')
+    .option('--bucket <identifier>', 'Which bucket the plugin goes in. Asked for when there are several.')
     .option(...API_OPTION)
     .option(...DRY_RUN_OPTION)
     .action((zip: string | undefined, options: UploadPluginOptions) => uploadPluginCommand(zip, options));

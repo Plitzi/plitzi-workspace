@@ -11,15 +11,13 @@ const SpaceAddCdnBucketMutation = /* GraphQL */ `
     $name: String
     $bucketName: String!
     $region: String
-    $visibility: String
-    $domain: String
+    $domain: String!
   ) {
     SpaceAddCdnBucket(
       cdnIdentifier: $cdnIdentifier
       name: $name
       bucketName: $bucketName
       region: $region
-      visibility: $visibility
       domain: $domain
     ) {
       ${CDN_FIELDS}

@@ -16,8 +16,8 @@ export type DataDraft = {
 };
 
 /**
- * Why nothing was saved: `version`, the data moved on since the copy this save started from; `storage`, the space has no
- * private bucket to keep it in (the error says how to add one); `size`, it weighs more than a render reads.
+ * Why nothing was saved: `version`, the data moved on since the copy this save started from; `storage`, its plan's
+ * storage does not take it (the error says why, and what to do); `size`, it weighs more than a render reads.
  */
 export type DataRefusal = { status: number; error: string; limit: 'version' | 'storage' | 'size' };
 

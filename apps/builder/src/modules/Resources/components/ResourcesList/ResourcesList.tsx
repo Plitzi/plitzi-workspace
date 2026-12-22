@@ -11,7 +11,7 @@ import { getDirectories, sortDirectories } from './ListHelper';
 import ResourcesDirectory from './ResourceDirectory';
 import ResourcesListProvider from './ResourcesListProvider';
 
-import type { CdnVisibility, Resource as TResource } from '@plitzi/sdk-shared';
+import type { Resource as TResource } from '@plitzi/sdk-shared';
 
 export type ResourcesListProps = {
   className?: string;
@@ -19,8 +19,6 @@ export type ResourcesListProps = {
   prefix: string;
   cdnIdentifier: string;
   bucketIdentifier: string;
-  /** A private bucket takes no upload: it lists its server code, and offers no folder to add. */
-  visibility?: CdnVisibility;
   onChange?: () => void;
   onRemove?: (item: TResource) => void;
 };
@@ -39,17 +37,16 @@ const ResourcesList = ({
   items,
   cdnIdentifier,
   bucketIdentifier,
-  visibility = 'public',
   onChange,
   onRemove
 }: ResourcesListProps) => {
   const { showModal } = useModal();
   const { addToast } = useToast();
-  const [directories, setDirectories] = useState<ResourceDirectory[]>(() => getDirectories(prefix, items, visibility));
+  const [directories, setDirectories] = useState<ResourceDirectory[]>(() => getDirectories(prefix, items));
 
   useDidUpdateEffect(() => {
-    setDirectories(getDirectories(prefix, items, visibility));
-  }, [prefix, items, visibility]);
+    setDirectories(getDirectories(prefix, items));
+  }, [prefix, items]);
 
   const handleAddDirectory = useCallback(async () => {
     const response = await showModal<{ name: string }>(
@@ -98,19 +95,17 @@ const ResourcesList = ({
 
   return (
     <div className={clsx('flex w-full flex-col gap-0.5 overflow-y-auto', className)}>
-      {visibility === 'public' && (
-        // Beside the panel's one primary action (a new provider), a secondary one: a folder of this bucket.
-        <Button
-          size="xs"
-          intent="secondary"
-          className="mb-1.5 self-start"
-          iconPlacement="before"
-          onClick={handleAddDirectory}
-        >
-          <Button.Icon icon="fa-solid fa-folder-plus" />
-          New folder
-        </Button>
-      )}
+      {/* Beside the panel's one primary action (a new provider), a secondary one: a folder of this bucket. */}
+      <Button
+        size="xs"
+        intent="secondary"
+        className="mb-1.5 self-start"
+        iconPlacement="before"
+        onClick={handleAddDirectory}
+      >
+        <Button.Icon icon="fa-solid fa-folder-plus" />
+        New folder
+      </Button>
       <ResourcesListProvider>
         {directories.map(directory => (
           <ResourcesDirectory

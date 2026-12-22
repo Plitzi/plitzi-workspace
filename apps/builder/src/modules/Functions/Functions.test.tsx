@@ -365,11 +365,11 @@ describe('the Functions panel', () => {
     });
   });
 
-  /** Server code is kept in the space's private bucket: without one the save is refused with how to add it. */
-  it('says how to add a private bucket when the space has none', async () => {
-    const error = 'This space has no private bucket to keep its server code in. In Resources, add a bucket…';
+  /** Server code is kept in Plitzi's storage, by plan: a refusal says why and what to do. */
+  it('says why the storage does not take the functions', async () => {
+    const error = 'Keeping server code is included in the Site plan and above. This space is on Free.';
     draft = { files: {}, version: 'v0', manifest: null, offer: { template: 'Shipping quote' }, sizes: ['small'] };
-    install.mockResolvedValue({ ok: false, refusal: { status: 409, limit: 'storage', error } });
+    install.mockResolvedValue({ ok: false, refusal: { status: 402, limit: 'storage', error } });
     renderPanel();
 
     fireEvent.click(screen.getByText('Install the template’s functions'));

@@ -16,7 +16,6 @@ export const CDN_FIELDS = /* GraphQL */ `
     name
     bucketName
     region
-    visibility
     domain
   }
 `;
