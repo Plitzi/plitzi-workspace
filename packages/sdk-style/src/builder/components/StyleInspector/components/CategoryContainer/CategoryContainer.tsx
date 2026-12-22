@@ -54,7 +54,7 @@ const CategoryContainer = ({
   return (
     <ContainerCollapsable className={className} collapsed={isCollapsed} onChange={onCollapse}>
       <ContainerCollapsable.Header
-        className={clsx('h-8 px-2.5', {
+        className={clsx('h-8 px-3', {
           'border-ui-line border-b': isCollapsed,
           'bg-ui-raised': !isCollapsed
         })}
@@ -81,11 +81,7 @@ const CategoryContainer = ({
         </div>
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content
-        className={clsx(
-          'flex flex-col gap-3 px-2.5 py-3',
-          { 'border-ui-line border-b': !isCollapsed },
-          classNameContent
-        )}
+        className={clsx('flex flex-col gap-3 px-3 py-3', { 'border-ui-line border-b': !isCollapsed }, classNameContent)}
       >
         <CategoryAdvancedContext value={advancedVisible}>{children}</CategoryAdvancedContext>
       </ContainerCollapsable.Content>

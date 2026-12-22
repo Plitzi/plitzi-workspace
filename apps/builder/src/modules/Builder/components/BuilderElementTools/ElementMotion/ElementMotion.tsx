@@ -67,7 +67,7 @@ const ElementMotion = ({ motion, canHoldItems = false, isPage = false, onUpdate 
 
   if (isPage) {
     return (
-      <p className="text-ui-fg-subtle m-0 p-2 text-xs">
+      <p className="text-ui-fg-subtle m-0 px-3 py-2 text-xs">
         A page itself does not move. Select something in it, such as a section, a heading or a card, to give it motion.
       </p>
     );
@@ -76,7 +76,7 @@ const ElementMotion = ({ motion, canHoldItems = false, isPage = false, onUpdate 
   return (
     <div className="flex flex-col" aria-label="Motion">
       {still && (
-        <span className="border-ui-line text-ui-fg-subtle border-b p-2 text-xs">
+        <span className="border-ui-line text-ui-fg-subtle border-b px-3 py-2 text-xs">
           Your system is set to reduce motion, so the previews do not move. Visitors with the same setting will not see
           this element move either.
         </span>

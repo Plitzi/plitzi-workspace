@@ -42,7 +42,7 @@ const Elements = () => {
 
   return (
     <div className="flex grow basis-0 flex-col overflow-hidden">
-      <div className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-2">
+      <div className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-3">
         <PanelSearch placeholder="Search elements" value={filter} onChange={handleChange} />
         {!searching && (
           <Select size="xs" aria-label="Category" value={category} onChange={handleCategory}>
@@ -55,9 +55,9 @@ const Elements = () => {
             <option value={COMPONENTS}>Components · {Object.keys(components).length}</option>
           </Select>
         )}
-        <p className="text-ui-fg-subtle px-1 text-[11px]">{HOW_TO_ADD}.</p>
+        <p className="text-ui-fg-subtle text-[11px]">{HOW_TO_ADD}.</p>
       </div>
-      <div className="flex min-h-0 grow basis-0 flex-col gap-3 overflow-y-auto p-2">
+      <div className="flex min-h-0 grow basis-0 flex-col gap-3 overflow-y-auto p-3">
         {shown.map(([id, list]) => (
           <ElementCategory key={id} components={list} category={id} titled={everything} />
         ))}

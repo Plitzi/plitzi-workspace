@@ -42,7 +42,7 @@ const FlagsPane = () => {
 
   if (names.length === 0) {
     return (
-      <p className="text-ui-fg-subtle px-1 text-[11px]">
+      <p className="text-ui-fg-subtle text-[11px]">
         This space has no feature flags. Add one in Feature flags to try it here.
       </p>
     );

@@ -6,7 +6,7 @@ import VisitorPicker from '../../VisitorTab/components/VisitorPicker';
 const VisitorPane = () => (
   <div className="flex flex-col gap-3">
     <section className="flex flex-col gap-1.5">
-      <h6 className="text-ui-fg-subtle px-1 text-[11px] font-semibold tracking-wider uppercase">Signed in as</h6>
+      <h6 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase">Signed in as</h6>
       <VisitorPicker />
     </section>
     <AudienceFacts />

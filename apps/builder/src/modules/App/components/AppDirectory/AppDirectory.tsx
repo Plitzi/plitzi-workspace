@@ -118,7 +118,7 @@ const AppDirectory = () => {
 
   return (
     <PageIssuesContext value={pageIssues}>
-      <Flex direction="column" gap={3} className="w-full p-2">
+      <Flex direction="column" gap={2} className="w-full p-3">
         <DirectoryHeader>
           <Input
             size="sm"
@@ -133,7 +133,7 @@ const AppDirectory = () => {
           </Input>
         </DirectoryHeader>
         {finding && listedElements.length === 0 && listedFolders.length === 0 && (
-          <span className="text-ui-fg-muted px-1 text-xs">No name or address matches “{query.trim()}”.</span>
+          <span className="text-ui-fg-muted text-xs">No name or address matches “{query.trim()}”.</span>
         )}
         {sections ? (
           sections.map((section, index) => (

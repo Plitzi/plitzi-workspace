@@ -84,7 +84,7 @@ const VisitorPicker = () => {
           );
         })}
         {accounts.length === 0 && (
-          <p className="text-ui-fg-subtle px-1 text-[11px]">
+          <p className="text-ui-fg-subtle text-[11px]">
             Add test accounts in Tests → Test accounts. Each one is a visitor with some of the space's roles.
           </p>
         )}

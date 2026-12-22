@@ -43,7 +43,7 @@ const SimulatedTime = () => {
 
   return (
     <section className="border-ui-line flex flex-col gap-2 border-t pt-2">
-      <h6 className="text-ui-fg-subtle px-1 text-[11px] font-semibold tracking-wider uppercase">
+      <h6 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase">
         For time windows and countdowns
       </h6>
       <Input
@@ -54,9 +54,7 @@ const SimulatedTime = () => {
         onChange={handleChange}
       />
       {unread && (
-        <span className="text-ui-fg-subtle px-1 text-[11px]">
-          This date is not valid. Write it as 2026-12-01T09:00.
-        </span>
+        <span className="text-ui-fg-subtle text-[11px]">This date is not valid. Write it as 2026-12-01T09:00.</span>
       )}
       {simulatedAt !== undefined && (
         <Button size="xs" intent="secondary" onClick={handleNow}>

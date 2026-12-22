@@ -209,7 +209,7 @@ const VariantsPane = () => {
 
   if (elements.length === 0) {
     return (
-      <p className="text-ui-fg-subtle px-1 text-[11px]">
+      <p className="text-ui-fg-subtle text-[11px]">
         This page has no Variants element. Add one from Elements → Testing to try its variants here.
       </p>
     );

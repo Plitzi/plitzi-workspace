@@ -50,7 +50,7 @@ const BuilderTreeSearch = ({ query, baseElementId, onQueryChange }: BuilderTreeS
 
   return (
     <Flex direction="column" gap={1} className="min-h-0 w-full">
-      <div className="px-2 pt-2">
+      <div className="px-3 pt-3">
         <PanelSearch placeholder="Search elements" value={query} onChange={onQueryChange} />
       </div>
       {query.trim() !== '' && (

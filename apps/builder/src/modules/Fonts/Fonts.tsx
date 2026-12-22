@@ -187,7 +187,7 @@ const Fonts = () => {
   );
 
   return (
-    <div className="flex h-full w-full flex-col gap-2 p-2">
+    <div className="flex h-full w-full flex-col gap-2 px-3 pt-2 pb-3">
       <Flex direction="column" gap={1} className="max-h-[45%] min-h-0 overflow-y-auto">
         {fonts.length === 0 && (
           <EmptyState

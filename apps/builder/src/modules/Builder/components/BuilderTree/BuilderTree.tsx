@@ -216,7 +216,7 @@ const BuilderTree = () => {
           search puts the author back exactly where they were instead of at the top of a collapsed tree. */}
       <div className={clsx('min-h-0 grow basis-0 overflow-y-auto', { hidden: searching })}>
         <Tree
-          className="w-full py-2"
+          className="w-full px-1 py-2"
           size="sm"
           intent="primary"
           items={nodes}

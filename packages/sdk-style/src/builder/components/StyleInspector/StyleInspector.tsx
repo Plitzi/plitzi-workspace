@@ -455,7 +455,7 @@ const StyleInspector = ({
 
   return (
     <div className="flex w-full grow flex-col gap-2">
-      <div className="flex w-full flex-col gap-2 px-1">
+      <div className="flex w-full flex-col gap-2 px-3">
         {mode === 'element' && (
           <Selector
             className="min-h-0 w-full"

@@ -94,12 +94,12 @@ const UsageList = ({ category, items }: UsageListProps) => {
   const hidden = listed.length - limit;
 
   return (
-    <div className="flex min-h-0 w-full grow basis-0 flex-col gap-2 p-2">
+    <div className="flex min-h-0 w-full grow basis-0 flex-col gap-2 px-3 pt-2 pb-3">
       {/* With nothing declared there is nothing to search or filter: the empty state alone says so. */}
       {items.length > 0 && (
         <>
           <PanelSearch placeholder={copy.search} value={query} onChange={handleQuery} />
-          <div className="flex items-center gap-1.5 px-1">
+          <div className="flex items-center gap-1.5">
             <FilterChips<Shown>
               label="Show"
               options={[
@@ -122,7 +122,7 @@ const UsageList = ({ category, items }: UsageListProps) => {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 px-1">
+          <div className="flex items-center gap-1.5">
             {category === 'classes' && (
               <Select
                 size="xs"

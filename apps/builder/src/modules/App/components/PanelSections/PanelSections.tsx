@@ -6,11 +6,11 @@ import ViewTabs from '../ViewTabs';
 import type { ReactNode } from 'react';
 
 const HEADER_CLASS_NAME = {
-  // Inside a docked panel, in line with the panel's own padding.
-  panel: 'mx-2 mt-2',
+  // Inside a docked panel: its inset (`PanelToolbar`), and the open section starts 8 px under it (`pt-2`).
+  panel: 'mx-3 mt-3 gap-2',
   // Over a view that replaces the canvas: the same column as the page under it (`ViewPage`), so tabs, notice and
   // content share one left edge.
-  page: 'mx-auto w-full max-w-5xl 2xl:max-w-7xl px-6 pt-5 pb-4'
+  page: 'gap-3 mx-auto w-full max-w-5xl 2xl:max-w-7xl px-6 pt-5 pb-4'
 } as const;
 
 export type PanelSection = {
@@ -43,7 +43,7 @@ const PanelSections = ({ name, sections, variant = 'panel', notice, className }:
     // `h-full` where it is a popup's body and `grow` where it is a flex item; the grid stretches the open section to the
     // height left under the tabs, whether or not the section's own root is a flex item.
     <div className={clsx('flex h-full min-h-0 w-full grow basis-0 flex-col', className)}>
-      <div className={clsx('flex shrink-0 flex-col gap-3', HEADER_CLASS_NAME[variant])}>
+      <div className={clsx('flex shrink-0 flex-col', HEADER_CLASS_NAME[variant])}>
         <ViewTabs tabs={sections} selected={open.id} onSelect={setOpenId} />
         {notice}
       </div>

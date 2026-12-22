@@ -138,6 +138,9 @@
 
 ## Builder
 
+- **Every side panel keeps the same margins**: what it holds starts where its title does, as far from one side as from
+  the other, with the same room between its controls, and its lines and rows run from edge to edge. Each panel had an
+  inset of its own, which showed as soon as several were open one on the next.
 - **A page's _Search & sharing_ shows the title it will have while none is written**, in the field, the section's header
   and the previews. A new page came with “Title” and “Description” written in, and published them the moment SEO was
   turned on.

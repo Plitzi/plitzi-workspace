@@ -184,7 +184,7 @@ const Branches = () => {
         </div>
       )}
       {all.length > 0 && !making && (
-        <div className="flex shrink-0 flex-col gap-1.5 px-3 py-2">
+        <div className="flex shrink-0 flex-col gap-2 px-3 pt-3 pb-2">
           <PanelToolbar
             action={{ label: 'New branch', onClick: handleMaking, disabled: data ? !data.gate.included : true }}
           >

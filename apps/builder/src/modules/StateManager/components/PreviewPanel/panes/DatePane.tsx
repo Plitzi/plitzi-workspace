@@ -37,10 +37,10 @@ const DatePane = () => {
     <div className="flex flex-col gap-3">
       <SimulatedTime />
       <section className="flex flex-col gap-1">
-        <h6 className="text-ui-fg-subtle px-1 text-[11px] font-semibold tracking-wider uppercase">
+        <h6 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase">
           Time windows on this page
         </h6>
-        {windows.length === 0 && <p className="text-ui-fg-subtle px-1 text-[11px]">This page has none.</p>}
+        {windows.length === 0 && <p className="text-ui-fg-subtle text-[11px]">This page has none.</p>}
         {windows.map(held => {
           const { startsAt, endsAt } = held.attributes;
           const open = isWindowOpen(at, startsAt, endsAt);

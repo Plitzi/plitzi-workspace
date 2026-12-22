@@ -208,7 +208,7 @@ const Variables = () => {
   const handleAddingEnd = useCallback(() => setAdding(false), []);
 
   return (
-    <div className="flex h-full w-full flex-col gap-3 p-2">
+    <div className="flex h-full w-full flex-col gap-2 px-3 pt-2 pb-3">
       <PanelToolbar action={tab === 'url' || adding ? undefined : { label: 'New variable', onClick: handleAdd }}>
         <PanelSearch placeholder="Search variables" value={filter} onChange={setFilter} />
       </PanelToolbar>

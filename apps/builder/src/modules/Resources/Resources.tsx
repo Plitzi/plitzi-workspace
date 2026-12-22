@@ -66,10 +66,10 @@ const Resources = () => {
   const cdns = data?.SpaceCdns.edges ?? [];
 
   return (
-    <div className="flex w-full grow basis-0 flex-col gap-4 overflow-y-auto p-2">
+    <div className="flex w-full grow basis-0 flex-col gap-4 overflow-y-auto px-3 pt-2 pb-3">
       {!isLoading && cdns.length > 0 && (
         <PanelToolbar action={{ label: 'New CDN provider', onClick: () => void handleClickAddCdn() }}>
-          <h3 className="text-ui-fg px-1 text-[13px] font-semibold">CDN providers</h3>
+          <h3 className="text-ui-fg text-[13px] font-semibold">CDN providers</h3>
         </PanelToolbar>
       )}
       {!isLoading && cdns.length === 0 && (

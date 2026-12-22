@@ -85,14 +85,14 @@ const Reviews = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-ui-line shrink-0 border-b px-2 py-1.5">
+      <div className="shrink-0 px-3 pt-3">
         <ViewTabs label="Show" size="xs" tabs={tabs} selected={view} onSelect={setView} />
       </div>
       <div className="flex min-h-0 grow flex-col overflow-y-auto">
         {view === 'reviews' && (
           <>
             {canRequest && !formOpen && (
-              <div className="p-2">
+              <div className="px-3 pt-2 pb-3">
                 <PanelToolbar action={{ label: 'Ask for a review', onClick: handleAsk }} />
               </div>
             )}

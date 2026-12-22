@@ -32,7 +32,7 @@ const StateManager = ({ className = '' }: StateManagerProps) => {
   const marked = (on: boolean) => on && <span className="bg-primary-500 size-1.5 rounded-full" aria-label="set" />;
 
   return (
-    <div className={clsx('flex h-full w-full flex-col gap-2 p-2', className)}>
+    <div className={clsx('flex h-full w-full flex-col gap-2 p-3', className)}>
       <Scenarios />
       <ViewTabs
         tabs={[

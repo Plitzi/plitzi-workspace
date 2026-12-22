@@ -204,12 +204,12 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
             <ContainerCollapsable collapsed={!binding.length}>
               <ContainerCollapsable.Header
                 title={CATEGORY_NAMES[fkey]}
-                className="w-full px-2"
+                className="w-full px-3"
                 placement="right"
                 iconCollapsed={<i className="fa-solid fa-chevron-right" />}
                 iconExpanded={<i className="fa-solid fa-chevron-down" />}
               />
-              <ContainerCollapsable.Content gap={4} className="p-2">
+              <ContainerCollapsable.Content gap={4} className="p-3">
                 <div className="flex flex-col gap-2 overflow-auto">
                   {binding
                     .filter(binding => binding.id && binding.id !== get(bindingFormValues, `${fkey}.id`, ''))

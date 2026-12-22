@@ -113,7 +113,7 @@ const History = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-ui-line flex flex-col gap-2 border-b p-2">
+      <div className="border-ui-line flex flex-col gap-2 border-b p-3">
         {focused && (
           <span className="bg-primary-50 dark:bg-primary-400/10 text-ui-fg flex items-center gap-2 rounded px-2 py-1.5 text-xs">
             <span className="min-w-0 grow">{focused.label}</span>
@@ -201,7 +201,7 @@ const History = () => {
           />
         )}
         {!error && !loading && !complete && (
-          <div className="p-2">
+          <div className="p-3">
             <Button size="xs" intent="secondary" className="w-full" onClick={loadMore}>
               Older activity
             </Button>

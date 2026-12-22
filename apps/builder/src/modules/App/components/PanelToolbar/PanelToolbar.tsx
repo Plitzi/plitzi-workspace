@@ -31,6 +31,10 @@ export type PanelToolbarProps = {
  * makes something new is found where it was in the last one. Beside a search the action is its "+" alone, named on
  * hover and to a reader, as wide as it is tall — a narrow panel left the search too short to read; alone, it says its
  * name across the row.
+ *
+ * Every panel holds what it says 12 px from its four edges — where its title starts — with 8 px between its controls,
+ * and its lines and the ground of its rows run from edge to edge: with several panels open, one on the next, a panel
+ * with an inset of its own reads as a mistake.
  */
 const PanelToolbar = ({ children, action, secondary = [] }: PanelToolbarProps) => (
   <div className="flex shrink-0 items-center gap-1.5">

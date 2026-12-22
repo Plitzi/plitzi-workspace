@@ -71,14 +71,14 @@ const ElementContentSettings = ({
 
   if (names.length === 0) {
     return (
-      <p className="text-ui-fg-subtle m-0 px-2 text-xs">
+      <p className="text-ui-fg-subtle m-0 px-3 text-xs">
         This element has no text, link or picture of its own to edit.
       </p>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2 px-2">
+    <div className="flex flex-col gap-2 px-3 pb-3">
       <p className="text-ui-fg-subtle m-0 text-xs">
         {underReview &&
           'This branch is under review. You can see its content, but not change it until its reviewers decide.'}

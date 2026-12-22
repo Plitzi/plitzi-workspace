@@ -69,7 +69,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
 
   return (
     <section
-      className="border-ui-line-strong bg-ui-panel m-2 flex flex-col gap-2 rounded-lg border p-3"
+      className="border-ui-line-strong bg-ui-panel mx-3 mt-2 mb-3 flex flex-col gap-2 rounded-lg border p-3"
       aria-label="Ask for a review"
     >
       <h4 className="text-xs font-semibold">Ask for a review</h4>

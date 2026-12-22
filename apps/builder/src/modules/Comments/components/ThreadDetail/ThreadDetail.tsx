@@ -14,7 +14,7 @@ const ThreadDetail = ({ thread, onBack }: ThreadDetailProps) => {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <div className="border-ui-line flex shrink-0 items-center gap-2 border-b px-2 py-1.5">
+      <div className="border-ui-line flex shrink-0 items-center gap-2 border-b px-1.5 py-1.5">
         <button
           type="button"
           className="text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-xs"

@@ -87,7 +87,7 @@ const StyleAdvanceEditor = () => {
   }, [styleVariables]);
 
   return (
-    <div className="flex h-full w-full flex-col gap-2 p-2">
+    <div className="flex h-full w-full flex-col gap-2 p-3">
       <div className="flex flex-col items-end gap-2">
         <p className="text-ui-fg-muted self-stretch text-xs leading-relaxed">
           Your own CSS for the whole space, for what the style inspector cannot do.{' '}

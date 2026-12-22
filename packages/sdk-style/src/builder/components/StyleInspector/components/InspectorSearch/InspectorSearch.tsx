@@ -22,7 +22,7 @@ const InspectorSearch = ({ value, onChange }: InspectorSearchProps) => {
   );
 
   return (
-    <div className="border-ui-line border-b px-2 py-1.5">
+    <div className="border-ui-line border-b px-3 py-2">
       <Input
         size="xs"
         value={value}

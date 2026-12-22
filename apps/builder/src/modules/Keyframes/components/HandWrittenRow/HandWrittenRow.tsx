@@ -17,7 +17,7 @@ const HandWrittenRow = ({ name, editable, playedBy, onTakeIn }: HandWrittenRowPr
   const handleTakeIn = useCallback(() => onTakeIn(name), [name, onTakeIn]);
 
   return (
-    <div className="flex items-center gap-2 px-2 py-1">
+    <div className="flex items-center gap-2 py-1">
       <i className="fa-solid fa-code text-ui-fg-subtle text-xs" aria-hidden />
       <span className="text-ui-fg min-w-0 grow truncate text-xs">{name}</span>
       <span className="text-ui-fg-subtle shrink-0 text-[11px]">{playedSummary(playedBy)}</span>

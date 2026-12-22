@@ -101,7 +101,7 @@ const Keyframes = () => {
   );
 
   return (
-    <div className="flex h-full w-full flex-col gap-2 overflow-y-auto p-2">
+    <div className="flex h-full w-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3">
       <PanelToolbar action={{ label: 'New keyframes', onClick: handleAdd }} />
       {playable.length === 0 && (
         <EmptyState
@@ -136,10 +136,10 @@ const Keyframes = () => {
       ))}
       {handWritten.length > 0 && (
         <section aria-label="Written in the space's CSS" className="border-ui-line flex flex-col gap-1 border-t pt-2">
-          <h4 className="text-ui-fg-subtle m-0 px-2 text-[11px] font-semibold tracking-wide uppercase">
+          <h4 className="text-ui-fg-subtle m-0 text-[11px] font-semibold tracking-wide uppercase">
             Written in the space&apos;s CSS
           </h4>
-          <p className="text-ui-fg-muted m-0 px-2 text-[11px]">
+          <p className="text-ui-fg-muted m-0 text-[11px]">
             They work like the others. Move them here to edit them frame by frame. Any that cannot be read stay in
             Advanced style.{branch && ' That CSS belongs to the draft, so move them from the draft.'}
           </p>

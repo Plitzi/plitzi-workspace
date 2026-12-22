@@ -108,7 +108,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   // A role that may not change the design: the element's content alone — editable, or shown to a viewer.
   if (!may('spaceUpdate')) {
     return (
-      <div className="mt-2 flex min-w-0 grow flex-col gap-2">
+      <div className="mt-3 flex min-w-0 grow flex-col gap-2">
         <BuilderBreadcrumb limit={4} />
         <div className="flex grow basis-0 flex-col overflow-y-auto">
           <ElementContentSettings
@@ -130,9 +130,9 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   } = element;
 
   return (
-    <div className={clsx('mt-2 flex min-w-0 grow flex-col gap-2', { [`element-${type}`]: type })}>
+    <div className={clsx('mt-3 flex min-w-0 grow flex-col gap-2', { [`element-${type}`]: type })}>
       <BuilderBreadcrumb limit={4} />
-      <div className="px-2">
+      <div className="px-3">
         <ViewTabs
           tabs={ELEMENT_TOOLS}
           selected={selected}
@@ -157,7 +157,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
           />
         )}
         {selected === 'settings' && (
-          <div className="flex flex-col gap-2 px-2">
+          <div className="flex flex-col gap-2 px-3 pb-3">
             <ElementDefinitionSettings
               key={elementSelected}
               definition={definition}

@@ -127,7 +127,7 @@ const Flags = () => {
   }, [addToast, mutate, showModal]);
 
   return (
-    <div className="flex h-full w-full flex-col gap-2 p-2">
+    <div className="flex h-full w-full flex-col gap-2 px-3 pt-2 pb-3">
       <PlanNotice
         capability="flagsPerEnvironment"
         meanwhile="Flags are still sent to an environment each time you publish."
