@@ -35,4 +35,23 @@ describeTarget('builder', subject => {
       await expect(button, `${title}'s button says it is open`).toHaveAttribute('aria-pressed', 'true');
     }
   });
+
+  test('is its icons alone under 1440 px, each still named', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
+    const rail = page.getByRole('navigation', { name: 'Panels', exact: true });
+    const pages = rail.getByRole('button', { name: 'Pages', exact: true });
+    await expect(pages.getByText('Pages', { exact: true })).toBeVisible({ timeout: 60_000 });
+    const named = await rail.boundingBox();
+
+    await page.setViewportSize({ width: 1439, height: 900 });
+    await expect(pages.getByText('Pages', { exact: true })).toBeHidden();
+    await expect(pages, 'its tooltip says it').toHaveAttribute('title', /^Pages/);
+    const icons = await rail.boundingBox();
+    expect(icons?.width, 'the canvas takes the room').toBeLessThan((named?.width ?? 0) - 20);
+
+    // The foot stays in sight and nothing sticks out of the narrower rail.
+    await expect(rail.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport();
+    expect(await rail.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+  });
 });

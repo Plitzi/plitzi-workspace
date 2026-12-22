@@ -129,6 +129,7 @@
 - **The rails say their panels' names**, every one in sight and in groups: what the space is built from, how it looks, the
   space seen whole, what proves and runs it. **Settings** stays at the foot however short the window is, and a mark says
   which panel needs a look. The right rail starts with **Tools**, the selected element's.
+  Under 1440 px both rails are their icons alone, the names in their tooltips, and the canvas takes the room.
 - The button for the mobile layout beside the canvas is drawn at the size of the others, and the dev tools' badge no
   longer covers the left rail's last button.
 - A binding's kinds are named by what they change (**Visibility and variants**, where it said "InitialState"), Motion's names

@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 
-/** What the rail takes of its side, in pixels (`w-18`): a press of 60 px, with 6 px of the rail on either side of it. */
+/**
+ * What the kept width of a side counts for its rail, in pixels: the rail with its names (`w-18`), a press of 60 px with
+ * 6 px on either side. Under 1440 px the rail is its icons alone (`w-12`) and what it gives back is the canvas's: a
+ * panel keeps its size.
+ */
 export const RAIL_WIDTH = 72;
 
 /**

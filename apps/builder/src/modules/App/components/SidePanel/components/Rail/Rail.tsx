@@ -13,7 +13,7 @@ export type RailProps = {
   placement: 'left' | 'right';
 };
 
-/** The panels of a side, each named. A click opens one beside those open, or closes it. */
+/** The panels of a side, each named — in its tooltip alone under 1440 px, where the canvas needs the room. A click opens one beside those open, or closes it. */
 const Rail = ({ placement }: RailProps) => {
   const { popups, popupActiveIds, popupManager } = usePopup(placement);
   const attention = usePanelsAttention();
@@ -50,7 +50,7 @@ const Rail = ({ placement }: RailProps) => {
     <nav
       aria-label={placement === 'left' ? 'Panels' : 'Panels on the right'}
       className={clsx(
-        'border-ui-line bg-ui-panel flex w-18 shrink-0 flex-col',
+        'border-ui-line bg-ui-panel flex w-18 shrink-0 flex-col max-[1440px]:w-12',
         placement === 'left' ? 'border-r' : 'border-l'
       )}
     >
