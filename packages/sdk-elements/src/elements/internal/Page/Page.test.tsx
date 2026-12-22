@@ -1,10 +1,10 @@
-import { HelmetProvider } from '@dr.pogodin/react-helmet';
 import { render, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { AuthContext } from '@plitzi/sdk-auth';
 import { InteractionsContext } from '@plitzi/sdk-interactions';
+import { DEFAULT_FAVICON } from '@plitzi/sdk-shared/schema';
 
 import { Page } from './Page';
 import ElementContext from '../../../Element/ElementContext';
@@ -63,6 +63,11 @@ const shell = (id: string, attributes: Record<string, unknown> = {}) => ({
 });
 
 describe('Page Tests', () => {
+  // A document its server wrote keeps the page's head when the page goes: not into the next test's.
+  beforeEach(() => {
+    document.head.innerHTML = '';
+  });
+
   it('Render Component', () => {
     const { baseElement } = render(
       <StoreProvider value={{ navigation }}>
@@ -124,39 +129,39 @@ describe('Page Tests', () => {
   it('writes its SEO into a head that is its own', async () => {
     document.title = 'Host';
     render(
-      <HelmetProvider>
+      <>
         <StoreProvider value={{ navigation }}>
           <ElementContext value={skipHocEntry()}>
             <Page seoEnabled seoPageTitle="Tremor" seoPageDescription="Earthquakes" />
           </ElementContext>
         </StoreProvider>
-      </HelmetProvider>
+      </>
     );
 
     await waitFor(() => expect(document.title).toBe('Tremor'));
   });
 
-  it('titles a page that writes none as its server does, and leaves an application’s title alone', async () => {
+  it('titles a page that writes none as its server does, and leaves an application’s title alone', () => {
     const entry = skipHocEntry();
     const page = {
       id: entry.id,
       attributes: { name: 'Menu' },
       definition: { type: 'page', label: 'Menu', rootId: entry.id, items: [], styleSelectors: { base: '' } }
     };
-    const drawn = (untitledPages: object | false, seo: object = {}) => (
-      <HelmetProvider>
+    const drawn = (documentHead: object | false, seo: object = {}) => (
+      <>
         <StoreProvider
           value={{
             navigation,
             schema: { flat: { [entry.id]: page }, settings: { siteName: 'Café Lumen' } },
-            render: { untitledPages }
+            render: { documentHead }
           }}
         >
           <ElementContext value={entry}>
             <Page {...seo} />
           </ElementContext>
         </StoreProvider>
-      </HelmetProvider>
+      </>
     );
 
     document.title = 'Host';
@@ -164,14 +169,92 @@ describe('Page Tests', () => {
     expect(document.title).toBe('Host');
 
     const { unmount } = render(drawn({}));
-    await waitFor(() => expect(document.title).toBe('Menu — Café Lumen'));
-    expect(document.head.querySelector('meta[property="og:title"]')).toBeNull();
+    expect(document.title).toBe('Menu — Café Lumen');
     unmount();
 
     // A description and no title: it said "Title".
     document.title = 'Host';
     render(drawn({}, { seoEnabled: true, seoPageDescription: 'What we bake.' }));
-    await waitFor(() => expect(document.title).toBe('Menu — Café Lumen'));
+    expect(document.title).toBe('Menu — Café Lumen');
+  });
+
+  // Every tag the server wrote was in the page twice once it ran, and the last page's stayed as the visitor moved on.
+  it('writes over the head its server wrote, once each, and keeps what already says the same', () => {
+    const drawn = (seo: object) => (
+      <StoreProvider
+        value={{
+          navigation,
+          schema: { flat: {}, settings: { siteName: 'Café Lumen', language: 'en' } },
+          render: { documentHead: { shareImage: '/_plitzi/share-image' } }
+        }}
+      >
+        <ElementContext value={skipHocEntry()}>
+          <Page {...seo} />
+        </ElementContext>
+      </StoreProvider>
+    );
+    const all = (selector: string) => [...document.head.querySelectorAll(selector)];
+    document.head.innerHTML = [
+      '<link rel="stylesheet" href="/its-own.css" />',
+      '<meta property="og:title" content="Our bread" data-plitzi-head />',
+      '<meta name="robots" content="noindex" data-plitzi-head />',
+      '<meta property="og:site_name" content="Café Lumen" data-plitzi-head />',
+      `<meta property="og:image" content="${window.location.origin}/_plitzi/share-image" data-plitzi-head />`,
+      `<link rel="icon" href="${DEFAULT_FAVICON}" type="image/svg+xml" data-plitzi-head />`
+    ].join('');
+    const icon = all('link[rel="icon"]');
+
+    const { unmount } = render(drawn({ seoEnabled: true, seoPageTitle: 'Our bread', seoRobots: 'noindex' }));
+    const title = all('meta[property="og:title"]');
+    expect(title).toHaveLength(1);
+    expect(all('meta[property="og:image"]')).toHaveLength(1);
+    expect(all('meta[name="twitter:card"]').map(tag => tag.getAttribute('content'))).toEqual(['summary_large_image']);
+    expect(all('link[rel="icon"]')).toStrictEqual(icon);
+    expect(all('link[rel="icon"]')[0]).toBe(icon[0]);
+    unmount();
+    expect(all('meta[property="og:title"]')[0]).toBe(title[0]);
+
+    render(drawn({}));
+    expect(all('meta[property="og:title"]').map(tag => tag.getAttribute('content'))).toEqual(['Café Lumen']);
+    expect(all('meta[name="robots"]')).toEqual([]);
+    expect(all('link[rel="stylesheet"]')).toHaveLength(1);
+    expect(all('link[rel="icon"]')[0]).toBe(icon[0]);
+  });
+
+  it('keeps the JSON-LD its server wrote, its addresses read off the page’s own origin', () => {
+    const json = '{"@type":"Organization","url":"https://cafe.example/"}';
+    document.head.innerHTML = `<script type="application/ld+json" data-plitzi-head>${json}</script>`;
+    const written = document.head.querySelector('script');
+    render(
+      <StoreProvider
+        value={{ navigation: { ...navigation, origin: 'https://cafe.example' }, render: { documentHead: {} } }}
+      >
+        <ElementContext value={skipHocEntry()}>
+          <Page seoEnabled seoStructuredData={[{ '@type': 'Organization', url: '{{ navigation.origin }}/' }]} />
+        </ElementContext>
+      </StoreProvider>
+    );
+
+    expect([...document.head.querySelectorAll('script')]).toHaveLength(1);
+    expect(document.head.querySelector('script')).toBe(written);
+  });
+
+  it('takes its tags out of an application’s document when it goes, and gives it its language back', () => {
+    document.head.innerHTML = '<title>Host</title><meta name="description" content="The host’s" />';
+    document.documentElement.lang = 'fr';
+    const { unmount } = render(
+      <StoreProvider value={{ navigation, schema: { flat: {}, settings: { language: 'es' } } }}>
+        <ElementContext value={skipHocEntry()}>
+          <Page seoEnabled seoPageTitle="Tremor" />
+        </ElementContext>
+      </StoreProvider>
+    );
+    expect(document.documentElement.lang).toBe('es');
+
+    unmount();
+    expect(document.documentElement.lang).toBe('fr');
+    expect(document.head.querySelectorAll('meta, link')).toHaveLength(1);
+    expect(document.head.querySelector('meta')?.getAttribute('content')).toBe('The host’s');
   });
 
   it('says the record a detail page shows: a template read against its server providers and the address', async () => {
@@ -186,7 +269,7 @@ describe('Page Tests', () => {
       capsule: node('capsule', 'apiContainer', [], 'server')
     };
     render(
-      <HelmetProvider>
+      <>
         <StoreProvider
           value={{
             navigation: { routeParams: { slug: 'montana-37' }, queryParams: {} },
@@ -202,7 +285,7 @@ describe('Page Tests', () => {
             />
           </ElementContext>
         </StoreProvider>
-      </HelmetProvider>
+      </>
     );
 
     await waitFor(() => expect(document.title).toBe('Montaña nº 37 — Shop'));
@@ -212,7 +295,7 @@ describe('Page Tests', () => {
   // A link to a space pasted in a chat showed no picture: the page now says one, as the server does, as it moves.
   it('says the picture a link shows, made whole, with the space’s name, language and icon', async () => {
     render(
-      <HelmetProvider>
+      <>
         <StoreProvider
           value={{
             navigation,
@@ -233,7 +316,7 @@ describe('Page Tests', () => {
             />
           </ElementContext>
         </StoreProvider>
-      </HelmetProvider>
+      </>
     );
 
     const content = (selector: string) => document.querySelector(selector)?.getAttribute('content');

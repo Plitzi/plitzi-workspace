@@ -13,18 +13,19 @@
       /*
         What a link preview, a search engine and the browser read of the page, as `pageHeadTags` (@plitzi/sdk-shared)
         decides it — the page's description, robots, Open Graph and card with its picture, its canonical address, the
-        space's icon and colour. The page keeps them as it moves (`PageHead`) from the same definition.
+        space's icon and colour. The page keeps them as it moves (`PageHead`) from the same definition,
+        replacing those marked `data-plitzi-head` (`PAGE_HEAD_MARK`) and no other.
       */
     %>
     <% ((locals.head && locals.head.meta) || []).forEach(function (tag) { %>
-    <meta <%= tag.attribute %>="<%= tag.key %>" content="<%= tag.content %>"<% if (tag.media) { %> media="<%= tag.media %>"<% } %> />
+    <meta <%= tag.attribute %>="<%= tag.key %>" content="<%= tag.content %>"<% if (tag.media) { %> media="<%= tag.media %>"<% } %> data-plitzi-head />
     <% }) %>
     <% (locals.structuredData || []).forEach(function (json) { %>
-    <script type="application/ld+json"><%- json %></script>
+    <script type="application/ld+json" data-plitzi-head><%- json %></script>
     <% }) %>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <% ((locals.head && locals.head.links) || []).forEach(function (link) { %>
-    <link rel="<%= link.rel %>" href="<%= link.href %>"<% if (link.type) { %> type="<%= link.type %>"<% } %> />
+    <link rel="<%= link.rel %>" href="<%= link.href %>"<% if (link.type) { %> type="<%= link.type %>"<% } %> data-plitzi-head />
     <% }) %>
 
     <%

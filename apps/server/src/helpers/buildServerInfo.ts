@@ -1,5 +1,6 @@
 import { requestOrigin } from '@plitzi/sdk-kernel/http';
 import { sessionCookieParams, sessionHintCookieName } from '@plitzi/sdk-kernel/identity';
+import { DEFAULT_SHARE_IMAGE } from '@plitzi/sdk-shared/schema';
 
 import { embeddingOf } from './embedding';
 import { googleFontsUrlOf } from '../core/http/stages/googleFonts';
@@ -7,7 +8,7 @@ import { cspModeOf } from '../modules/ssr/contentSecurityPolicy';
 
 import type { SSRServerConfig } from '../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
-import type { Server, ServerSSR, ServerTenant } from '@plitzi/sdk-shared';
+import type { DocumentHeadDefaults, Server, ServerSSR, ServerTenant } from '@plitzi/sdk-shared';
 
 const getEnvironment = (env: string = 'production', server?: Record<string, unknown>): Server => {
   switch (env) {
@@ -59,6 +60,17 @@ const getEnvironment = (env: string = 'production', server?: Record<string, unkn
   }
 };
 
+/** What the head of a page that says nothing of itself is given here: the deployment's words, and the picture it makes. */
+export const documentHeadOf = (req: SSRRequest, config: SSRServerConfig): DocumentHeadDefaults => {
+  const { title, description } = req.ctx.spaceDeployment?.templateProps ?? {};
+
+  return {
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(config.adapters.space?.shareImage ? { shareImage: DEFAULT_SHARE_IMAGE } : {})
+  };
+};
+
 /**
  * The endpoints, the session and the location this render happens at.
  *
@@ -85,7 +97,6 @@ export const buildServerInfo = (
   const googleFontsUrl = googleFontsUrlOf(config);
   // Whether the SDK's Trusted Types policies clean what they are handed: only where the page's policy is enforced.
   const cspMode = cspModeOf(config.security, req.ctx.spaceDeployment);
-  const deploymentTitle = req.ctx.spaceDeployment?.templateProps?.title;
   const embed = embeddingOf(req, config.security, req.ctx.spaceDeployment, origin);
 
   return getEnvironment(config.environment, {
@@ -140,7 +151,7 @@ export const buildServerInfo = (
     ...(cspMode === undefined ? {} : { cspMode }),
     ...(tenant ? { tenant } : {}),
     ...(embed ? { embed } : {}),
-    untitledPages: deploymentTitle ? { deployment: deploymentTitle } : {},
+    documentHead: documentHeadOf(req, config),
     ssr
   });
 };

@@ -102,16 +102,18 @@ describe('the head a link preview reads', () => {
 
     expect(html).toContain('<html lang="es-MX"');
     expect(html).toContain('<title>Late Night Jazz</title>');
-    expect(html).toContain(`<meta property="og:image" content="${BASE}/covers/jazz.png" />`);
-    expect(html).toContain('<meta property="og:image:alt" content="The cover of jazz" />');
-    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
-    expect(html).toContain('<meta property="og:type" content="music.playlist" />');
-    expect(html).toContain(`<meta property="og:url" content="${BASE}/r/jazz" />`);
-    expect(html).toContain(`<link rel="canonical" href="${BASE}/r/jazz" />`);
-    expect(html).toContain('<meta property="og:site_name" content="Acme" />');
-    expect(html).toContain('<meta property="og:locale" content="es_MX" />');
-    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
-    expect(html).toContain('<meta name="theme-color" content="#0b0a10" media="(prefers-color-scheme: dark)" />');
+    expect(html).toContain(`<meta property="og:image" content="${BASE}/covers/jazz.png" data-plitzi-head />`);
+    expect(html).toContain('<meta property="og:image:alt" content="The cover of jazz" data-plitzi-head />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" data-plitzi-head />');
+    expect(html).toContain('<meta property="og:type" content="music.playlist" data-plitzi-head />');
+    expect(html).toContain(`<meta property="og:url" content="${BASE}/r/jazz" data-plitzi-head />`);
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/r/jazz" data-plitzi-head />`);
+    expect(html).toContain('<meta property="og:site_name" content="Acme" data-plitzi-head />');
+    expect(html).toContain('<meta property="og:locale" content="es_MX" data-plitzi-head />');
+    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" data-plitzi-head />');
+    expect(html).toContain(
+      '<meta name="theme-color" content="#0b0a10" media="(prefers-color-scheme: dark)" data-plitzi-head />'
+    );
     expect(html).not.toContain('cdn.plitzi.com/resources/img/favicon.svg');
   });
 
@@ -178,7 +180,7 @@ describe('the head a link preview reads', () => {
   it('falls back to the space’s picture on a page that names none', async () => {
     const html = await (await fetch(`${BASE}/`)).text();
 
-    expect(html).toContain(`<meta property="og:image" content="${BASE}/og.png" />`);
-    expect(html).toContain('<meta property="og:type" content="website" />');
+    expect(html).toContain(`<meta property="og:image" content="${BASE}/og.png" data-plitzi-head />`);
+    expect(html).toContain('<meta property="og:type" content="website" data-plitzi-head />');
   });
 });

@@ -12,7 +12,6 @@ import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   pageElementTypes,
   awaitedServerElements,
-  DEFAULT_SHARE_IMAGE,
   notFoundProvider,
   pageHeadTags,
   pageNotFound,
@@ -40,7 +39,7 @@ import { providersUnavailable } from './unavailable';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
 import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
-import { buildServerInfo } from '../../helpers/buildServerInfo';
+import { buildServerInfo, documentHeadOf } from '../../helpers/buildServerInfo';
 import { DEFAULT_TTL_MS } from '../../helpers/cache';
 import { spaceReadsTheClock } from '../../helpers/clock';
 import { requestConsent } from '../../helpers/consentCookie';
@@ -730,16 +729,15 @@ export const prepareRender = async (
 
   // What a link preview reads of the page — its words as the deployment and the page say them, its picture, its own
   // address — and the space's icon and language: written into the head, which a preview reads without running the page.
-  const deploymentProps = req.ctx.spaceDeployment?.templateProps;
+  const headDefaults = documentHeadOf(req, config);
   const identity = tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant);
   const drawnPage = drawnPageId === undefined ? undefined : schema?.flat[drawnPageId];
-  const title = pageSeo.title ?? untitledPageTitle(drawnPage?.attributes, identity.siteName, deploymentProps?.title);
+  const title = pageSeo.title ?? untitledPageTitle(drawnPage?.attributes, identity.siteName, headDefaults.title);
+  const description = pageSeo.description ?? headDefaults.description;
   const head = pageHeadTags(
     {
       title,
-      ...((pageSeo.description ?? deploymentProps?.description)
-        ? { description: pageSeo.description ?? deploymentProps?.description }
-        : {}),
+      ...(description ? { description } : {}),
       ...(pageSeo.robots ? { robots: pageSeo.robots } : {}),
       ...(pageSeo.image ? { image: pageSeo.image } : {}),
       ...(pageSeo.imageAlt ? { imageAlt: pageSeo.imageAlt } : {}),
@@ -748,7 +746,7 @@ export const prepareRender = async (
     identity,
     origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`,
     // The picture the deployment makes of the space, for a page and a space that name none — where it makes one.
-    config.adapters.space.shareImage ? DEFAULT_SHARE_IMAGE : undefined
+    headDefaults.shareImage
   );
   const tenantStyle = serverTenant && tenantContract ? tenantCss(tenantContract, serverTenant.brand) : '';
 

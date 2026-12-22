@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { PAGE_HEAD_MARK } from '@plitzi/sdk-shared/schema';
+
 import { POSTPONED_ANSWERS_ID } from './postponed';
 import { compileTemplate, templateSource } from './template';
 
@@ -62,6 +64,25 @@ describe('the SSR document / fonts', () => {
     expect(google.match(/rel="preconnect" href="https:\/\/fonts\.gstatic\.com"/g)).toHaveLength(1);
     expect(fonts([])).not.toContain('fonts.gstatic.com');
     expect(fonts([])).not.toContain('fonts.googleapis.com');
+  });
+});
+
+describe('the SSR document / the page’s head', () => {
+  // What the browser may replace as the visitor moves: a tag without the mark stays, and its own is written beside it.
+  it('marks every tag the browser writes over', () => {
+    const html = compileTemplate()({
+      html: '<div />',
+      offlineData: '{}',
+      head: {
+        meta: [{ attribute: 'property', key: 'og:title', content: 'Menu' }],
+        links: [{ rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }]
+      },
+      structuredData: ['{"@type":"WebSite"}']
+    });
+
+    expect(html).toContain(`<meta property="og:title" content="Menu" ${PAGE_HEAD_MARK} />`);
+    expect(html).toContain(`<link rel="icon" href="/icon.svg" type="image/svg+xml" ${PAGE_HEAD_MARK} />`);
+    expect(html).toContain(`<script type="application/ld+json" ${PAGE_HEAD_MARK}>{"@type":"WebSite"}</script>`);
   });
 });
 

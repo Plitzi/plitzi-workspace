@@ -330,7 +330,7 @@ describe('prepareRender / the document the crawler reads', () => {
     });
     expect(templateParams.description).toBeUndefined();
     // The browser titles the pages it moves to as this server would.
-    expect(JSON.parse(templateParams.offlineData)).toMatchObject({ server: { untitledPages: {} } });
+    expect(JSON.parse(templateParams.offlineData)).toMatchObject({ server: { documentHead: {} } });
   });
 
   it('resolves the page even when RSC is off, since the title does not depend on it', async () => {

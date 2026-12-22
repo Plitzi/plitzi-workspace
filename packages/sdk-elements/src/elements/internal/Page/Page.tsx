@@ -133,7 +133,7 @@ const Page = ({
   } = usePlitzi();
   const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
   // Written only into a head that is the page's own — never the builder's, around the canvas this page is drawn in.
-  const { ownsHead, renderMode, untitledPages } = useRenderSettings();
+  const { ownsHead, renderMode, documentHead } = useRenderSettings();
   /**
    * A widget is drawn inside a page that is not the space's, and a space inside another space (or the builder's canvas)
    * does not own the head either: rules on `html` there would hold the host's document still.
@@ -184,18 +184,21 @@ const Page = ({
       className={clsx('plitzi-component__page', className)}
       interactionTriggers={declaration.triggers}
     >
-      {/* Without a head of its own the page still has the title its server gave it, never the last page's. */}
-      {!seoEnabled && untitledPages !== false && previewMode && ownsHead && <PageHead pageId={id} titleOnly />}
-      {seoEnabled && previewMode && ownsHead && (
+      {/* With its SEO off a page still has the head its server gave it, never the last page's. */}
+      {(seoEnabled || documentHead !== false) && previewMode && ownsHead && (
         <PageHead
           pageId={id}
-          title={seoPageTitle}
-          description={seoPageDescription}
-          {...(seoRobots ? { robots: seoRobots } : {})}
-          {...(seoStructuredData ? { structuredData: seoStructuredData } : {})}
-          {...(seoImage ? { image: seoImage } : {})}
-          {...(seoImageAlt ? { imageAlt: seoImageAlt } : {})}
-          {...(seoType ? { type: seoType } : {})}
+          {...(seoEnabled
+            ? {
+                title: seoPageTitle,
+                description: seoPageDescription,
+                robots: seoRobots,
+                structuredData: seoStructuredData,
+                image: seoImage,
+                imageAlt: seoImageAlt,
+                type: seoType
+              }
+            : {})}
         />
       )}
       {/* Rendered with the page, not hoisted: it is in the HTML the server sends, and it leaves with the page. */}

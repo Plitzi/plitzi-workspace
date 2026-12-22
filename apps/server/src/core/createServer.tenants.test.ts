@@ -136,8 +136,8 @@ describe("a tenant's pages", () => {
     expect(html).toMatch(/<style data-plitzi-tenant>[^<]*--primary: #0f766e;/);
     expect(html).toContain('--primary-foreground: #ffffff;');
     expect(html).toContain('<link rel="icon" href="/t/acme.png"');
-    expect(html).toContain('<meta property="og:site_name" content="Acme Store" />');
-    expect(html).toContain(`<link rel="canonical" href="${BASE}/acme/orders" />`);
+    expect(html).toContain('<meta property="og:site_name" content="Acme Store" data-plitzi-head />');
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/acme/orders" data-plitzi-head />`);
   });
 
   it('know which tenant they were asked for, and the path their router is under', async () => {
@@ -174,14 +174,14 @@ describe("a tenant's pages", () => {
     const html = await (await fetch(`${BASE}/globex`)).text();
 
     expect(html).toContain('--primary: #7c3aed;');
-    expect(html).toContain('<meta property="og:site_name" content="Untitled" />');
+    expect(html).toContain('<meta property="og:site_name" content="Untitled" data-plitzi-head />');
   });
 
   it("leave the space's own pages as they are", async () => {
     const html = await (await fetch(`${BASE}/orders`)).text();
 
     expect(html).not.toContain('data-plitzi-tenant');
-    expect(html).toContain('<meta property="og:site_name" content="The product" />');
+    expect(html).toContain('<meta property="og:site_name" content="The product" data-plitzi-head />');
     expect(serverOf(html)).toEqual({ tenant: undefined, basePath: '/' });
   });
 

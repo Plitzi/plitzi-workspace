@@ -33,6 +33,11 @@
   site's alone (`settings.siteName`) — in the tab, in a search result and in a shared link, on the server and after
   every move in the browser. It said “Plitzi App”, which is left for a space that names neither. A deployment's
   `templateProps.title` still goes first.
+- **Each tag of a page's head is there once**: the browser added its own beside the ones the server had written — the
+  title and picture of a shared link, the description, the icon — and the first page's stayed as the visitor moved on. It
+  writes over them now, those marked `data-plitzi-head`, and a page with its SEO off keeps the site's name, icon and
+  picture too. A template of your own marks the tags it writes from `head` and `structuredData` the same way, or they
+  are repeated as before.
 - **A header a response cannot carry is refused as it is saved**, naming the character (`“`, `❤`): kept, it answered
   500 to every request of that domain. A Content-Security-Policy source with a `;` or a `,` is refused too — it would
   write a directive of its own.

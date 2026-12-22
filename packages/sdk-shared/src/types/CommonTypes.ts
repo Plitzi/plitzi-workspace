@@ -40,11 +40,12 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    */
   cspMode?: 'report-only' | 'enforce';
   /**
-   * Said by the server that wrote this page's document, which titles every page of it: the SDK then titles one that
-   * writes none as the server did (`untitledPageTitle`), with the `deployment`'s own title where it gives one. Absent, a
-   * page with no title leaves the document's alone: it may be an application's.
+   * Said by the server that wrote this page's document, head included: the SDK then keeps that head as the visitor
+   * moves (`PageHead`), a page with its SEO off too, with what a page that says nothing is given — the deployment's own
+   * title and description, and the picture it makes of the space. Absent, a page with its SEO off leaves the document's
+   * head alone: it may be an application's.
    */
-  untitledPages?: { deployment?: string };
+  documentHead?: DocumentHeadDefaults;
   /**
    * Set by the server that rendered this page for an iframe (`Sec-Fetch-Dest: iframe`) it lets frame it: the sites that
    * may (`frame-ancestors`, `'self'` as this page's origin). The page is `navigation.embedded`, tells the one framing it
@@ -133,3 +134,11 @@ export type ServerSSR = {
 };
 
 export type RenderMode = 'raw' | 'iframe' | 'shadow' | 'widget';
+
+/** What the page's server puts in the head of a page that says nothing of itself: the deployment's, in every page. */
+export type DocumentHeadDefaults = {
+  title?: string;
+  description?: string;
+  /** Where it answers the picture it makes of the space (`DEFAULT_SHARE_IMAGE`). */
+  shareImage?: string;
+};

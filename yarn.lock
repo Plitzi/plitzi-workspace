@@ -2683,7 +2683,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-elements@workspace:packages/sdk-elements"
   dependencies:
-    "@dr.pogodin/react-helmet": "npm:^3.3.2"
     "@plitzi/nexus": "npm:^1.5.1"
     "@plitzi/plitzi-ui": "npm:^1.6.54"
     "@plitzi/sdk-auth": "workspace:*"

@@ -60,7 +60,7 @@ describe('the SDK’s markup policies', () => {
     expect(fallback?.createScript?.('{"@type":"WebSite"}')).toBe('{"@type":"WebSite"}');
     expect(fallback?.createScript?.('alert(1)')).toBeNull();
     expect(fallback?.createHTML?.('<script></script>')).toBe('<script></script>');
-    // The head's JSON-LD as Helmet writes it: `jsonForScript` leaves no `<` in it.
+    // The head's JSON-LD as the page writes it: `jsonForScript` leaves no `<` in it.
     expect(fallback?.createHTML?.('{"@context":"https://schema.org","name":"\\u003cb>"}')).not.toBeNull();
     expect(fallback?.createHTML?.('<img src=x onerror=alert(1)>')).toBeNull();
     expect(fallback?.createHTML?.('"<img src=x onerror=alert(1)>"')).toBeNull();

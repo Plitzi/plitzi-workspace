@@ -135,6 +135,9 @@ export const spaceIdentityProblems = (settings: SpaceIdentity): string[] => {
   return problems;
 };
 
+/** On every tag of the head that is the page's: what the server wrote and the browser may replace, and nothing else. */
+export const PAGE_HEAD_MARK = 'data-plitzi-head';
+
 /** The title of last resort: a page of a space that names neither its page nor its site. */
 export const DEFAULT_PAGE_TITLE = 'Plitzi App';
 

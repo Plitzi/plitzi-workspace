@@ -19,7 +19,7 @@ const request = (host: string, protocol: 'http' | 'https' = 'http'): SSRRequest 
   ctx: {}
 });
 
-const config = { environment: 'production' } as SSRServerConfig;
+const config = { environment: 'production', adapters: {} } as SSRServerConfig;
 const ssr = {} as ServerSSR;
 
 describe('buildServerInfo', () => {

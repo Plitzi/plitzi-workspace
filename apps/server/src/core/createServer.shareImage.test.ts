@@ -73,8 +73,10 @@ describe('the picture a deployment makes for a shared link', () => {
   it('is named by a page and a space that name none, whole, as a large card', async () => {
     const html = await (await fetch(`${made.base}/`)).text();
 
-    expect(html).toContain(`<meta property="og:image" content="${made.base}${DEFAULT_SHARE_IMAGE}" />`);
-    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(html).toContain(
+      `<meta property="og:image" content="${made.base}${DEFAULT_SHARE_IMAGE}" data-plitzi-head />`
+    );
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" data-plitzi-head />');
   });
 
   it('is answered on the page’s own origin, kept an hour, and a 304 for whoever has it', async () => {
