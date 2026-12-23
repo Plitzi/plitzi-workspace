@@ -310,6 +310,7 @@ create --from` repeats it.
 
 ## Builder
 
+- **The top bar fits every width**: between 1,280 and 1,600 px the View menu was cut in half.
 - **Losing access to a space closes it, saying so**: whoever was removed went on editing what no longer saved.
 - **An edit waits while Plitzi cannot answer** — its database restarting, an update going out — for as long as it takes:
   after a few tries it was taken off the canvas.

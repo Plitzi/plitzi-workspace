@@ -50,7 +50,7 @@ const ZoomButtons = () => {
       {!controls && view && (
         <div className="hidden text-xs font-bold whitespace-nowrap min-[1920px]:inline">{view.width} px</div>
       )}
-      <Select size="sm" className="w-28" aria-label="Zoom" value={value} onChange={handleChange}>
+      <Select size="sm" className="w-28 max-[1279px]:w-26" aria-label="Zoom" value={value} onChange={handleChange}>
         {fit && <option value={FIT_VALUE}>Show all</option>}
         {!controls && <option value={FIT_VALUE}>{zoom === undefined ? fitLabel(view?.scale) : 'Fit'}</option>}
         {options.map(option => (

@@ -43,7 +43,7 @@ const ViewButtons = () => {
         trigger={
           <>
             <i className="fa-solid fa-border-all" />
-            <span className="max-[1279px]:hidden">View</span>
+            <span className="max-[1439px]:hidden">View</span>
             <i className="fa-solid fa-chevron-down text-[9px] opacity-60 max-[1279px]:hidden" />
           </>
         }

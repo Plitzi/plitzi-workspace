@@ -39,6 +39,7 @@ const PlanBadge = () => {
         <Button
           size="xs"
           intent="secondary"
+          className="max-[1119px]:hidden"
           onClick={handleUpgrade}
           title={`${next.label} needs the ${next.requires ?? ''} plan`}
         >

@@ -270,11 +270,11 @@ const AppHeader = () => {
 
         What the controls say grows with the room, by tiers measured whole: from 1920 px the devices and the canvas's
         views are buttons and the words come (plan, the canvas's width); from 2200 px the draft's status in full
-        and the quota's unit; below 1920 px those are menus with a name; below 1520 px Agent loses its word, so two others on the space
-        fit at 1440; below 1440 px Save version is its icon; below 1400 px the device loses its word
-        and the draft's status is its dot; below 1280 px (laptops at 1080)
-        the logo and the menus lose their chevrons, the plan its name, a clean issues check its
-        place, and the collaborators' stack draws two. Each tier fits in its width (1080 to 2560 checked).
+        and the quota's unit; below 1920 px those are menus with a name; below 1680 px Agent loses its word; below 1600 px
+        Save version is its icon; below 1440 px the view loses its word; below 1400 px the device loses its own and the
+        draft's status is its dot; below 1280 px (laptops at 1080) the logo and the menus lose their chevrons, the plan
+        its name, a clean issues check its place, and the collaborators' stack draws two; below 1120 px Upgrade leaves,
+        and below 1040 px the account with it (the console has both). Each tier fits with somebody else on the space.
       */}
       <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1519px]:gap-2">
         {/* The logo is the builder's menu: the way back to the space's console, the export, the help, the theme. */}
@@ -385,7 +385,7 @@ const AppHeader = () => {
             trigger={
               <>
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" />
-                <span className="hidden min-[1520px]:inline">Agent</span>
+                <span className="hidden min-[1680px]:inline">Agent</span>
               </>
             }
           >
@@ -401,7 +401,7 @@ const AppHeader = () => {
         <IssuesButton />
         {/* The account, as one group: the space's quota, its plan and the person's role on it. */}
         {/* 3 px all round, and each part's corners the group's less that: a part hovered sits evenly inside it. */}
-        <div className="border-ui-line flex h-8 items-stretch gap-1 rounded-lg border p-[3px] pr-1">
+        <div className="border-ui-line flex h-8 items-stretch gap-1 rounded-lg border p-[3px] pr-1 max-[1039px]:hidden">
           <QuotaMeter />
           <PlanBadge />
           <RoleBadge />
@@ -478,9 +478,9 @@ const AppHeader = () => {
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
                 {/* Trimmed to its capitals: the line box keeps room for descenders these words have none of. */}
-                {/* Below 1440 px its icon alone — its title says what it does. */}
-                <i className="fa-solid fa-floppy-disk text-xs min-[1440px]:hidden" aria-hidden />
-                <span className="hidden [text-box:trim-both_cap_alphabetic] min-[1440px]:inline">Save version</span>
+                {/* Below 1600 px its icon alone — its title says what it does. */}
+                <i className="fa-solid fa-floppy-disk text-xs min-[1600px]:hidden" aria-hidden />
+                <span className="hidden [text-box:trim-both_cap_alphabetic] min-[1600px]:inline">Save version</span>
               </button>
             </div>
             {/* As tall as the draft's control beside it (`h-8`): the button's own size stood two pixels taller. */}
