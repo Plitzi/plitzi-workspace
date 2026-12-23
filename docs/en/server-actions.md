@@ -152,7 +152,10 @@ End the flow with an **Output** step naming what the caller gets back. That step
 { "total": {{ quote.value }}, "reference": "{{ input.orderId }}" }
 ```
 
-Two things worth knowing:
+In code it is written as the object it is: `output: { total: '{{ quote.value }}', reference: '{{ input.orderId }}' }`.
+A value that is one token keeps its type, whatever it holds; one with words around it is text.
+
+What is worth knowing:
 
 - **It must be last.** Only the last output step that runs is answered, so a step after it is work whose result
   nobody can read. The editor warns.

@@ -3,6 +3,7 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { camel, literal, withSuffix } from './literal';
 import { defineAction } from '../schema/actions';
+import { answerOf, answerShape } from '../schema/answer';
 
 import type { AccessSpec, ActionSpec, ActionStepSpec, ActionTriggerSpec, WebhookVerifySpec } from '../schema/actions';
 import type { ActionDocument, ActionEntry, ActionField, ActionFieldType, ElementInteraction } from '@plitzi/sdk-shared';
@@ -237,7 +238,12 @@ const comparable = (value: unknown): unknown => {
         const inner = value[key];
 
         // A field map is JSON in a string: the builder's editor may space it out, and it means the same either way.
-        return [key, key === 'input' && typeof inner === 'string' ? (parsed(inner) ?? inner) : comparable(inner)];
+        if (key === 'input' && typeof inner === 'string') {
+          return [key, parsed(inner) ?? inner];
+        }
+
+        // So is an answer.
+        return [key, key === 'values' && typeof inner === 'string' ? answerShape(inner) : comparable(inner)];
       })
   );
 };
@@ -288,7 +294,7 @@ const read = (entry: ActionEntry): ActionSpec => {
     trigger: ways.length === 1 ? ways[0] : ways,
     steps,
     ...(undo.length > 0 ? { onFailure: undo.map(node => stepOf(node, passthrough)) } : {}),
-    ...(values === undefined || (last && values === `{{ ${last.id} }}`) ? {} : { output: values }),
+    ...(values === undefined || (last && values === `{{ ${last.id} }}`) ? {} : { output: answerOf(values) ?? values }),
     ...(document.limits ? { limits: document.limits } : {})
   };
 };

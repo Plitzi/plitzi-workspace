@@ -95,6 +95,21 @@ describe('reading an action back into its declaration', () => {
     expect(read(builder)).toEqual(quote);
   });
 
+  it('reads the answer as the object it is, however the builder spaced it', () => {
+    const answered = { ...quote, output: { total: '{{ rate.total }}', note: 'For {{ input.city }}' } };
+    const entry = defineAction(answered);
+    const { answer } = entry.document.nodes;
+    const values = '{\n  "total": {{ rate.total|json_encode }},\n  "note": "For {{ input.city }}"\n}';
+
+    expect(read(entry)).toEqual(answered);
+    expect(
+      read({
+        ...entry,
+        document: { ...entry.document, nodes: { ...entry.document.nodes, answer: { ...answer, params: { values } } } }
+      })
+    ).toEqual(answered);
+  });
+
   it('says why a flow the builder wrote has no code form, and never approximates one', () => {
     const entry = defineAction(quote);
     const titled: ActionEntry = {

@@ -199,7 +199,7 @@ export const pageViews = defineAction({
   description: 'Counts the server renders of the home page and answers the running total.',
   trigger: { type: 'render', access: 'public' },
   steps: [{ id: 'count', task: 'kv.increment', params: { key: 'home:views', amount: '1' } }],
-  output: '{ "views": {{ count.value }} }'
+  output: { views: '{{ count.value }}' }
 });
 `;
 

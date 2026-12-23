@@ -76,7 +76,7 @@ defineAction({
     { id: 'mine', task: 'connector.read', /* … the order, if it is this user's … */ },
     { id: 'let', task: 'realtime.grant', params: { topic: 'order:{{ input.order }}', ttlSeconds: '86400' } }
   ],
-  output: '{ "grant": "{{ let.grant }}" }'
+  output: { grant: '{{ let.grant }}' }
 });
 ```
 

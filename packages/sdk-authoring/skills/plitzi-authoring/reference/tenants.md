@@ -147,7 +147,7 @@ defineAction({
   id: 'save-brand',
   trigger: { type: 'call', access: { mode: 'role', permissions: ['tenantBrand'] }, input: { name: { type: 'text' }, brand: { type: 'text' } } },
   steps: [{ id: 'saved', task: 'tenant.setBrand', params: { brand: '{"name": {{ input.name|json_encode }}, "brand": {{ input.brand|json_encode }}}' } }],
-  output: '{"ok": true}'
+  output: { ok: true }
 });
 ```
 

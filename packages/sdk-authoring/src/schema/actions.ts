@@ -1,9 +1,11 @@
 import { FAILURE_HANDLER_TASK } from '@plitzi/sdk-shared/actions';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
+import { answerTemplate } from './answer';
 import { AuthoringError } from './codes';
 import { authorFlow } from './flows';
 
+import type { AnswerSpec } from './answer';
 import type { StepSpec } from './types';
 import type {
   ActionAccess,
@@ -115,12 +117,13 @@ export interface ActionSpec {
    */
   onFailure?: ActionStepSpec[];
   /**
-   * What leaves the server, as the output step's template. Defaults to the last step's whole result.
+   * What leaves the server: the object it is — `{ total: '{{ rate.total }}', note: 'For {{ input.name }}' }`, where a
+   * value that is one token keeps its type — or the output step's own template. Defaults to the last step's whole result.
    *
    * This is the contract, and it is the only one: a field the caller must never see is a field no token here
-   * names. An unquoted token keeps its type (`{{ rate.total }}` is a number), a quoted one is text.
+   * names. In a template, an unquoted token keeps its type (`{{ rate.total }}` is a number), a quoted one is text.
    */
-  output?: string;
+  output?: string | AnswerSpec;
   /** Ceilings for one run, tighter than the deployment's own: a per-action value can only lower them. */
   limits?: ActionLimits;
 }
@@ -345,10 +348,11 @@ export const defineAction = <const Spec extends ActionSpec>(spec: Spec): TypedAc
   });
 
   const [first, ...otherDoors] = triggers.map((trigger, index) => triggerStep(trigger, triggerIds[index], spec.name));
+  const answer = typeof spec.output === 'object' ? answerTemplate(spec.output) : (spec.output ?? `{{ ${last.id} }}`);
   const steps: StepSpec[] = [
     first,
     ...spec.steps.map(taskStep),
-    { id: 'answer', type: 'task', action: 'flow.output', params: { values: spec.output ?? `{{ ${last.id} }}` } },
+    { id: 'answer', type: 'task', action: 'flow.output', params: { values: answer } },
     // After the answer, because a run that reaches the handler has succeeded and ends there.
     ...(undo.length > 0
       ? [{ id: 'onFailure', type: 'task' as const, action: FAILURE_HANDLER_TASK, params: {} }, ...undo.map(taskStep)]
@@ -408,7 +412,7 @@ export interface TaskActionOptions {
   /** Left out, the task's `description`. */
   description?: string;
   /** Left out, the task's whole result. */
-  output?: string;
+  output?: string | AnswerSpec;
   limits?: ActionLimits;
 }
 
