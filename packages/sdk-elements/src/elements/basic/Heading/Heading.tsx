@@ -15,7 +15,7 @@ export type HeadingProps = {
 };
 
 const Heading = ({ ref, className = '', content, subType = 'h1' }: HeadingProps) => {
-  const { previewMode, text, handleChange, emptyMark } = useEditableContent(content);
+  const { previewMode, editable, text, handleChange, emptyMark } = useEditableContent(content);
 
   return (
     <RootElement
@@ -24,8 +24,8 @@ const Heading = ({ ref, className = '', content, subType = 'h1' }: HeadingProps)
       className={clsx('plitzi-component__heading', { [`plitzi-component__heading-${subType}`]: subType }, className)}
       {...emptyMark}
     >
-      {previewMode && text}
-      {!previewMode && <Contenteditable value={text} onChange={handleChange} openMode="doubleClick" />}
+      {!editable && text}
+      {editable && <Contenteditable value={text} onChange={handleChange} openMode="doubleClick" />}
     </RootElement>
   );
 };

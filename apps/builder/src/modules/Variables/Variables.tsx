@@ -46,7 +46,7 @@ const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.
 const Variables = () => {
   const { showDialog } = useModal();
   // The tab last open, open again — as every panel's sections are.
-  const [storedTab, setTab] = useStorage<string>('builder-state.variables.tab', 'space');
+  const [storedTab, setTab] = useStorage<string>('builder-state.variables.tab', '');
   const [adding, setAdding] = useState(false);
   const { addToast } = useToast();
   const {
@@ -195,8 +195,10 @@ const Variables = () => {
     [builderHandler, showDialog]
   );
 
+  // Until one is chosen, the one with something in it: a site from a template has its colours, and no variable of its own.
+  const firstTab = schemaVariables.length > 0 || Object.keys(styleVariables).length === 0 ? 'space' : 'style';
   const tab: VariablesTab =
-    isVariablesTab(storedTab) && (storedTab !== 'tenant' || contract !== undefined) ? storedTab : 'space';
+    isVariablesTab(storedTab) && (storedTab !== 'tenant' || contract !== undefined) ? storedTab : firstTab;
   const handleTab = useCallback(
     (next: VariablesTab) => {
       setTab(next);

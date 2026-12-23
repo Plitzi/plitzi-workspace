@@ -2,4 +2,9 @@
   .plitzi-component__text {
     display: inline;
   }
+
+  // The words of a button or a link while the builder may edit them: a box of theirs that lays out as bare text does.
+  .plitzi-element-words {
+    display: inline;
+  }
 }

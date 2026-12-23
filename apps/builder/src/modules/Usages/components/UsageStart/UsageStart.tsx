@@ -22,7 +22,7 @@ const UsageStart = ({ category }: UsageStartProps) => {
   const { openPanel } = use(SidebarPanelContext);
   const [, setElements] = useStorage<string>('builder-state.elements.category', ALL_ELEMENTS);
   const [, setSection] = useStorage<string>('builder-state.panelSections.variables', 'variables');
-  const [, setVariables] = useStorage<string>('builder-state.variables.tab', 'space');
+  const [, setVariables] = useStorage<string>('builder-state.variables.tab', '');
   const label = LABELS[category];
 
   const handleOpen = useCallback(() => {

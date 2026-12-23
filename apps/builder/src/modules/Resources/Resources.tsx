@@ -76,8 +76,8 @@ const Resources = () => {
         <EmptyState
           size="panel"
           icon="fa-solid fa-cloud-arrow-up"
-          title="No CDN providers yet"
-          description="This is where the space's images, videos and files are stored. Connect a bucket once, then upload to it from here."
+          title="Nowhere to keep files yet"
+          description="Connect a storage of yours once — an S3 or R2 bucket — and upload your images, videos and files to it from here. Until then, an image takes the address of any picture on the web."
           action={
             <Button size="sm" iconPlacement="before" onClick={handleClickAddCdn}>
               <Button.Icon icon="fa-solid fa-plus" />

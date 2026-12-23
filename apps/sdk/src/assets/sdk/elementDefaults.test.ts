@@ -253,6 +253,8 @@ const NOT_A_SLOT = new Set([
   '.carousel__slide--empty',
   '.carousel__scroller',
   '.carousel__marquee',
+  // The words of a button or a link while they are edited on the canvas — never drawn on a page.
+  '.plitzi-element-words',
   // A list in its controlled mode: the declaration's sub-types describe the `ul`/`ol` it otherwise is.
   '.plitzi-component__controlled-list',
   '.plitzi-component__tab-container-item',

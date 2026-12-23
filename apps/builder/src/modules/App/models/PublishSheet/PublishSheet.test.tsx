@@ -222,4 +222,14 @@ describe('PublishSheet', () => {
     expect(screen.queryAllByRole('radio', { name: /acme\.plitzi\.local/u })).toHaveLength(0);
     expect(screen.getByRole('radio', { name: new RegExp(DOMAIN.replaceAll('.', '\\.'), 'u') })).toBeTruthy();
   });
+
+  it('says a site with no domain of its own is live already', () => {
+    render(<PublishSheet onClose={vi.fn()} />);
+    expect(screen.queryByText(/It is live already/u)).toBeNull();
+    cleanup();
+
+    listed.targets = [OWN];
+    render(<PublishSheet onClose={vi.fn()} />);
+    expect(screen.getByText(/It is live already/u)).toBeTruthy();
+  });
 });

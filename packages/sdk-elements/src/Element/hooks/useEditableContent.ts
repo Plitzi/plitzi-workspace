@@ -31,10 +31,11 @@ export const emptyMark = (empty: boolean): { 'data-plitzi-empty'?: '' } => (empt
 
 /**
  * A text element's words: drawn on a page, and edited in place in the builder — double-click, type — each change
- * written back to the element's `content`.
+ * written back to the element's `content`. Words a binding gives are only drawn (`editable`): typed over, they came
+ * back as they were, for what was written is never what is shown.
  */
 const useEditableContent = (content: unknown) => {
-  const { id } = useElement();
+  const { id, definition } = useElement();
   const {
     settings: { previewMode }
   } = usePlitzi();
@@ -51,7 +52,15 @@ const useEditableContent = (content: unknown) => {
     [builderContext, id, previewMode]
   );
 
-  return { previewMode, text, handleChange, emptyMark: emptyMark(previewMode === true && text === '') };
+  const bound = definition.bindings?.attributes?.some(({ to, enabled }) => to === 'content' && enabled !== false);
+
+  return {
+    previewMode,
+    editable: !previewMode && !bound,
+    text,
+    handleChange,
+    emptyMark: emptyMark(previewMode === true && text === '')
+  };
 };
 
 export default useEditableContent;

@@ -22,6 +22,7 @@ import ElementPageSettings from './ElementPageSettings';
 import ElementSettings from './ElementSettings';
 import NothingSelected from './NothingSelected';
 import useElementEdits from '../../hooks/useElementEdits';
+import { ELEMENT_TOOLS_TAB_KEY } from '../../panel';
 
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
 import type { ViewTab } from '@pmodules/App/components/ViewTabs';
@@ -40,7 +41,7 @@ export type BuilderElementToolsProps = {
 };
 
 const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps) => {
-  const [selected, setSelected] = useStorage('builder-state.elementTools.tabSelected', initialTab);
+  const [selected, setSelected] = useStorage(ELEMENT_TOOLS_TAB_KEY, initialTab);
   const { builderHandler } = use(BuilderContext);
   const { may, holding } = useSpaceAccess();
   const [[selector, elementSelected], setSelector] = useBuilderStore(['selector', 'elementSelected']);
@@ -171,6 +172,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
               id={elementSelected}
               type={type}
               runtime={definition.runtime}
+              bindings={bindings?.attributes}
               handleChange={edit}
             />
             <ElementPageSettings

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { decideConsent } from '@plitzi/sdk-shared/consent';
+import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 
 import { CookieConsent } from './CookieConsent';
 import { CookieConsentButton } from './CookieConsentButton/CookieConsentButton';
@@ -16,6 +17,7 @@ import { elementEntry } from '../../../tests/elementTestUtils';
 import type { InteractionCallback } from '@plitzi/sdk-shared';
 import type { CommonState } from '@plitzi/sdk-shared';
 import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
+import type { PlitziContextValue } from '@plitzi/sdk-shared/hooks';
 import type { ReactNode } from 'react';
 
 vi.mock('../../../Element/hocs/withElement', () => ({ default: (element: unknown) => element }));
@@ -52,21 +54,23 @@ const banner = (consent?: ConsentDecision, surface = { builder: false, previewMo
   });
   const view = render(
     <StoreProvider store={store}>
-      <ElementContext value={entry}>
-        <CookieConsent categories={['analytics', 'marketing']}>
-          <p>Cookies on this site</p>
-          <CookieConsentButton action="acceptAll" content="Accept all" />
-          <CookieConsentButton action="rejectOptional" content="Only necessary" />
-          <CookieConsentButton action="settings" content="Settings" />
-          <CookieConsentSettings>
-            <CookieConsentCategory category="necessary" />
-            <CookieConsentCategory category="preferences" />
-            <CookieConsentCategory category="analytics" />
-            <CookieConsentCategory category="marketing" />
-            <CookieConsentButton action="save" content="Save my choice" />
-          </CookieConsentSettings>
-        </CookieConsent>
-      </ElementContext>
+      <PlitziProvider value={{ settings: { previewMode: surface.previewMode } } as PlitziContextValue}>
+        <ElementContext value={entry}>
+          <CookieConsent categories={['analytics', 'marketing']}>
+            <p>Cookies on this site</p>
+            <CookieConsentButton action="acceptAll" content="Accept all" />
+            <CookieConsentButton action="rejectOptional" content="Only necessary" />
+            <CookieConsentButton action="settings" content="Settings" />
+            <CookieConsentSettings>
+              <CookieConsentCategory category="necessary" />
+              <CookieConsentCategory category="preferences" />
+              <CookieConsentCategory category="analytics" />
+              <CookieConsentCategory category="marketing" />
+              <CookieConsentButton action="save" content="Save my choice" />
+            </CookieConsentSettings>
+          </CookieConsent>
+        </ElementContext>
+      </PlitziProvider>
     </StoreProvider>
   );
 

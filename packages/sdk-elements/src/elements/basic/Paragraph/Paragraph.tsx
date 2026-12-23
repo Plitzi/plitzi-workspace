@@ -14,7 +14,7 @@ export type ParagraphProps = {
 };
 
 const Paragraph = ({ ref, content, className = '' }: ParagraphProps) => {
-  const { previewMode, text, handleChange, emptyMark } = useEditableContent(content);
+  const { previewMode, editable, text, handleChange, emptyMark } = useEditableContent(content);
 
   return (
     <RootElement
@@ -23,8 +23,8 @@ const Paragraph = ({ ref, content, className = '' }: ParagraphProps) => {
       className={clsx('plitzi-component__paragraph', className)}
       {...emptyMark}
     >
-      {previewMode && text}
-      {!previewMode && <Contenteditable className="" value={text} onChange={handleChange} openMode="doubleClick" />}
+      {!editable && text}
+      {editable && <Contenteditable className="" value={text} onChange={handleChange} openMode="doubleClick" />}
     </RootElement>
   );
 };

@@ -1,4 +1,7 @@
+import Contenteditable from '@plitzi/plitzi-ui/ContentEditable';
 import clsx from 'clsx';
+
+import useEditableContent from './hooks/useEditableContent';
 
 import type { ReactNode } from 'react';
 
@@ -39,7 +42,8 @@ export type ElementWordsProps = {
 
 /**
  * What a button or a link says itself — its words and an icon beside them, one element instead of a `text` and a
- * `fontAwesome` inside it — placed before or after the element's children, as its `contentPlacement` says.
+ * `fontAwesome` inside it — placed before or after the element's children, as its `contentPlacement` says. In the
+ * builder the words are edited where they are, as a text's.
  */
 const ElementWords = ({
   content = '',
@@ -49,10 +53,21 @@ const ElementWords = ({
   contentPlacement = 'after',
   children
 }: ElementWordsProps) => {
+  const { editable, text, handleChange } = useEditableContent(content);
+
   const words = (
     <>
       {iconPlacement === 'before' && <ElementIcon icon={icon} className={iconClassName} />}
-      {content}
+      {editable && text !== '' ? (
+        <Contenteditable
+          className="plitzi-element-words focus-visible:outline-hidden"
+          value={text}
+          onChange={handleChange}
+          openMode="doubleClick"
+        />
+      ) : (
+        text
+      )}
       {iconPlacement === 'after' && <ElementIcon icon={icon} className={iconClassName} />}
     </>
   );

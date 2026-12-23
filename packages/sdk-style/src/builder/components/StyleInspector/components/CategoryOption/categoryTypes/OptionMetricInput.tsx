@@ -56,7 +56,7 @@ const OptionMetricInput = ({
         size="xs"
         aria-label={name}
         prefix={prefix}
-        value={value as string}
+        value={value === undefined ? undefined : String(value)}
         min={min}
         max={max}
         step={step}

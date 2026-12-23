@@ -15,7 +15,7 @@ export type DropdownPopupProps = {
 };
 
 const DropdownPopup = ({ ref, className = '', children }: DropdownPopupProps) => {
-  const { popupRef, openPopup, parameters, onClick, layer } = use(DropdownContext);
+  const { popupRef, openPopup, parameters, onClick, layer, layerStyle } = use(DropdownContext);
   useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => popupRef.current ?? null, [popupRef]);
 
   const popup = (
@@ -32,7 +32,7 @@ const DropdownPopup = ({ ref, className = '', children }: DropdownPopupProps) =>
     </RootElement>
   );
 
-  return layer ? createPortal(popup, layer) : popup;
+  return layer ? createPortal(<div style={layerStyle}>{popup}</div>, layer) : popup;
 };
 
 export default withElement(DropdownPopup);

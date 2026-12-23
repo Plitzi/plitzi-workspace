@@ -7,6 +7,7 @@ import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import declaration from './declaration';
 import DropdownContext from './DropdownContext';
+import inheritedText from './inheritedText';
 import useDropdown from './useDropdown';
 import useDropdownTrigger from './useDropdownTrigger';
 import withElement from '../../../Element/hocs/withElement';
@@ -14,7 +15,7 @@ import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
 
 import type { InteractionCallback } from '@plitzi/sdk-shared';
-import type { MouseEvent, ReactNode, RefObject } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react';
 
 export type DropdownProps = {
   ref?: RefObject<HTMLDivElement | null>;
@@ -130,11 +131,14 @@ const Dropdown = ({
    * where the dropdown is an element edited in place.
    */
   const [spaceRoot, setSpaceRoot] = useState<HTMLElement | null>(null);
+  const [layerStyle, setLayerStyle] = useState<CSSProperties>();
   useLayoutEffect(() => {
-    if (openPopup && previewMode && !spaceRoot) {
-      setSpaceRoot(spaceRootOf(ref.current));
+    if (openPopup && previewMode && ref.current) {
+      setSpaceRoot(current => current ?? spaceRootOf(ref.current));
+      // Read each time it opens: the page's scheme, or its size, may have changed since.
+      setLayerStyle(inheritedText(ref.current));
     }
-  }, [openPopup, previewMode, spaceRoot, ref]);
+  }, [openPopup, previewMode, ref]);
   const layer = previewMode ? spaceRoot : null;
 
   const noteClick = useDropdownTrigger({
@@ -154,8 +158,8 @@ const Dropdown = ({
   );
 
   const dropdownContext = useMemo(
-    () => ({ popupRef, openPopup, parameters, onClick: handleClickPopup, layer }),
-    [handleClickPopup, openPopup, parameters, layer]
+    () => ({ popupRef, openPopup, parameters, onClick: handleClickPopup, layer, layerStyle }),
+    [handleClickPopup, openPopup, parameters, layer, layerStyle]
   );
   const background = openPopup && backgroundDisabled && previewMode && (
     <div

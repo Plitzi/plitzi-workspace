@@ -65,7 +65,6 @@ const ListControlledItem = ({
   if (isTemplate) {
     return (
       <div className={clsx('plitzi-component__controlled-list-item', className)}>
-        <div className="controlled-list-item__counter">{`List Item - ${index + 1}`}</div>
         {scopedRow}
       </div>
     );

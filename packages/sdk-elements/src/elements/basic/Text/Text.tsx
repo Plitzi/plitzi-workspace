@@ -50,7 +50,7 @@ export type TextProps = {
 export type TextTag = NonNullable<TextProps['subType']>;
 
 const Text = ({ ref, content, className = '', title = '', decorative = false, subType = 'span' }: TextProps) => {
-  const { previewMode, text, handleChange, emptyMark } = useEditableContent(content);
+  const { previewMode, editable, text, handleChange, emptyMark } = useEditableContent(content);
 
   return (
     <RootElement
@@ -62,8 +62,8 @@ const Text = ({ ref, content, className = '', title = '', decorative = false, su
       {...(decorative ? { 'aria-hidden': true } : {})}
       {...emptyMark}
     >
-      {previewMode && text}
-      {!previewMode && (
+      {!editable && text}
+      {editable && (
         <Contenteditable
           className="focus-visible:outline-hidden"
           value={text}

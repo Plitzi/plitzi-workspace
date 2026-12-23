@@ -64,7 +64,7 @@ const SpacingEditor = ({ fragmentSelected, value, onChange }: SpacingEditorProps
         </div>
         <MetricInput
           aria-label={name}
-          value={value as string | undefined}
+          value={value === undefined ? undefined : String(value)}
           size="xs"
           onChange={handleChange}
           min={isMargin ? -Infinity : 0}

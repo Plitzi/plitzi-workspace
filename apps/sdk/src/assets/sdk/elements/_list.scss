@@ -15,11 +15,11 @@
     padding-left: 40px;
     list-style: none;
 
-    &.controlled-list--build-mode {
-      .plitzi-component__controlled-list-item:not(:first-child) {
-        pointer-events: none;
-        opacity: 0.5;
-      }
+    // The rows after the first are its copies, drawn where the page draws them — no box of their own, no fade: a list
+    // looked broken in the builder. A click on one is the list's, whose items its settings write.
+    .plitzi-component__controlled-list-item:not(.controlled-list--empty) {
+      display: contents;
+      pointer-events: none;
     }
 
     &.container--empty {
@@ -43,23 +43,15 @@
       font-weight: bold;
     }
 
-    .plitzi-component__controlled-list-item {
+    .plitzi-component__controlled-list-item.controlled-list--empty {
       position: relative;
-      font-weight: bold;
-
-      &:not(:last-child) {
-        border-bottom: none;
-      }
 
       .controlled-list-item__counter {
         padding: 0 5px;
         left: 0;
         top: 0;
         position: absolute;
-        display: none;
-        border: 1px solid #7290e7;
-        background-color: rgba(#7290e7, 8%);
-        color: white;
+        color: #7290e7;
         line-height: 14px;
         font-size: 12px;
       }
@@ -72,19 +64,6 @@
     .plitzi-component__controlled-list {
       &.container--empty {
         @include placeholder.empty;
-      }
-    }
-  }
-
-  .builder--display-component-border {
-    .plitzi-component__controlled-list {
-      .plitzi-component__controlled-list-item {
-        border: 1px solid #7290e7;
-        background-color: rgba(#ffb3cb, 8%);
-
-        .controlled-list-item__counter {
-          display: block;
-        }
       }
     }
   }

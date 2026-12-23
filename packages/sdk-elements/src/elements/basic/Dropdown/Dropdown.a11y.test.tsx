@@ -95,11 +95,30 @@ describe('Dropdown — the open menu, drawn above the page', () => {
       .getByRole('button', { name: 'Profile', hidden: true })
       .closest('.plitzi-component__dropdown-popup');
 
-    expect(menu?.parentElement).toBe(root);
+    expect(menu?.parentElement?.parentElement).toBe(root);
     expect(card.contains(menu ?? null)).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Profile', hidden: true }));
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps the page’s text there, which the root of the space does not say', () => {
+    const { container } = render(
+      <div className="plitzi-sdk">
+        <div style={{ fontFamily: 'Geist', fontSize: '14px', color: 'rgb(20, 20, 30)' }}>
+          <Menu />
+        </div>
+      </div>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    const menu = container.querySelector('.plitzi-sdk > div > .plitzi-component__dropdown-popup');
+
+    expect(menu && getComputedStyle(menu)).toMatchObject({
+      fontFamily: 'Geist',
+      fontSize: '14px',
+      color: 'rgb(20, 20, 30)'
+    });
   });
 });

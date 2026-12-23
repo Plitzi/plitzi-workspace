@@ -21,7 +21,8 @@ export type DomainListProps = {
 
 /**
  * Where the site is, in one list: the space's own address — always the latest saved edits — then the domains, one
- * chosen to publish to, and the way to connect another. Before there is any, what one is for.
+ * chosen to publish to, and the way to connect another. Before there is any, that the site is live
+ * already, and what one is for.
  */
 const DomainList = ({
   own,
@@ -39,6 +40,11 @@ const DomainList = ({
       <h5 className="text-ui-fg text-sm font-semibold">Where your site is</h5>
       {publishing && domains.length > 0 && (
         <span className="text-ui-fg-subtle text-xs">Choose the domain to publish to.</span>
+      )}
+      {publishing && !loading && own !== undefined && domains.length === 0 && (
+        <span className="text-ui-fg-subtle text-xs">
+          It is live already: this address shows every change as you save it, with nothing to publish.
+        </span>
       )}
     </div>
     <ul className="border-ui-line divide-ui-line flex flex-col divide-y overflow-hidden rounded-lg border">

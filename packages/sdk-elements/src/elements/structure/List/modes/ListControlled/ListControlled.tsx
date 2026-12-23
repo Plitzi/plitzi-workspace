@@ -98,7 +98,7 @@ const ListControlled = ({
           if (!children || (Array.isArray(children) && children.length === 0)) {
             return (
               <div className="plitzi-component__controlled-list-item controlled-list--empty" key={i}>
-                <div className="controlled-list-item__counter">{`List Item - ${i + 1}`}</div>
+                <div className="controlled-list-item__counter">{`Row ${i + 1}`}</div>
               </div>
             );
           }

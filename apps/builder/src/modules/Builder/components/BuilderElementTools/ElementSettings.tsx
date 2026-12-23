@@ -15,7 +15,9 @@ import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 import InstanceTools from '@pmodules/Components/components/InstanceTools';
 
-import type { ComponentPlugin, ElementRuntime } from '@plitzi/sdk-shared';
+import BoundAttributes from './BoundAttributes';
+
+import type { ComponentPlugin, ElementBinding, ElementRuntime } from '@plitzi/sdk-shared';
 import type { PlitziContextValue } from '@plitzi/sdk-shared/hooks';
 import type { FC } from 'react';
 
@@ -26,6 +28,8 @@ export type ElementSettingsProps = {
   /** Where the element resolves its data. Lives on the definition, not the attributes, but a provider's settings
    *  panel has to show and change it — everything else about that panel depends on which side is fetching. */
   runtime?: ElementRuntime;
+  /** What binds its attributes: a panel says where a bound value comes from instead of offering to write it. */
+  bindings?: ElementBinding[];
   /** `undefined` removes the key, as the element tools do. */
   handleChange?: (key: string, value: string | boolean | number | object | undefined, isDefinition?: boolean) => void;
 };
@@ -35,6 +39,7 @@ const ElementSettings = ({
   type = '',
   attributes = emptyObject,
   runtime,
+  bindings,
   handleChange
 }: ElementSettingsProps) => {
   const { previewMode, displayBorderComponents } = use(AppContext);
@@ -81,6 +86,14 @@ const ElementSettings = ({
       ? attributes.referenceId
       : undefined;
 
+  const boundAttributes = useMemo(
+    () =>
+      Object.fromEntries(
+        (bindings ?? []).filter(({ enabled }) => enabled !== false).map(({ to, source }) => [to, source])
+      ),
+    [bindings]
+  );
+
   const elementName = Plugin?.content.definition.label ?? type;
 
   const children = useMemo(
@@ -95,7 +108,15 @@ const ElementSettings = ({
                   {elementName}
                 </span>
               </div>
-              <Settings {...attributes} id={id} runtime={runtime} variables={variables} onUpdate={handleChange} />
+              {type !== 'list' && <BoundAttributes attributes={boundAttributes} />}
+              <Settings
+                {...attributes}
+                id={id}
+                runtime={runtime}
+                variables={variables}
+                boundAttributes={boundAttributes}
+                onUpdate={handleChange}
+              />
               {componentId && <InstanceTools instanceId={id} componentId={componentId} />}
             </div>
           )}
@@ -112,8 +133,10 @@ const ElementSettings = ({
       id,
       runtime,
       variables,
+      boundAttributes,
       handleChange,
-      componentId
+      componentId,
+      type
     ]
   );
 

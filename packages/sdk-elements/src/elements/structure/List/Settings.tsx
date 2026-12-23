@@ -1,6 +1,8 @@
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
+import { useCallback } from 'react';
 
+import ItemsField from '../../../components/ItemsField';
 import useSettingsUpdate from '../../useSettingsUpdate';
 
 type SettingsProps = {
@@ -8,18 +10,41 @@ type SettingsProps = {
   source?: 'none' | 'controlled';
   itemKey?: string;
   label?: string;
-  onUpdate?: (key: string, value: string | boolean | number) => void;
+  items?: unknown[];
+  /** The attributes a binding fills, each with the source it reads: the builder's (`ElementSettings`). */
+  boundAttributes?: Record<string, string>;
+  onUpdate?: (key: string, value: string | boolean | number | unknown[]) => void;
 };
 
-const Settings = ({ subType = 'ul', source = 'none', itemKey = '', label = '', onUpdate }: SettingsProps) => {
+const NO_ITEMS: unknown[] = [];
+
+const Settings = ({
+  subType = 'ul',
+  source = 'none',
+  itemKey = '',
+  label = '',
+  items = NO_ITEMS,
+  boundAttributes,
+  onUpdate
+}: SettingsProps) => {
   const update = useSettingsUpdate(onUpdate);
+
+  const handleItems = useCallback((next: unknown[]) => onUpdate?.('items', next), [onUpdate]);
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Select label="Source" value={source} onChange={update.text('source')} size="xs">
-        <option value="none">None</option>
-        <option value="controlled">Controlled</option>
+      <Select label="What it holds" value={source} onChange={update.text('source')} size="xs">
+        <option value="none">Elements placed one by one</option>
+        <option value="controlled">One row, repeated for each item</option>
       </Select>
+      {source === 'controlled' && (
+        <ItemsField
+          items={Array.isArray(items) ? items : NO_ITEMS}
+          itemKey={itemKey}
+          boundTo={boundAttributes?.items}
+          onChange={handleItems}
+        />
+      )}
       {source === 'controlled' && (
         <Input
           label="Row key"

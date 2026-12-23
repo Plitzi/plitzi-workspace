@@ -27,6 +27,9 @@
 - **A notification's styles come with the SDK's stylesheet** instead of being written into the page as the first one is
   shown.
 
+- **An open dropdown keeps the page's text**: its menu is drawn at the root of the space, above everything, and took the
+  browser's font there — a menu in Times on a page in another. It has the font, size and colour of where it is written.
+
 ## Server
 
 - **A page with no title of its own is called by its name and the site's** — `Menu — Café Lumen`, the home by the
@@ -138,6 +141,17 @@
 
 ## Builder
 
+- **A list's items are written in its settings**: a menu's dishes, a team's people — each one opened, changed, added,
+  copied, put in order or removed there, with the fields its row shows. They were in the space and nowhere in the
+  builder. An element whose words come from data says which, and one inside a row leads to the items.
+- **The repeated rows of a list look as they do on the page**: from the second on they were faded, bold and labelled
+  “List Item - 2” over their own words.
+- **The words of a button or a link are edited on the canvas**, with a double click, as a text's are. Words that come from
+  data no longer open to be typed over: what was typed there was never shown.
+- **_Publish_ says a site is live already** at its Plitzi address while it has no domain of its own.
+- **_Page settings_ opens the page's settings**, whichever tab was open last, and **Variables** opens on the colours and
+  sizes of a site that has no variables of its own instead of on an empty list. A space with no storage for its images
+  says what to connect, and that an image takes any picture's address until then.
 - **The Style tab reads as one list, at any width of its panel**: every property is a row, its name on the left and its
   control on the right, all starting where the search box and the titles do and all as tall. A narrow panel puts the two
   sizes of a row one under the other; a wider one shows more properties and not longer fields: rows of one value go in

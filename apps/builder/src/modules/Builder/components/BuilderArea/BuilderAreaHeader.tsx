@@ -1,5 +1,6 @@
 import Flex from '@plitzi/plitzi-ui/Flex';
 import { get } from '@plitzi/plitzi-ui/helpers';
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import PageOverview from '@plitzi/plitzi-ui/icons/PageOverview';
 import PageOverviewZoom from '@plitzi/plitzi-ui/icons/PageOverviewZoom';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
@@ -20,7 +21,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CanvasPlace from './CanvasPlace';
 import PreviewVisitor from './PreviewVisitor';
-import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
+import { ELEMENT_TOOLS_PANEL_ID, ELEMENT_TOOLS_TAB_KEY } from '../../panel';
 
 import type { Element } from '@plitzi/sdk-shared';
 
@@ -84,10 +85,12 @@ const BuilderAreaHeader = ({
     void navigate(atPlace(basePath ? `${basePath}/${baseElementId}` : baseElementId));
   }, [baseElementId, basePath, handleClickMultipage, navigate]);
 
+  const [, setElementTool] = useStorage(ELEMENT_TOOLS_TAB_KEY, 'style');
   const handleClickSettings = useCallback(() => {
     setSelected(baseElementId);
+    setElementTool('settings');
     popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
-  }, [baseElementId, popupManager, setSelected]);
+  }, [baseElementId, popupManager, setElementTool, setSelected]);
 
   const fullpath = useMemo(() => {
     const path = getPageFullPath(pageDefinitions, pageFolders, baseElementId, true);
