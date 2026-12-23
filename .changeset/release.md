@@ -9,6 +9,12 @@
   (`PLITZI_MARK_VERSION`). A new mark is a new address: after the mark was drawn again, a CDN's edge and the browsers
   kept showing the old one for a day under the address it always had. `DEFAULT_FAVICON_PATH` is the address alone.
 
+- **A change made to a document as it is now**: `stepSchema`, `schemaClashes`, `readEntries` and `mergeValue`
+  (`@plitzi/sdk-shared/history`), `stepStyle` and `styleClashes` (`@plitzi/sdk-style`). They do what a change did, part
+  by part, to a document others went on changing, and tell which parts somebody else changed since. `SpaceUpdateSchema`
+  and `StyleUpdate` take those `entries` in place of the whole document: a GraphQL server of your own reads them with
+  `readEntries`.
+
 ## SDK
 
 - **A link to a section of the page on screen lands at once**, however it says to scroll (smooth, centred): with view
@@ -90,6 +96,10 @@
   text's, and a wider border on hover went grey over the element's own colour.
 - **`@keyframes` inside a CSS comment are no animation**, and a comment between frames no longer keeps one from the
   motion editor.
+
+- **An action's answer can be written as the object it is**: `output: { total: '{{ rate.total }}', note: 'For
+{{ input.name }}' }`, each value that is one token with its type and none able to break the JSON. An action read back
+  into code (`plitzi create --from`) comes out that way when it means exactly the same, and as its template when not.
 
 ## Agents (MCP guide, skills)
 
@@ -236,6 +246,13 @@
 - **A change the server refuses is taken out alone**, and every later one stays: the whole canvas went back to before it.
   Writes go one at a time, in order, and leaving the page warns while one is on its way.
 - **What others changed while the connection was down is read once it is back**, before an undo or a save writes over it.
+- **Undo works with other people on the space**: it was emptied, without a word, as soon as anybody else changed
+  something. Undo and redo now take back and forth only what you did, on the space as it is now, and what the others did
+  stays. Where someone changed the very same thing after you, that step is left alone and says so; the next undo goes on
+  with the change before it.
+- **What you have just done stays on the canvas while somebody else's change arrives**: an agent's edit could take the
+  last words you typed off your screen, though they were saved.
+- **Save version offers the environment of the last version**, rather than Development whatever the space had.
 - **The branch and the environment stay in the address** from page to page: a reload or Back opened the draft, and
   edits meant for a branch were made there. Back between two pages no longer reads the space again.
 - **A second space opened without a reload shows its own documents**, not the first's.

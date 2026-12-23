@@ -22,9 +22,8 @@ export const SETTLED_MS = 1000;
 
 /**
  * What the others changed while this builder's subscriptions were down. The stream sends nothing again: the canvas went
- * on without those changes, and the next undo or whole-document save wrote over them. Once connected again the place's
- * documents are read, and taken as anybody else's change is — which ends the undo history — only when they say
- * something the canvas does not.
+ * on without those changes. Once connected again the place's documents are read, and taken as anybody else's change is,
+ * only when they say something the canvas does not.
  *
  * Read while nothing is being edited or saved, and read again when anything moved meanwhile: an answer from before an
  * edit would take it off the canvas.

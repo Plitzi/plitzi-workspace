@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { z } from 'zod';
 
 import { CHANGE_REASON_MAX } from '@plitzi/sdk-shared/history';
@@ -11,7 +11,7 @@ import ChangesSummary, { useVersionChanges } from '../../components/ChangesSumma
 import EnvironmentSegments from '../../components/EnvironmentSegments';
 import SnapshotPruneNotice from '../../components/SnapshotPruneNotice';
 import VersionContents from '../../components/VersionContents';
-import { ENVIRONMENT_META, PUBLISHED_ENVIRONMENTS, revisionName } from '../../helpers/environments';
+import { ENVIRONMENT_META, PUBLISHED_ENVIRONMENTS, isPublished, revisionName } from '../../helpers/environments';
 import useLatestSnapshots, { latestDetail } from '../../hooks/useLatestSnapshots';
 
 import type { PublishedEnvironment } from '../../helpers/environments';
@@ -44,7 +44,7 @@ const QUIET_BUTTON = 'border-transparent bg-transparent text-ui-fg-subtle hover:
 const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => {
   // An environment the space's plan does not include is shown, and locked with the plan that does.
   const { locked } = useSpaceEntitlements();
-  const { byEnvironment } = useLatestSnapshots();
+  const { byEnvironment, newest, loading: readingLatest } = useLatestSnapshots();
   const { issues } = useSpaceIssues();
   const first = environment ?? PUBLISHED_ENVIRONMENTS.find(value => !locked(value)) ?? 'production';
   const form = useForm({
@@ -52,6 +52,18 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
     config: { schema: snapshotFormSchema }
   });
   const chosen = useFormWatch(form.formMethods, 'environment');
+  const { setValue } = form.formMethods;
+  const usual = environment ?? newest?.environment;
+  const picked = useRef(false);
+  // Where the space's last version went is where the next one goes, unless the person says otherwise: a space whose only
+  // version was live in Production was offered its first Development one.
+  useEffect(() => {
+    if (!readingLatest && usual && isPublished(usual) && !locked(usual) && !picked.current) {
+      picked.current = true;
+      setValue('environment', usual);
+    }
+  }, [readingLatest, usual, locked, setValue]);
+
   const latest = byEnvironment[chosen];
   const { changes, loading } = useVersionChanges(
     latest ? { environment: chosen, revision: latest.revision } : undefined,
@@ -79,7 +91,10 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
             <EnvironmentSegments
               label="Environment"
               value={value as PublishedEnvironment}
-              onChange={onChange}
+              onChange={next => {
+                picked.current = true;
+                onChange(next);
+              }}
               segments={PUBLISHED_ENVIRONMENTS.map(env => ({
                 value: env,
                 detail: latestDetail(byEnvironment[env]),

@@ -1,9 +1,10 @@
+import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, useMemo, useReducer, useRef } from 'react';
 
-import { SchemaActions } from '@plitzi/sdk-schema';
 import { isUserEdit } from '@plitzi/sdk-shared/helpers';
-import { StyleActions } from '@plitzi/sdk-style';
+import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 
+import { changedSince, clashNotice, stepOf } from './helpers';
 import UndoableContext from './UndoableContext';
 import UndoableReducer, { initialState } from './UndoableReducer';
 
@@ -19,21 +20,30 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
   const undoableRef = useRef(undoable);
   undoableRef.current = undoable;
 
-  // Each step is saved as one, said as such: the activity shows an undo as an undo, never as a new edit.
-  const processItem = useCallback((change: UndoableChange, isUndo = true) => {
-    const step = isUndo ? 'undo' : 'redo';
-    if (change.kind === 'schema') {
-      change.dispatch({
-        type: SchemaActions.SCHEMA_UPDATE,
-        schema: isUndo ? change.prevState : change.nextState,
-        step
-      });
+  const { addToast } = useToast();
+  const getSchema = useBuilderStoreGetter('schema');
+  const getStyle = useBuilderStoreGetter('style');
 
-      return;
-    }
+  /**
+   * Takes a step of the history, on the document as it is now: the change alone goes back or forth, and what others
+   * did since stays. Where they changed the very same part, the step would take their work: it is not taken, and said.
+   */
+  const takeStep = useCallback(
+    (change: UndoableChange, step: 'undo' | 'redo'): boolean => {
+      const { entries, dispatch } = stepOf(change, step);
+      const clashes = changedSince(change.kind, entries, { schema: getSchema(), style: getStyle() });
+      if (clashes.length > 0) {
+        addToast(clashNotice(clashes, step), { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
 
-    change.dispatch({ type: StyleActions.STYLE_UPDATE, style: isUndo ? change.prevState : change.nextState, step });
-  }, []);
+        return false;
+      }
+
+      dispatch();
+
+      return true;
+    },
+    [addToast, getSchema, getStyle]
+  );
 
   const undoableAddUndo = useCallback(
     (change: UndoableChange) => dispatchUndoable({ type: 'undoableAddUndo', change }),
@@ -48,11 +58,10 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
         return;
       }
 
-      const newFuture = [...future, previous];
-      processItem(previous);
-      dispatchUndoable({ type: 'undoableUndo', past, future: newFuture });
+      const taken = takeStep(previous, 'undo');
+      dispatchUndoable({ type: 'undoableUndo', past, future: taken ? [...future, previous] : future });
     }
-  }, [dispatchUndoable, processItem]);
+  }, [dispatchUndoable, takeStep]);
 
   const undoableRedo = useCallback(() => {
     const { canRedo, past, future } = undoableRef.current;
@@ -62,42 +71,24 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
         return;
       }
 
-      const newPast = [...past, next];
-      processItem(next, false);
-      dispatchUndoable({ type: 'undoableRedo', past: newPast, future });
+      const taken = takeStep(next, 'redo');
+      dispatchUndoable({ type: 'undoableRedo', past: taken ? [...past, next] : past, future });
     }
-  }, [dispatchUndoable, processItem]);
-
-  const undoableClearHistory = useCallback(() => {
-    dispatchUndoable({ type: 'undoableClearHistory' });
-  }, [dispatchUndoable]);
+  }, [dispatchUndoable, takeStep]);
 
   /**
-   * What the history is allowed to remember.
-   *
-   * It sees every action, not only the user's, because an entry holds a whole-state snapshot: undoing does not replay
-   * an inverse, it puts the entire document back the way it was. That is sound while this session is the only writer
-   * and false the instant it is not — after an agent writes through the MCP, or a collaborator saves, one click on
-   * undo would restore a document from before their work and take it with it. So their edit ends the history rather
-   * than being added to it. The user loses their own earlier steps, which is the honest price: those steps were taken
-   * against a document that has since changed underneath them.
-   *
-   * A `queryFailed` revert is neither: the queue is putting back what a rejected mutation left behind, which the user
-   * did not do and which invalidates nothing.
+   * What the history remembers: this session's own edits. It hears every action — another person's, an agent's, the
+   * queue putting back what a refused write left — and keeps none of those: they are not this person's to undo. Nor a
+   * step through the history itself, which is where the history already is.
    */
   const remember = useCallback(
     (change: UndoableChange) => {
-      if (isUserEdit(change.action)) {
+      const isStep = 'step' in change.action && change.action.step !== undefined;
+      if (isUserEdit(change.action) && !isStep) {
         undoableAddUndo(change);
-
-        return;
-      }
-
-      if (change.action.fromSubscriptions) {
-        undoableClearHistory();
       }
     },
-    [undoableAddUndo, undoableClearHistory]
+    [undoableAddUndo]
   );
 
   const undoableSchema = useCallback<UndoableContextValue['undoableSchema']>(
@@ -120,21 +111,10 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
       undoableAddUndo,
       undoableUndo,
       undoableRedo,
-      undoableClearHistory,
       undoableSchema,
       undoableStyle
     }),
-    [
-      canUndo,
-      canRedo,
-      dispatchUndoable,
-      undoableAddUndo,
-      undoableUndo,
-      undoableRedo,
-      undoableClearHistory,
-      undoableSchema,
-      undoableStyle
-    ]
+    [canUndo, canRedo, dispatchUndoable, undoableAddUndo, undoableUndo, undoableRedo, undoableSchema, undoableStyle]
   );
 
   return <UndoableContext value={undoableValue}>{children}</UndoableContext>;

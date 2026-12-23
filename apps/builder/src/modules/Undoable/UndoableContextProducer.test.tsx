@@ -2,11 +2,15 @@ import { act, render } from '@testing-library/react';
 import { use } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { StoreProvider } from '@plitzi/nexus/react';
+
 import UndoableContext from './UndoableContext';
 import UndoableContextProducer from './UndoableContextProducer';
 
 import type { UndoableContextValue } from './UndoableContext';
 import type { Schema } from '@plitzi/sdk-shared';
+
+vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast: () => undefined }) }));
 
 const snapshot = { flat: {} } as Schema;
 
@@ -19,9 +23,11 @@ const renderProducer = () => {
   };
 
   render(
-    <UndoableContextProducer>
-      <Probe />
-    </UndoableContextProducer>
+    <StoreProvider value={{}}>
+      <UndoableContextProducer>
+        <Probe />
+      </UndoableContextProducer>
+    </StoreProvider>
   );
 
   return () => undoable;
@@ -41,17 +47,16 @@ describe('what the undo history remembers', () => {
     expect(undoable().canUndo).toBe(true);
   });
 
-  it('drops everything when another session edits the space', () => {
+  // It was dropped whole at the first edit of anybody else: two people on a space never had an undo.
+  it('keeps them when another session edits the space, and does not take that edit for its own', () => {
     const undoable = renderProducer();
 
-    dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE_ELEMENT', element: snapshot.flat.a });
-    expect(undoable().canUndo).toBe(true);
-
     dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE', schema: snapshot, fromSubscriptions: true });
-
-    // Every entry holds a whole-state snapshot: undoing one now would put the space back the way it was before the
-    // other session's write and take that write with it.
     expect(undoable().canUndo).toBe(false);
+
+    dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE_ELEMENT', element: snapshot.flat.a });
+    dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE', schema: snapshot, fromSubscriptions: true });
+    expect(undoable().canUndo).toBe(true);
   });
 
   it('does not record the queue putting back a rejected mutation', () => {
@@ -60,16 +65,5 @@ describe('what the undo history remembers', () => {
     dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE', schema: snapshot, queryFailed: true });
 
     expect(undoable().canUndo).toBe(false);
-  });
-
-  it('leaves an already empty history alone, however many remote edits arrive', () => {
-    const undoable = renderProducer();
-    const before = undoable();
-
-    dispatchThrough(before, { type: 'SCHEMA_UPDATE', schema: snapshot, fromSubscriptions: true });
-    dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE', schema: snapshot, fromSubscriptions: true });
-
-    // Same context value: clearing nothing must not re-render every consumer of the history.
-    expect(undoable()).toBe(before);
   });
 });

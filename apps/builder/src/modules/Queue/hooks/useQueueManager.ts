@@ -5,7 +5,15 @@ import { SchemaActions } from '@plitzi/sdk-schema';
 import { delay as delayFunction } from '@plitzi/sdk-shared/helpers';
 import { StyleActions } from '@plitzi/sdk-style';
 
-import { schemaWithout, styleWithout, worthRetrying, writeFailed } from '../helpers';
+import {
+  entriesOf,
+  putOnAgain,
+  replacesDocument,
+  schemaWithout,
+  styleWithout,
+  worthRetrying,
+  writeFailed
+} from '../helpers';
 
 import type { QueuedChange } from '../QueueContext';
 import type { Element, Schema } from '@plitzi/sdk-shared';
@@ -31,6 +39,8 @@ const useQueueManager = ({
   const [processing, setProcessing] = useState(false);
   // One write at a time, in the order they were made: a second loop beside a slow write sent the next edit before it.
   const sending = useRef(false);
+  // The one being written: out of the queue, and not known to be stored.
+  const writing = useRef<QueuedChange | undefined>(undefined);
 
   const processItem = useCallback(
     async (item: QueuedChange) => {
@@ -190,9 +200,13 @@ const useQueueManager = ({
         }
 
         case SchemaActions.SCHEMA_UPDATE: {
-          const { schema, step } = item.action;
+          return mutate('SpaceUpdateSchema', { entries: entriesOf(item) });
+        }
 
-          return mutate('SpaceUpdateSchema', { schema, ...(step ? { step } : {}) });
+        case SchemaActions.SCHEMA_STEP: {
+          const { entries, step } = item.action;
+
+          return mutate('SpaceUpdateSchema', { entries, step });
         }
 
         case StyleActions.STYLE_ADD_SELECTOR: {
@@ -286,9 +300,13 @@ const useQueueManager = ({
         }
 
         case StyleActions.STYLE_UPDATE: {
-          const { style, step } = item.action;
+          return mutate('StyleUpdate', { entries: entriesOf(item) });
+        }
 
-          return mutate('StyleUpdate', { style, ...(step ? { step } : {}) });
+        case StyleActions.STYLE_STEP: {
+          const { entries, step } = item.action;
+
+          return mutate('StyleUpdate', { entries, step });
         }
 
         case StyleActions.STYLE_UPDATE_SETTINGS: {
@@ -350,12 +368,14 @@ const useQueueManager = ({
         const item = queue.shift();
         // Somebody else's is the server's already: it waits in the queue only to outlive a refusal before it.
         if (item && !item.action.fromSubscriptions) {
+          writing.current = item;
           let outcome = await processItem(item);
           for (let attempt = 0; attempt < maxRetries && worthRetrying(outcome); attempt++) {
             await delayFunction(retryTimeout);
             outcome = await processItem(item);
           }
 
+          writing.current = undefined;
           // The builder already shows the change; the server not storing it means taking it back, or the two drift apart
           // and the next save builds on a state the server never had.
           if (writeFailed(outcome)) {
@@ -365,11 +385,25 @@ const useQueueManager = ({
       } while (queue.length > 0);
     } finally {
       sending.current = false;
+      writing.current = undefined;
       setProcessing(false);
     }
   }, [queue, processItem, revertItem, maxRetries, retryTimeout]);
 
   const processQueueDebounced = useMemo(() => debounce(processQueue, delay), [processQueue, delay]);
+
+  // Somebody else's document takes the canvas whole, and may have left the server before what was made here got there:
+  // taken as it came, the last words typed while an agent wrote were gone from the canvas, though they were saved.
+  const keepUnsaved = useCallback(
+    (theirs: QueuedChange) => {
+      const unsaved = [writing.current, ...queue].filter(
+        change => change?.kind === theirs.kind && !change.action.fromSubscriptions
+      );
+      // Once their document is in place: the middleware hears of it before the reducer does.
+      queueMicrotask(() => unsaved.forEach(change => change && putOnAgain(change)));
+    },
+    [queue]
+  );
 
   const enqueue = useCallback(
     (item: QueuedChange) => {
@@ -377,10 +411,14 @@ const useQueueManager = ({
         return;
       }
 
+      if (replacesDocument(item)) {
+        keepUnsaved(item);
+      }
+
       queue.push(item);
       void processQueueDebounced();
     },
-    [queue, processQueueDebounced, disabled]
+    [queue, keepUnsaved, processQueueDebounced, disabled]
   );
 
   const handleBeforeUnload = useCallback(

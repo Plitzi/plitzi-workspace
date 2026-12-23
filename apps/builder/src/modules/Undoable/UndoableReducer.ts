@@ -3,8 +3,7 @@ import type { UndoableChange } from './UndoableContext';
 export type UndoableReducerActions =
   | { type: 'undoableAddUndo'; change: UndoableChange }
   | { type: 'undoableUndo'; past: UndoableChange[]; future: UndoableChange[] }
-  | { type: 'undoableRedo'; past: UndoableChange[]; future: UndoableChange[] }
-  | { type: 'undoableClearHistory' };
+  | { type: 'undoableRedo'; past: UndoableChange[]; future: UndoableChange[] };
 
 export type UndoableState = {
   past: UndoableChange[];
@@ -42,12 +41,6 @@ const UndoableReducer = (state: UndoableState = initialState, action: UndoableRe
         canUndo: action.past.length > 0,
         canRedo: action.future.length > 0
       };
-    }
-
-    case 'undoableClearHistory': {
-      // Same object when there was nothing to clear: every remote edit asks for this, and a fresh state object would
-      // re-render every consumer of the context for nothing.
-      return state.past.length === 0 && state.future.length === 0 ? state : initialState;
     }
 
     default:

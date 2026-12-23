@@ -1,8 +1,10 @@
 import { set } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
+import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { mergeSnippetStyle } from '@plitzi/sdk-shared/style';
 
+import { stepStyle } from './helpers/stepStyle';
 import { generateCache } from './StyleHelper';
 import StyleMap from './StyleMap';
 
@@ -20,10 +22,11 @@ import type {
   TagType
 } from '@plitzi/sdk-shared';
 import type { ReducerActionOrigin } from '@plitzi/sdk-shared/helpers';
-import type { ChangeStep } from '@plitzi/sdk-shared/history';
+import type { ChangeEntry, ChangeStep } from '@plitzi/sdk-shared/history';
 
 export const StyleActions = {
   STYLE_UPDATE: 'STYLE_UPDATE',
+  STYLE_STEP: 'STYLE_STEP',
   STYLE_ADD_SELECTOR: 'STYLE_ADD_SELECTOR',
   STYLE_UPDATE_SELECTOR: 'STYLE_UPDATE_SELECTOR',
   STYLE_REMOVE_SELECTOR: 'STYLE_REMOVE_SELECTOR',
@@ -48,7 +51,8 @@ export type StyleReducerActionsBase = ReducerActionOrigin;
 
 export type StyleReducerActions = StyleReducerActionsBase &
   (
-    | { type: 'STYLE_UPDATE'; style: Partial<Style>; step?: ChangeStep }
+    | { type: 'STYLE_UPDATE'; style: Partial<Style> }
+    | { type: 'STYLE_STEP'; entries: ChangeEntry[]; step?: ChangeStep }
     | {
         type: 'STYLE_ADD_SELECTOR';
         displayMode: DisplayMode;
@@ -103,6 +107,10 @@ const StyleReducer = (state: Style, action: StyleReducerActions) => {
   switch (action.type) {
     case StyleActions.STYLE_UPDATE: {
       return { ...state, ...action.style };
+    }
+
+    case StyleActions.STYLE_STEP: {
+      return replaceEqualDeep(state, stepStyle(state, action.entries));
     }
 
     // Selector

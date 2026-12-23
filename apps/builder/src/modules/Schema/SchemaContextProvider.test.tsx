@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext, EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
+import { stepSchema } from '@plitzi/sdk-shared/history';
+import { schemaToWire } from '@plitzi/sdk-shared/network';
 import { NetworkContext, NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
@@ -17,10 +19,12 @@ import SchemaContextProvider from './SchemaContextProvider';
 
 import type { EventBridge } from '@plitzi/sdk-event-bridge';
 import type { Element, PageFolder, Schema, SnippetStyle, Style } from '@plitzi/sdk-shared';
+import type { ChangeEntry } from '@plitzi/sdk-shared/history';
 import type { UndoableContextValue } from '@pmodules/Undoable/UndoableContext';
 import type { ComponentProps } from 'react';
 
-vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast: () => undefined }) }));
+const { addToast } = vi.hoisted(() => ({ addToast: vi.fn() }));
+vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({
   useSpaceAccess: () => ({ may: () => true, access: undefined })
 }));
@@ -37,6 +41,7 @@ type Write = { by: string; mutation: string };
 const platform = () => {
   const listeners = new Map<string, Map<string, Listener>>();
   const writes: Write[] = [];
+  let stored = schema;
   const tell = (from: string, event: string, data: unknown) =>
     [...listeners].filter(([builder]) => builder !== from).forEach(([, heard]) => heard.get(event)?.(data));
 
@@ -58,10 +63,22 @@ const platform = () => {
       return Promise.resolve({ success: true, result: { ...page, initialItems } });
     }
 
+    // An element is told as it was sent, and a whole document as the platform then holds it.
+    if (mutation === 'SpaceUpdateElement' && 'element' in variables) {
+      const { element } = variables as { element: Element };
+      stored = { ...stored, flat: { ...stored.flat, [element.id]: element } };
+      queueMicrotask(() => tell(by, 'SPACE_UPDATE_ELEMENT', { element }));
+    }
+
+    if (mutation === 'SpaceUpdateSchema' && 'entries' in variables) {
+      stored = stepSchema(stored, (variables as { entries: ChangeEntry[] }).entries);
+      queueMicrotask(() => tell(by, 'SPACE_UPDATED', { schema: schemaToWire(stored) }));
+    }
+
     return Promise.resolve({ success: true });
   };
 
-  return { listeners, writes, mutate };
+  return { listeners, writes, mutate, stored: () => stored, tell };
 };
 
 const pageOf = (id: string): Element => ({
@@ -175,6 +192,58 @@ describe('two builders on one space', () => {
     expect(Object.keys(luis.schema().flat)).toEqual(['home', 'added-1', 'added-1-hero']);
     expect(luis.schema().flat).toEqual(ana.schema().flat);
     expect(ana.schema().flat['added-1']).not.toHaveProperty('initialItems');
+  });
+});
+
+describe('undoing while somebody else works on the space', () => {
+  const write = (name: string) => ({ ...pageOf('home'), attributes: { name, slug: 'home' } });
+  const linked = (from: Element, slug: string) => ({ ...from, attributes: { ...from.attributes, slug } });
+
+  it('takes back only what this person did, there and on the platform', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+    await ana.emit('schemaUpdateElement', write('Ana'));
+    await waitFor(() => expect(luis.schema().flat.home.attributes.name).toBe('Ana'));
+    await luis.emit('schemaUpdateElement', linked(luis.schema().flat.home, 'start'));
+    await waitFor(() => expect(ana.schema().flat.home.attributes.slug).toBe('start'));
+
+    expect(ana.history().canUndo).toBe(true);
+    act(() => ana.history().undoableUndo());
+
+    expect(ana.schema().flat.home.attributes).toEqual({ name: 'home', slug: 'start' });
+    await waitFor(() => expect(space.stored().flat.home.attributes).toEqual({ name: 'home', slug: 'start' }));
+    await waitFor(() => expect(luis.schema().flat.home.attributes).toEqual({ name: 'home', slug: 'start' }));
+
+    act(() => ana.history().undoableRedo());
+    expect(ana.schema().flat.home.attributes).toEqual({ name: 'Ana', slug: 'start' });
+  });
+
+  it('leaves what somebody else changed over it, and says so', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+    await ana.emit('schemaUpdateElement', write('Ana'));
+    await waitFor(() => expect(luis.schema().flat.home.attributes.name).toBe('Ana'));
+    await luis.emit('schemaUpdateElement', write('Luis'));
+    await waitFor(() => expect(ana.schema().flat.home.attributes.name).toBe('Luis'));
+
+    act(() => ana.history().undoableUndo());
+
+    expect(ana.schema().flat.home.attributes.name).toBe('Luis');
+    expect(addToast).toHaveBeenLastCalledWith(expect.stringContaining('Someone changed “home”'), expect.anything());
+    expect(ana.history()).toMatchObject({ canUndo: false, canRedo: false });
+  });
+
+  // Their document had left the server before this edit reached it: the canvas lost it, though it was saved next.
+  it('keeps what was just made here when a whole document arrives', async () => {
+    const ana = openBuilder('ana', space);
+    const theirs = { ...schema, flat: { home: linked(pageOf('home'), 'start') } };
+
+    await act(async () => {
+      void ana.emit('schemaUpdateElement', write('Ana'));
+      await new Promise(resolve => setTimeout(resolve, 5));
+      space.tell('luis', 'SPACE_UPDATED', { schema: schemaToWire(theirs) });
+      await new Promise(resolve => setTimeout(resolve, 5));
+    });
+
+    expect(ana.schema().flat.home.attributes).toEqual({ name: 'Ana', slug: 'start' });
   });
 });
 

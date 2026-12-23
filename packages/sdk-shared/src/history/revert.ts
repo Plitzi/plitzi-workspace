@@ -176,7 +176,7 @@ export const revertSchema = <S extends Partial<HistorySchema>>(schema: S, entrie
   return {
     ...next,
     flat: trees.flat,
-    components: trees.components,
+    ...(next.components || Object.keys(trees.components).length > 0 ? { components: trees.components } : {}),
     ...(next.pageFolders || ofKind(entries, 'folder').length > 0
       ? {
           pageFolders: revertList<PageFolder>(next.pageFolders ?? [], folder => folder.id, ofKind(entries, 'folder'))

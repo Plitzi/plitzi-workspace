@@ -1,6 +1,8 @@
 import { set, has } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
+import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
+import { stepSchema } from '@plitzi/sdk-shared/history';
 import { homeReplacedBy } from '@plitzi/sdk-shared/navigation';
 import { isSchemaSetting } from '@plitzi/sdk-shared/schema';
 
@@ -26,7 +28,7 @@ import type {
   SpaceComponentDeclaration
 } from '@plitzi/sdk-shared';
 import type { ReducerActionOrigin } from '@plitzi/sdk-shared/helpers';
-import type { ChangeStep } from '@plitzi/sdk-shared/history';
+import type { ChangeEntry, ChangeStep } from '@plitzi/sdk-shared/history';
 import type { SchemaSettingValue } from '@plitzi/sdk-shared/schema';
 
 /** Variables a snippet brought with it, minus the ones this space already declares under the same name. */
@@ -45,6 +47,7 @@ const appendVariables = (draft: Schema, variables: SchemaVariable[]): void => {
 
 export const SchemaActions = {
   SCHEMA_UPDATE: 'SCHEMA_UPDATE',
+  SCHEMA_STEP: 'SCHEMA_STEP',
   SCHEMA_ADD_PAGE: 'SCHEMA_ADD_PAGE',
   SCHEMA_HOME_PAGE: 'SCHEMA_HOME_PAGE',
   SCHEMA_UPDATE_PAGE: 'SCHEMA_UPDATE_PAGE',
@@ -76,7 +79,8 @@ export type SchemaReducerActionsBase = ReducerActionOrigin;
 
 export type SchemaReducerActions = SchemaReducerActionsBase &
   (
-    | { type: 'SCHEMA_UPDATE'; schema: Schema; step?: ChangeStep }
+    | { type: 'SCHEMA_UPDATE'; schema: Schema }
+    | { type: 'SCHEMA_STEP'; entries: ChangeEntry[]; step?: ChangeStep }
     | { type: 'SCHEMA_ADD_PAGE'; page: Element; initialItems?: Element[] }
     | { type: 'SCHEMA_HOME_PAGE'; pageId: string }
     | { type: 'SCHEMA_UPDATE_PAGE'; page: Element }
@@ -128,6 +132,10 @@ const SchemaReducer = (state: Schema, action: SchemaReducerActions) => {
   switch (action.type) {
     case SchemaActions.SCHEMA_UPDATE:
       return { ...state, ...action.schema };
+
+    // Whatever it leaves as it was is kept as it was: the canvas draws again only what the step moved.
+    case SchemaActions.SCHEMA_STEP:
+      return replaceEqualDeep(state, stepSchema(state, action.entries));
 
     case SchemaActions.SCHEMA_ADD_PAGE: {
       const { page, initialItems = [] } = action;

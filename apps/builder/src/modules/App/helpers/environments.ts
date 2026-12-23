@@ -6,6 +6,8 @@ export type PublishedEnvironment = Exclude<Environment, 'main'>;
 /** The published environments, the one furthest from the public first — the order the snapshot modal offers them in. */
 export const PUBLISHED_ENVIRONMENTS: readonly PublishedEnvironment[] = ['development', 'staging', 'production'];
 
+export const isPublished = (environment: Environment): environment is PublishedEnvironment => environment !== 'main';
+
 /**
  * How an environment is named and marked wherever releases are shown: its words, its icon and the colour of its dot —
  * the draft (`main`) is the draft, never an environment like the others.

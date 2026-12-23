@@ -26,7 +26,6 @@ export type UndoableContextValue = {
   undoableAddUndo: (change: UndoableChange) => void;
   undoableUndo: () => void;
   undoableRedo: () => void;
-  undoableClearHistory: () => void;
   /** What remembers the schema reducer's changes, as its middleware. */
   undoableSchema: ReducerMiddlewareCallback<Schema, [action: SchemaReducerActions]>;
   /** What remembers the style reducer's changes, as its middleware. */

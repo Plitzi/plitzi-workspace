@@ -142,7 +142,7 @@ describe('what was changed while the subscriptions were down', () => {
   });
 
   // The stream sends nothing again: the canvas went on without it, and the next undo wrote over it.
-  it('is put on the canvas once connected again, and ends the undo history', async () => {
+  it('is put on the canvas once connected again, and keeps the undo history', async () => {
     const builder = openBuilder();
     await builder.edit('mine');
     await pass(SETTLED_MS);
@@ -153,7 +153,7 @@ describe('what was changed while the subscriptions were down', () => {
     await pass(SETTLED_MS);
 
     expect(builder.variables()).toEqual(['mine', 'theirs']);
-    expect(builder.canUndo()).toBe(false);
+    expect(builder.canUndo()).toBe(true);
   });
 
   it('reads nothing as it first connects', async () => {
