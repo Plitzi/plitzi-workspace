@@ -36,6 +36,8 @@
   from `@plitzi/sdk-style` `selectorToString` and `cssToSelectors`; from `@plitzi/sdk-authoring` `getTransformer` and
   `suggestTransformer`; `emitWithResponse` of the event bridge.
 - **The notice of a site past its plan names no period**: it said “monthly”, and Free's allowance is a day's.
+- **A notification's words stay clear of its close button**: a long one ran under it on a phone. A space's own
+  `notifications.padding` still holds, so leave some 30px on its right.
 
 ## Server
 

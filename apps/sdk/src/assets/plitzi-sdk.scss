@@ -380,6 +380,12 @@
     }
   }
 
+  // Room for the close button, which the library lays over the message's first line: on a phone the words ran under it.
+  // Weightless, so a space's own `notifications.padding` is the one that holds.
+  :where(.Toastify__toast-container.plitzi-sdk-toasts) {
+    --toastify-toast-padding: 14px 30px 14px 14px;
+  }
+
   /**
    * Notifications sit above the dev-tools panel, which is `z-index: 1000000`.
    *
