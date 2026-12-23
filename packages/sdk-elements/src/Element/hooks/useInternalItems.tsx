@@ -1,4 +1,4 @@
-import { Fragment, isValidElement, Suspense, use, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Fragment, isValidElement, Suspense, use, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { useStoreById } from '@plitzi/nexus/react';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
@@ -39,6 +39,33 @@ const typesHeldIn = (itemTypesKey: string, { components, plugins }: ElementRegis
     .split('|')
     .map(type => (type === '' ? '' : `${type in components.current ? 'c' : ''}${type in plugins ? 'p' : ''}`))
     .join('|');
+
+/**
+ * Draws an element again as an item of its is put under a flag, or taken out, while a space is edited: a gated item is
+ * not drawn, so it cannot follow its own. A published page's never change, and follow nothing.
+ */
+const useItemGates = (store: StoreApi<CommonState>, items: string[] | undefined, edited: boolean): void => {
+  const itemsKey = edited && items ? items.join('|') : '';
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const stops = itemsKey
+        .split('|')
+        .filter(Boolean)
+        .map(id => store.subscribePath(`schema.flat.${id}.definition.flag`, listener));
+
+      return () => stops.forEach(stop => stop());
+    },
+    [itemsKey, store]
+  );
+  const gates = () =>
+    itemsKey
+      .split('|')
+      .map(id => (id === '' ? undefined : store.getPath(`schema.flat.${id}.definition.flag`)))
+      .map(gate => (gate ? `${gate.name}:${String(gate.is)}` : ''))
+      .join('|');
+
+  useSyncExternalStore(subscribe, gates, gates);
+};
 
 /** The registries as `registry` keeps them, or — where none is followed — as the two contexts, whose changes draw again. */
 const useRegistries = (registry: ElementRegistry | undefined): ElementRegistrySnapshot => {
@@ -294,6 +321,7 @@ const useInternalItemsInBrowser = ({
   visible = true
 }: InternalItemsProps) => {
   const { items } = definition;
+  useItemGates(store, items, previewMode !== true);
   // Read as the element renders, and not followed: each item is an element that follows itself. A subscription each,
   // these were two of the seven an element held; what changes them (an item added) renders this element anyway.
   const read = (items ?? []).map(itemId => store.getPath(`schema.flat.${itemId}`));

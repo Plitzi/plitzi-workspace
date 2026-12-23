@@ -62,7 +62,8 @@ const FlagItem = ({ name, flag, resolution, forced, fields, onUpdate, onRemove, 
       {flag.description && <div className="text-ui-fg-subtle truncate text-xs">{flag.description}</div>}
       <div className="text-ui-fg-subtle flex items-center justify-between gap-2 text-xs">
         <span>
-          {`Default ${flag.value ? 'on' : 'off'}`}
+          {flag.value ? 'On' : 'Off'}
+          {flag.rollout && `, ${flag.rollout.value ? 'on' : 'off'} for ${String(flag.rollout.percent)}%`}
           {flag.rules.length > 0 && ` · ${flag.rules.length} rule${flag.rules.length === 1 ? '' : 's'}`}
         </span>
         <FlagPreviewToggle name={name} forced={forced} onForce={onForce} />

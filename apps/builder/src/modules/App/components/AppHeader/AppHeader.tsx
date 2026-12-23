@@ -239,12 +239,13 @@ const AppHeader = () => {
 
         What the controls say grows with the room, by tiers measured whole: from 1920 px the devices and the canvas's
         views are buttons and the words come (plan, the canvas's width); from 2200 px the draft's status in full
-        and the quota's unit; below 1920 px those are menus with a name; below 1440 px Save version is its icon; below 1400 px the device and Agent lose their
-        words and the draft's status is its dot; below 1280 px (laptops at 1080)
+        and the quota's unit; below 1920 px those are menus with a name; below 1520 px Agent loses its word, so two others on the space
+        fit at 1440; below 1440 px Save version is its icon; below 1400 px the device loses its word
+        and the draft's status is its dot; below 1280 px (laptops at 1080)
         the logo and the menus lose their chevrons, the plan its name, a clean issues check its
         place, and the collaborators' stack draws two. Each tier fits in its width (1080 to 2560 checked).
       */}
-      <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1279px]:gap-2">
+      <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1519px]:gap-2">
         {/* The logo is the builder's menu: the way back to the space's console, the export, the help, the theme. */}
         <HeaderMenu
           id="plitzi-logo"
@@ -351,7 +352,7 @@ const AppHeader = () => {
             trigger={
               <>
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" />
-                <span className="hidden min-[1400px]:inline">Agent</span>
+                <span className="hidden min-[1520px]:inline">Agent</span>
               </>
             }
           >

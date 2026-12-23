@@ -136,9 +136,8 @@ const Flags = () => {
         <PanelSearch placeholder="Search flags" value={filter} onChange={setFilter} />
       </PanelToolbar>
       <Notice>
-        Flags are separate from versions. Each environment has its own set, so going back to an older version does not
-        change the flags. Publish flags updates them without a new version. Each version only keeps a copy, in case the
-        environment's flags cannot be loaded.
+        Each environment has its own flags, whatever version it shows. Publish flags sends these to one, without a new
+        version.
       </Notice>
       {adding && (
         <FlagForm
@@ -154,8 +153,10 @@ const Flags = () => {
           <EmptyState
             size="panel"
             icon="fa-solid fa-flag"
-            title="No feature flags yet"
-            description="A switch that shows a feature to some visitors, or to none, without a new version."
+            title={filter ? `No flag called “${filter}”` : 'No feature flags yet'}
+            description={
+              filter ? undefined : 'A switch that shows a feature to some visitors, or to none, without a new version.'
+            }
           />
         )}
         {declared &&

@@ -11,8 +11,8 @@ export type CollaboratorButtonProps = { collaborator: SubscriptionCollaborator }
 
 /**
  * A collaborator in the header: pressed, the builder follows them — to the page they have open, their cursor on it,
- * and on as they work — and pressed again, stops. Followed, it says so in words on the builder's own colour, legible
- * whatever theirs is — the avatar keeps its one edge, nothing drawn round it — and the others step back.
+ * and on as they work — and pressed again, stops. Followed, it says so on the builder's own colour, legible whatever
+ * theirs is, in words where the bar has room for them: the canvas's own bar always names who — the avatar keeps its one edge, nothing drawn round it — and the others step back.
  */
 const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
   const { follow, following } = use(CollaboratorPlacesContext);
@@ -51,7 +51,7 @@ const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
       {followed && (
         <span className="text-primary-700 dark:text-primary-200 flex items-center gap-1 text-xs font-semibold whitespace-nowrap">
           <i className="fa-solid fa-eye text-[10px]" />
-          Following
+          <span className="hidden min-[1920px]:inline">Following</span>
         </span>
       )}
     </button>

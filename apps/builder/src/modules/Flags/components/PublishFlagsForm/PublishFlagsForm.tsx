@@ -46,7 +46,7 @@ const PublishFlagsForm = ({ onClose, onSubmit }: PublishFlagsFormProps) => {
         <Form.TextArea name="description" label="Description" placeholder="What changed?" size="sm" />
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="sm">
+        <Button onClick={onClose} size="sm" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="sm">

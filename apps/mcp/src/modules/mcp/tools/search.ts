@@ -20,7 +20,7 @@ import type { Element, Schema } from '@plitzi/sdk-shared';
 export const searchShape = {
   environment,
   branch,
-  query: z.string().describe('Case-insensitive match on label, type and attribute values'),
+  query: z.string().describe('Case-insensitive match on name (`ref`), label, type and attribute values'),
   filters: z
     .object({ type: z.string().optional(), pageRef: z.string().optional() })
     .optional()
@@ -81,6 +81,10 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
     }
 
     const matches: string[] = [];
+    if (el.id.toLowerCase().includes(query)) {
+      matches.push(`ref: ${el.id}`);
+    }
+
     if (el.definition.label.toLowerCase().includes(query)) {
       matches.push(`label: ${el.definition.label}`);
     }
@@ -90,8 +94,9 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
     }
 
     for (const [key, value] of Object.entries(el.attributes)) {
-      if (String(value).toLowerCase().includes(query)) {
-        matches.push(`${key}: ${String(value).slice(0, 100)}`);
+      const said = typeof value === 'string' ? value : JSON.stringify(value ?? '');
+      if (said.toLowerCase().includes(query)) {
+        matches.push(`${key}: ${said.slice(0, 100)}`);
       }
     }
 
@@ -102,6 +107,8 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
     matched.push({ el, pageRef, ref: el.id, matches });
   }
 
+  // The one asked for by its whole name is the one meant: first, however many others hold the word.
+  matched.sort((a, b) => Number(b.ref.toLowerCase() === query) - Number(a.ref.toLowerCase() === query));
   const offset = input.offset ?? 0;
   const limit = input.limit ?? 50;
   const total = matched.length;
@@ -158,6 +165,10 @@ export const search = (input: SearchInput, space: Space, env: Env): SearchRespon
     const label = nameOf(page);
     const slug = typeof page.attributes.slug === 'string' ? page.attributes.slug : '';
     const matches: string[] = [];
+    if (page.id.toLowerCase().includes(query)) {
+      matches.push(`ref: ${page.id}`);
+    }
+
     if (label.toLowerCase().includes(query)) {
       matches.push(`label: ${label}`);
     }
@@ -198,8 +209,8 @@ export const searchTool = defineTool({
   name: 'plitzi_search',
   title: 'Search',
   description:
-    'FIND elements when you know what you want but not its ref/uri (e.g. "the hero button"). Matches label, type ' +
-    'or attribute value across all pages. Each hit returns the element uri, its ' +
+    'FIND elements when you know what you want but not its ref/uri (e.g. "the hero button"). Matches name, label, ' +
+    'type or attribute value across all pages, the one of exactly that name first. Each hit returns the element uri, its ' +
     'stateVersion (edit with optimistic concurrency, no read needed) and its tree path. Pass include: "detail" ' +
     'to inline the full props/style of each hit, with the CSS of their classes once under `resolvedStyles`. Also returns any ' +
     'style definitions matching the query (with full CSS) under `definitions`, and matching pages under `pages`. ' +

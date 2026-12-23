@@ -1,6 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form from '@plitzi/plitzi-ui/Form';
-import Heading from '@plitzi/plitzi-ui/Heading';
 import QueryBuilder from '@plitzi/plitzi-ui/QueryBuilder';
 import { useCallback } from 'react';
 
@@ -46,7 +45,7 @@ const FlagRule = ({ index, last, fields, onRemove, onMove }: FlagRuleProps) => {
         name={`rules.${index}.when`}
         render={({ field: { ref, value, onChange }, fieldState: { error } }) => (
           <div className="flex flex-col gap-1" ref={ref}>
-            <Heading as="h5">When</Heading>
+            <span className="text-ui-fg text-xs font-medium">When</span>
             <QueryBuilder
               direction="vertical"
               intent="gray"

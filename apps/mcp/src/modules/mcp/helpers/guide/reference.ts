@@ -350,7 +350,7 @@ Three ways to read, each for a different moment — pick by what you have in han
 - **MCP resources** (the \`plitzi://…\` catalog above) — the **browsable index**. List them to discover what exists, or
   open one by URI when you are exploring. This is the passive catalog, not a tool.
 - **\`plitzi_search\`** — you know *what* you want but not its **ref/uri** ("the hero button"). Search finds it by
-  label/type/attribute and hands back the uri + stateVersion (and, with \`include:"detail"\`, the full element).
+  name/label/type/attribute and hands back the uri + stateVersion (and, with \`include:"detail"\`, the full element).
 - **\`plitzi_read\`** — you **already hold one or more uris** (from search or a write response) and want their
   content in one batch. It is the tool form of opening resources, for when you have the addresses.
 Rule of thumb: **discover → resources**, **find a name → plitzi_search**, **fetch known uris → plitzi_read**. Never

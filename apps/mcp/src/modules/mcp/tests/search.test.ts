@@ -23,6 +23,21 @@ describe('MCP search', () => {
     expect(hit?.stateVersion).toBe(read?.stateVersion);
   });
 
+  // An element's name is what every write is addressed by, and searching for it whole found nothing.
+  it('finds an element by its name, the one of exactly that name first, and a page by its own', () => {
+    const space = buildSpace();
+    const { flat } = space.schema;
+    const { c1 } = flat;
+    flat['c1-copy'] = { ...c1, id: 'c1-copy' };
+    delete flat.c1;
+    flat.c1 = c1;
+
+    const res = search({ query: 'C1' }, space, { environment: 'main' });
+    expect(res.results.map(hit => hit.ref)).toEqual(['c1', 'c1-copy']);
+    expect(res.results[0].matches).toContain('ref: c1');
+    expect(search({ query: 'home' }, space, { environment: 'main' }).pages?.[0].matches).toContain('ref: home');
+  });
+
   it('omits detail unless include: "detail" is requested', () => {
     expect(search({ query: 'section' }, buildSpace(), { environment: 'main' }).results[0].detail).toBeUndefined();
     const withDetail = search({ query: 'section', include: 'detail' }, buildSpace(), { environment: 'main' });

@@ -103,6 +103,8 @@
 
 ## Agents (MCP guide, skills)
 
+- **`plitzi_search` finds an element by its name**, and a page by its own: the one of exactly that name first. It looked
+  in labels, types and attributes only, so the name an element is written by found nothing.
 - **`plitzi_apply`'s `look` shows the page the batch changes** (the first of several, a new one included) when no
   `pageRef` says which. It showed the home, whatever the batch wrote.
 - **An agent reads what its task needs, not everything at once.** The first read (`plitzi://primer/{env}`) names the
@@ -266,6 +268,12 @@
   are not, which read “Public” — and what everyone else sees. A permission no role gives is warned of as it is written, and taking a page's permissions away no longer stops the space from being published.
 - **A name in any language makes a whole address**: `Menú del día` is `menu-del-dia`, where it was `men-del-da`; a page or
   a folder is named with up to 80 characters, not 20; and renaming a page keeps its address, so links to it go on working.
+- **A feature flag is named in any words** (`Rebajas de enero` is written `rebajasDeEnero`, and said so as it is typed) and
+  its form asks in plain ones: on for everyone, on for everyone else once it has rules, different for a percentage of
+  visitors. A search that finds no flag says so, where it said there were none yet.
+- **An element put under a feature flag that is off leaves the canvas at once**, and is back as it is taken out: it stayed
+  drawn until the builder was opened again.
+- **The top bar fits at 1440 px while an agent is followed**: the canvas's view menu was cut.
 - **The inbox closes as every menu of the header does**: with Escape, or a press anywhere else, the canvas included.
 - **A branch is named in your own words**: `Spring menu` is written `spring-menu` for you, where it was refused.
 - **A list of the Style panel shows the value the property holds** when it is none of its own: a font given by a token read

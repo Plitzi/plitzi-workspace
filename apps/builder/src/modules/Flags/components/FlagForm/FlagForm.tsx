@@ -3,7 +3,7 @@ import Form, { useFieldArray, useForm } from '@plitzi/plitzi-ui/Form';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
-import { isFlagName } from '@plitzi/sdk-shared/flags';
+import { flagNameFrom } from '@plitzi/sdk-shared/flags';
 import Notice from '@pmodules/App/components/Notice';
 
 import FlagRule from './FlagRule';
@@ -14,9 +14,9 @@ import type { SchemaFlag } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
 
 const flagFormSchema = z.object({
-  name: z.string().refine(isFlagName, {
-    message: 'Start with a letter or _, then only letters, numbers and _. Use it as {{ flags.<name> }}'
-  }),
+  name: z
+    .string()
+    .refine(name => flagNameFrom(name) !== '', { message: 'Name it with letters or numbers, starting with a letter' }),
   description: z.string().max(300),
   value: z.boolean(),
   rolloutOn: z.boolean(),
@@ -63,7 +63,7 @@ const FlagForm = ({
       rules: flag.rules
     },
     config: {
-      schema: flagFormSchema.refine(values => !isNewRecord || !takenNames.includes(values.name), {
+      schema: flagFormSchema.refine(values => !isNewRecord || !takenNames.includes(flagNameFrom(values.name)), {
         message: 'A flag with this name already exists',
         path: ['name']
       })
@@ -72,6 +72,8 @@ const FlagForm = ({
   const { fields: rules, append, remove, move } = useFieldArray({ control: form.formMethods.control, name: 'rules' });
 
   const rolloutOn = form.formMethods.watch('rolloutOn');
+  const typedName = form.formMethods.watch('name');
+  const writtenName = flagNameFrom(typedName);
 
   const handleSubmit = useCallback(
     ({
@@ -83,13 +85,13 @@ const FlagForm = ({
       rolloutPercent,
       rolloutValue
     }: FlagFormValues) =>
-      onSubmit(flagName, {
+      onSubmit(isNewRecord ? flagNameFrom(flagName) : flagName, {
         ...(description ? { description } : {}),
         value,
         rules: flagRules,
         ...(rolls ? { rollout: { percent: rolloutPercent, value: rolloutValue } } : {})
       }),
-    [onSubmit]
+    [isNewRecord, onSubmit]
   );
 
   const handleAddRule = useCallback(() => append({ value: true, when: EMPTY_WHEN }), [append]);
@@ -106,9 +108,14 @@ const FlagForm = ({
   return (
     <Form form={form} onSubmit={handleSubmit} className="border-ui-line-strong gap-4 rounded border p-2">
       <Form.Body gap={2}>
-        <Form.Input name="name" label="Name" size="xs" disabled={!isNewRecord} />
+        <Form.Input name="name" label="Name" placeholder="New checkout" size="xs" disabled={!isNewRecord} />
+        {isNewRecord && writtenName !== '' && writtenName !== typedName && (
+          <span className="text-ui-fg-subtle -mt-1 text-xs">
+            It will be written <b className="text-ui-fg font-mono">{writtenName}</b>.
+          </span>
+        )}
         <Form.Input name="description" label="Description" placeholder="What it turns on" size="xs" />
-        <Form.Switch name="value" label="On when no rule matches" size="xs" />
+        <Form.Switch name="value" label={rules.length > 0 ? 'On for everyone else' : 'On for everyone'} size="xs" />
         {rules.length > 0 && (
           <Notice tone="info">Rules are checked from top to bottom. The first one that matches applies</Notice>
         )}
@@ -122,23 +129,24 @@ const FlagForm = ({
             onMove={handleMove}
           />
         ))}
-        <Button size="xs" onClick={handleAddRule}>
-          + Rule
-        </Button>
-        <Form.Switch name="rolloutOn" label="Gradual rollout when no rule matches" size="xs" />
+        <Form.Switch name="rolloutOn" label="Different for a percentage of visitors" size="xs" />
         {rolloutOn && (
           <div className="border-ui-line-strong flex min-w-0 flex-col gap-2 rounded-sm border p-2">
             <Form.Input name="rolloutPercent" type="number" label="Visitors (%)" min={0} max={100} size="xs" />
-            <Form.Switch name="rolloutValue" label="Turns the flag on for them" size="xs" />
+            <Form.Switch name="rolloutValue" label="On for them" size="xs" />
             <Notice tone="info">
               Visitors who already have it keep it when you raise the percentage. Everyone else gets the flag’s own
               value.
             </Notice>
           </div>
         )}
+        <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleAddRule}>
+          <Button.Icon icon="fa-solid fa-plus" />
+          Add a rule
+        </Button>
       </Form.Body>
       <Form.Footer justify="end">
-        <Button onClick={onClose} size="xs">
+        <Button onClick={onClose} size="xs" intent="secondary">
           Cancel
         </Button>
         <Button type="submit" size="xs">

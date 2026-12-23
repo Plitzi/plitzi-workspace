@@ -134,11 +134,11 @@ const BindingForm = ({ element, category, attributes, sources, value, onClose }:
       </Form.Body>
       <Form.Footer justify="between">
         <div className="flex items-center gap-2">
-          <Button onClick={handleCancel} size="xs">
+          <Button onClick={handleCancel} size="xs" intent="secondary">
             Cancel
           </Button>
           {step > 0 && (
-            <Button onClick={handleClickBack} size="xs">
+            <Button onClick={handleClickBack} size="xs" intent="secondary">
               Back
             </Button>
           )}

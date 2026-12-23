@@ -17,8 +17,9 @@ const FlagPreviewOption = ({ name, option, active, onForce }: FlagPreviewOptionP
     <button
       type="button"
       title={option.title}
+      aria-pressed={active}
       className={clsx('px-1.5 py-0.5 text-[11px] font-medium', {
-        'bg-blue-600 text-white': active,
+        'bg-primary-500 text-white': active,
         'text-ui-fg-subtle hover:bg-ui-hover': !active
       })}
       onClick={handleClick}
