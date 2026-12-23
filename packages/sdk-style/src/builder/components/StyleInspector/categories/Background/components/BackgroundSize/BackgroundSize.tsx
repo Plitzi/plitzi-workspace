@@ -67,7 +67,7 @@ const BackgroundSize = ({ layer, onChange }: BackgroundSizeProps) => {
 
   return (
     <>
-      <CategorySection label="Size">
+      <CategorySection label="Size" room="two">
         <CategoryOption type="iconGroup" items={items} onChange={handlePresetChange} />
       </CategorySection>
       {preset === 'custom' && (

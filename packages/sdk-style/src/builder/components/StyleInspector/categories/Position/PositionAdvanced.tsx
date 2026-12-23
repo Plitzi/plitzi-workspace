@@ -33,7 +33,7 @@ const allSides: StyleCategory[] = sides.map(({ side }) => side);
 
 /** How far the element is from each side of what it is placed in. */
 const PositionAdvanced = ({ value, onChange }: PositionAdvancedProps) => (
-  <CategorySection label="Offsets" keys={allSides} wide>
+  <CategorySection label="Offsets" keys={allSides} room="sides">
     {sides.map(({ side, prefix, title }) => (
       <CategoryOption
         key={side}

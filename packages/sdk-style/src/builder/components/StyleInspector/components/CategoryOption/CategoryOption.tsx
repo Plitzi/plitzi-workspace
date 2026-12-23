@@ -11,6 +11,7 @@ import OptionInput from './categoryTypes/OptionInput';
 import OptionMetricInput from './categoryTypes/OptionMetricInput';
 import OptionSelect from './categoryTypes/OptionSelect';
 
+import type { CategorySectionProps } from '../CategorySection';
 import type { OptionIconGroupProps } from './categoryTypes/OptionIconGroup';
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -20,6 +21,8 @@ type CategoryOptionPropsBase = {
   keys?: StyleCategory[];
   /** On a control that is a row of its own; one inside a `CategorySection` is called by it. */
   label?: string;
+  /** How much of a line that row needs, when it is not what one value does. */
+  room?: CategorySectionProps['room'];
   /** What it is, for a control that shares its row with others: "Width" beside "Height". */
   title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
@@ -43,7 +46,7 @@ export type CategoryOptionProps =
   | (CategoryOptionPropsBase & { type?: 'input' | 'select'; value?: StyleValue });
 
 const CategoryOption = (props: CategoryOptionProps) => {
-  const { label, keys: ownKeys, type = 'input', ...rest } = props;
+  const { label, room, keys: ownKeys, type = 'input', ...rest } = props;
   const section = use(CategorySectionContext);
   const keys = ownKeys ?? section.keys;
   // With "Token values" on, a value a token gives is the token's — not the element's nor its selector's: shown, never
@@ -68,7 +71,7 @@ const CategoryOption = (props: CategoryOptionProps) => {
   );
 
   return label ? (
-    <CategorySection label={label} keys={keys}>
+    <CategorySection label={label} keys={keys} room={room}>
       {control}
     </CategorySection>
   ) : (

@@ -108,6 +108,34 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
         <option value="hidden">Hidden</option>
         <option value="collapse">Collapse</option>
       </CategoryOption>
+      <BoxShadow onChange={handleChange('box-shadow')} value={boxShadow} />
+      <Transform onChange={handleChange('transform')} value={transform} />
+      <CategoryAdvanced>
+        <CategoryOption
+          keys={['transform-origin']}
+          label="Origin"
+          value={transformOrigin}
+          onChange={handleChange('transform-origin')}
+        />
+        <CategoryOption
+          keys={['perspective']}
+          label="Perspective"
+          value={perspective}
+          onChange={handleChange('perspective')}
+          type="metric"
+        />
+      </CategoryAdvanced>
+      <Transition onChange={handleChange('transition')} value={transition} />
+      <Animation values={animationValues} />
+      <Filter onChange={handleChange('filter')} value={filter} />
+      <CategoryAdvanced>
+        <Filter
+          styleKey="backdrop-filter"
+          label="Backdrop filters"
+          onChange={handleChange('backdrop-filter')}
+          value={backdropFilter}
+        />
+      </CategoryAdvanced>
       <CategorySection label="Cursor" keys={['cursor']}>
         <CategoryOption value={cursor} onChange={handleChange('cursor')} type="select">
           <optgroup label="General">
@@ -172,34 +200,6 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
             </option>
           ))}
         </CategoryOption>
-      </CategoryAdvanced>
-      <BoxShadow onChange={handleChange('box-shadow')} value={boxShadow} />
-      <Transform onChange={handleChange('transform')} value={transform} />
-      <CategoryAdvanced>
-        <CategoryOption
-          keys={['transform-origin']}
-          label="Origin"
-          value={transformOrigin}
-          onChange={handleChange('transform-origin')}
-        />
-        <CategoryOption
-          keys={['perspective']}
-          label="Perspective"
-          value={perspective}
-          onChange={handleChange('perspective')}
-          type="metric"
-        />
-      </CategoryAdvanced>
-      <Transition onChange={handleChange('transition')} value={transition} />
-      <Animation values={animationValues} />
-      <Filter onChange={handleChange('filter')} value={filter} />
-      <CategoryAdvanced>
-        <Filter
-          styleKey="backdrop-filter"
-          label="Backdrop filters"
-          onChange={handleChange('backdrop-filter')}
-          value={backdropFilter}
-        />
         <CategoryOption
           keys={['isolation']}
           label="Isolation"
@@ -216,7 +216,13 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           value={willChange}
           onChange={handleChange('will-change')}
         />
-        <CategoryOption keys={['clip-path']} label="Clip path" value={clipPath} onChange={handleChange('clip-path')} />
+        <CategoryOption
+          keys={['clip-path']}
+          label="Clip path"
+          room="line"
+          value={clipPath}
+          onChange={handleChange('clip-path')}
+        />
       </CategoryAdvanced>
     </CategoryContainer>
   );

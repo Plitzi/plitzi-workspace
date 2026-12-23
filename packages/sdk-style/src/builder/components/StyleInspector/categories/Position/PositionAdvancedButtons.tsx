@@ -83,7 +83,7 @@ const PositionAdvancedButtons = ({ value, onChange }: PositionAdvancedButtonsPro
   );
 
   return (
-    <CategorySection label="Pin to" wide>
+    <CategorySection label="Pin to" room="sides">
       <CategoryOption onChange={onChange} type="iconGroup" items={items} />
     </CategorySection>
   );

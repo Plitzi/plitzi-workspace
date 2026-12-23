@@ -41,7 +41,7 @@ const ConicGradientMode = ({ layer, onChange }: ConicGradientModeProps) => {
           onChange={handleAngleChange}
         />
       </CategorySection>
-      <GradientCenter position={layer.conicPosition} onChange={handleCenterChange} />
+      <GradientCenter alone position={layer.conicPosition} onChange={handleCenterChange} />
       <GradientStopBar stops={layer.stops} onChange={handleStopsChange} />
     </>
   );

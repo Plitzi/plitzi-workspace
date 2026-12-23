@@ -72,7 +72,7 @@ const DisplayElements = ({ value = 'block', onChange }: DisplayElementsProps) =>
   );
 
   return (
-    <CategorySection wide keys={keyValues} label="Display">
+    <CategorySection keys={keyValues} label="Display" room="many">
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
     </CategorySection>
   );

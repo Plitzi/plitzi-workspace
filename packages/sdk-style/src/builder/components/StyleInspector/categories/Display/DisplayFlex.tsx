@@ -44,7 +44,7 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
   );
 
   return (
-    <CategorySection label="Wrap" keys={keyValues}>
+    <CategorySection label="Wrap" keys={keyValues} room="two">
       <RowToggle icon={<ArrowReverse />} pressed={isReverse} title="Reverse wrap" onClick={handleReverse}>
         <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
       </RowToggle>

@@ -42,7 +42,7 @@ const BackgroundAttachment = ({ layer, onChange }: BackgroundAttachmentProps) =>
   );
 
   return (
-    <CategorySection label="Attachment">
+    <CategorySection label="Attachment" room="two">
       <CategoryOption type="iconGroup" items={items} onChange={handleChange} />
     </CategorySection>
   );

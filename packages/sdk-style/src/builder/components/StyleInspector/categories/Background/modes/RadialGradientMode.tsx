@@ -74,7 +74,7 @@ const RadialGradientMode = ({ layer, onChange }: RadialGradientModeProps) => {
           <CategoryOption type="input" value={layer.radialExtent} onChange={handleExtentChange} />
         </CategorySection>
       )}
-      <GradientCenter position={layer.radialPosition} onChange={handleCenterChange} />
+      <GradientCenter alone={customExtent} position={layer.radialPosition} onChange={handleCenterChange} />
       <GradientStopBar stops={layer.stops} onChange={handleStopsChange} />
     </>
   );

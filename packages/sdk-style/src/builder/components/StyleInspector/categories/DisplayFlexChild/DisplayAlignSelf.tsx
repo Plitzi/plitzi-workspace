@@ -70,7 +70,7 @@ const DisplayAlignSelf = ({ value, isFlexVertical = false, onChange }: DisplayAl
   );
 
   return (
-    <CategorySection label="Align" keys={keyValues}>
+    <CategorySection label="Align" keys={keyValues} room="two">
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
     </CategorySection>
   );

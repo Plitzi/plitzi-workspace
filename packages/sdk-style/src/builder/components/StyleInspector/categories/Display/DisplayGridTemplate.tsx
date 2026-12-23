@@ -82,12 +82,13 @@ const DisplayGridTemplate = ({
 
   return (
     <>
-      <CategorySection label="Direction" keys={keyValuesDirection}>
+      <CategorySection label="Direction" keys={keyValuesDirection} room="two">
         <CategoryOption type="iconGroup" items={itemsDirection} onChange={handleChangeAutoFlow} />
       </CategorySection>
       <CategoryOption
         keys={['grid-template-areas']}
         label="Areas"
+        room="line"
         value={templateAreas}
         onChange={handleChangeTemplateArea}
         type="input"
@@ -95,6 +96,7 @@ const DisplayGridTemplate = ({
       <CategoryOption
         keys={['grid-template-columns']}
         label="Columns"
+        room="line"
         value={templateColumns}
         onChange={handleChangeTemplateColumn}
         type="input"
@@ -102,6 +104,7 @@ const DisplayGridTemplate = ({
       <CategoryOption
         keys={['grid-template-rows']}
         label="Rows"
+        room="line"
         value={templateRows}
         onChange={handleChangeTemplateRow}
         type="input"

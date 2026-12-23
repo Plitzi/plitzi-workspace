@@ -48,13 +48,6 @@ const TypographyFigures = ({
       <option value="slashed-zero">Slashed zero</option>
       <option value="tabular-nums slashed-zero">Tabular, slashed zero</option>
     </CategoryOption>
-    <CategoryOption
-      keys={['font-feature-settings']}
-      label="Font features"
-      value={fontFeatureSettings}
-      onChange={onChange?.('font-feature-settings')}
-      type="input"
-    />
     <TypographySmoothing value={fontSmoothing} onChange={onChangeMany} />
     <CategoryOption
       keys={['-webkit-text-fill-color']}
@@ -62,6 +55,14 @@ const TypographyFigures = ({
       type="color"
       value={textFillColor}
       onChange={onChange?.('-webkit-text-fill-color')}
+    />
+    <CategoryOption
+      keys={['font-feature-settings']}
+      label="Font features"
+      room="line"
+      value={fontFeatureSettings}
+      onChange={onChange?.('font-feature-settings')}
+      type="input"
     />
   </>
 );

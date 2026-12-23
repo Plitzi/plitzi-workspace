@@ -197,7 +197,13 @@ const Background = ({ replaceTokens = false, isCollapsed = true, onCollapse }: B
             </option>
           ))}
         </CategoryOption>
-        <CategoryOption keys={['mask-image']} label="Mask" value={maskImage} onChange={handleMaskImageChange} />
+        <CategoryOption
+          keys={['mask-image']}
+          label="Mask"
+          room="line"
+          value={maskImage}
+          onChange={handleMaskImageChange}
+        />
       </CategoryAdvanced>
     </CategoryContainer>
   );

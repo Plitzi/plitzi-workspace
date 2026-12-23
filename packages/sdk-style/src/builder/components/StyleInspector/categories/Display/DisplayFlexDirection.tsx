@@ -44,7 +44,7 @@ const DisplayFlexDirection = ({ value = 'row', isReverse = false, onChange }: Di
   );
 
   return (
-    <CategorySection label="Direction" keys={keyValues}>
+    <CategorySection label="Direction" keys={keyValues} room="two">
       <RowToggle icon={<ArrowReverse />} pressed={isReverse} title="Reverse direction" onClick={handleReverse}>
         <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
       </RowToggle>

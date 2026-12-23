@@ -9,6 +9,7 @@ import OthersTable from './OthersTable';
 import { OTHERS_KEYS } from '../../categoryKeys';
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryContainer from '../../components/CategoryContainer';
+import { WHOLE_ROW } from '../../components/CategoryRows';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import usePropertyChange from '../../hooks/usePropertyChange';
 
@@ -61,7 +62,7 @@ const Others = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Other
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <div className="flex flex-col gap-4">
+      <div className={`${WHOLE_ROW} flex flex-col gap-4`}>
         <OthersInteraction
           pointerEvents={pointerEvents}
           userSelect={userSelect}

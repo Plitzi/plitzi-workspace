@@ -9,4 +9,4 @@ export const FIELD_EDGES =
   '*:hover:[--color-ui-line-strong:color-mix(in_oklab,var(--color-ui-fg-subtle)_50%,transparent)]';
 
 /** On a row that takes the whole line of its category, however many columns it is in. */
-export const WHOLE_ROW = 'basis-full!';
+export const WHOLE_ROW = 'col-span-full';

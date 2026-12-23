@@ -154,7 +154,7 @@ const DisplayFlexAlignContent = ({
   );
 
   return (
-    <CategorySection keys={keyValues} label="Align rows">
+    <CategorySection keys={keyValues} label="Align rows" room="many">
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
     </CategorySection>
   );

@@ -51,7 +51,7 @@ const BackgroundTile = ({ layer, onChange }: BackgroundTileProps) => {
   );
 
   return (
-    <CategorySection label="Tile">
+    <CategorySection label="Tile" room="two">
       <CategoryOption type="iconGroup" items={itemsRepeat} onChange={handleRepeatChange} />
     </CategorySection>
   );

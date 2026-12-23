@@ -11,12 +11,14 @@ export type GradientCenterProps = {
   /** The gradient's `at …`: `''` is the centre. */
   position: string;
   onChange: (position: string) => void;
+  /** The whole line, where it has no neighbour to share one with. */
+  alone?: boolean;
 };
 
 type OptionValue = StyleValue | Record<StyleCategory, StyleValue> | boolean;
 
 /** Where a radial or conic gradient is centred, as its two halves. */
-const GradientCenter = ({ position, onChange }: GradientCenterProps) => {
+const GradientCenter = ({ position, onChange, alone = false }: GradientCenterProps) => {
   const [centerX, centerY] = centerParts(position);
 
   const handleCenterXChange = useCallback(
@@ -30,7 +32,7 @@ const GradientCenter = ({ position, onChange }: GradientCenterProps) => {
   );
 
   return (
-    <CategorySection label="Center">
+    <CategorySection label="Center" room={alone ? 'line' : 'two'}>
       <CategoryOption
         type="metric"
         value={centerX}

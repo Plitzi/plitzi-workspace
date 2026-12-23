@@ -140,8 +140,9 @@
 
 - **The Style tab reads as one list, at any width of its panel**: every property is a row, its name on the left and its
   control on the right, all starting where the search box and the titles do and all as tall. A narrow panel puts the two
-  sizes of a row one under the other; a wide one puts related rows side by side, a row on its own taking the whole line,
-  and the four _Offsets_ and the four corners on one. No number is hidden and nothing runs past the margin. Choices are
+  sizes of a row one under the other; a wider one shows more properties and not longer fields: rows of one value go in
+  two columns first, rows of two later, and only what uses the whole line takes it — the four _Offsets_, the four corners,
+  lists and long texts. _Row gap_ and _Column gap_ are one row, _Gap_. No number is hidden and nothing runs past the margin. Choices are
   one bar of buttons a keyboard and a screen reader can use, with the chosen one filled, and reversing a direction or a
   wrap is a button beside it. _Others_ is read in parts: interaction, outline, scroll, form controls, table and SVG. What
   adds a shadow, a transition or a layer opens the same rows.

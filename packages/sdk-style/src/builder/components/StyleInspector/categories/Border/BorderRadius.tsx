@@ -52,7 +52,7 @@ const BorderRadius = ({ values, onChange, onChangeSegment }: BorderRadiusProps) 
 
   return (
     <>
-      <CategorySection label="Radius" keys={keyValues}>
+      <CategorySection label="Radius" keys={keyValues} room={showCorners ? 'line' : 'one'}>
         <RowToggle
           icon="fa-solid fa-expand"
           pressed={showCorners}
@@ -63,7 +63,7 @@ const BorderRadius = ({ values, onChange, onChangeSegment }: BorderRadiusProps) 
         </RowToggle>
       </CategorySection>
       {showCorners && (
-        <CategorySection label="Corners" keys={keyValues} wide>
+        <CategorySection label="Corners" keys={keyValues} room="sides">
           {corners.map(({ corner, prefix, title }) => (
             <CategoryOption
               key={corner}
