@@ -31,10 +31,10 @@ const fetchAnswer = async (url: string, userKey: string): Promise<SpaceAnswer> =
   }
 };
 
-/** The space's answer, asked once per space and shared by every hook below. */
-const useSpaceAnswer = (): SpaceAnswer => {
+/** The space's answer, asked once per space and shared by every hook below; none until it comes. */
+const useSpaceAnswer = (): SpaceAnswer | undefined => {
   const { server, userKey, webId } = useBuilderNetwork();
-  const [answer, setAnswer] = useState<SpaceAnswer>({});
+  const [answer, setAnswer] = useState<SpaceAnswer>();
 
   useEffect(() => {
     if (!server.apiServer || !webId) {
@@ -59,15 +59,16 @@ const useSpaceAnswer = (): SpaceAnswer => {
   return answer;
 };
 
+/** What writes a branch's documents: none of it is offered while a review holds the branch (`BranchHoldContext`). */
+const BRANCH_WRITES: ReadonlySet<string> = new Set(['spaceUpdate', 'spaceContent', 'spaceTests']);
+
 /**
  * What the person's role on the space allows: the builder offers that and nothing the server would refuse —
  * everything, until the server says otherwise.
  */
-/** What writes a branch's documents: none of it is offered while a review holds the branch (`BranchHoldContext`). */
-const BRANCH_WRITES: ReadonlySet<string> = new Set(['spaceUpdate', 'spaceContent', 'spaceTests']);
-
 export const useSpaceAccess = () => {
-  const { access } = useSpaceAnswer();
+  const answer = useSpaceAnswer();
+  const access = answer?.access;
   const { review: holding } = use(BranchHoldContext);
 
   return useMemo(
@@ -75,15 +76,20 @@ export const useSpaceAccess = () => {
       access,
       /** The review the branch this builder is on waits for: read only until it is decided. */
       holding,
-      may: (permission: string): boolean => !(holding && BRANCH_WRITES.has(permission)) && mayDo(access, permission)
+      may: (permission: string): boolean => !(holding && BRANCH_WRITES.has(permission)) && mayDo(access, permission),
+      /**
+       * Whether to ask the server for what only this permission reads: once the role is known to allow it. Asked under
+       * {@link may}, each person whose role does not was answered 403 as the builder opened.
+       */
+      reads: (permission: string): boolean => answer !== undefined && mayDo(access, permission)
     }),
-    [access, holding]
+    [access, answer, holding]
   );
 };
 
 /** What the space's plan includes, and the way to what it does not. Everything, until the server says otherwise. */
 const useSpaceEntitlements = () => {
-  const { entitlements } = useSpaceAnswer();
+  const entitlements = useSpaceAnswer()?.entitlements;
 
   return useMemo(
     () => ({

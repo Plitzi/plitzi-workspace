@@ -1,18 +1,19 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { memo, useCallback } from 'react';
 
-import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
+import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 /**
  * The space's plan, in the header beside what it spends — and, while the plan leaves something out, the way to one
- * that does not. Nothing on a server that answers no plan (self-hosted).
+ * that does not, for whoever manages the space: a client who edits its words has no plan to buy. Nothing on a server that answers no plan (self-hosted).
  */
 const PlanBadge = () => {
   const { entitlements } = useSpaceEntitlements();
+  const manages = useSpaceAccess().may('spaceManage');
   const next = entitlements
     ? Object.values(entitlements.capabilities).find(capability => !capability.included && capability.upgradeUrl)
     : undefined;
-  const upgradeUrl = next?.upgradeUrl;
+  const upgradeUrl = manages ? next?.upgradeUrl : undefined;
 
   const handleUpgrade = useCallback(() => {
     if (upgradeUrl) {
@@ -34,7 +35,7 @@ const PlanBadge = () => {
         {entitlements.tierLabel}
         <span className="hidden min-[1920px]:inline"> plan</span>
       </span>
-      {upgradeUrl && (
+      {next && upgradeUrl && (
         <Button
           size="xs"
           intent="secondary"

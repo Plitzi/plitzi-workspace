@@ -73,7 +73,7 @@ const AppHeader = () => {
   // What the space's plan does not include is shown locked, and leads to the plan that does.
   const { locked } = useSpaceEntitlements();
   // Snapshot and Publish are a publisher's: a role without them is not offered either.
-  const { may } = useSpaceAccess();
+  const { may, reads } = useSpaceAccess();
   const openSettings = useOpenSettings();
   // A branch is never published: its header says which branch it is, and the release cluster is the draft's.
   const workingBranch = useWorkingBranch();
@@ -363,7 +363,7 @@ const AppHeader = () => {
             )}
           </HeaderPopover>
         )}
-        {may('spaceCode') && <RuntimeIdleNotice />}
+        {reads('spaceCode') && <RuntimeIdleNotice />}
         <IssuesButton />
         {/* The account, as one group: the space's quota, its plan and the person's role on it. */}
         {/* 3 px all round, and each part's corners the group's less that: a part hovered sits evenly inside it. */}

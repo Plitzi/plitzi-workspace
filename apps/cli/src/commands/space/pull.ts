@@ -321,8 +321,8 @@ export const pull = async (options: PullOptions): Promise<void> => {
   if (conflicts.length > 0 && !options.force) {
     fail(
       'changed-since',
-      `Nothing was pulled: these changed here and on ${origin.space.name} too:${list(conflicts)}\n` +
-        'Commit or set aside the changes here and pull again, or pass --force to take the space’s copy of them.'
+      `Nothing was pulled: these changed here and on ${origin.space.name} too:${list(conflicts)}`,
+      'commit the changes here, take the space’s copy of those files with plitzi space pull --force, and put back what you want of yours from git'
     );
 
     return;

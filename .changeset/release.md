@@ -157,6 +157,8 @@
   nothing answers was asked a 404 no Vite server sends. In a project made before: type the plugin modules with
   `PluginComponent` (now exported by `@plitzi/plitzi-sdk`), and hand `render` `sdkDevToolsStylePath` and
   `sdkIconsStylePath`, each a `?url` import of the SDK's sheet — `plitzi upgrade` shows the entry point as it is now.
+- **`space pull` that meets the same file changed on both sides says how to go on**: commit yours, take the space’s copy
+  with `--force`, and put back what you want of yours from git. It said to pull first, which is what was refused.
 
 ## Builder
 
@@ -281,3 +283,5 @@
 - **What you keep is a version, everywhere**: reviews, deliveries, tests, flags and the history called a "snapshot" what
   the header's button calls "Save version". The CLI's command and the API's names stay.
 - Labels are in sentence case throughout ("Set as home page", "Line height"), and no words are smaller than 11 px.
+- **Whoever edits only the content is offered only that**: no _Upgrade_, no keys that change the design, and the empty
+  tools say what a selection is for. Opening the builder no longer asks the server what their role may not read.

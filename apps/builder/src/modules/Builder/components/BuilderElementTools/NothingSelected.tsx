@@ -1,14 +1,13 @@
 import { use } from 'react';
 
 import KeyboardKey from '@pmodules/Keyboard';
-import { SHORTCUT_GROUPS, ShortcutsContext } from '@pmodules/Shortcuts';
+import { ShortcutsContext, shortcutGroups } from '@pmodules/Shortcuts';
+import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 const KEY_CLASS = 'border-ui-line bg-ui-raised text-ui-fg-subtle';
 
 /** The groups taught here: the keys that act on what gets selected. The rest are one `?` away. */
 const TAUGHT = new Set(['Canvas', 'History']);
-
-const shortcuts = SHORTCUT_GROUPS.filter(group => TAUGHT.has(group.title)).flatMap(group => group.shortcuts);
 
 /**
  * What the tools say before anything is chosen: how to choose, and the keys that work on what is chosen — the place
@@ -16,6 +15,12 @@ const shortcuts = SHORTCUT_GROUPS.filter(group => TAUGHT.has(group.title)).flatM
  */
 const NothingSelected = () => {
   const { openHelp } = use(ShortcutsContext);
+  const { may } = useSpaceAccess();
+  const designs = may('spaceUpdate');
+  const does = designs ? 'change its style and settings' : may('spaceContent') ? 'change its content' : 'read it';
+  const shortcuts = shortcutGroups(designs)
+    .filter(group => TAUGHT.has(group.title))
+    .flatMap(group => group.shortcuts);
 
   return (
     <div className="border-ui-line bg-ui-raised text-ui-fg-muted m-3 flex flex-col gap-4 rounded-lg border p-4 text-xs">
@@ -24,7 +29,7 @@ const NothingSelected = () => {
           <i className="fa-solid fa-arrow-pointer" />
         </span>
         <span className="text-ui-fg text-sm font-medium">Nothing selected</span>
-        <span>Click an element on the canvas, or pick one in Layers, to change its style and settings.</span>
+        <span>Click an element on the canvas, or pick one in Layers, to {does}.</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {shortcuts.map(shortcut => (

@@ -31,13 +31,13 @@ const storageAttention = (storage: SpaceStorage | null | undefined): Attention |
 
 /** What of the space's server asks for a look: its actions, its storage, and the environments its runtime stopped in. */
 const useServerAttention = () => {
-  const { may } = useSpaceAccess();
-  const actions = useActionsAttention(may('spaceCode'));
+  const { reads } = useSpaceAccess();
+  const actions = useActionsAttention(reads('spaceCode'));
   const { data: runtimeErrors = 0 } = useGraphQL(
-    may('spaceCode') ? 'SpaceRuntime' : null,
+    reads('spaceCode') ? 'SpaceRuntime' : null,
     data => data?.SpaceRuntime.environments.filter(environment => Boolean(environment.error)).length
   );
-  const { data: storage } = useGraphQL(may('spaceContent') ? 'SpaceStorage' : null, data => data?.SpaceStorage);
+  const { data: storage } = useGraphQL(reads('spaceContent') ? 'SpaceStorage' : null, data => data?.SpaceStorage);
 
   return { actions, runtimeErrors, storage: storageAttention(storage) };
 };

@@ -4,25 +4,26 @@ import { deleteKey } from '@pmodules/Keyboard';
 /** One key of a shortcut as its keycap reads — `command` puts the platform's modifier (⌘ / Ctrl) in front of it. */
 export type ShortcutKey = { char: string; command?: boolean };
 
-export type Shortcut = { label: string; keys: ShortcutKey[] };
+/** `design`: it changes the design, so it works for whoever may (`spaceUpdate`). */
+export type Shortcut = { label: string; keys: ShortcutKey[]; design?: true };
 
 export type ShortcutGroup = { title: string; shortcuts: Shortcut[] };
 
 /**
  * Every shortcut the builder answers to, and only those: the help sheet (`?`) and the card shown while nothing is
- * selected both read this list, so a key that is listed is a key that works.
+ * selected both read this list (`shortcutGroups`), so a key that is listed is a key that works.
  */
-export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'Canvas',
     shortcuts: [
       { label: 'Find any element', keys: [{ char: 'P', command: true }] },
       { label: 'Copy the selected element', keys: [{ char: 'C', command: true }] },
-      { label: 'Paste', keys: [{ char: 'V', command: true }] },
-      { label: 'Duplicate the selected element', keys: [{ char: 'D', command: true }] },
+      { label: 'Paste', keys: [{ char: 'V', command: true }], design: true },
+      { label: 'Duplicate the selected element', keys: [{ char: 'D', command: true }], design: true },
       { label: 'Measure distances', keys: [{ char: 'Hold Alt' }] },
       { label: 'Deselect', keys: [{ char: 'Esc' }] },
-      { label: 'Delete the selected element', keys: [{ char: deleteKey }] }
+      { label: 'Delete the selected element', keys: [{ char: deleteKey }], design: true }
     ]
   },
   {
@@ -41,9 +42,16 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
   {
     title: 'Style inspector',
-    shortcuts: [{ label: 'Clear the property search', keys: [{ char: 'Esc' }] }]
+    shortcuts: [{ label: 'Clear the property search', keys: [{ char: 'Esc' }], design: true }]
   }
 ];
+
+/** The shortcuts that work for somebody who may change the design, or may not. */
+export const shortcutGroups = (designs: boolean): ShortcutGroup[] =>
+  SHORTCUT_GROUPS.map(group => ({
+    ...group,
+    shortcuts: group.shortcuts.filter(shortcut => designs || !shortcut.design)
+  })).filter(group => group.shortcuts.length > 0);
 
 /** Where a key is text being typed, not a command: an input, a textarea, a select or anything editable. */
 export const isTypingTarget = (target: EventTarget | null): boolean =>
