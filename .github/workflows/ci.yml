@@ -93,8 +93,8 @@ jobs:
   # `--only` because these tasks need nothing of each other: without it `dependsOn: ^lint` in turbo.json pulls every
   # dependency's lint into each part, and the shared packages were checked in all three.
   # Every dependency, transitive ones included, against the registry's advisories: a high or critical one fails the
-  # run, so it is never published. It reads the lockfile alone — no install, no cache. An advisory with no fix yet is
-  # ignored by its id in `.yarnrc.yml` (`npmAuditIgnoreAdvisories`), with its reason and a date to look again.
+  # run, so it is never published. It reads the lockfile alone — no install, no cache. What to do with one is in
+  # `.yarnrc.yml`.
   audit:
     runs-on: ubuntu-latest
     steps:

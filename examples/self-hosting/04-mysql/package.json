@@ -14,7 +14,7 @@
     "@plitzi/example-space": "workspace:*",
     "@plitzi/sdk-kernel": "workspace:*",
     "@plitzi/sdk-server": "workspace:*",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.27.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

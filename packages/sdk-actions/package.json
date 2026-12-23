@@ -68,7 +68,7 @@
     "ioredis": "^6.0.0",
     "isolated-vm": "^7.0.2",
     "mongodb": "^7.9.1",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.27.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
     "vite-plugin-dts": "^5.1.2",
