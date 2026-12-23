@@ -76,6 +76,21 @@ describe('RolesEditor — a card per role, a line per permission', () => {
     expect(onSave).toHaveBeenLastCalledWith({ author: ['postEdit'] });
   });
 
+  // `Socio VIP` was refused with the name of a setting nobody in the builder has seen.
+  it('writes a name from a person’s words, and says how before it is added', () => {
+    const { container, onSave } = draw({});
+    fireEvent.change(container.querySelector('input[name="newRole"]') ?? document.body, {
+      target: { value: 'Socio VIP' }
+    });
+    fireEvent.change(container.querySelector('input[name="newPermission"]') ?? document.body, {
+      target: { value: 'ver ofertas' }
+    });
+    expect(screen.getByText('Socio-VIP')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Add role'));
+    expect(onSave).toHaveBeenLastCalledWith({ 'Socio-VIP': ['ver-ofertas'] });
+  });
+
   it('says which permissions pages ask for that no role gives — here or in the space’s other roles', () => {
     const { rerender, onSave } = draw({ staff: ['bookingManage'] });
     expect(screen.getByRole('status').textContent).toContain('postEdit');

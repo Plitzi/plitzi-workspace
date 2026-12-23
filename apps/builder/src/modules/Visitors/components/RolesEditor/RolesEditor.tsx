@@ -2,7 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useId, useMemo, useState } from 'react';
 
-import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
+import { checkVisitorRoles, visitorNameFrom } from '@plitzi/sdk-shared/auth';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
@@ -45,7 +45,14 @@ const RoleCard = ({ role, permissions, meaning, suggestionsId, onChange, onRemov
   const [adding, setAdding] = useState('');
 
   const handleAdd = useCallback(() => {
-    const permission = adding.trim();
+    const permission = visitorNameFrom(adding);
+    // Given already, it is not given twice: the field empties, the permission is on its line above.
+    if (permissions.includes(permission)) {
+      setAdding('');
+
+      return;
+    }
+
     if (permission && onChange(role, [...permissions, permission])) {
       setAdding('');
     }
@@ -123,7 +130,7 @@ const RoleCard = ({ role, permissions, meaning, suggestionsId, onChange, onRemov
           placeholder="Add another permission"
           aria-label={`Add another permission to ${role}`}
         />
-        <Button size="sm" intent="secondary" onClick={handleAdd} disabled={adding.trim() === ''}>
+        <Button size="sm" intent="secondary" onClick={handleAdd} disabled={visitorNameFrom(adding) === ''}>
           Give
         </Button>
       </div>
@@ -199,8 +206,8 @@ const RolesEditor = ({
   );
 
   const handleAdd = useCallback(() => {
-    const role = newRole.trim();
-    const permission = newPermission.trim();
+    const role = visitorNameFrom(newRole);
+    const permission = visitorNameFrom(newPermission);
     if (!role) {
       setProblem(`Name the role first, e.g. "${example?.role ?? 'author'}".`);
 
@@ -226,6 +233,12 @@ const RolesEditor = ({
   }, [example?.role, newPermission, newRole, roles, save]);
 
   const entries = Object.entries(roles);
+  // Written in a person's words, a name is made of them: said before it is added.
+  const renamed = [newRole, newPermission].flatMap(words => {
+    const called = visitorNameFrom(words);
+
+    return called && called !== words ? [called] : [];
+  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -290,6 +303,18 @@ const RolesEditor = ({
           Add role
         </Button>
       </div>
+      {renamed.length > 0 && (
+        <p className="text-ui-fg-subtle text-xs">
+          It will be written{' '}
+          {renamed.map((called, index) => (
+            <span key={called}>
+              {index > 0 && ' and '}
+              <code className="text-ui-fg">{called}</code>
+            </span>
+          ))}
+          .
+        </p>
+      )}
       {problem && <Notice tone="danger">{problem}</Notice>}
     </div>
   );

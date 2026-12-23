@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkVisitorRoles, rolesGrant, visitorAccess } from './visitorRoles';
+import { checkVisitorRoles, rolesGrant, VISITOR_NAME, visitorAccess, visitorNameFrom } from './visitorRoles';
 
 describe('checkVisitorRoles', () => {
   it('reads a map of role to permissions', () => {
@@ -59,5 +59,15 @@ describe('rolesGrant', () => {
       missing: ['reviewer']
     });
     expect(rolesGrant(undefined, ['editor'])).toEqual({ permissions: [], missing: ['editor'] });
+  });
+});
+
+describe('visitorNameFrom', () => {
+  it('makes a name a role may have of a person’s words, and nothing when there is no letter', () => {
+    const names = ['Socio VIP', 'ver ofertas', '  Menú de día! ', 'post_edit', '2 estrellas'].map(visitorNameFrom);
+
+    expect(names).toEqual(['Socio-VIP', 'ver-ofertas', 'Menu-de-dia', 'post_edit', 'estrellas']);
+    expect(names.every(name => VISITOR_NAME.test(name))).toBe(true);
+    expect(visitorNameFrom('123')).toBe('');
   });
 });

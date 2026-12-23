@@ -11,6 +11,16 @@ export type VisitorRoles = Record<string, string[]>;
 /** A role or a permission: a name a person reads in the builder and an action names in its access rule. */
 export const VISITOR_NAME = /^[A-Za-z][\w-]{0,63}$/;
 
+/** The name a person's words make: `Socio VIP` is `Socio-VIP` — empty when they hold no letter to start with. */
+export const visitorNameFrom = (words: string): string =>
+  words
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\w-]+/g, '-')
+    .replace(/^[^A-Za-z]+/, '')
+    .slice(0, 64)
+    .replace(/-+$/, '');
+
 const EXAMPLE = '`visitorRoles: { author: ["postPublish"], editor: ["postPublish", "postEdit"] }`';
 
 /** The roles as declared, or what is wrong with them — said so it can be fixed from the message alone. */
