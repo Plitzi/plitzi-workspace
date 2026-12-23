@@ -83,7 +83,7 @@ describe('action ops', () => {
             title: 'Called',
             type: 'trigger',
             action: 'call',
-            params: {},
+            params: { access: 'session' },
             afterNode: 'set',
             beforeNode: '',
             enabled: true
@@ -133,6 +133,37 @@ describe('action ops', () => {
       access: 'session',
       input: '{"amount":{"type":"number","required":true}}'
     });
+  });
+
+  // An object was stored as it came, read as no contract at all, and everything a visitor sent was dropped unsaid.
+  it('takes what a trigger receives as the object it is, and keeps it as the text the runner reads', () => {
+    const input = { amount: { type: 'number', required: true } };
+    const [start, ret] = base().nodes;
+    const op = base({ nodes: [{ ...start, params: { access: 'public', input } }, ret] });
+    const space = spaceWith(op);
+    expect(space.actions[0].document.nodes.start.params.input).toBe(JSON.stringify(input));
+
+    const patched = { ...input, note: { type: 'text' } };
+    patchAction(space, env, {
+      type: 'patchAction',
+      ref: 'send-quote',
+      nodes: [{ ...start, params: { access: 'public', input: patched } }]
+    });
+    expect(space.actions[0].document.nodes.start.params.input).toBe(JSON.stringify(patched));
+  });
+
+  it('says where each thing wrong is, and what it takes instead', () => {
+    const [start, ret] = base().nodes;
+    const params = { input: { people: { type: 'integer' } } };
+    const { errors } = upsertAction(emptySpace(), env, base({ nodes: [{ ...start, params }, ret] }));
+
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: 'nodes.start.params.input.people.type',
+        hint: expect.stringContaining('number') as unknown
+      }),
+      expect.objectContaining({ path: 'nodes.start.params.access', hint: 'one of public, session, role' })
+    ]);
   });
 
   it('validates the MERGED document, not the patch alone', () => {

@@ -210,8 +210,9 @@ the tools carry the work a rule can do, and every surface an agent reads is held
 - **A mistake costs one round trip at most.** Prevented where it can be (the enum), absorbed where it has one reading
   (`'Heading'` for `'heading'`, said as a warning — authoring corrects aloud, never silently), fixed in one retry where
   it does not: every problem at once, each with the corrected call. A batch refused again is told that sending it
-  once more will not change the answer — change what the errors name, or ask the person — and a third identical one
-  is not run (`repeated`): a model is not trusted to notice it is going round in circles.
+  once more will not change the answer — change what the errors name, or ask the person — and a third refusal says to
+  stop (`repeated`): a model is not trusted to notice it is going round in circles. It is run all the same: what
+  refused it may have been put right meanwhile (a plan, a page a colleague added).
 - **A write proves itself.** Every tool that changes the space answers with the check of what it changed, so "done"
   is the check being clean, never the agent saying so.
 - **Bounded, and ending with the next step.** Every output has a ceiling and a cursor for the rest, so none overflows a

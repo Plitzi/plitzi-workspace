@@ -135,11 +135,15 @@ is a stored flow the SERVER runs; a page names it and never learns what it does.
 \`upsertAction\` / \`patchAction\`, then call it from a page flow with the \`runServerAction\` step (mode
 \`await\` to use the result, \`detached\` to fire and carry on).
 
-Four rules worth knowing before you write:
+Five rules worth knowing before you write:
 
 - **Steps are server tasks.** \`plitzi://actions/{env}/tasks\` lists what this deployment can run — a browser step
   (\`setState\`, \`navigate\`) has nothing to act on here, and the reverse is true too: a task cannot run in a page
   flow.
+- **A trigger says who and what.** Its params: \`access\` (\`"public"\` anyone, \`"session"\` whoever is signed in,
+  \`"role"\` with \`permissions\`) and \`input\`, the fields a caller may send:
+  \`{ "email": { "type": "text", "required": true }, "people": { "type": "number", "min": 1 } }\` — text, number,
+  boolean, date, json or file. A \`schedule\` has \`cron\` instead (UTC, or its \`timezone\`).
 - **The contracts.** \`input\` is coerced and anything undeclared is DROPPED. The OUTPUT is whatever the final
   \`flow.output\` step names — there is no separate list to keep in step with it — and that step must be LAST,
   since only the last one that runs is answered. Everything else a step produced stays on the server.

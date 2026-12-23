@@ -112,7 +112,14 @@ const validateTrigger = (
 
   const params = (isRecord(node.params) ? node.params : {}) as ActionTriggerParams;
 
-  if (isFilledString(params.input)) {
+  if (params.input !== undefined && typeof params.input !== 'string') {
+    // Kept, it reads as no contract at all, and every value a caller sends is dropped without a word.
+    errors.push({
+      path: `${path}.params.input`,
+      message: 'must be JSON text, not an object',
+      hint: 'the fields written as text: {"email":{"type":"text","required":true}}'
+    });
+  } else if (isFilledString(params.input)) {
     const parsed = parseMap(params.input);
     if (parsed === undefined) {
       errors.push({ path: `${path}.params.input`, message: 'is not valid JSON' });

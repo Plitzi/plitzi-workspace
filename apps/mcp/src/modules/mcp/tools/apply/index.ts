@@ -15,7 +15,7 @@ import { branch, environment } from '../shared/environment';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
 import { pageOfBatch } from '../shared/pageOfBatch';
 import { reason, threadId } from '../shared/reason';
-import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
+import { AGAIN, REPEATED, batchKey, forgetRefused, isItsOwn, noteRefused, timesRefused } from '../shared/repeats';
 import { defineTool, imageResult } from '../shared/tool';
 
 import type { Space } from '../../helpers';
@@ -336,16 +336,18 @@ export const applyTool = defineTool({
   carriesOperations: true,
   access: 'write',
   run: async (input, ctx) => {
-    // The same batch refused twice is not run a third time: the answer cannot change, and each attempt is paid for.
     const key = batchKey(`${String(ctx.spaceId ?? '')}:${placeKey(ctx.env)}`, input.operations);
-    const before = timesRefused(key);
-    if (before >= 2) {
-      return REPEATED;
-    }
-
     const result = await apply(input, ctx.space, ctx.persisters, ctx.env);
     if (result.errors?.length) {
+      if (!isItsOwn(result.errors)) {
+        return result;
+      }
+
+      const before = timesRefused(key);
       noteRefused(key);
+      if (before >= 2) {
+        return { ...REPEATED, errors: result.errors };
+      }
 
       return before === 1 ? { ...result, again: AGAIN } : result;
     }

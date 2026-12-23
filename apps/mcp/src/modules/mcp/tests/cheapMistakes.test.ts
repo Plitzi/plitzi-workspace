@@ -90,7 +90,7 @@ describe('what has one reading is read that way, and said', () => {
 
 // A model is not trusted to notice it is going round in circles: the tool does.
 describe('the same batch refused again', () => {
-  it('says so the second time, and is not run the third', async () => {
+  it('says so the second time, and tells it to stop the third', async () => {
     const ctx = { space: buildSpace(), env: { environment: 'main' } as const, persisters: {}, spaceId: 9001 };
     const broken = { operations: [{ type: 'deleteElement', pageRef: 'ghost', ref: 'c1' }] };
 
@@ -100,7 +100,44 @@ describe('the same batch refused again', () => {
 
     expect(first.errors?.length).toBeGreaterThan(0);
     expect(first.again).toBeUndefined();
-    expect(second.again).toContain('Sending it again will not change the answer');
+    expect(second.again).toContain('Sending it again as it is will not change the answer');
     expect(third.error).toBe('repeated');
+  });
+
+  // A lock refused it for ten minutes after the person had put right what the error named.
+  it('goes through once what refused it is put right, without a word of it changing', async () => {
+    const functions = {
+      files: {},
+      version: 'v1',
+      manifest: { hosts: [], tasks: [], routes: [] },
+      offer: null,
+      sizes: ['small' as const]
+    };
+    const space = { ...buildSpace(), functions };
+    let allowed = false;
+    const saveFunctions = () =>
+      Promise.resolve(
+        allowed
+          ? ({ ok: true, version: 'v2', manifest: functions.manifest } as const)
+          : ({ ok: false, refusal: { status: 402, limit: 'storage', error: 'Included in the Site plan' } } as const)
+      );
+    const batch = { operations: [{ type: 'upsertFunctionFile', path: 'index.ts', content: 'export default 1;' }] };
+    const send = async () =>
+      (await applyTool.execute(batch, {
+        space,
+        env: { environment: 'main' },
+        persisters: { saveFunctions },
+        spaceId: 9002
+      })) as {
+        error?: string;
+        applied?: boolean;
+      };
+
+    await send();
+    await send();
+    expect((await send()).error).toBe('repeated');
+
+    allowed = true;
+    expect((await send()).applied).toBe(true);
   });
 });

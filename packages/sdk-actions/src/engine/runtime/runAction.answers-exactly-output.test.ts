@@ -32,6 +32,24 @@ describe('runAction', () => {
     expect(result.output).toEqual({ total: 42, leaked: 'internal' });
     expect(result.trace).toHaveLength(1);
   });
+  it('resolves an answer written as an object, each value of its own type', async () => {
+    const { runAction } = actionsModuleOf({ lookups });
+    const values = {
+      said: 'He said "{{ input.name }}"',
+      deep: { list: ['{{ input.name }}', '{{ input.name|length }}'] }
+    };
+    const entry = buildEntry({
+      nodes: {
+        start: callTrigger({ input: '{"name":{"type":"text"}}' }, 'out'),
+        out: node('out', { action: 'flow.output', params: { values } })
+      }
+    });
+
+    const result = await runAction({ ...request(entry), input: { name: 'Ana\n"B"' } });
+
+    expect(result.output).toEqual({ said: 'He said "Ana\n"B""', deep: { list: ['Ana\n"B"', 7] } });
+  });
+
   it('hands a task its params as the types it declares — a number written as text is the number', async () => {
     const seen: unknown[] = [];
     const task: FunctionTask<{ count: number; open: boolean; label: string }> = {

@@ -35,6 +35,7 @@
   an added element); from `@plitzi/sdk-schema` `assertSchemaValid` and `isSchemaValid` (`validateSchema` answers both);
   from `@plitzi/sdk-style` `selectorToString` and `cssToSelectors`; from `@plitzi/sdk-authoring` `getTransformer` and
   `suggestTransformer`; `emitWithResponse` of the event bridge.
+- **The notice of a site past its plan names no period**: it said “monthly”, and Free's allowance is a day's.
 
 ## Server
 
@@ -66,6 +67,11 @@
 
 - **`plitzi page` keeps serving after an address that does not decode** (`100%.png`): it answers 400 instead of ending
   the command.
+- **A step's param written as an object has its templates resolved**, each value of its own type, as the browser's flows
+  do: `flow.output` with `values: { total: '{{ step.total }}' }` answered the template itself. `resolveStepParam`
+  takes any value.
+- **A trigger's `input` kept as an object is refused**: it read as no fields at all, and what a visitor sent was dropped
+  without a word. It is JSON text.
 
 ## Authoring
 
@@ -130,6 +136,13 @@
   action or a connector in it is refused whole, before anything is saved (`CODE_NOT_ALLOWED`).
 - **Authoring codes**: `first-image-not-prioritized` and `images-not-lazy` say they look in the block a page opens
   with; `repeated-shape` says the same sections on mostly the same pages come as one suggestion.
+- **What a server action's trigger takes is said where an agent looks** — the operation's own description and the guide:
+  `access`, `input` with its fields, `cron`, `signatureCredential`. `input` may be sent as the object it is.
+- **An action is refused problem by problem**, each with where it is and what it takes instead; they came as one sentence
+  with neither.
+- **A batch refused twice is run again when it is sent again**: it was held for ten minutes after the person had put right
+  what refused it, on the very plan it had asked for. Refused a third time it says `repeated` with its reasons, and what
+  the platform itself did not answer is not counted.
 
 ## CLI
 

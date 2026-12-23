@@ -8,43 +8,6 @@ import { z } from 'zod';
  * schemaIds.ts — they appear in two ops each, and an inlined copy is paid for in every request of every
  * conversation, so the prose is kept as short as it can be while still saying what a choice DOES.
  */
-export const actionAccess = z
-  .discriminatedUnion('mode', [
-    z.object({ mode: z.literal('public') }).describe('Anyone, signed out included. What a webhook needs'),
-    z.object({ mode: z.literal('session') }).describe('Any visitor with a session'),
-    z.object({ mode: z.literal('role'), permissions: z.array(z.string()).min(1) }).describe('Holding all of these')
-  ])
-  .describe('Who may start a run through THIS way in. No default: an unstated rule is a lock-out or a hole');
-
-export const actionTriggerParams = z
-  .object({
-    access: z
-      .enum(['public', 'session', 'role'])
-      .optional()
-      .describe('Who may start a run THIS way — required, except on schedule and later (no caller)'),
-    permissions: z.string().optional().describe('Comma separated; only for access "role"'),
-    input: z
-      .string()
-      .optional()
-      .describe('JSON map of ActionField by name: what a caller may send this way. Undeclared keys are DROPPED'),
-    signatureCredential: z
-      .string()
-      .optional()
-      .describe(
-        'webhook only: the credential holding the signing secret. NAMING it is what turns verification on; ' +
-          'without it anyone who learns the URL can start a run'
-      ),
-    signatureHeader: z.string().optional().describe('webhook: defaults to x-signature'),
-    signatureAlgorithm: z.string().optional().describe('webhook: sha256 (default) or sha1'),
-    signatureSecretField: z.string().optional().describe('webhook: key of the credential; defaults to secret'),
-    signatureTimestampHeader: z.string().optional().describe('webhook: for a sender that signs <timestamp>.<body>'),
-    signatureToleranceSeconds: z.string().optional().describe('webhook: needs the timestamp header to mean anything'),
-    cron: z.string().optional().describe('schedule only: minute hour day-of-month month day-of-week, UTC'),
-    timezone: z.string().optional(),
-    name: z.string().optional().describe('custom only: the name the deployment mounts it under')
-  })
-  .describe('What a TRIGGER step carries. Flat and stringy, as every step param is');
-
 export const actionField = z
   .object({
     type: z.enum(['text', 'number', 'boolean', 'date', 'json', 'file']),
@@ -72,7 +35,13 @@ export const actionNode = z
     params: z
       .record(z.string(), z.unknown())
       .default({})
-      .describe("A task: that task's params. A trigger: ActionTriggerParams — access, input, signature*, cron"),
+      .describe(
+        "A task: that task's params. A trigger: `access` — who may start it: public | session | role (with " +
+          '`permissions`, comma separated); every kind but schedule and later needs it. `input` — the fields a caller may ' +
+          'send, by name, each an ActionField; undeclared ones are DROPPED. webhook: `signatureCredential`, the ' +
+          'credential its signature is checked with. schedule: `cron` (UTC) or with a `timezone`. render: ' +
+          '`cacheSeconds`. custom: `name`'
+      ),
     afterNode: z.string().default('').describe('Id of the next step; empty ends the chain'),
     beforeNode: z.string().default(''),
     enabled: z.boolean().default(true).describe('On a trigger: whether that way in is open. No trigger open, no run'),

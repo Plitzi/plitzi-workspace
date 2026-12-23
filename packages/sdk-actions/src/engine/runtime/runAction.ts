@@ -110,7 +110,7 @@ const resolveParams = (
   }
 
   return Object.entries(params).reduce<Record<string, unknown>>((acum, [key, param]) => {
-    acum[key] = typeof param === 'string' ? resolveStepParam(param, scope) : param;
+    acum[key] = resolveStepParam(param, scope);
 
     return acum;
   }, {});

@@ -106,7 +106,7 @@ export const REFUSALS = {
     surfaces: ['cli']
   },
   repeated: {
-    means: 'the same call was refused twice before and was not run again: the answer would not change',
+    means: 'the same call was refused twice before, and was refused again',
     next: 'change what the errors named — plitzi_describe_operation gives an operation’s fields — or ask the person what they meant',
     surfaces: ['mcp']
   },

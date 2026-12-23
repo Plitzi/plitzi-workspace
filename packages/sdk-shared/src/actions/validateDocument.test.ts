@@ -37,6 +37,16 @@ describe('validateActionDocument', () => {
     expect(report.warnings).toEqual([]);
   });
 
+  it('refuses fields kept as an object, which the runner would read as none at all', () => {
+    const report = validateActionDocument(
+      document({
+        nodes: { ...document().nodes, start: callTrigger({ input: { amount: { type: 'number' } } }) }
+      })
+    );
+
+    expect(messages(report.errors)).toContain('must be JSON text, not an object');
+  });
+
   describe('the undo a failed run jumps to', () => {
     const step = (id: string, action: string, afterNode = '') => ({ id, type: 'task', action, params: {}, afterNode });
     const flow = (...chain: [string, string][]) =>

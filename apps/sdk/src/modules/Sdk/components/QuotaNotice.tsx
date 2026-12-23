@@ -9,7 +9,8 @@ import { useRenderSettings } from '@plitzi/sdk-shared/store';
  *
  * Deliberately a line and a link rather than a modal or an interstitial: the site still works, its visitors are not
  * the ones who can fix this, and the person who can is the one who recognises their own site. Nearly spent is said
- * plainly, without the amber of over: nothing has happened yet.
+ * plainly, without the amber of over: nothing has happened yet. It names no period: a plan's allowance is a day's on Free,
+ * a month's on the others.
  */
 const QuotaNotice = () => {
   const { overQuota, quotaNear } = useRenderSettings();
@@ -20,7 +21,7 @@ const QuotaNotice = () => {
   return (
     <div className={`plitzi-quota-notice plitzi-quota-notice--${overQuota ? 'over' : 'near'}`} role="status">
       <span className="plitzi-quota-notice__text">
-        {overQuota ? 'This site is over its monthly plan limit.' : 'This site is close to its monthly plan limit.'}
+        {overQuota ? 'This site is over its plan’s limit.' : 'This site is close to its plan’s limit.'}
       </span>
       <a
         className="plitzi-quota-notice__cta"

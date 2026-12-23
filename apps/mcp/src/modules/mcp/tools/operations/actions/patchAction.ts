@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validateActionDocument } from '@plitzi/sdk-shared/actions';
 
 import { actionField, actionLimits, actionNode } from './document';
+import { refusedAction, storedParams } from './store';
 import { actionUri, actionsUri, empty, fail, findActionEntry } from '../../../helpers';
 
 import type { OpResult, Space } from '../../../helpers';
@@ -73,7 +74,7 @@ export const patchAction = (space: Space, env: Env, op: PatchAction): OpResult =
       title: node.title,
       type: node.type,
       action: node.action,
-      params: node.params,
+      params: storedParams(node.type, node.params),
       preview: previous?.preview ?? {},
       elementId: null,
       beforeNode: node.beforeNode,
@@ -98,13 +99,7 @@ export const patchAction = (space: Space, env: Env, op: PatchAction): OpResult =
   // removing the step that returned the output is the obvious way to break a flow one field at a time.
   const report = validateActionDocument(patched);
   if (!report.valid) {
-    return fail(
-      'bad-value',
-      'nodes',
-      `Invalid action: ${report.errors.map(issue => issue.message).join('; ')}`,
-      'Fix each step the message names: plitzi_describe_operation { type: "patchAction" } shows the fields a step takes',
-      []
-    );
+    return refusedAction(report.errors, 'patchAction');
   }
 
   entry.document = patched;

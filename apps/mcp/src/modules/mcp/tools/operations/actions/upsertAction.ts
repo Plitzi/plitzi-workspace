@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { validateActionDocument } from '@plitzi/sdk-shared/actions';
 
 import { actionField, actionLimits, actionNode } from './document';
-import { actionUri, actionsUri, empty, fail, findActionEntry } from '../../../helpers';
+import { refusedAction, storedParams } from './store';
+import { actionUri, actionsUri, empty, findActionEntry } from '../../../helpers';
 
 import type { OpResult, Space } from '../../../helpers';
 import type { Env } from '../../../types';
@@ -62,7 +63,7 @@ const toNodes = (nodes: UpsertAction['nodes']): Record<string, ElementInteractio
       title: node.title,
       type: node.type,
       action: node.action,
-      params: node.params,
+      params: storedParams(node.type, node.params),
       preview: {},
       elementId: null,
       beforeNode: node.beforeNode,
@@ -90,13 +91,7 @@ export const upsertAction = (space: Space, env: Env, op: UpsertAction): OpResult
   // broke while it can still fix it, rather than storing a flow the runner refuses when a visitor clicks.
   const report = validateActionDocument(document);
   if (!report.valid) {
-    return fail(
-      'bad-value',
-      'nodes',
-      `Invalid action: ${report.errors.map(issue => issue.message).join('; ')}`,
-      'Fix each step the message names: plitzi_describe_operation { type: "upsertAction" } shows the fields a step takes',
-      []
-    );
+    return refusedAction(report.errors, 'upsertAction');
   }
 
   const existing = findActionEntry(space, op.ref);
