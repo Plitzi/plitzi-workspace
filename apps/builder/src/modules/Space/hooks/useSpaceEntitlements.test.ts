@@ -33,6 +33,18 @@ describe('what a role allows', () => {
     expect(result.current.reads('spaceCode')).toBe(false);
   });
 
+  // The Server panel asked for the functions as it mounted, and a content editor was shown the refusal.
+  it('is known from the first render to what mounts once it came', async () => {
+    answering({ access: { role: 'spaceContentEditor', label: 'Can edit content', permissions: ['spaceView'] } });
+    const { result } = renderHook(() => useSpaceAccess());
+    await waitFor(() => expect(result.current.may('spaceCode')).toBe(false));
+
+    const seen: boolean[] = [];
+    renderHook(() => seen.push(useSpaceAccess().may('spaceCode')));
+
+    expect(seen).not.toContain(true);
+  });
+
   it('is everything on a server that answers no roles', async () => {
     answering(undefined, false);
     const { result } = renderHook(() => useSpaceAccess());

@@ -16,6 +16,9 @@ type SpaceAnswer = { entitlements?: TSpaceEntitlements; access?: TSpaceAccess };
  */
 const asked = new Map<string, Promise<SpaceAnswer>>();
 
+/** The answers that came, so what mounts later starts from them: a panel opened by a reader asked what they may not. */
+const answers = new Map<string, SpaceAnswer>();
+
 const fetchAnswer = async (url: string, userKey: string): Promise<SpaceAnswer> => {
   try {
     const response = await platformFetch(url, { credentials: 'include', headers: { 'plitzi-access-token': userKey } });
@@ -34,18 +37,19 @@ const fetchAnswer = async (url: string, userKey: string): Promise<SpaceAnswer> =
 /** The space's answer, asked once per space and shared by every hook below; none until it comes. */
 const useSpaceAnswer = (): SpaceAnswer | undefined => {
   const { server, userKey, webId } = useBuilderNetwork();
-  const [answer, setAnswer] = useState<SpaceAnswer>();
+  const url = server.apiServer && webId ? `${server.apiServer}/spaces/${webId}/entitlements` : '';
+  const [answer, setAnswer] = useState(() => answers.get(url));
 
   useEffect(() => {
-    if (!server.apiServer || !webId) {
+    if (!url) {
       return;
     }
 
-    const url = `${server.apiServer}/spaces/${webId}/entitlements`;
     const pending = asked.get(url) ?? fetchAnswer(url, userKey);
     asked.set(url, pending);
     let current = true;
     void pending.then(next => {
+      answers.set(url, next);
       if (current) {
         setAnswer(next);
       }
@@ -54,7 +58,7 @@ const useSpaceAnswer = (): SpaceAnswer | undefined => {
     return () => {
       current = false;
     };
-  }, [server.apiServer, userKey, webId]);
+  }, [url, userKey]);
 
   return answer;
 };
