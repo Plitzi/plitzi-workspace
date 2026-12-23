@@ -7,7 +7,7 @@ import { element1, flat } from './tests/FlatMap';
 import schema1 from '../tests/fixtures/json/schema1.json';
 import styleSchema1 from '../tests/fixtures/json/styleSchema1.json';
 
-import type { Schema, Style } from '@plitzi/sdk-shared';
+import type { Element, Schema, Style } from '@plitzi/sdk-shared';
 
 describe('Testing FlatMap', () => {
   it('FlatMap Update Element', () => {
@@ -448,5 +448,14 @@ describe('Testing FlatMap', () => {
         }
       ]
     });
+  });
+
+  it('refuses what is no element: one sent without its definition or its attributes', () => {
+    const element = { id: 'a', attributes: {}, definition: { type: 'text' } } as unknown as Element;
+    const flatMap = new FlatMap({ flat: { a: element } });
+
+    expect(flatMap.updateElement({ id: 'a', attributes: {} } as Element)).toBe(false);
+    expect(flatMap.updateElement({ id: 'a', definition: element.definition } as Element)).toBe(false);
+    expect(flatMap.flat.a).toBe(element);
   });
 });

@@ -6,7 +6,7 @@ import { isRecord } from '../helpers/isRecord';
 import { DISPLAY_MODES } from '../style/displayModes';
 import { STYLE_PSEUDOS } from '../style/stylePseudos';
 import { STYLE_STATES } from '../style/styleStates';
-import { StyleVariableCategory } from '../types/StyleTypes';
+import { isStyleVariableValue, StyleVariableCategory } from '../types/StyleTypes';
 
 import type { SpaceActivityKind } from '../activity/types';
 import type { CommentThread } from '../comments/types';
@@ -86,7 +86,7 @@ const spaceFont = z.custom<SpaceFont>(
 );
 
 // Text, or text per scheme (`StyleVariableValue`): a number is no CSS value — `"8px"`, never 8.
-const styleVariableValue = z.custom<StyleVariableValue>(value => typeof value === 'string' || isRecord(value), {
+const styleVariableValue = z.custom<StyleVariableValue>(isStyleVariableValue, {
   message: 'expected a style variable value: text, or text per scheme'
 });
 

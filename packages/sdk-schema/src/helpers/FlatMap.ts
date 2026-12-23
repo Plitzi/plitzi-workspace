@@ -1,3 +1,4 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { mergeValue } from '@plitzi/sdk-shared/history';
 import { VARIABLE_REGEX } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
@@ -130,11 +131,10 @@ class FlatMap {
     return { parent, items };
   };
 
-  /** Replaces a stored element with an edited copy of itself. The id is its identity, not a field an update may
-   *  carry a new value for — changing the name is `renameElement`, which is a document-wide operation. */
   /**
    * An element as somebody left it. Given what they had `before`, only what they changed is put on the element as it is
-   * now: another's words, or the children it was given since, stay.
+   * now: another's words, or the children it was given since, stay. Its id is its identity, not a field an update may
+   * change (`renameElement`), and what is no element — one sent without its definition or its attributes — is refused.
    */
   updateElement = (element?: Element, before?: Element) => {
     const now = element && (this.flat[element.id] as Element | undefined);
@@ -142,8 +142,13 @@ class FlatMap {
       return false;
     }
 
-    // Joined from three of one element: an element.
-    this.flat[element.id] = before ? (mergeValue(before, element, now).value as Element) : element;
+    // Joined from three of one element: an element, unless one of them was sent as something else.
+    const next = before ? (mergeValue(before, element, now).value as Element) : element;
+    if (!isRecord(next) || !isRecord(next.definition) || !isRecord(next.attributes)) {
+      return false;
+    }
+
+    this.flat[element.id] = next;
 
     return true;
   };

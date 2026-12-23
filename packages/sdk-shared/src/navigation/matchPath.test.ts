@@ -90,6 +90,13 @@ describe('matchPath', () => {
     expect(matchPath('/a.b', '/a.b')).not.toBeNull();
   });
 
+  it('answers no address with a route none could carry, and throws at none', () => {
+    const route = `/${'x'.repeat(20_000)}`;
+
+    expect(matchPath(route, '/about')).toBeNull();
+    expect(matchPath(route, route)).toBeNull();
+  });
+
   it('reports the resolved pattern', () => {
     expect(matchPath('/about', '/about')?.pattern).toEqual({ path: '/about', caseSensitive: false, end: true });
   });

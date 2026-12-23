@@ -236,6 +236,18 @@ describe('who a credential is issued to', () => {
     expect(revokeToken).toHaveBeenLastCalledWith(byAccess.access_token);
   });
 
+  // A body may be JSON, and `token` in it anything: read as a text, one that is an object was a 500.
+  it('answers a token that is no text as it does any other', async () => {
+    const { config, revokeToken } = setup();
+    const params: Record<string, unknown> = { token: { toString: null } };
+    const { res, sent } = capture();
+
+    await handleRevoke(config, res, params as OAuthParams);
+
+    expect(revokeToken).not.toHaveBeenCalled();
+    expect(sent.status).toBe(200);
+  });
+
   it('revokes nothing for a token it never issued', async () => {
     const { config, revokeToken } = setup();
 

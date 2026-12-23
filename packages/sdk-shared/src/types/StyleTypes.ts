@@ -35,6 +35,17 @@ export type StyleThemeValue = Partial<Record<ColorScheme | 'default', string>>;
  * custom property holds tokens, and `8` is no length: write `"8px"`.
  */
 export type StyleVariableValue = string | StyleThemeValue;
+
+const SCHEME_KEYS: readonly string[] = ['default', 'light', 'dark'];
+
+/** Whether something is one, as a document or a request brings it. */
+export const isStyleVariableValue = (value: unknown): value is StyleVariableValue =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(([scheme, text]) => SCHEME_KEYS.includes(scheme) && typeof text === 'string'));
+
 export type StyleVariableGroup = Record<string, StyleVariableValue>;
 /**
  * A space's variables by category. A colour is always an object of its schemes — `default` what a browser with no

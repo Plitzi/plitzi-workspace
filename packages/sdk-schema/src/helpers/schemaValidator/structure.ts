@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- a document is checked as it arrived, not as its type says
    it is: a field the type declares can be missing from an export, a hand-edited JSON or an older client's write */
 
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 import { isValidElementId } from '../elementId';
 
 import type { ValidationContext } from './context';
@@ -36,8 +38,11 @@ export const validateStructure = ({ errors, flat, pages, pageFolders, variables,
   return true;
 };
 
-// 2. Validate each element
-export const validateElements = ({ errors, warnings, flat, elementExists }: ValidationContext) => {
+/** An element every later check reads through: one without its definition, or holding what is no list, is none. */
+const UNREADABLE = new Set(['MISSING_DEFINITION', 'INVALID_ITEMS']);
+
+// 2. Validate each element. False when one cannot be read: it is said, and nothing is read through it.
+export const validateElements = ({ errors, warnings, flat, elementExists }: ValidationContext): boolean => {
   Object.entries(flat).forEach(([id, element]) => {
     if (!(element as Element | undefined)) {
       errors.push({ code: 'NULL_ELEMENT', message: `Element with id "${id}" is null or undefined`, elementId: id });
@@ -60,7 +65,7 @@ export const validateElements = ({ errors, warnings, flat, elementExists }: Vali
       });
     }
 
-    if (!(element.definition as Element['definition'] | undefined)) {
+    if (!isRecord(element.definition)) {
       errors.push({ code: 'MISSING_DEFINITION', message: 'Element missing definition', elementId: id });
 
       return;
@@ -120,6 +125,8 @@ export const validateElements = ({ errors, warnings, flat, elementExists }: Vali
       });
     }
   });
+
+  return !errors.some(({ code }) => UNREADABLE.has(code));
 };
 
 // 3. Validate parent-child consistency

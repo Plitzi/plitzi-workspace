@@ -48,6 +48,23 @@ describe('schemaValidator', () => {
     expect(result.valid).toBe(false);
     expect(result.errors.some(e => e.code === 'NULL_ELEMENT')).toBe(true);
   });
+  it('says an element that is none, and reads nothing through it', () => {
+    const page = { id: 'home', attributes: {} };
+    const schemaOf = (home: object): Schema => ({
+      ...EMPTY_SCHEMA.schema,
+      flat: { home: home as Element },
+      pages: ['home']
+    });
+    const definition = { type: 'page', label: 'Page', rootId: 'home', styleSelectors: {} };
+
+    expect(validateSchema(schemaOf(page)).errors.map(({ code }) => code)).toEqual(['MISSING_DEFINITION']);
+    expect(
+      validateSchema(schemaOf({ ...page, definition: { ...definition, items: 'content' } })).errors.map(
+        ({ code }) => code
+      )
+    ).toEqual(['INVALID_ITEMS']);
+  });
+
   it('should validate nested children with correct relationships', () => {
     const schema: Schema = {
       ...EMPTY_SCHEMA.schema,

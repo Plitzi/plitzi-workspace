@@ -42,6 +42,15 @@
 - **An export says which files it could not read** (`filesUnread`) instead of leaving them out in silence, and `plitzi
 create --from` repeats it.
 
+- **A style is written only by names that are its own**: `StyleMap` refuses a width, a category, a class or a variable
+  called what every object already has (`__proto__`, `constructor`) and a value that is no variable's. One such name,
+  written through, stayed in the server's memory and broke every request after it until a restart: **if you run your own
+  server, update**. `isStyleVariableValue` tells a value.
+- **An element sent without its definition or its attributes is refused**, and `validateSchema` says it instead of
+  failing on it.
+- **A page address too long to be one matches nothing**: at some thousands of letters it failed for every page of the
+  space.
+
 ## SDK
 
 - **An image nobody gave a picture draws nothing to a visitor**: it keeps its room, without the builder's grey box. One
@@ -135,6 +144,9 @@ create --from` repeats it.
 - **`/_action` with an `actionId` that is no text is refused (422)**, where it answered 500.
 - **A picture of a space's 404 page is not read as a page that failed**: looked at by name, it answers 200. Its visitors
   still get a 404.
+
+- **`/revoke` answers a token that is no text as it does any other**: it was a 500. Every field the OAuth routes read is
+  text or was not sent.
 
 ## Authoring
 

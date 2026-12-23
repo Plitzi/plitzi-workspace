@@ -4,7 +4,7 @@ import { isStyleVariableCategory, StyleVariableCategory, STYLE_VARIABLE_CATEGORI
  * A style variable's name: a custom property's without its `--` — what `var(--name)` reads. A digit may lead it, as in
  * a scale's `2xl`: the `--` before it is what makes the property's name one.
  */
-export const STYLE_VARIABLE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
+export const STYLE_VARIABLE_NAME = /^(?!__proto__$)[A-Za-z0-9_][A-Za-z0-9_-]*$/;
 
 /**
  * The name a refused one was meant as — `--gap` is `gap`, `brand color` `brand-color`, `tamaño` `tamano` — or none when

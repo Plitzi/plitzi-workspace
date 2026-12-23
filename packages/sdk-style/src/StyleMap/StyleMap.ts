@@ -1,9 +1,11 @@
 import { get, set } from '@plitzi/plitzi-ui/helpers';
 
+import { isStyleVariableValue } from '@plitzi/sdk-shared';
 import { isFrameSelector, isKeyframesName, SDK_KEYFRAMES_PREFIX } from '@plitzi/sdk-shared/style';
 
 import processSelector from '../helpers/processSelector';
 import getStyleItem from './helpers/getStyleItem';
+import takesVariable, { holdsVariable } from './helpers/takesVariable';
 import addSelector from './methods/addSelector';
 import updateSelector from './methods/updateSelector';
 
@@ -104,19 +106,18 @@ class StyleMap {
   removeSelector = (displayMode: DisplayMode | undefined, selector: string) => {
     if (displayMode) {
       // Which display mode is text a request sent: one that is no mode has nothing to remove.
-      const selectors = this.platform[displayMode] as Record<string, StyleItem | undefined> | undefined;
-      if (!selectors?.[selector]) {
+      if (!getStyleItem(this.platform, displayMode, selector)) {
         return false;
       }
 
-      Reflect.deleteProperty(selectors, selector);
+      Reflect.deleteProperty(this.platform[displayMode], selector);
 
       return true;
     }
 
     let found = false;
     (Object.keys(this.platform) as DisplayMode[]).forEach(displayMode => {
-      if (this.platform[displayMode][selector] as StyleItem | undefined) {
+      if (getStyleItem(this.platform, displayMode, selector)) {
         found = true;
         Reflect.deleteProperty(this.platform[displayMode], selector);
       }
@@ -141,7 +142,7 @@ class StyleMap {
     value: StyleVariableValue
   ) => {
     const styleItem = getStyleItem(this.platform, displayMode, selector);
-    if (!styleItem) {
+    if (!styleItem || !takesVariable(category, name, value)) {
       return false;
     }
 
@@ -172,7 +173,7 @@ class StyleMap {
     value: StyleVariableValue
   ) => {
     const styleItem = getStyleItem(this.platform, displayMode, selector);
-    if (!styleItem) {
+    if (!styleItem || !takesVariable(category, name, value)) {
       return false;
     }
 
@@ -198,7 +199,7 @@ class StyleMap {
     name: string
   ) => {
     const styleItem = getStyleItem(this.platform, displayMode, selector);
-    if (!styleItem || !styleItem.variables || !styleItem.variables[category] || !styleItem.variables[category][name]) {
+    if (!styleItem?.variables || !holdsVariable(styleItem.variables, category, name)) {
       return false;
     }
 
@@ -227,6 +228,10 @@ class StyleMap {
   // Variables
 
   addVariable = (category: StyleVariableCategory, name: string, value: StyleVariableValue) => {
+    if (!takesVariable(category, name, value)) {
+      return false;
+    }
+
     if (!this.variables[category]) {
       this.variables[category] = {};
     }
@@ -248,7 +253,7 @@ class StyleMap {
   ) => this.getInstance(style).addVariable(category, name, value);
 
   updateVariable = (category: StyleVariableCategory, name: string, value: StyleVariableValue) => {
-    if (!this.variables[category] || !this.variables[category][name]) {
+    if (!holdsVariable(this.variables, category, name) || !isStyleVariableValue(value)) {
       return false;
     }
 
@@ -265,7 +270,7 @@ class StyleMap {
   ) => this.getInstance(style).updateVariable(category, name, value);
 
   removeVariable = (category: StyleVariableCategory, name: string) => {
-    if (!this.variables[category] || !this.variables[category][name]) {
+    if (!holdsVariable(this.variables, category, name)) {
       return false;
     }
 

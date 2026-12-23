@@ -89,6 +89,12 @@ const HALF_CHARACTER = /\p{Surrogate}/gu;
 const asSent = (text: string): string =>
   text.replace(UNSENT, found => encodeURIComponent(found.replace(HALF_CHARACTER, '\uFFFD')));
 
+/**
+ * The longest route a request is matched against: no browser or proxy carries an address past it, and a matcher of one
+ * far longer is refused by the engine — thrown for every address of the site, not only that page's.
+ */
+const LONGEST_ROUTE = 8192;
+
 export const matchPath = (pattern: PathPattern | string, pathname: string): PathMatch | null => {
   const resolved: Required<PathPattern> =
     typeof pattern === 'string'
@@ -96,6 +102,10 @@ export const matchPath = (pattern: PathPattern | string, pathname: string): Path
       : { path: pattern.path, caseSensitive: pattern.caseSensitive ?? false, end: pattern.end ?? true };
   // A page may be called by its name, accents and spaces included: matched as written, no request ever reached it.
   const encoded = asSent(resolved.path);
+  if (encoded.length > LONGEST_ROUTE) {
+    return null;
+  }
+
   const [matcher, compiledParams] = compilePath(encoded, resolved.caseSensitive, resolved.end);
   const match = (encoded === resolved.path ? pathname : asSent(pathname)).match(matcher);
   if (!match) {

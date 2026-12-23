@@ -31,7 +31,10 @@ const validate = (schema: Schema, options?: SchemaValidationOptions): SchemaVali
     return { valid: false, errors, warnings };
   }
 
-  validateElements(ctx);
+  if (!validateElements(ctx)) {
+    return { valid: false, errors, warnings };
+  }
+
   validateParentChildConsistency(ctx);
   validateCircularReferences(ctx);
   validatePages(ctx);
