@@ -49,7 +49,7 @@ const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: Option
           title={title ?? (description || undefined)}
           disabled={disabled}
           className={clsx(
-            'focus-visible:outline-primary-500 flex min-w-fit flex-1 cursor-pointer items-center justify-center rounded-[3px] text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full',
+            'focus-visible:outline-primary-500 flex min-w-fit flex-1 cursor-pointer items-center justify-center rounded-xs text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full',
             {
               'bg-ui-panel text-primary-ui in-data-[from=none]:text-ui-fg-muted in-data-[from=inherit]:text-ui-fg shadow-xs dark:bg-white/10 dark:shadow-none':
                 active,

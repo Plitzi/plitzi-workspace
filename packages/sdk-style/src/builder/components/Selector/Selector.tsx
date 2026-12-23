@@ -306,15 +306,11 @@ const Selector = ({
       <ContainerFloating ref={triggerRef} className="w-full" open={open}>
         <ContainerFloating.Trigger className="w-full">
           <div
-            className={clsx(
-              'bg-ui-hover relative flex min-h-8 items-center gap-1 rounded-md border py-1 pr-1 pl-1',
-              className,
-              {
-                'border-ui-line pointer-events-none cursor-not-allowed opacity-60': disabled,
-                'focus-within:border-primary-500 focus-within:ring-primary-500/20 hover:border-ui-line-strong cursor-text border-transparent focus-within:ring-2':
-                  !disabled
-              }
-            )}
+            className={clsx('bg-ui-hover relative flex min-h-8 items-center gap-1 rounded-sm border p-1', className, {
+              'border-ui-line pointer-events-none cursor-not-allowed opacity-60': disabled,
+              'focus-within:ring-primary-500/30 dark:focus-within:ring-primary-400/30 hover:border-ui-fg-subtle/50 cursor-text border-transparent focus-within:ring-2':
+                !disabled
+            })}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
           >
@@ -359,8 +355,9 @@ const Selector = ({
             <Button
               intent="secondary"
               size="custom"
+              border="none"
               onClick={handleClickStyleManager}
-              className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg h-6 w-6 shrink-0 self-start rounded bg-transparent dark:bg-transparent"
+              className="text-ui-fg-subtle hover:bg-ui-active hover:text-ui-fg h-6 w-6 shrink-0 self-start rounded-xs bg-transparent dark:bg-transparent"
               title="Open the style manager: all the classes and element defaults of the space"
             >
               <Button.Icon icon="fas fa-swatchbook" />

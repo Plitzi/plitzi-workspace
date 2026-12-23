@@ -128,7 +128,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
 
   return (
     <div
-      className={clsx('rounded-md border transition-colors duration-150', {
+      className={clsx('rounded-sm border transition-colors duration-150', {
         'border-primary-500 bg-primary-500/5 dark:border-primary-400 dark:bg-primary-400/10': isDragOver,
         'border-ui-line': !isDragOver
       })}
@@ -166,7 +166,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
         />
         <button
           type="button"
-          className="text-ui-fg-subtle flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+          className="text-ui-fg-subtle flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-xs hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
           title="Remove layer"
           aria-label="Remove layer"
           onClick={handleRemove}

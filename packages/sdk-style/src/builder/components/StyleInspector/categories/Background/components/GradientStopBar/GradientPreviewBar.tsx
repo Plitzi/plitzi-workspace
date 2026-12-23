@@ -22,12 +22,12 @@ const GradientPreviewBar = ({ gradientCSS, children, onClick }: GradientPreviewB
 
   return (
     <div
-      className="relative h-7 w-full cursor-copy rounded-md ring-1 ring-black/15 ring-inset dark:ring-white/20"
+      className="relative h-7 w-full cursor-copy rounded-sm ring-1 ring-black/15 ring-inset dark:ring-white/20"
       style={CHECKERBOARD}
       title="Click the bar to add a stop"
       onClick={onClick}
     >
-      <div className="absolute inset-0 rounded-md" style={background} />
+      <div className="absolute inset-0 rounded-sm" style={background} />
       {children}
     </div>
   );

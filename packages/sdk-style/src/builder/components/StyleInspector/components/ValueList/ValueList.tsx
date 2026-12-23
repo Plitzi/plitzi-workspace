@@ -25,7 +25,7 @@ const ValueList = ({ label, keys, addLabel, onAdd, children }: ValueListProps) =
       <InspectorLabel keyValue={keys}>{label}</InspectorLabel>
       <button
         type="button"
-        className="focus-visible:outline-primary-500 text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg -mr-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-2"
+        className="focus-visible:outline-primary-500 text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg -mr-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 focus-visible:outline-2"
         title={addLabel}
         aria-label={addLabel}
         onClick={onAdd}

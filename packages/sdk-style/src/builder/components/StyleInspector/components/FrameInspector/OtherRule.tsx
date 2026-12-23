@@ -22,7 +22,7 @@ const OtherRule = ({ property, value, onChange, onRemove }: OtherRuleProps) => {
       </div>
       <button
         type="button"
-        className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md"
+        className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm"
         title={`Remove ${property} from this frame`}
         aria-label={`Remove ${property} from this frame`}
         onClick={handleRemove}

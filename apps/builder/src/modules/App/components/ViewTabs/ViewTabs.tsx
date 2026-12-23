@@ -46,7 +46,7 @@ const TabButton = <T extends string>({ tab, active, size, dense, iconOnly, onSel
   const className = useTheme('ContainerTabs', {
     componentKey: 'tab',
     // 8 px a side at xs, not the theme's 12: three tabs of a 320-px panel (Threads, Review links, Settings) fit whole.
-    className: `min-w-0 basis-auto whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' px-1' : size === 'xs' ? ' px-2' : ''}`,
+    className: `min-w-0 basis-auto whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' px-1' : size === 'xs' ? ' px-2' : ''}${size === 'xs' ? ' rounded-xs' : ''}`,
     variants: { active, size }
   });
   const handleClick = useCallback(() => onSelect(tab.id), [tab.id, onSelect]);
@@ -86,8 +86,9 @@ const ViewTabs = <T extends string>({
 }: ViewTabsProps<T>) => {
   const className = useTheme('ContainerTabs', {
     componentKey: 'tabs',
-    // Its tabs give way rather than scroll (TabButton): nothing in the row overflows it.
-    className: `min-w-0 overflow-hidden${dense || size === 'xs' ? ' p-0.5' : ''}`,
+    // Its tabs give way rather than scroll (TabButton): nothing in the row overflows it. At xs, the corners of the xs
+    // fields it sits over.
+    className: `min-w-0 overflow-hidden${dense || size === 'xs' ? ' p-0.5' : ''}${size === 'xs' ? ' rounded-sm' : ''}`,
     variants: { size }
   });
   const row = useRef<HTMLDivElement>(null);

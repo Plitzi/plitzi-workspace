@@ -64,7 +64,7 @@ const ValueListItem = ({ summary, preview, title, removeLabel, onRemove, childre
     >
       <ContainerFloating.Trigger
         className={clsx(
-          'group flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2 text-xs transition-colors duration-150 select-none',
+          'group flex h-6.5 w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm border px-2 text-xs transition-colors duration-150 select-none',
           {
             'border-primary-500/60 bg-primary-500/5 dark:border-primary-400/60 dark:bg-primary-400/10': open,
             'bg-ui-raised hover:bg-ui-active border-transparent': !open
@@ -78,7 +78,7 @@ const ValueListItem = ({ summary, preview, title, removeLabel, onRemove, childre
         </span>
         <button
           type="button"
-          className="text-ui-fg-subtle group-hover:text-ui-fg flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded transition-colors duration-150 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+          className="text-ui-fg-subtle group-hover:text-ui-fg flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-xs transition-colors duration-150 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
           title={removeLabel}
           aria-label={removeLabel}
           onClick={handleRemove}

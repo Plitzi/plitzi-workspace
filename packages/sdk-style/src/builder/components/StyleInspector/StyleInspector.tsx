@@ -14,7 +14,7 @@ import { canonicalCondition, isParentAncestor } from '@plitzi/sdk-shared/style';
 
 import Selector from '../Selector';
 import AncestorRules from './components/AncestorRules';
-import { QUIET_FIELDS } from './components/CategoryRows';
+import { FIELD_EDGES, QUIET_FIELDS } from './components/CategoryRows';
 import TargetSummary from './components/TargetSummary';
 import {
   ancestorClasses,
@@ -472,7 +472,11 @@ const StyleInspector = ({
           />
         )}
         {hasControls && (
-          <div className={clsx('flex w-full items-center gap-2', QUIET_FIELDS, { 'mt-2': mode === 'manager' })}>
+          <div
+            className={clsx('flex w-full items-center gap-2', QUIET_FIELDS, FIELD_EDGES, {
+              'mt-2': mode === 'manager'
+            })}
+          >
             {!!componentSubTypesAvailables?.length && (
               <Select
                 className="grow basis-0"
@@ -540,7 +544,7 @@ const StyleInspector = ({
         )}
         {hasControls && allowStyleState && showMoreTargets && !!ancestors.length && (
           <Select2
-            className="w-full"
+            className={clsx('w-full', QUIET_FIELDS)}
             value={styleAncestor}
             options={ancestors}
             placeholder={ancestorPlaceholder}
@@ -552,7 +556,7 @@ const StyleInspector = ({
           />
         )}
         {hasControls && allowStyleState && showMoreTargets && !styleAncestor && (
-          <div className="flex w-full items-center gap-2">
+          <div className={clsx('flex w-full items-center gap-2', QUIET_FIELDS, FIELD_EDGES)}>
             <div className="grow basis-0">
               <Select2
                 className="grow basis-0"

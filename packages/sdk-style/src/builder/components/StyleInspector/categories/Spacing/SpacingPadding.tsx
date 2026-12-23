@@ -20,7 +20,7 @@ const SpacingPadding = ({
 }: SpacingPaddingProps) => (
   <SpacingBox
     property="padding"
-    className="border-ui-line-strong bg-ui-raised relative min-w-0 grow rounded-md border"
+    className="border-ui-line-strong bg-ui-raised relative min-w-0 grow rounded-sm border"
     values={values}
     fragmentSelected={fragmentSelected}
     onSelectFragment={onSelectFragment}

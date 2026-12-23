@@ -12,7 +12,7 @@ export type TargetSummaryProps = {
  * ancestor, a pseudo-element, a condition, another part — so an edit made there is never mistaken for one to the base.
  */
 const TargetSummary = ({ selectorName, parts, onReset }: TargetSummaryProps) => (
-  <div className="bg-primary-500/10 dark:bg-primary-400/10 flex items-center gap-2 rounded-md px-2 py-1 text-xs">
+  <div className="bg-primary-500/10 dark:bg-primary-400/10 flex items-center gap-2 rounded-sm px-2 py-1 text-xs">
     <span className="text-ui-fg-subtle shrink-0">Editing</span>
     <span className="text-primary-700 dark:text-primary-300 min-w-0 grow truncate font-medium">
       {[selectorName, ...parts].filter(Boolean).join(' › ')}

@@ -67,7 +67,7 @@ const SelectorItem = ({
 
   return (
     <div
-      className={clsx('relative flex h-6 cursor-pointer items-center gap-1 rounded px-1.5 select-none', className, {
+      className={clsx('relative flex h-6 cursor-pointer items-center gap-1 rounded-xs px-1.5 select-none', className, {
         // The class being edited is the strongest mark in the panel; the element's type defaults, a softer one;
         // the classes it also wears but are not being edited, neutral.
         'bg-primary-600 text-white shadow-sm': type !== 'element' && active,

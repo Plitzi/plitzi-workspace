@@ -160,7 +160,7 @@ const Background = ({ replaceTokens = false, isCollapsed = true, onCollapse }: B
         onAdd={handleAddLayer}
       >
         {!layers.length && (
-          <p className="border-ui-line text-ui-fg-subtle m-0 rounded-md border border-dashed px-3 py-2.5 text-center text-xs">
+          <p className="border-ui-line text-ui-fg-subtle m-0 rounded-sm border border-dashed px-3 py-2.5 text-center text-xs">
             No layers. Add one for a gradient or an image.
           </p>
         )}

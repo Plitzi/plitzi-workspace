@@ -149,6 +149,8 @@
   and its value. A field is a quiet fill whose edge shows under the pointer, the accent's colour is kept for a choice
   somebody made, and a small dot after a name says where its value comes from: this selector, a token, data or another
   selector. A name that has a value of its own is a button a keyboard reaches, and pressing it takes the value away.
+- **One corner for everything in a panel**: the tabs, the class box, the search, every field, list row and card of the
+  Style tab share the fields' radius.
 - **_Find a property_ stays at hand**: it no longer scrolls away with the categories, marks the rows it found in
   each one it opens, and a button clears it.
 - **The Style tab shows and keeps what it should**: _Align baseline_ and _Bottom right_ were never drawn as chosen,

@@ -34,7 +34,7 @@ const InspectorSearch = ({ value, onChange }: InspectorSearchProps) => {
 
   return (
     <div className="border-ui-line bg-ui-panel sticky top-0 z-10 border-b px-3 py-2">
-      <label className="bg-ui-hover focus-within:border-primary-500 focus-within:ring-primary-500/20 hover:border-ui-line-strong flex h-8 cursor-text items-center gap-2 rounded-full border border-transparent pr-1.5 pl-3 transition-colors duration-150 focus-within:ring-2">
+      <label className="bg-ui-hover focus-within:ring-primary-500/30 dark:focus-within:ring-primary-400/30 hover:border-ui-fg-subtle/50 flex h-6.5 cursor-text items-center gap-2 rounded-sm border border-transparent pr-1 pl-2 transition-colors duration-150 focus-within:ring-2">
         <i aria-hidden className="fa-solid fa-magnifying-glass text-ui-fg-subtle text-xs" />
         <input
           ref={inputRef}
@@ -50,7 +50,7 @@ const InspectorSearch = ({ value, onChange }: InspectorSearchProps) => {
         {value && (
           <button
             type="button"
-            className="focus-visible:outline-primary-500 text-ui-fg-subtle hover:bg-ui-active hover:text-ui-fg flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2"
+            className="focus-visible:outline-primary-500 text-ui-fg-subtle hover:bg-ui-active hover:text-ui-fg flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs focus-visible:outline-2"
             title="Clear the search"
             aria-label="Clear the search"
             onClick={handleClear}

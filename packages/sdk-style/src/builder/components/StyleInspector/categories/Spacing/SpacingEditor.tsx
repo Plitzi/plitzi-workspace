@@ -56,7 +56,7 @@ const SpacingEditor = ({ fragmentSelected, value, onChange }: SpacingEditorProps
   const name = fragmentSelected.replace('-', ' ');
 
   return (
-    <div className="border-ui-line flex flex-col gap-2 rounded-md border p-2 select-none">
+    <div className="border-ui-line flex flex-col gap-2 rounded-sm border p-2 select-none">
       <div className="grid grid-cols-2 items-center gap-2">
         <div className="text-ui-fg flex min-w-0 items-center gap-1.5 text-xs [&_svg]:size-4 [&_svg]:shrink-0 @max-[13rem]:[&_svg]:hidden">
           {iconsMap[fragmentSelected as keyof typeof iconsMap]}

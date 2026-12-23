@@ -21,7 +21,7 @@ const SpacingMargin = ({
 }: SpacingMarginProps) => (
   <SpacingBox
     property="margin"
-    className="border-ui-line relative flex cursor-pointer flex-col rounded-md border border-dashed select-none"
+    className="border-ui-line relative flex cursor-pointer flex-col rounded-sm border border-dashed select-none"
     values={values}
     fragmentSelected={fragmentSelected}
     onSelectFragment={onSelectFragment}

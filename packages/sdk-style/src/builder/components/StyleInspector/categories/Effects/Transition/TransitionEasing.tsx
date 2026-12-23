@@ -97,7 +97,7 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
         </p>
       )}
       {curveOpen && curve && (
-        <div className="border-ui-line flex flex-col items-center gap-2 rounded-md border p-2">
+        <div className="border-ui-line flex flex-col items-center gap-2 rounded-sm border p-2">
           <InputEasing
             value={curve}
             progress={progress}
