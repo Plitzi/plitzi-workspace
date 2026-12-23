@@ -15,7 +15,7 @@ import type { ActionDocument, ActionEntry, ActionField, ActionFieldType, Element
  * Only when the round trip is exact. The spec read is authored again and compared with the document it came from —
  * every step, every chain link, every param — and a document that would come back any different is not read at all:
  * the reason is given instead, and the document stays the JSON it is. A builder can write flows code has no words for
- * (a branch, a step titled by hand), and a decompiler that approximated them would hand back a different action.
+ * (a branch, an answer in the middle), and a decompiler that approximated them would hand back a different action.
  */
 
 export type ActionReading = { ok: true; spec: ActionSpec } | { ok: false; reason: string };
@@ -116,7 +116,7 @@ const verifyOf = (node: ElementInteraction): WebhookVerifySpec | undefined => {
 };
 
 /** A way in, as its declaration — with the id left out where `defineAction` would choose the same one. */
-const triggerOf = (node: ElementInteraction, defaultId: string): ActionTriggerSpec => {
+const triggerOf = (node: ElementInteraction, defaultId: string, name: string): ActionTriggerSpec => {
   const type = node.action;
   if (!isTriggerType(type)) {
     return refuse(`the trigger "${node.id}" is a "${type}", which code does not declare`);
@@ -128,6 +128,7 @@ const triggerOf = (node: ElementInteraction, defaultId: string): ActionTriggerSp
 
   const common = {
     ...(node.id === defaultId ? {} : { id: node.id }),
+    ...(node.title === name ? {} : { title: node.title }),
     ...(node.params.input === undefined ? {} : { input: inputOf(node) }),
     ...(node.enabled ? {} : { enabled: false })
   };
@@ -185,16 +186,13 @@ const stepOf = (node: ElementInteraction, passthrough: Record<string, string> | 
     return refuse(`the step "${node.id}" is a ${node.type}, and an action runs tasks`);
   }
 
-  if (node.title !== node.action) {
-    return refuse(`the step "${node.id}" is titled "${node.title}", and code titles a step by its task`);
-  }
-
   const { credential, ...params } = node.params;
   const named = typeof credential === 'string' && credential !== '';
 
   return {
     id: node.id,
     task: node.action,
+    ...(node.title === node.action ? {} : { title: node.title }),
     ...(JSON.stringify(named ? params : node.params) === JSON.stringify(passthrough)
       ? {}
       : { params: named ? params : node.params }),
@@ -257,6 +255,43 @@ const written = ({ document }: ActionEntry): unknown =>
     limits: document.limits
   });
 
+/**
+ * The document with its answer, and the step that catches a failure, called as code calls them. Nothing reads either by
+ * name — one ends the run, the other only marks where the undoing starts — so what the builder or an agent called them
+ * is no part of what the action does. Everything else keeps its name and its title.
+ */
+const asCodeNames = (document: ActionDocument): ActionDocument => {
+  const marks = [
+    { action: OUTPUT_TASK, id: 'answer' },
+    { action: FAILURE_HANDLER_TASK, id: 'onFailure' }
+  ];
+  const renamed = new Map<string, string>();
+  for (const { action, id } of marks) {
+    const found = Object.values(document.nodes).filter(node => node.type === 'task' && node.action === action);
+    if (found.length === 1 && (found[0].id === id || !Object.hasOwn(document.nodes, id))) {
+      renamed.set(found[0].id, id);
+    }
+  }
+
+  const nameOf = (id: string): string => renamed.get(id) ?? id;
+
+  return {
+    ...document,
+    nodes: Object.fromEntries(
+      Object.values(document.nodes).map(node => [
+        nameOf(node.id),
+        {
+          ...node,
+          id: nameOf(node.id),
+          title: renamed.has(node.id) ? node.action : node.title,
+          beforeNode: nameOf(node.beforeNode),
+          afterNode: nameOf(node.afterNode)
+        }
+      ])
+    )
+  };
+};
+
 const read = (entry: ActionEntry): ActionSpec => {
   const { document } = entry;
   const nodes = document.nodes;
@@ -275,7 +310,7 @@ const read = (entry: ActionEntry): ActionSpec => {
   const answer = chain[answerAt];
   const doors = triggers.filter(node => node !== head);
   const defaultId = (node: ElementInteraction): string => (doors.length === 0 ? 'start' : node.action);
-  const ways = [head, ...doors].map(node => triggerOf(node, defaultId(node)));
+  const ways = [head, ...doors].map(node => triggerOf(node, defaultId(node), document.name));
   const passthrough = passthroughOf(ways);
   const steps = chain.slice(1, answerAt).map(node => stepOf(node, passthrough));
   const handler = chain.at(answerAt + 1);
@@ -317,7 +352,7 @@ export const actionSpecFromEntry = ({ id, document }: { id: string; document: un
     return { ok: false, reason: 'it is not an action document' };
   }
 
-  const entry: ActionEntry = { id, document };
+  const entry: ActionEntry = { id, document: asCodeNames(document) };
   try {
     const spec = read(entry);
     if (!sameAsWritten(entry, spec)) {

@@ -12,6 +12,7 @@ import {
   elementSourceTypes,
   elementTriggerReads,
   elementTriggers,
+  elementTypeLabels,
   withPluginCatalogs
 } from './elements';
 import { BUILTIN_GLOBAL_CALLBACKS, BUILTIN_UTILITIES } from './interactions';
@@ -211,6 +212,7 @@ const ELEMENT_CATALOGS: AuthorSpaceOptions = {
   partTypes: elementPartTypes,
   slotNames: elementSlots,
   attributeNames: elementAttributeNames,
+  typeLabels: elementTypeLabels,
   leafTypes: elementLeafTypes,
   defaultAttributes: elementDefaultAttributes,
   attributeValues: elementAttributeValues,

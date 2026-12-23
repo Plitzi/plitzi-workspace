@@ -110,15 +110,36 @@ describe('reading an action back into its declaration', () => {
     ).toEqual(answered);
   });
 
-  it('says why a flow the builder wrote has no code form, and never approximates one', () => {
+  // Every action made in the builder or by an agent titles its steps and names its answer: none was ever read as code.
+  it('keeps the titles written by hand, and reads the answer whatever it is called', () => {
     const entry = defineAction(quote);
-    const titled: ActionEntry = {
+    const { start, rate, answer } = entry.document.nodes;
+    const byHand: ActionEntry = {
       ...entry,
       document: {
         ...entry.document,
-        nodes: { ...entry.document.nodes, rate: { ...entry.document.nodes.rate, title: 'Look the rate up' } }
+        nodes: {
+          start: { ...start, title: 'Asked from the page' },
+          rate: { ...rate, title: 'Look the rate up', afterNode: 'said' },
+          said: { ...answer, id: 'said', title: 'Say it' }
+        }
       }
     };
+
+    expect(read(byHand)).toEqual({
+      ...quote,
+      trigger: {
+        type: 'call',
+        access: 'public',
+        input: { city: { type: 'text', required: true } },
+        title: 'Asked from the page'
+      },
+      steps: [{ id: 'rate', task: 'example.rate', title: 'Look the rate up' }]
+    });
+  });
+
+  it('says why a flow the builder wrote has no code form, and never approximates one', () => {
+    const entry = defineAction(quote);
     const branched: ActionEntry = {
       ...entry,
       document: {
@@ -127,10 +148,6 @@ describe('reading an action back into its declaration', () => {
       }
     };
 
-    expect(actionSpecFromEntry(titled)).toEqual({
-      ok: false,
-      reason: 'the step "rate" is titled "Look the rate up", and code titles a step by its task'
-    });
     expect(actionSpecFromEntry(branched)).toEqual({
       ok: false,
       reason: 'written as code it would not be the same document'

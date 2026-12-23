@@ -122,7 +122,7 @@ the entry (`TypedActionEntry`), and the document is the same.
 **Reading one back.** An action saved in the builder reads back into the declaration that writes it:
 `actionSpecFromEntry({ id, document })` answers the spec — only when `defineAction` of it writes the very same document,
 every step, chain link and param (the field map a trigger declares compared as JSON, the `output` derived on save left
-aside) — or the `reason` there is none: a flow code has no words for, like a branch or a step titled by hand, is never
+aside) — or the `reason` there is none: a flow code has no words for, like a branch or a step after the answer, is never
 approximated. `actionToSource(spec)` writes the module (`export const updatePostAction = defineAction({ … })`). This is
 how `plitzi create --from` writes a space's actions into a project — see [A space as a project](./projects-from-spaces.md)
 — and every seed's actions are held to it.

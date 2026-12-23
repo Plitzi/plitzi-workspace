@@ -442,7 +442,7 @@ const writeElement = (
         ? { ...spec.attributes, when: providerWhen(spec.attributes.when, sourceIndex, where, tree.globals) }
         : (spec.attributes ?? {}),
     definition: {
-      label: spec.meta?.label ?? spec.type,
+      label: spec.meta?.label ?? author.options.typeLabels?.[spec.type] ?? spec.type,
       type: spec.type,
       rootId: ownRootId,
       ...(isRoot ? {} : { parentId }),

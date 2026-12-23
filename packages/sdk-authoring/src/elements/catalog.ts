@@ -219,6 +219,14 @@ export const elementLeafTypes: string[] = Object.values(declarations)
   .filter(declaration => !Array.isArray(declaration.content?.definition?.items))
   .map(declaration => declaration.type);
 
+/** What an element of each built-in type is called until somebody names it: a factory's label, and a written spec's. */
+export const elementTypeLabels: Record<string, string> = Object.fromEntries(
+  Object.values(declarations).map(declaration => [
+    declaration.type,
+    declaration.content?.definition?.label ?? declaration.type
+  ])
+);
+
 /** The attributes each built-in type starts with — what a factory merges under the author's own. */
 export const elementDefaultAttributes: Record<string, Record<string, unknown>> = Object.fromEntries(
   Object.values(declarations).map(declaration => [declaration.type, { ...declaration.content?.attributes }])

@@ -125,7 +125,7 @@ that writes it, and `actionToSource` writes that declaration out as a module. On
 the declaration is authored again and compared with the document — every step, chain link and param, the field map a
 trigger declares read as JSON (the builder spaces it out), the `output` derived on save left aside. A document that
 would come back any different is not read at all, and stays JSON with the reason in the report: a builder can write a
-flow code has no words for (a branch, a step titled by hand), and an approximation would be a different action.
+flow code has no words for (a branch, a step after the answer), and an approximation would be a different action.
 
 Every seed's actions read back as code (`prisma/seeds/spaces/roundTrip.test.ts` in `plitzi-sdk-server`), so an action
 written with `defineAction` always does.

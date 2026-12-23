@@ -38,4 +38,8 @@ describe('actionName', () => {
     expect(actionName(document('schedule'))).toBe('Nightly sweep');
     expect(actionName(document('render', 'render'))).toBe('Nightly sweep');
   });
+
+  it('does not take a title that only repeats the trigger id for a name, as an agent writes one', () => {
+    expect(actionName(document('start'))).toBe('Nightly sweep');
+  });
 });

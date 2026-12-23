@@ -51,6 +51,8 @@ export interface WebhookVerifySpec {
 interface TriggerCommon {
   /** This way in's node id. Defaults to `start` for a lone trigger, and to the kind itself when there are several. */
   id?: string;
+  /** What the builder and the run history call this way in. Defaults to the action's name. */
+  title?: string;
   /** What a caller may send THIS way. Anything undeclared is dropped before a single step runs. */
   input?: Record<string, ActionField>;
   /** An action is on when a way into it is: there is no second switch beside the flow. */
@@ -88,6 +90,8 @@ export interface ActionStepSpec {
   id: string;
   /** The task this step runs, e.g. `http.request`, `kv.increment`, or one this deployment registered. */
   task: string;
+  /** What the builder calls this step: `Count the booking`. Defaults to the task. */
+  title?: string;
   /**
    * Left out, the trigger's declared input is passed straight through — `{ slug: '{{input.slug}}' }` for every
    * field it declares. Write it when the step takes anything else: a constant, an earlier step's result, a value
@@ -153,7 +157,7 @@ const verifyParams = (verify: WebhookVerifySpec | undefined): Partial<ActionTrig
     : {};
 
 /**
- * A way in, as the step the flow starts on. Titled with the action's name: the trigger's title IS what the builder,
+ * A way in, as the step the flow starts on. Titled with the action's name unless it says another: the trigger's title IS what the builder,
  * the run history and the queue call the action (`actionName`), and left to the default it would read as its kind —
  * a workspace of actions all called "render".
  */
@@ -161,7 +165,7 @@ const triggerStep = (spec: ActionTriggerSpec, id: string, name: string): StepSpe
   id,
   type: 'trigger',
   action: spec.type,
-  title: name,
+  title: spec.title ?? name,
   params: {
     ...('access' in spec ? accessParams(spec.access) : {}),
     ...(spec.input ? { input: JSON.stringify(spec.input) } : {}),
@@ -339,6 +343,7 @@ export const defineAction = <const Spec extends ActionSpec>(spec: Spec): TypedAc
     id: step.id,
     type: 'task',
     action: step.task,
+    ...(step.title ? { title: step.title } : {}),
     params: {
       ...(step.params ?? passthroughParams(triggers, spec.id, step.id)),
       ...(step.credential ? { credential: step.credential } : {})

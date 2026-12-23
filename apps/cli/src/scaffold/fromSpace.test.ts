@@ -26,7 +26,7 @@ const handWritten = defineAction({
   trigger: { type: 'call', access: 'session' },
   steps: [{ id: 'cleared', task: 'board.clear' }]
 });
-handWritten.document.nodes.cleared.title = 'Wipe everything';
+handWritten.document.nodes.start.whileRunning = 'parallel';
 
 const exported = (overrides: Partial<SpaceExport> = {}): SpaceExport => ({
   format: 1,
@@ -234,7 +234,7 @@ describe('a project made from a space', () => {
           `@plitzi/sdk-shared: the source was written against ^0.30.0, and the project runs ${SDK_VERSION}`
         ),
         expect.stringContaining('oldChart: no source of this plugin was kept, so it runs as it was built'),
-        'src/actions/board-clear.json stays JSON: the step "cleared" is titled "Wipe everything", and code titles a step by its task',
+        'src/actions/board-clear.json stays JSON: the trigger "start" carries a condition of its own',
         expect.stringContaining('REDIS_URL, smtp-main'),
         expect.stringContaining('Its visitors (editor) signed in with Plitzi')
       ])

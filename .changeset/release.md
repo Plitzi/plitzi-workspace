@@ -4,6 +4,8 @@
 
 ## Shared
 
+- **An action keeps its own name when its trigger is titled with its id**, as an agent writes one: runs and lists said
+  "start".
 - **Plitzi's icon is named by its drawing**: the tab of a space that names no icon points at
   `/_plitzi/favicon.svg?v=<fingerprint>` (`DEFAULT_FAVICON`), the fingerprint of the mark's own drawing
   (`PLITZI_MARK_VERSION`). A new mark is a new address: after the mark was drawn again, a CDN's edge and the browsers
@@ -83,6 +85,10 @@
 
 ## Authoring
 
+- **An action made in the builder or by an agent comes out as code**: `defineAction`'s steps and ways in take a `title`,
+  and the answer is read whatever its step is called. Each such action used to stay JSON in a project.
+- **An element written by its type alone is called as the builder calls it** — "Heading", not "heading" — so a space
+  taken out as a project no longer names every element an agent wrote.
 - **A step reading an earlier one without its name is refused** (`template-step-unnamed`): `{{ values.email }}` after a
   submit is empty, so the form posted blanks. The refusal says the name to write: `{{ sent.values.email }}`.
 - **A flow that says it worked without asking is warned of** (`action-outcome-unread`): a flow goes on after a step that

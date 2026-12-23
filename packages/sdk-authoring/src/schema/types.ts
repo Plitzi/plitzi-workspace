@@ -781,6 +781,8 @@ export interface AuthorSpaceOptions {
    * nothing reads is written without a word.
    */
   attributeNames?: Readonly<Record<string, readonly string[] | null>>;
+  /** What the builder calls an element of each type nobody named. Left out, one is called by its type. */
+  typeLabels?: Readonly<Record<string, string>>;
   /** The types that hold no children. Left out, children written into one are dropped at render time unreported. */
   leafTypes?: readonly string[];
   /**
