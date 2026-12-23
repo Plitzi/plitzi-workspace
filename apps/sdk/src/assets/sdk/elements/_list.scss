@@ -28,6 +28,12 @@
       }
     }
 
+    // A text of the row a list with none is edited through, by the field that will fill it.
+    [data-plitzi-waits]::before {
+      content: '{' attr(data-plitzi-waits) '}';
+      opacity: 0.6;
+    }
+
     .controlled-list.controlled-list--empty {
       min-height: 50px;
       min-width: 50px;
