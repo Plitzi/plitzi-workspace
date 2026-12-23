@@ -1,5 +1,6 @@
 import { isNotFoundPage, PAGE_TYPE_ATTRIBUTE, UNAVAILABLE_WHEN_ATTRIBUTE } from './pageTypes';
 import { NOT_FOUND_ROUTE } from './routes';
+import { slugOf } from '../helpers/slug';
 
 import type { PageType } from './pageTypes';
 import type { Element } from '../types';
@@ -26,16 +27,6 @@ export const notFoundPageIn = ({ flat, pages }: Pages, folder: string, except?: 
     return id !== except && isNotFoundPage(attributes) && pageFolderOf(attributes) === folder;
   });
 
-/** A page's name as a slug: `Not found` → `not-found`. */
-export const slugOfName = (name: string): string =>
-  name
-    .trim()
-    .toLowerCase()
-    .replaceAll(/\s+/g, '-')
-    .replaceAll(/[^a-z0-9-]/g, '')
-    .replaceAll(/-+/g, '-')
-    .replaceAll(/^-|-$/g, '');
-
 /**
  * A slug for a page that becomes a page of its own again — once its place's 404, say — from its name, that no other
  * page in its folder has (`not-found`, `not-found-2`), so it has an address of its own rather than none.
@@ -43,7 +34,7 @@ export const slugOfName = (name: string): string =>
 export const freeSlugFor = ({ flat, pages }: Pages, pageId: string): string => {
   const attributes = flat[pageId]?.attributes;
   const folder = pageFolderOf(attributes);
-  const base = slugOfName(text(attributes?.name)) || 'page';
+  const base = slugOf(text(attributes?.name)) || 'page';
   const taken = new Set(
     pages
       .filter(id => id !== pageId && pageFolderOf(flat[id]?.attributes) === folder)

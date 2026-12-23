@@ -124,7 +124,7 @@ The space is not written until these are fixed.
 | `notifications-shape` | `notifications` with a field it does not have, or a value that is not one CSS value | the field it suggests, or one it lists; one CSS value, like 'var(--card)', '12px' or '500' |
 | `og-type-unknown` | a page's `seoType` that Open Graph does not name | `seoType: 'article'`, `'profile'`, `'music.playlist'` — or leave it out, and the page is a `website` |
 | `outside-ancestor` | an element that reads the state of an element it is not inside | nest it in the element the message names |
-| `page-access` | a page `access` the server cannot keep: no permissions, or one that is not a name | `access: { permissions: ['…'] }` with at least one permission name, or no `access` for a page anybody may see |
+| `page-access` | a page `access` the server cannot keep: no permissions, one that is not a name, or any on a page only for signed-out visitors | `access: { permissions: ['…'] }` with at least one permission name and no `accessLevel: 'public'`, or no `access` for a page anybody may see |
 | `page-access-level` | an `accessLevel` that is not one the router reads | one of the values the message lists |
 | `page-layout-other-site` | a page — or a layout — of one site of a space that serves tenants, rendered in a layout of the other site, or a page both share in a layout of one | a layout of the page's own site, or one both share (no `tenant`) |
 | `page-nav-invalid` | a page's `nav` without a label, with an order that is no number, or on a page with no one address to list | `nav: { label: 'Pets', order: 3 }` on a page whose path takes no param — a page per record is reached from its list |

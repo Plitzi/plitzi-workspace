@@ -1,3 +1,5 @@
+import { slugOf } from '@plitzi/sdk-shared/helpers';
+
 /**
  * Deterministic hex digest, in plain TypeScript. What names a style selector — never an element, a page or a step:
  * those answer to names a person reads.
@@ -32,8 +34,4 @@ export const digest = (value: string, length: number): string => {
  * that arrived from a folder ("My Site", "my_site") has to become one of these before it is written into a spec
  * rather than after, when the documents already carry it.
  */
-export const slugify = (value: string, fallback: string): string =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || fallback;
+export const slugify = (value: string, fallback: string): string => slugOf(value) || fallback;

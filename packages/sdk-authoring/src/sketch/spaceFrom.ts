@@ -1,5 +1,5 @@
 import { addComponent, documentIds, replaceWithInstance, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
-import { slugOfName } from '@plitzi/sdk-shared/navigation';
+import { slugOf } from '@plitzi/sdk-shared/helpers';
 import { colorVariable } from '@plitzi/sdk-shared/style';
 import { generateCache } from '@plitzi/sdk-style';
 
@@ -72,7 +72,7 @@ export const sketchSpaceFrom = ({
   const ids = new Set<string>();
   const slugs = new Set<string>();
   const made = pages.map(page => {
-    const base = slugOfName(page.title) || 'page';
+    const base = slugOf(page.title) || 'page';
     let slug = base;
     for (let index = 2; slugs.has(slug); index += 1) {
       slug = `${base}-${String(index)}`;
@@ -194,7 +194,7 @@ export const sketchSpaceFrom = ({
 
     const names = documentIds(schema);
     const id = uniqueElementId(
-      slugifyElementId(slugOfName(block.label)) || 'block',
+      slugifyElementId(slugOf(block.label)) || 'block',
       candidate => names.has(candidate) || Object.hasOwn(schema.components, candidate)
     );
     const instance = (): string => {

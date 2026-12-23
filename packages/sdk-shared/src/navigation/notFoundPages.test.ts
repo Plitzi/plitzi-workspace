@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { attributesAsType, freeSlugFor, notFoundPageIn, slugOfName } from './notFoundPages';
+import { attributesAsType, freeSlugFor, notFoundPageIn } from './notFoundPages';
 import { isNotFoundPage } from './pageTypes';
 
 import type { Element } from '../types';
@@ -36,7 +36,6 @@ describe('the page for the addresses nothing answers, one per place', () => {
   });
 
   it('gives a page that stops being one a slug of its name nobody beside it has', () => {
-    expect(slugOfName(' Not   found! ')).toBe('not-found');
     expect(freeSlugFor(pages, 'lost')).toBe('not-found-2');
     expect(freeSlugFor(pages, 'docs-lost')).toBe('docs-not-found');
   });

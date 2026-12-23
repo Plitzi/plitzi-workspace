@@ -45,7 +45,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
       if (!checked.success) {
         return {
           done: false,
-          reason: `The page's name needs 3 to 20 characters, and its address only letters, digits and hyphens: ${checked.error.issues
+          reason: `The page needs a name of 80 characters at most, and its address only letters, digits and hyphens: ${checked.error.issues
             .map(issue => `${issue.path.join('.')} ${issue.message}`)
             .join('; ')}`
         };

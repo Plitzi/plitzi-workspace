@@ -104,8 +104,9 @@ const BUDGET = {
   // 184: a colour token kept as an object of its schemes (`style/colorVariables`), which a tenant's brand writes its
   // tokens as, and the shapes a style variable is held to (`style/variableShapes`), read where a style is saved — both
   // pure, through the `style` barrel.
+  // 186: what a name reads as in an address (`slugOf`), for a page's and a branch's.
   // 185: what a transformer reads beside its value (`transformerPaths`): a date told as an age reads the page's clock.
-  '@plitzi/sdk-shared': 185,
+  '@plitzi/sdk-shared': 186,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

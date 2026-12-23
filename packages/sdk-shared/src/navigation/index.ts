@@ -6,7 +6,7 @@ export {
   UNAVAILABLE_COPY_PATH,
   UNAVAILABLE_RESPONSE_HEADER
 } from './offline';
-export { attributesAsType, freeSlugFor, notFoundPageIn, pageFolderOf, slugOfName } from './notFoundPages';
+export { attributesAsType, freeSlugFor, notFoundPageIn, pageFolderOf } from './notFoundPages';
 export {
   isMaintenancePage,
   isNotFoundPage,

@@ -1,5 +1,6 @@
 import { documentIds, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
-import { pageFolderOf, slugOfName } from '@plitzi/sdk-shared/navigation';
+import { slugOf } from '@plitzi/sdk-shared/helpers';
+import { pageFolderOf } from '@plitzi/sdk-shared/navigation';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 import { colorVariable } from '@plitzi/sdk-shared/style';
 import { generateCache } from '@plitzi/sdk-style';
@@ -84,7 +85,7 @@ export const pageNamesFor = (
   taken: { ids: ReadonlySet<string>; slugs: ReadonlySet<string> }
 ): { name: string; slug: string; id: string } => {
   const name = title.trim().slice(0, 20);
-  const base = slugOfName(name) || 'page';
+  const base = slugOf(name) || 'page';
   let slug = base;
   for (let index = 2; taken.slugs.has(slug); index += 1) {
     slug = `${base}-${String(index)}`;

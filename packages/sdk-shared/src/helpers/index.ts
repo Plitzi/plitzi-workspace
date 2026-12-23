@@ -19,5 +19,6 @@ export * from './canonicalJson';
 export * from './spaceRoot';
 export * from './keys';
 export * from './scroll';
+export * from './slug';
 export * from './clipboard';
 export * from './resources';

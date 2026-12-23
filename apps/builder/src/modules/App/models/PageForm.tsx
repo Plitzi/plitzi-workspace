@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { z } from 'zod';
 
 import { isValidElementId } from '@plitzi/sdk-schema';
+import { slugOf } from '@plitzi/sdk-shared/helpers';
 
 import SiteField, { siteFieldSchema } from './SiteField';
 
@@ -12,7 +13,7 @@ import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
 export const pageFormSchema = z.object({
-  name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
+  name: z.string().trim().min(1, { message: 'Name the page' }).max(80, { message: 'At most 80 characters' }),
   slug: z.string().regex(/^[a-z0-9-]+$/i, { message: 'Letters, numbers and hyphens' }),
   id: z.string().refine(isValidElementId, { message: 'Start with a letter, then letters, numbers and hyphens' }),
   pageFolder: z.string().optional(),
@@ -57,13 +58,7 @@ const PageForm = ({
 
   const handleChangeName = useCallback(
     (value: string) => {
-      form.formMethods.setValue(
-        'slug',
-        value
-          .replaceAll(' ', '-')
-          .toLowerCase()
-          .replaceAll(/([^a-z0-9-]+)/gi, '')
-      );
+      form.formMethods.setValue('slug', slugOf(value));
     },
     [form.formMethods]
   );

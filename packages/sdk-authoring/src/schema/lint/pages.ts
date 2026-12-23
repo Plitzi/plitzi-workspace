@@ -311,11 +311,20 @@ export const lintPages = (ctx: LintContext): void => {
     const listed = permissionsOf(access);
     if (
       access !== undefined &&
+      access !== '' &&
       (!listed || listed.length === 0 || listed.some(name => typeof name !== 'string' || !name))
     ) {
       ctx.error(
         'page-access',
         `${where}: \`access\` is ${JSON.stringify(access)}. It is \`{ permissions: ['…'] }\`, every one a permission name and at least one — or left out, for a page anybody may see.`,
+        pageId
+      );
+    }
+
+    if (accessLevel === 'public' && listed && listed.length > 0) {
+      ctx.error(
+        'page-access',
+        `${where}: \`accessLevel\` 'public' is only for visitors who are not signed in, and \`access\` asks for permissions only a signed-in one holds, so nobody can open it. Leave \`accessLevel\` out.`,
         pageId
       );
     }

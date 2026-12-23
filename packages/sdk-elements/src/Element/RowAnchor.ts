@@ -1,5 +1,7 @@
 import { createContext } from 'react';
 
+import { slugOf } from '@plitzi/sdk-shared/helpers';
+
 /**
  * The rows an element is drawn in, outermost first: what makes an anchor inside a list's row the row's own.
  *
@@ -14,11 +16,7 @@ export const RowAnchorContext = createContext<readonly string[]>([]);
  * `field-notes`), its position (`3`) when the items name none — always letters, digits and `-`, as an id is.
  */
 export const rowAnchorName = (key: string | number): string => {
-  const named = String(key)
-    .replace(/^[^:]*:/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const named = slugOf(String(key).replace(/^[^:]*:/, ''));
 
   return named === '' ? String(key).replace(/[^0-9]/g, '') || 'row' : named;
 };

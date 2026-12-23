@@ -3,6 +3,8 @@ import Form, { useForm } from '@plitzi/plitzi-ui/Form';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
+import { slugOf } from '@plitzi/sdk-shared/helpers';
+
 import SiteField, { siteFieldSchema, siteOf } from './SiteField';
 
 import type { PageFolder } from '@plitzi/sdk-shared';
@@ -10,7 +12,7 @@ import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
 const pageFolderFormSchema = z.object({
-  name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
+  name: z.string().trim().min(1, { message: 'Name the folder' }).max(80, { message: 'At most 80 characters' }),
   // Empty, the folder only groups its pages: it adds nothing to their address.
   slug: z.string().regex(/^([a-z][a-z0-9_-]+)?$/i, {
     message: 'Start with a letter, then letters, numbers, _ and -. You can also leave it empty'
@@ -62,13 +64,7 @@ const PageFolderForm = ({
 
   const handleChangeName = useCallback(
     (value: string) => {
-      form.formMethods.setValue(
-        'slug',
-        value
-          .replaceAll(' ', '-')
-          .toLowerCase()
-          .replaceAll(/([^a-z0-9-]+)/gi, '')
-      );
+      form.formMethods.setValue('slug', slugOf(value));
     },
     [form.formMethods]
   );

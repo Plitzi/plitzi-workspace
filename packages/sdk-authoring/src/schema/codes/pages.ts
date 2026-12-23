@@ -105,8 +105,9 @@ export const PAGE_CODES = {
   },
   'page-access': {
     kind: 'refused',
-    means: 'a page `access` the server cannot keep: no permissions, or one that is not a name',
-    fix: "`access: { permissions: ['…'] }` with at least one permission name, or no `access` for a page anybody may see"
+    means:
+      'a page `access` the server cannot keep: no permissions, one that is not a name, or any on a page only for signed-out visitors',
+    fix: "`access: { permissions: ['…'] }` with at least one permission name and no `accessLevel: 'public'`, or no `access` for a page anybody may see"
   },
   'page-target-unknown': {
     kind: 'refused',

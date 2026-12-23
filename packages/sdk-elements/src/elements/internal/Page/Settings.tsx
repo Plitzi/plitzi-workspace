@@ -5,7 +5,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@plitzi/sdk-shared/navigation';
 import { essentialServerElementsOf, OG_TYPES, pageAccessOf, untitledPageTitle } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
-import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
+import { folderTenantOf, pageTenantOf, TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
 
 import SettingsSection from '../../../components/SettingsSection';
 import useSettingsUpdate from '../../useSettingsUpdate';
@@ -106,11 +106,13 @@ const Settings = ({
   // What is being typed: kept here until the field is left, so a comma typed before the next name is not tidied away.
   const [permissionsDraft, setPermissionsDraft] = useState(permissions);
   useEffect(() => setPermissionsDraft(permissions), [permissions]);
-  const [[flat, pages, pageFolders, tenants]] = useCommonStore([
+  const [[flat, pages, pageFolders, tenants, visitorRoles, userProvider]] = useCommonStore([
     'schema.flat',
     'schema.pages',
     'schema.pageFolders',
-    'schema.settings.tenants'
+    'schema.settings.tenants',
+    'schema.settings.visitorRoles',
+    'schema.settings.userProvider'
   ]);
 
   const folderTenant = folderTenantOf(folder, pageFolders);
@@ -132,26 +134,6 @@ const Settings = ({
   // What the page is called while it writes no title of its own, which is what its site does.
   const shownTitle = seoPageTitle || untitledPageTitle({ name, default: isHome }, siteName);
   const update = useSettingsUpdate(onUpdate);
-
-  const handleChangeName = useCallback(
-    (value: string) => {
-      onUpdate?.('name', value);
-      const nameAsSlug = name
-        .replaceAll(' ', '-')
-        .toLowerCase()
-        .replaceAll(/([^a-z0-9]+)/gi, '');
-      if (!slug || slug === nameAsSlug) {
-        onUpdate?.(
-          'slug',
-          value
-            .replaceAll(' ', '-')
-            .toLowerCase()
-            .replaceAll(/([^a-z0-9-]+)/gi, '')
-        );
-      }
-    },
-    [onUpdate, slug, name]
-  );
 
   /**
    * Why the last change of what the page is — its type, or the folder of a 404 page — was not made: one 404 page per
@@ -236,13 +218,20 @@ const Settings = ({
     [onUpdate]
   );
 
+  // Only somebody signed in holds a permission: a page that asks for one is theirs, whatever its `accessLevel` leaves out.
+  const opensTo = permissions !== '' && accessLevel === '' ? 'authenticated' : accessLevel;
+
   const handleChangeAccessLevel = useCallback(
     (value: string) => {
       onUpdate?.('accessLevel', value);
+      if (value !== 'authenticated' && permissions !== '') {
+        onUpdate?.('access', '');
+      }
+
       onUpdate?.('unauthorizedBehaviour', '');
       onUpdate?.('unauthorizedPageRedirect', '');
     },
-    [onUpdate]
+    [onUpdate, permissions]
   );
 
   // Written as a list a person types — `adminManage, billing` — and kept as the names, or no `access` once it is empty.
@@ -304,6 +293,18 @@ const Settings = ({
       redirectName: typeof redirectName === 'string' ? redirectName : ''
     };
   }, [accessLevel, access, unauthorizedBehaviour, flat, unauthorizedPageRedirect]);
+  // Only a space that gives its visitors roles knows every permission there is: with an API of its own, that says them.
+  const given = useMemo(
+    () => new Set([visitorRoles, tenants?.roles].flatMap(roles => Object.values(roles ?? {}).flat())),
+    [tenants?.roles, visitorRoles]
+  );
+  const ungiven =
+    visitorRoles === undefined && userProvider !== 'server'
+      ? []
+      : accessState.permissions.filter(
+          permission => !given.has(permission) && !Object.hasOwn(TENANT_PERMISSIONS, permission)
+        );
+  const permissionsListId = useId();
   const scroll = scrollOf(documentScroll);
 
   return (
@@ -322,7 +323,8 @@ const Settings = ({
             <span className="text-xs">While disabled, this page is not served to anybody</span>
           </Alert>
         )}
-        <Input value={name} label="Page name" onChange={handleChangeName} size="xs" />
+        {/* Its address stays as it is: links to it, on other sites too, go on working. */}
+        <Input value={name} label="Page name" onChange={update.text('name')} size="xs" />
         {/* What the page is, said rather than read off its slug. The home is a page; another is made it in Pages. */}
         <div className="flex flex-col gap-1">
           {isHome && (
@@ -384,40 +386,53 @@ const Settings = ({
         summary={accessSummary(accessState)}
         highlight={isRestricted(accessState)}
       >
-        <Select
-          value={accessLevel}
-          label="Restrict access"
-          onChange={handleChangeAccessLevel}
-          placeholder="None"
-          size="xs"
-        >
-          <option value="public">Public</option>
-          <option value="authenticated">Authenticated</option>
+        <Select value={opensTo} label="Who can open it" onChange={handleChangeAccessLevel} size="xs">
+          <option value="">Anyone</option>
+          <option value="authenticated">Only people who are signed in</option>
+          <option value="public">Only people who are not signed in</option>
         </Select>
-        <Input
-          label="Required permissions"
-          value={permissionsDraft}
-          onChange={setPermissionsDraft}
-          onBlur={handleBlurPermissions}
-          placeholder="None — anybody this page is for"
-          size="xs"
-        />
-        {(accessLevel !== '' || permissions !== '') && (
+        {opensTo === 'authenticated' && (
+          <>
+            <Input
+              label="Required permissions"
+              value={permissionsDraft}
+              onChange={setPermissionsDraft}
+              onBlur={handleBlurPermissions}
+              placeholder="None"
+              list={permissionsListId}
+              size="xs"
+            />
+            <datalist id={permissionsListId}>
+              {[...given].map(permission => (
+                <option key={permission} value={permission} />
+              ))}
+            </datalist>
+            {ungiven.length > 0 && (
+              <Alert intent="warning" size="xs" solid={false}>
+                <span className="text-xs">
+                  No role gives {ungiven.join(', ')}, so nobody can open this page. Add{' '}
+                  {ungiven.length === 1 ? 'it' : 'them'} to a role in Settings, under People & roles.
+                </span>
+              </Alert>
+            )}
+          </>
+        )}
+        {opensTo !== '' && (
           <Select
-            label="Unauthorized behaviour"
+            label="What everyone else sees"
             value={unauthorizedBehaviour}
             onChange={update.text('unauthorizedBehaviour')}
-            placeholder="None"
             size="xs"
           >
-            <option value="redirect">Redirect</option>
-            <option value="notFound">Not found (404)</option>
+            <option value="">That they have no access</option>
+            <option value="redirect">Another page</option>
+            <option value="notFound">The 404 page</option>
           </Select>
         )}
         {unauthorizedBehaviour === 'redirect' && (
           <Select
             value={unauthorizedPageRedirect}
-            label="Redirect page"
+            label="Which page"
             onChange={update.text('unauthorizedPageRedirect')}
             placeholder="None"
             size="xs"

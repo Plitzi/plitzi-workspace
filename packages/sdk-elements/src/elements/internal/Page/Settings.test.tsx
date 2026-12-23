@@ -51,7 +51,7 @@ describe('a page’s settings', () => {
     expect(screen.getByText('Signed-in visitors · others to Sign in')).toBeTruthy();
     expect(screen.getByText('Locked')).toBeTruthy();
     expect(screen.getByText('Off')).toBeTruthy();
-    expect(screen.queryByText('Restrict access')).toBeNull();
+    expect(screen.queryByText('Who can open it')).toBeNull();
   });
 
   // A redesign is the same settings, laid out: every field the form had is one click away.
@@ -68,10 +68,10 @@ describe('a page’s settings', () => {
       'Page name',
       'Slug / path',
       'Folder',
-      'Restrict access',
+      'Who can open it',
       'Required permissions',
-      'Unauthorized behaviour',
-      'Redirect page',
+      'What everyone else sees',
+      'Which page',
       'Document scroll',
       'SEO Enabled',
       'SEO Title',
@@ -85,6 +85,56 @@ describe('a page’s settings', () => {
     }
 
     expect(screen.getByText(/show in search results/)).toBeTruthy();
+  });
+});
+
+describe('who may open a page', () => {
+  // "Public" was only for the signed out: chosen for a page meant for anyone, it shut out whoever had signed in.
+  it('is said as people say it, and anyone by default', () => {
+    drawn({ id: 'billing' });
+    fireEvent.click(header('Access'));
+
+    const options = [...screen.getByLabelText<HTMLSelectElement>('Who can open it').options].map(each => each.text);
+    expect(options).toEqual(['Anyone', 'Only people who are signed in', 'Only people who are not signed in']);
+  });
+
+  it('asks for permissions only of people who are signed in, and drops them when the page is for others', () => {
+    const onUpdate = vi.fn();
+    drawn({ id: 'billing', access: { permissions: ['seeOffers'] }, onUpdate });
+    fireEvent.click(header('Access'));
+
+    const who = screen.getByLabelText<HTMLSelectElement>('Who can open it');
+    expect(who.value).toBe('authenticated');
+    fireEvent.change(who, { target: { value: 'public' } });
+    expect(onUpdate).toHaveBeenCalledWith('accessLevel', 'public');
+    expect(onUpdate).toHaveBeenCalledWith('access', '');
+  });
+
+  it('asks a page for signed-out visitors for no permission', () => {
+    drawn({ id: 'billing', accessLevel: 'public' });
+    fireEvent.click(header('Access'));
+
+    expect(screen.queryByText('Required permissions')).toBeNull();
+  });
+
+  it('warns of a permission no role gives, where the space gives roles — never where an API of its own says them', () => {
+    const access = { permissions: ['seeOffers', 'editMenu'] };
+    const roles = { member: ['seeOffers'] };
+    const { unmount } = render(
+      <StoreProvider value={{ schema: { ...schema, settings: { userProvider: 'server', visitorRoles: roles } } }}>
+        <Settings id="billing" access={access} />
+      </StoreProvider>
+    );
+    fireEvent.click(header('Access'));
+    expect(screen.getByText(/No role gives editMenu, so nobody/)).toBeTruthy();
+    unmount();
+
+    render(
+      <StoreProvider value={{ schema: { ...schema, settings: { userProvider: 'basic' } } }}>
+        <Settings id="billing" access={access} />
+      </StoreProvider>
+    );
+    expect(screen.queryByText(/No role gives/)).toBeNull();
   });
 });
 

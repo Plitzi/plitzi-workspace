@@ -151,7 +151,7 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
   },
   'page-access': {
     title: 'A page’s access cannot be checked',
-    text: 'It asks for a permission that is missing or is not written properly. Choose the permissions again in the page’s settings.'
+    text: 'It asks for a permission that is not written properly, or asks people who are not signed in for one. In the page’s settings, open Access and say again who can open it.'
   },
   'when-refused-conflict': {
     title: 'A page answers refused visitors in two ways',
