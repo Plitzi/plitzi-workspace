@@ -309,7 +309,7 @@ cascade, `hover`, `visited`, `focus-visible` semantics, `customCss`.
 |---|---|---|
 | Twig interpreter (`sdk-shared/src/helpers/twigWrapper`: Lexer, Parser, AST, Evaluator, filters, TemplateCache) | ~3,800 lines | ~3,200 lines |
 | Interactions engine + callbacks + state source (`InteractionsHelper`, `InteractionsManager`, `sources/*/callbacks.ts`, `StateInteractions`) | ~1,400 lines | several suites |
-| Flow conditions (`QueryBuilderEvaluator` in `@plitzi/plitzi-ui/QueryBuilder`, `sdk-shared/helpers/ruleEvaluator.ts`) | small | — |
+| Flow conditions (`QueryBuilderEvaluator` in `@plitzi/plitzi-ui/QueryBuilder`, `sdk-shared/conditions/evaluator.ts`) | small | — |
 | Renderer + closed catalog + style translator | new, **per platform** | — |
 
 ### 6.9 The React Native probe (kept for the record)

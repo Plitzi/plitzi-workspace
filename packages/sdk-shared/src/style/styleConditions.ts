@@ -65,9 +65,6 @@ export const canonicalCondition = (key: string): string | undefined => {
   return container.name ? `container ${container.name} ${container.query}` : `container ${container.query}`;
 };
 
-export const isStyleCondition = (key: string): boolean =>
-  isMotionCondition(key) || parseContainerCondition(key) !== undefined;
-
 /** The at-rule a condition is written as, or `undefined` for a key that is not one. */
 export const conditionAtRule = (key: string): string | undefined => {
   if (isMotionCondition(key)) {

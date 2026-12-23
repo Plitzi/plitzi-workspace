@@ -42,7 +42,9 @@ describeTarget('builder', subject => {
 
     await row('Later').hover();
     await row('Later').getByRole('button', { name: 'Use as maintenance page' }).click();
-    await expect(page.getByText(/Closed.{1,2} the maintenance page until now, becomes an ordinary page again/)).toBeVisible();
+    await expect(
+      page.getByText(/Closed.{1,2} the maintenance page until now, becomes an ordinary page again/)
+    ).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Use as maintenance page' }).click();
 
     await expect(row('Later').getByRole('img', { name: MAINTENANCE })).toBeVisible();

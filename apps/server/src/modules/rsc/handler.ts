@@ -11,7 +11,6 @@ import { createOfflineDataLoader } from '../../helpers/offlineDataLoader';
 import { providersUnavailable } from '../ssr/unavailable';
 
 import type { TtlCache } from '../../helpers/cache';
-import type { PluginManager } from '../../plugins/manager';
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { ActionRunSummary, Environment, SSRRscData } from '@plitzi/sdk-shared';
@@ -125,8 +124,6 @@ export const handleRsc = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
   config: SSRPageServerConfig,
-
-  _pluginManager: PluginManager,
   cache?: TtlCache<string>,
   /** The request's own: a browser that stops waiting stops the elements it asked about. */
   signal?: AbortSignal

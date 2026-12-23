@@ -217,10 +217,6 @@ export default class RTCodec {
 
 let rtCodecInstance: RTCodec | undefined = undefined;
 
-export const setInstance = (instance?: RTCodec) => {
-  rtCodecInstance = instance;
-};
-
 // overloads
 export function getInstance(autoInit?: true): RTCodec;
 export function getInstance(autoInit: false): RTCodec | undefined;

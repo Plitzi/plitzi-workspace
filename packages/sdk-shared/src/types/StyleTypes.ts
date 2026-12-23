@@ -116,7 +116,6 @@ export type StyleItem = {
 
 // ======== Fonts ========
 
-export type FontSource = 'system' | 'google' | 'remote' | 'hosted';
 export type FontStyle = 'normal' | 'italic';
 export type FontDisplay = 'auto' | 'block' | 'swap' | 'fallback' | 'optional';
 

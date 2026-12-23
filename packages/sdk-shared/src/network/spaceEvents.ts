@@ -147,7 +147,8 @@ export const spaceEventSchemas = {
     cache: z.string()
   }),
 
-  SPACE_ADD_PAGE: z.object({ page: element }),
+  /** `initialItems`: what the page holds as it is made, when it is a copy of another. */
+  SPACE_ADD_PAGE: z.object({ page: element, initialItems: elements.optional() }),
   SPACE_UPDATE_PAGE: z.object({ page: element }),
   SPACE_SET_HOME_PAGE: z.object({ page: element }),
   SPACE_REMOVE_PAGE: z.object({ pageId: z.string() }),
@@ -174,7 +175,6 @@ export const spaceEventSchemas = {
   SPACE_UPDATE_ELEMENTS: z.object({ elements }),
   SPACE_REMOVE_ELEMENT: z.object({ elementId: z.string() }),
   SPACE_MOVE_ELEMENT: z.object({ from: z.string(), to: z.string(), elementId: z.string(), dropPosition }),
-  SPACE_CLONE_ELEMENT: z.object({ to: z.string(), element, dropPosition, initialItems: elements }),
   SPACE_ADD_SNIPPET: z.object({
     element,
     style: z.custom<Style>(isRecord),
@@ -284,7 +284,6 @@ export const spaceEventSchemas = {
    */
   SPACE_BRANCH_CLOSED: z.object({ name: z.string(), how: z.enum(['merged', 'removed']), by: z.string() }),
   /** A branch made, told on the draft: every builder open there lists it. `by`: who made it, by name. */
-  SPACE_BRANCH_OPENED: z.object({ name: z.string(), by: z.string() }),
   /**
    * Something joined the space's activity — a change (of the draft, or a branch's: `environment` says where), a
    * publish, a branch's life, a review, a comment, an access — told to every builder open on the space, whatever it is

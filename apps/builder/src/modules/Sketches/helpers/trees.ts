@@ -4,9 +4,6 @@ import type { SketchPageSource } from '@plitzi/sdk-shared/sketch';
 /** A sketch page taken from the space: a page of it, a part of one, or a component. */
 export type TakenSource = Extract<SketchPageSource, { kind: 'space-page' | 'space-part' | 'space-component' }>;
 
-export const isTakenSource = (source: SketchPageSource): source is TakenSource =>
-  source.kind === 'space-page' || source.kind === 'space-part' || source.kind === 'space-component';
-
 /** Where a taken page is written back, in the space as it is now. */
 export type TakenTree = {
   /** The tree that holds it: the pages', or the component's. */

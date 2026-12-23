@@ -178,7 +178,7 @@ already there (reported as `Pre-existing malformation in element …`, so the ag
 ## Conventions
 
 - **Read-then-write.** Reads follow a filesystem model (list cheap, read one on demand). The guide in
-  [`helpers/guide.ts`](helpers/guide.ts) is the agent's manual — keep it in sync with tool behavior.
+  [`helpers/guide/`](helpers/guide/index.ts) is the agent's manual — keep it in sync with tool behavior.
 - **Address by `id`.** Charset `[A-Za-z0-9_-]` starting with a letter, unique across the space; no dots (a dot
   splits the `<type>_<id>.<field>` grammar). Underscores are allowed — the FIRST `_` separates `<type>` from
   `<id>` and element types have none, so extra underscores are unambiguous. There is nothing to mint: an element
@@ -203,13 +203,13 @@ already there (reported as `Pre-existing malformation in element …`, so the ag
 2. Register it: add to `operations.ts` (`elementOps`/`styleOps`), the domain `index.ts` (`export *`), and the
    handler dispatch in `tools/apply/dispatch.ts` if it is not picked up by the `* as schema/style` barrel.
 3. If it needs validation beyond parsing, add a `case` in `tools/shared/validator/index.ts`.
-4. Document it in `helpers/guide.ts` — [`tests/guide.test.ts`](tests/guide.test.ts) fails until the guide names it.
+4. Document it in `helpers/guide/` — [`tests/guide.test.ts`](tests/guide.test.ts) fails until the guide names it.
 5. Add a test in the `tests/` file for its domain.
 
 ### … a new resource
 
 Add a resolver branch in the matching `resources/*.ts`, register the URI in `resources/register.ts` (a resource the
-router serves but nobody registered is one no agent can discover), and describe it in `helpers/guide.ts` —
+router serves but nobody registered is one no agent can discover), and describe it in `helpers/guide/` —
 `tests/guide.test.ts` checks every registered URI is there.
 
 ### … a new catalog
@@ -217,7 +217,7 @@ router serves but nobody registered is one no agent can discover), and describe 
 A vocabulary the linter also needs belongs in `@plitzi/sdk-authoring` — re-export it from `catalogs/index.ts`. Only
 what the MCP alone derives goes in `catalogs/`. If it feeds validation, surface it on the `ValidationCtx`; if the
 agent should know it, generate that part of the guide from it rather than writing it out (see `GLOBALS` in
-`helpers/guide.ts`).
+`helpers/guide/`).
 
 ## Testing
 

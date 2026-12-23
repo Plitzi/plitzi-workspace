@@ -59,7 +59,3 @@ const VariableDetails = ({ name, subValues = [], type = 'text' }: VariableDetail
 };
 
 export default VariableDetails;
-
-// @todo: reducir el tamano de las variables
-// pensaba usar el icono q use en devTools de branch para simular las variantes del valor
-// tomar en cuenta q debe soportar facil 100 variables o mas

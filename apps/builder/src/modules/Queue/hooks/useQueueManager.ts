@@ -159,17 +159,6 @@ const useQueueManager = ({
           return mutate('SpaceMoveElement', { elementId, from, to, dropPosition });
         }
 
-        case SchemaActions.SCHEMA_CLONE_ELEMENT: {
-          const { data, to, dropPosition, initialItems } = item.action;
-
-          return mutate('SpaceCloneElement', {
-            element: data,
-            to,
-            dropPosition,
-            initialItems: Object.values(initialItems)
-          });
-        }
-
         case SchemaActions.SCHEMA_ADD_COMPONENT: {
           const { component, from } = item.action;
 

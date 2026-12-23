@@ -1,4 +1,4 @@
-import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { childrenOf } from '@plitzi/sdk-shared/sketch';
 
 import { copiesOf, withInner } from './copies';
 import { newSketchNodeId } from './ids';
@@ -180,21 +180,6 @@ export const styledLike = (page: SketchPage, ids: readonly string[], look: Sketc
 
 /** What is selected, with what each layer of it holds: what a copy takes. */
 export const copyOf = (page: SketchPage, ids: readonly string[]): SketchNode[] => withInner(page, ids);
-
-/** The node of a page under a point (the page's coordinates): the one drawn on top, a layer only where nothing is. */
-export const nodeAt = (page: SketchPage, point: { x: number; y: number }): string | undefined => {
-  const placed = placeNodes(page);
-  const inside = Object.entries(placed).filter(
-    ([id, box]) =>
-      !page.nodes[id].hidden &&
-      point.x >= box.x &&
-      point.x <= box.x + box.width &&
-      point.y >= box.y &&
-      point.y <= box.y + box.height
-  );
-
-  return inside.at(-1)?.[0];
-};
 
 /**
  * Another take on a page: a copy of it with names of its own — at its width, with its note and the token values tried

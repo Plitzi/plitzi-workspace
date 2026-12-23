@@ -211,17 +211,18 @@ const SchemaContextProvider = ({
   // Pages
 
   const schemaAddPage = useCallback(
-    async (page: Element, fromSubscriptions = false) => {
+    async (page: Element, fromSubscriptions = false, initialItems?: Element[]) => {
       // Added by somebody else, and kept already: asked for again, the server would refuse it or add another.
       if (fromSubscriptions) {
-        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page, fromSubscriptions });
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page, initialItems, fromSubscriptions });
 
         return;
       }
 
       const response = await mutate('SpaceAddPage', page);
       if (response.result) {
-        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page: response.result });
+        const { initialItems: held, ...added } = response.result;
+        dispatchSchema({ type: SchemaActions.SCHEMA_ADD_PAGE, page: added, initialItems: held ?? undefined });
       }
     },
     [dispatchSchema, mutate]
@@ -359,7 +360,10 @@ const SchemaContextProvider = ({
     }
 
     // Pages
-    subscriptionManager.subscribe('SPACE_ADD_PAGE', ({ page }) => void schemaAddPage(page, true));
+    subscriptionManager.subscribe(
+      'SPACE_ADD_PAGE',
+      ({ page, initialItems }) => void schemaAddPage(page, true, initialItems)
+    );
     subscriptionManager.subscribe('SPACE_SET_HOME_PAGE', ({ page }) => schemaHomePage(page.id, true));
     subscriptionManager.subscribe('SPACE_UPDATE_PAGE', ({ page }) => schemaUpdatePage(page, true));
     subscriptionManager.subscribe('SPACE_REMOVE_PAGE', ({ pageId }) => schemaRemovePage(pageId, true));
@@ -407,17 +411,6 @@ const SchemaContextProvider = ({
     subscriptionManager.subscribe('SPACE_REMOVE_ELEMENT', ({ elementId }) => schemaRemoveElement(elementId, true));
     subscriptionManager.subscribe('SPACE_MOVE_ELEMENT', ({ from, to, elementId, dropPosition }) =>
       schemaMoveElement(from, to, elementId, dropPosition, true)
-    );
-    subscriptionManager.subscribe('SPACE_CLONE_ELEMENT', ({ element, to, dropPosition, initialItems = [] }) =>
-      // @todo: the server does not send the clone's variables yet
-      schemaAddElement(
-        to,
-        element,
-        dropPosition,
-        initialItems.reduce((acum, item) => ({ ...acum, [item.id]: item }), {}),
-        [],
-        true
-      )
     );
 
     // Components — replayed as the call that made them, like a rename: this connection holds the same document.
@@ -476,7 +469,6 @@ const SchemaContextProvider = ({
           'SPACE_RENAME_ELEMENT',
           'SPACE_REMOVE_ELEMENT',
           'SPACE_MOVE_ELEMENT',
-          'SPACE_CLONE_ELEMENT',
           'SPACE_ADD_COMPONENT',
           'SPACE_UPDATE_COMPONENT',
           'SPACE_REMOVE_COMPONENT',

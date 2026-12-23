@@ -8,7 +8,7 @@ import { iconFontCss, RENDER_APP_URI } from '../apps';
 import { defineTool } from './shared/tool';
 
 import type { Operation } from './operations';
-import type { RenderResponse, RenderWidgetInput } from './renderWidget';
+import type { RenderResponse } from './renderWidget';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
@@ -29,8 +29,6 @@ export const renderShape = {
     .optional()
     .describe('Handle returned by a previous render. Required with patch:true; it names the widget being changed.')
 };
-
-export type RenderInput = RenderWidgetInput & { patch?: boolean; renderId?: string };
 
 // Split the render into what the MODEL reads (a tiny summary) and what the HOST renders (the full offlineData). The
 // model authored the operations, so it never needs the assembled payload echoed back — sending it as text would

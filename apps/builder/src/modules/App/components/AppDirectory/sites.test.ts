@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { elementSection, findInPages, folderSection, homeOfSite, siteMarkOf } from './sites';
+import { elementSection, findInPages, folderSection, siteMarkOf } from './sites';
 
 import type { Element, PageFolder } from '@plitzi/sdk-shared';
 
@@ -35,18 +35,6 @@ describe('the sections of the Pages panel', () => {
     expect(siteMarkOf(page('terms', { folder: 'account', tenant: 'none' }), folders, 'shared')).toBe('space');
     expect(siteMarkOf(page('signIn', { folder: 'account' }), folders, 'shared')).toBeUndefined();
     expect(siteMarkOf(page('today', { folder: 'dashboard' }), folders, 'tenants')).toBeUndefined();
-  });
-
-  it('opens each site on its own home', () => {
-    const flat = {
-      home: page('home', { tenant: 'none', default: true }),
-      salon: page('salon', { tenant: 'required', default: true }),
-      book: page('book', { tenant: 'required' })
-    };
-
-    expect(homeOfSite(flat, folders, 'none')).toBe('home');
-    expect(homeOfSite(flat, folders, 'required')).toBe('salon');
-    expect(homeOfSite({ book: flat.book }, folders, 'required')).toBe('book');
   });
 
   it('finds a page by its name or its address, with the folders it is in — and lists everything for no query', () => {

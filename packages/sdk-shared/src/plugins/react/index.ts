@@ -4,3 +4,4 @@ export * from './PluginsContext';
 export { default as PluginAssetsContext } from './PluginAssetsContext';
 export { default as ElementRegistryContext, createElementRegistry } from './ElementRegistryContext';
 export type { ElementRegistry, ElementRegistrySnapshot } from './ElementRegistryContext';
+export { default as useCustomAssets } from './useCustomAssets';

@@ -1,6 +1,6 @@
 import { styleVariablesToCss } from '@plitzi/sdk-shared/style';
 
-import type { SchemaVariableValue, StyleVariables } from '@plitzi/sdk-shared';
+import type { SchemaVariableValue } from '@plitzi/sdk-shared';
 
 export { styleVariablesToCss };
 
@@ -60,13 +60,4 @@ export const schemaVariablesToCss = (variables?: Record<string, SchemaVariableVa
       return `--${key}:"${value}";`;
     })
     .join('\n');
-};
-
-export const styleSelectorVariablesToCss = (
-  variables: Partial<StyleVariables>,
-  name: string,
-  tabIndentSpace: number = 2,
-  includeRoot: boolean = true
-) => {
-  return styleVariablesToCss(variables, name, tabIndentSpace, includeRoot);
 };

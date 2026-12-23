@@ -398,7 +398,6 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   // was sent, as the server answers it once kept.
   SpaceAddElementMutation: (_space, variables) => ({ data: { SpaceAddElement: sentElement(variables) } }),
   SpaceAddSnippetMutation: (_space, variables) => ({ data: { SpaceAddSnippet: sentElement(variables) } }),
-  SpaceCloneElementMutation: (_space, variables) => ({ data: { SpaceCloneElement: sentElement(variables) } }),
   // The threads pinned on a sketch's page carried to the page made of it: none here, as the mock keeps no comments.
   SpaceCommentFollowSketchPageMutation: () => ({ data: { SpaceCommentFollowSketchPage: [] } }),
   // A page added — a sketch's page made a page of the space — as the server makes it from its name, address and id
@@ -410,6 +409,7 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
       data: {
         SpaceAddPage: {
           id,
+          initialItems: null,
           attributes: {
             slug: typeof variables.slug === 'string' ? variables.slug : '',
             default: false,

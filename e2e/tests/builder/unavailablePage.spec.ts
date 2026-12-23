@@ -77,7 +77,9 @@ describeTarget('builder', subject => {
 
     await row('Later').hover();
     await row('Later').getByRole('button', { name: 'Use as unavailable page' }).click();
-    await expect(page.getByText(/Back soon.{1,2} the unavailable page until now, becomes an ordinary page again/)).toBeVisible();
+    await expect(
+      page.getByText(/Back soon.{1,2} the unavailable page until now, becomes an ordinary page again/)
+    ).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Use as unavailable page' }).click();
 
     await expect(row('Later').getByRole('img', { name: UNAVAILABLE })).toBeVisible();

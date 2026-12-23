@@ -31,8 +31,6 @@ const PACKAGE = require('./package.json') as {
  */
 const SOURCE_CONDITION = '@plitzi/source';
 
-// const importedPackages = new Set();
-
 /** The credentials and endpoints `index.html` boots with, overridable from the environment — the same contract
  *  the builder uses, so one command can point either app at a different backend. Set nothing and the values are
  *  exactly the ones that were always there.
@@ -338,7 +336,6 @@ export default defineConfig(({ mode, command }) => {
   // mkcert turns its logger on by writing `process.env.DEBUG`, which every library reading DEBUG obeys under Vitest
   // too. Tests serve nothing, so they need no certificate.
   const testing = !!process.env.VITEST;
-  // const isSSR = process.argv.includes('--ssr');
 
   return {
     plugins: [
@@ -390,37 +387,6 @@ export default defineConfig(({ mode, command }) => {
         compilerOptions: { customConditions: [] },
         beforeWriteFile: skipUnchangedDts
       }),
-      // {
-      //   name: 'debug-resolve',
-      //   resolveId(/* source, importer */) {
-      //     // console.log(`[VITE RESOLVE] Trying to resolve: ${source} from ${importer}`);
-      //     return null; // Allow vite keep resolving
-      //   }
-      // },
-      // {
-      //   name: 'externalize-and-log',
-      //   enforce: 'pre',
-      //   resolveId(source, importer) {
-      //     if (!importer || command === 'serve') {
-      //       // Ignore main entries or runtime
-      //       return null;
-      //     }
-
-      //     // Mark as external modules or sub-modules from node_modules
-      //     if (!source.startsWith('.') && !path.isAbsolute(source)) {
-      //       importedPackages.add(source);
-
-      //       return { id: source, external: true };
-      //     }
-
-      //     return null;
-      //   },
-      //   buildEnd() {
-      //     if (mode === 'development' && importedPackages.size > 0) {
-      //       console.log('Packages imported:', Array.from(importedPackages));
-      //     }
-      //   }
-      // }
       onlyAnalyze && visualizer({ filename: './dist/stats.html', open: true })
     ],
     optimizeDeps: {
@@ -448,10 +414,6 @@ export default defineConfig(({ mode, command }) => {
     },
     resolve: {
       alias: {
-        // react: path.resolve(import.meta.dirname, '../../node_modules/react'),
-        // 'react/jsx-runtime': path.resolve(import.meta.dirname, '../../node_modules/react'),
-        // 'react-dom': path.resolve(import.meta.dirname, '../../node_modules/react-dom'),
-        // 'react-dom/client': path.resolve(import.meta.dirname, '../../node_modules/react-dom'),
         '@modules': path.resolve('./src/modules'),
         '@components': path.resolve('./src/components'),
         'decode-named-character-reference': path.resolve(

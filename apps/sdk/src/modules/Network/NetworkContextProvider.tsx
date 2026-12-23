@@ -33,8 +33,7 @@ const parseOfflinePlugins = async (
   registered: RefObject<Record<string, ComponentPluginWithHOC>>
 ): Promise<NetworkInternalContextValue['plugins']> =>
   data.plugins && data.plugins.length > 0
-    ? // @todo: this one is not compact anymore, so we need to take the props that the sdk only requires assets, settings, subPlugins
-      pluginParseDefinition(
+    ? pluginParseDefinition(
         data.plugins.filter(plugin => !(registered.current[plugin.type] as undefined | ComponentPluginWithHOC))
       )
     : {};

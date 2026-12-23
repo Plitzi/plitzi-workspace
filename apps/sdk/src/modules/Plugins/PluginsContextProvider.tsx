@@ -1,5 +1,5 @@
 import { Helmet } from '@dr.pogodin/react-helmet';
-import { get, omit, isEmpty } from '@plitzi/plitzi-ui/helpers';
+import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useMemo, useState } from 'react';
 
 import { useIsomorphicLayoutEffect } from '@plitzi/nexus/react';
@@ -10,7 +10,8 @@ import {
   createElementRegistry,
   ElementRegistryContext,
   PluginAssetsContext,
-  PluginsContext
+  PluginsContext,
+  useCustomAssets
 } from '@plitzi/sdk-shared/plugins/react';
 import { useRenderSettings } from '@plitzi/sdk-shared/store';
 
@@ -30,7 +31,7 @@ const PluginsContextProvider = ({
   sdkIconsPath = './plitzi-sdk-icons.css'
 }: PluginsContextProviderProps) => {
   const { renderMode } = useRenderSettings();
-  const [temporalCustomStyles, setTemporalCustomStyles] = useState<Record<string, Asset>>({});
+  const { customAssets, registerCustomAssets, unregisterCustomAssets } = useCustomAssets();
   const internalData = use(NetworkInternalContext);
   const plugins = useMemo(() => {
     if (pluginsProp) {
@@ -60,36 +61,6 @@ const PluginsContextProvider = ({
     [plugins]
   );
 
-  const registerCustomAssets = useCallback((assets: Asset[] = []) => {
-    const assetsProcessed = assets.reduce<Record<string, Asset>>((acum, asset) => {
-      let url = '';
-      if (asset.type === 'script') {
-        url = asset.params.src;
-      } else {
-        url = asset.params.href;
-      }
-
-      if (!url) {
-        return acum;
-      }
-
-      url = btoa(url);
-
-      return { ...acum, [url]: { ...asset, key: url } };
-    }, {});
-
-    if (Object.keys(assetsProcessed).length === 0) {
-      return;
-    }
-
-    setTemporalCustomStyles(state => ({ ...state, ...assetsProcessed }));
-  }, []);
-
-  const unregisterCustomAssets = useCallback((assets: string[] = []) => {
-    const keys = assets.filter(asset => !isEmpty(asset)).map(asset => btoa(asset));
-    setTemporalCustomStyles(state => omit(state, keys));
-  }, []);
-
   // internal
 
   const pluginStyleAssets = useMemo(() => getStyle(plugins), [plugins]);
@@ -117,9 +88,9 @@ const PluginsContextProvider = ({
       ...extraAssets,
       ...pluginCustomStyleAssets,
       ...pluginStyleAssets,
-      ...temporalCustomStyles
+      ...customAssets
     };
-  }, [pluginCustomStyleAssets, pluginStyleAssets, temporalCustomStyles, renderMode, sdkStylePath, sdkIconsPath]);
+  }, [pluginCustomStyleAssets, pluginStyleAssets, customAssets, renderMode, sdkStylePath, sdkIconsPath]);
 
   // Apart from the assets, which change as the page mounts: every container reads this one (`PluginAssetsContext`).
   const pluginsContextValue = useMemo(
@@ -135,10 +106,10 @@ const PluginsContextProvider = ({
 
   const helmetAssets = useMemo(
     () =>
-      Object.values({ ...pluginStyleAssets, ...temporalCustomStyles }).map((asset, i) => (
+      Object.values({ ...pluginStyleAssets, ...customAssets }).map((asset, i) => (
         <asset.type key={i} {...asset.params} />
       )),
-    [pluginStyleAssets, temporalCustomStyles]
+    [pluginStyleAssets, customAssets]
   );
 
   return (

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import utilities from '@plitzi/sdk-shared/dataSource/utility';
 
-import { BUILTIN_TRANSFORMERS, getTransformer, suggestTransformer, transformerCatalog } from './transformers';
+import { BUILTIN_TRANSFORMERS, transformerCatalog } from './transformers';
 
 // The catalog describes the runtime transformers next door. This test fails the build if the two drift — a
 // new/renamed transformer action or param the catalog does not reflect (which would
@@ -22,13 +22,7 @@ describe('builtinTransformers catalog stays in sync with the runtime', () => {
   });
 });
 
-describe('transformer lookups', () => {
-  it('suggests the real action for a common mistype', () => {
-    expect(suggestTransformer('template')).toBe('twigTemplate');
-    expect(getTransformer('template')).toBeUndefined();
-    expect(getTransformer('twigTemplate')).toBeDefined();
-  });
-
+describe('the catalog of transformers', () => {
   it('projects a catalog with actions and params for the resource', () => {
     const catalog = transformerCatalog();
     const twig = catalog.find(t => t.action === 'twigTemplate');

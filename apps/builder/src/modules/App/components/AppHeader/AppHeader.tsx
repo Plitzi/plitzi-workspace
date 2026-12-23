@@ -238,10 +238,10 @@ const AppHeader = () => {
         history, the views — that gives way, scrolling inside itself. Nothing is taken out of the bar.
 
         What the controls say grows with the room, by tiers measured whole: from 1920 px the devices and the canvas's
-        views are buttons and the words come (plan, version, the canvas's width); from 2200 px the draft's status in full
-        and the quota's unit; below 1920 px those are menus with a name; below 1400 px the device and Agent lose their
+        views are buttons and the words come (plan, the canvas's width); from 2200 px the draft's status in full
+        and the quota's unit; below 1920 px those are menus with a name; below 1440 px Save version is its icon; below 1400 px the device and Agent lose their
         words and the draft's status is its dot; below 1280 px (laptops at 1080)
-        the logo and the menus lose their chevrons, the plan its name, Save version its words, a clean issues check its
+        the logo and the menus lose their chevrons, the plan its name, a clean issues check its
         place, and the collaborators' stack draws two. Each tier fits in its width (1080 to 2560 checked).
       */}
       <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1279px]:gap-2">
@@ -432,8 +432,7 @@ const AppHeader = () => {
               <button
                 id="header-snapshot"
                 type="button"
-                // Its name whole, whatever the header has room to show ("Save", its icon alone): a reader, and a test, ask
-                // for Save version — never for a "Save" that a form beside it says too.
+                // Its name whole, though a narrow header shows its icon alone: a "Save" would say the draft is not saved.
                 aria-label="Save version"
                 title={
                   snapshotsLocked
@@ -445,11 +444,9 @@ const AppHeader = () => {
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
                 {/* Trimmed to its capitals: the line box keeps room for descenders these words have none of. */}
-                {/* Below 1280 px its icon alone — its title says what it does. */}
-                <i className="fa-solid fa-floppy-disk text-xs min-[1280px]:hidden" aria-hidden />
-                <span className="hidden [text-box:trim-both_cap_alphabetic] min-[1280px]:inline">
-                  Save<span className="hidden min-[1920px]:inline"> version</span>
-                </span>
+                {/* Below 1440 px its icon alone — its title says what it does. */}
+                <i className="fa-solid fa-floppy-disk text-xs min-[1440px]:hidden" aria-hidden />
+                <span className="hidden [text-box:trim-both_cap_alphabetic] min-[1440px]:inline">Save version</span>
               </button>
             </div>
             {/* As tall as the draft's control beside it (`h-8`): the button's own size stood two pixels taller. */}

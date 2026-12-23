@@ -122,26 +122,3 @@ export const isInViewport = (el: HTMLElement) => {
 
   return top >= 0 && left >= 0 && bottom <= (innerHeight || clientHeight) && right <= (innerWidth || clientWidth);
 };
-
-export const hexToRGB = (hex: string, alpha: number) => {
-  if (!hex) {
-    return false;
-  }
-
-  let r;
-  let g;
-  let b;
-  if (hex.length === 7) {
-    [r, g, b] = (hex.match(/\w\w/g) ?? []).map((x: string) => parseInt(x, 16));
-  } else if (hex.length === 4) {
-    [r, g, b] = (hex.match(/\w/g) ?? []).map((x: string) => parseInt(`${x}${x}`, 16));
-  } else {
-    return false;
-  }
-
-  if (alpha) {
-    return `rgba(${r},${g},${b},${alpha})`;
-  }
-
-  return `rgb(${r},${g},${b})`;
-};

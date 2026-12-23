@@ -118,5 +118,3 @@ export const REFUSALS = {
 } satisfies Record<string, RefusalEntry>;
 
 export type RefusalCode = keyof typeof REFUSALS;
-
-export const isRefusalCode = (name: string): name is RefusalCode => Object.hasOwn(REFUSALS, name);

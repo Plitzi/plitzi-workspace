@@ -8,6 +8,7 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { whenHolds } from '@pmodules/Sketches/helpers/wait';
 
+import { nameOf } from '../components/AppDirectory/sites';
 import atPlace from '../helpers/atPlace';
 import LayoutForm from '../models/LayoutForm';
 import PageFolderForm, { pageFolderOf } from '../models/PageFolderForm';
@@ -38,6 +39,8 @@ const useCreatePages = () => {
 
   const addPage = useCallback(
     async ({ tenant, folder = '' }: MadeIn = {}) => {
+      const { flat, pages: pageIds } = getSchema();
+      const pages = pageIds.map(id => ({ id, name: nameOf(flat[id]) }));
       const response = await showModal<PageFormValues>(
         <Modal.Header>
           <h4>New page</h4>
@@ -47,6 +50,7 @@ const useCreatePages = () => {
             <PageForm
               pageFolder={folder}
               pageFolders={pageFolders}
+              pages={pages}
               servesBusinesses={servesBusinesses}
               {...(tenant ? { tenant } : {})}
               onSubmit={onSubmit}
@@ -57,12 +61,12 @@ const useCreatePages = () => {
       );
 
       if (response) {
-        const { tenant: site, ...page } = response;
+        const { tenant: site, from, ...page } = response;
         const taken = documentIds(getSchema());
         const id = uniqueElementId(slugifyElementId(page.name.toLowerCase()) || 'page', candidate =>
           taken.has(candidate)
         );
-        await eventBridge.emit('main', 'schemaAddPage', { ...page, id, ...siteOf(site) });
+        await eventBridge.emit('main', 'schemaAddPage', { ...page, id, ...siteOf(site), ...(from ? { from } : {}) });
         // Opened as soon as it is in the space: what is made next goes on it. Asked by its own name, since the next page
         // to arrive may be another person's; refused, it never is, and that was said.
         if (await whenHolds(() => getSchema().pages.includes(id))) {

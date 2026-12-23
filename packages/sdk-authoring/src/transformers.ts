@@ -174,22 +174,6 @@ export const BUILTIN_TRANSFORMERS: Record<string, BuiltinTransformer> = {
   }
 };
 
-/** The built-in transformer for an action, or undefined when the action is not a known built-in transformer. */
-export const getTransformer = (action: string): BuiltinTransformer | undefined =>
-  Object.hasOwn(BUILTIN_TRANSFORMERS, action) ? BUILTIN_TRANSFORMERS[action] : undefined;
-
-/** The closest known transformer action to a mistyped one (substring match either way), so a wrong action like
- *  "template" teaches "twigTemplate". Undefined when nothing is close. */
-export const suggestTransformer = (action: string): string | undefined => {
-  const needle = action.toLowerCase();
-
-  return Object.keys(BUILTIN_TRANSFORMERS).find(name => {
-    const known = name.toLowerCase();
-
-    return known.includes(needle) || needle.includes(known);
-  });
-};
-
 export interface TransformerInfo {
   action: string;
   title: string;

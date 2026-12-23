@@ -63,11 +63,7 @@ const ListControlledItem = ({
   );
 
   if (isTemplate) {
-    return (
-      <div className={clsx('plitzi-component__controlled-list-item', className)}>
-        {scopedRow}
-      </div>
-    );
+    return <div className={clsx('plitzi-component__controlled-list-item', className)}>{scopedRow}</div>;
   }
 
   return scopedRow;

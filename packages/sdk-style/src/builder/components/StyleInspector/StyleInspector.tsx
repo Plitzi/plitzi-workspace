@@ -49,9 +49,6 @@ export type StyleInspectorProps = {
   allowStyleState?: boolean;
   allowStyleVariant?: boolean;
   onChange?: (selector?: string) => void;
-  onVariantChange?: (variant?: string) => void; // @todo: pending to implement
-  onStateChange?: (state: StyleState) => void; // @todo: pending to implement
-  onRemoveVariant?: (variant: string) => void; // @todo: pending to implement
 };
 
 const StyleInspector = ({
@@ -67,8 +64,7 @@ const StyleInspector = ({
   allowStyleSelector = true,
   allowStyleState = true,
   allowStyleVariant = true,
-  onChange,
-  onRemoveVariant
+  onChange
 }: StyleInspectorProps) => {
   const [componentSubType, setComponentSubType] = useState<string | undefined>(undefined);
   const [styleSelector, setStyleSelector] = useState('base');
@@ -416,7 +412,6 @@ const StyleInspector = ({
 
   const handleRemoveStyleVariant = useCallback(
     (option: Exclude<Option, OptionGroup>) => {
-      onRemoveVariant?.(option.value);
       if (styleState) {
         setStyleState(undefined);
       }
@@ -435,7 +430,6 @@ const StyleInspector = ({
     [
       builderHandler,
       displayMode,
-      onRemoveVariant,
       selector?.componentType,
       selector?.name,
       styleSelector,

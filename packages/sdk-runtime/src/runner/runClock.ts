@@ -131,5 +131,3 @@ export const createRunClock = ({ now = Date.now }: { now?: () => number } = {}) 
     elapsedMs: (): number => now() - startedAt
   };
 };
-
-export type RunClock = ReturnType<typeof createRunClock>;

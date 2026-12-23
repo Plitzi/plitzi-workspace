@@ -77,7 +77,6 @@
     "prettier": "^3.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sass": "^1.108.2",
     "sass-embedded": "^1.108.2",
     "stylelint": "^18.0.0",
     "stylelint-order": "^8.1.3",

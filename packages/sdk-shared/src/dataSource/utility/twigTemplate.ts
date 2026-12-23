@@ -2,8 +2,6 @@ import { processTwig, processTwigValue } from '../../helpers/twigWrapper';
 
 import type { DataSourceUtility, DataSourceUtilityParamsValue, Element } from '../../types';
 
-export type TwigTemplateReturnMode = 'text' | 'value';
-
 /**
  * What a template hands the attribute: its rendered TEXT (the default — a label, a URL, a class name), or the VALUE
  * of its one expression (`value`).

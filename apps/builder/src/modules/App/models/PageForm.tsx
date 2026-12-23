@@ -16,7 +16,8 @@ export const pageFormSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/i, { message: 'Letters, numbers and hyphens' }),
   id: z.string().refine(isValidElementId, { message: 'Start with a letter, then letters, numbers and hyphens' }),
   pageFolder: z.string().optional(),
-  tenant: siteFieldSchema
+  tenant: siteFieldSchema,
+  from: z.string().optional()
 });
 
 /** What a person is asked: the page's id is the space's own, made from its name as the page is. */
@@ -29,6 +30,8 @@ export type PageFormProps = {
   slug?: string;
   pageFolder?: string;
   pageFolders?: PageFolder[];
+  /** The pages one can start as a copy of. */
+  pages?: readonly { id: string; name: string }[];
   /** The site it is made for, in a space that serves tenants: the section it is made from. */
   tenant?: PageTenant;
   servesBusinesses?: boolean;
@@ -41,13 +44,14 @@ const PageForm = ({
   slug = 'new-page',
   pageFolder = '',
   pageFolders,
+  pages = [],
   tenant,
   servesBusinesses = false,
   onClose,
   onSubmit
 }: PageFormProps) => {
   const form = useForm({
-    defaultValues: { name, slug, pageFolder, tenant: tenant ?? '' },
+    defaultValues: { name, slug, pageFolder, tenant: tenant ?? '', from: '' },
     config: { schema: pageAskedSchema }
   });
 
@@ -71,6 +75,15 @@ const PageForm = ({
       <Form.Body>
         <Form.Input name="name" onChange={handleChangeName} label="Name" size="sm" />
         <Form.Input name="slug" label="Address" placeholder="about-us" size="sm" />
+        {pages.length > 0 && (
+          <Form.Select name="from" label="Start from" placeholder="A blank page" size="sm">
+            {pages.map(page => (
+              <option key={page.id} value={page.id}>
+                A copy of {page.name}
+              </option>
+            ))}
+          </Form.Select>
+        )}
         <Form.Select name="pageFolder" label="Page folder" placeholder="None" size="sm">
           {pageFolders &&
             Object.values(pageFolders).map(({ id, name }) => (

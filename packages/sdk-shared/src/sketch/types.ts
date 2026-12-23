@@ -62,11 +62,6 @@ export type SketchLook = {
   opacity?: number;
 };
 
-/** How a layer places what it holds: where each is put (`free`), or itself — in a column, a row or a grid. */
-export const SKETCH_ARRANGEMENTS = ['free', 'column', 'row', 'grid'] as const;
-
-export type SketchArrangementMode = (typeof SKETCH_ARRANGEMENTS)[number];
-
 export const SKETCH_ALIGNS = ['start', 'center', 'end', 'stretch'] as const;
 
 export type SketchAlign = (typeof SKETCH_ALIGNS)[number];

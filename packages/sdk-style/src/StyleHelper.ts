@@ -8,40 +8,7 @@ import {
 } from '@plitzi/sdk-shared/style';
 import { styleVariablesToCss } from '@plitzi/sdk-variables';
 
-import type { DisplayMode, Style, TagType, StyleVariables } from '@plitzi/sdk-shared';
-
-export const selectorToString = (
-  tags?: { type: TagType; value: string }[],
-  filters: string[] = [],
-  includePrefix = true,
-  separator = ''
-) => {
-  if (!tags || tags.length === 0) {
-    return '';
-  }
-
-  let value = [];
-  value = tags
-    .filter(tag => filters.length === 0 || filters.includes(tag.type))
-    .map(tag => {
-      if (!includePrefix) {
-        return tag.value;
-      }
-
-      switch (tag.type) {
-        case 'class':
-          return `.${tag.value}`;
-        case 'element':
-          return tag.value;
-        case 'id':
-          return `#${tag.value}`;
-        default:
-          return '';
-      }
-    });
-
-  return value.join(separator);
-};
+import type { DisplayMode, Style, StyleVariables } from '@plitzi/sdk-shared';
 
 const defaultWidth: Record<string, string> = Object.fromEntries(
   DISPLAY_MODES.map(displayMode => [displayMode, displayModeWidthRem(displayMode)])

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TtlCache } from '@plitzi/sdk-kernel/cache';
 
 import { handleRsc, withPageLocation } from './handler';
-import { PluginManager } from '../../plugins/manager';
 
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers, SSRRscContext } from '@plitzi/sdk-kernel/types';
@@ -73,7 +72,7 @@ describe('handleRsc', () => {
       end: () => undefined
     };
     // The handler never reads its plugin manager: one with no plugins, as a page that loads none has.
-    await handleRsc(req, res, config, new PluginManager({}), cache);
+    await handleRsc(req, res, config, cache);
 
     return sent;
   };

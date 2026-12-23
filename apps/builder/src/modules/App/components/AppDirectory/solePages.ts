@@ -42,7 +42,3 @@ export const SOLE_PAGES: Readonly<Record<SolePageType, SolePage>> = {
     current: unavailablePageOf
   }
 };
-
-/** A page's name as the tree shows it, or its id when it has none. */
-export const nameOf = (page: Element, fallback: string): string =>
-  typeof page.attributes.name === 'string' && page.attributes.name !== '' ? page.attributes.name : fallback;

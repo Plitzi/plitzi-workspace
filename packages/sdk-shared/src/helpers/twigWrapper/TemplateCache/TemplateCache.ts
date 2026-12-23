@@ -13,23 +13,10 @@ export type CacheEntry = {
   nodesWithSource: readonly ASTNode[] | null;
 };
 
-export type CacheStats = {
-  hits: number;
-  misses: number;
-};
-
 const cache = new Map<string, CacheEntry>();
 // A site's templates, not a page's: one space can hold several hundred distinct ones (the platform's website, ~550),
 // and a cache smaller than the space evicts on every navigation what the next page parses again.
 const MAX_CACHE_SIZE = 1024;
-const stats: CacheStats = { hits: 0, misses: 0 };
-
-export const getCacheStats = (): CacheStats => ({ hits: stats.hits, misses: stats.misses });
-
-export const resetCacheStats = (): void => {
-  stats.hits = 0;
-  stats.misses = 0;
-};
 
 const classifyTokens = (tokens: readonly Token[]): { hasTags: boolean; allSimpleOrDotted: boolean } => {
   let hasTags = false;
@@ -95,11 +82,8 @@ const lexAndParse = (template: string): CacheEntry | null => {
 export const resolveTokens = (template: string): CacheEntry | null => {
   const cached = cache.get(template);
   if (cached) {
-    stats.hits++;
     return cached;
   }
-
-  stats.misses++;
 
   const entry = lexAndParse(template);
   if (!entry) {

@@ -1,4 +1,3 @@
-import type { CommentContext } from './types';
 import type { ChangeAuthor } from '../history/types';
 
 /**
@@ -75,9 +74,6 @@ export type ReviewVersionAsked = {
   status: 'open' | 'approved' | 'changes-requested' | 'rejected' | 'withdrawn';
   verdict?: 'approved' | 'changes-requested' | 'rejected';
 };
-
-/** A new thread a guest opens on an element of the page they are on. */
-export type ReviewThreadAsked = { token: string; elementId: string; context: CommentContext; body: string };
 
 /** The token of a review link, read off a page's address — none on a page opened without one. */
 export const reviewTokenOf = (search: string): string | undefined => {

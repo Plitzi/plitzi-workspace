@@ -25,6 +25,3 @@ export const SKETCH_LIMITS = {
 
 /** How many sketches a space holds and how many bytes of pictures they keep between them: the plan's. */
 export type SketchAllowance = { sketches: number; pictureBytes: number };
-
-/** What a space uses of its allowance. */
-export type SketchUsage = { sketches: number; pictureBytes: number };

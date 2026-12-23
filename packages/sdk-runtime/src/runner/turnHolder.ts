@@ -47,5 +47,3 @@ export const createTurnHolder = (turns: TurnSource) => {
     }
   };
 };
-
-export type TurnHolder = ReturnType<typeof createTurnHolder>;

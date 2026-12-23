@@ -23,7 +23,6 @@ export type SchemaVariableProps = {
   };
   onChange?: (name: string, value: Omit<TSchemaVariable, 'name'>) => void;
   onRemove: (name: string) => void;
-  onParentRefresh?: (identifier: string, segment: object) => void;
 };
 
 const SchemaVariable = ({

@@ -1,9 +1,7 @@
 import { pageAccessOf } from '@plitzi/sdk-shared/schema';
+import { nameOf } from '@pmodules/App/components/AppDirectory/sites';
 
 import type { Element } from '@plitzi/sdk-shared';
-
-const nameOf = (page: Element): string =>
-  typeof page.attributes.name === 'string' && page.attributes.name !== '' ? page.attributes.name : page.id;
 
 /**
  * The permissions the space's pages ask for (`access`), each with the pages that ask: what a role is most often made

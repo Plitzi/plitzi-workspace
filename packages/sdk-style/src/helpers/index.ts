@@ -4,7 +4,6 @@ import processCssTokens from './processCssTokens';
 import processSelector from './processSelector';
 
 export * from './calculateInheriting';
-export * from './formatCssFromSelector';
 export * from './generateStyleSelector';
 export * from './processCssTokens';
 export * from './processSelector';

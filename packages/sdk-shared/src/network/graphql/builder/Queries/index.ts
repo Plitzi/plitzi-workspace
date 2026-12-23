@@ -27,7 +27,6 @@ import SpaceInstructionsQuery from './Space/SpaceInstructionsQuery';
 import SpaceIntegrationsQuery from './Space/SpaceIntegrationsQuery';
 import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
-import SpaceLatestRevisionQuery from './Space/SpaceLatestRevisionQuery';
 import SpaceMaintenanceQuery from './Space/SpaceMaintenanceQuery';
 import SpacePageStatusQuery from './Space/SpacePageStatusQuery';
 import SpacePublishCheckQuery from './Space/SpacePublishCheckQuery';
@@ -84,7 +83,6 @@ import type { TSpaceInstructionsQuery } from './Space/SpaceInstructionsQuery';
 import type { TSpaceIntegrationsQuery } from './Space/SpaceIntegrationsQuery';
 import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
-import type { TSpaceLatestRevisionQuery } from './Space/SpaceLatestRevisionQuery';
 import type { TSpaceMaintenanceQuery } from './Space/SpaceMaintenanceQuery';
 import type { TSpacePageStatusQuery } from './Space/SpacePageStatusQuery';
 import type { TSpacePublishCheckQuery } from './Space/SpacePublishCheckQuery';
@@ -127,7 +125,6 @@ export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {
   Init: TInitQuery;
-  SpaceLatestRevision: TSpaceLatestRevisionQuery;
   SpaceQuota: TSpaceQuotaQuery;
   SpaceIssues: TSpaceIssuesQuery;
   SpaceTests: TSpaceTestsQuery;
@@ -186,7 +183,6 @@ export type BuilderQueriesMap = {
 
 const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   Init: InitQuery,
-  SpaceLatestRevision: SpaceLatestRevisionQuery,
   SpaceQuota: SpaceQuotaQuery,
   SpaceIssues: SpaceIssuesQuery,
   SpaceTests: SpaceTestsQuery,

@@ -6,7 +6,6 @@ import type { RealtimeStatus } from '../realtime/client';
 import type { ReactNode } from 'react';
 
 export type LogType = 'info' | 'warning' | 'danger' | 'success' | 'custom';
-export type LogCategory = 'navigation' | 'interactions' | 'store' | 'network' | 'actions' | 'realtime';
 
 export type LogNavigation = { category: 'navigation'; params: { status: NavigationStatus; elementId: string } };
 export type LogEventBridge = { category: 'eventBridge'; params: Record<string, unknown> };
@@ -96,14 +95,6 @@ export type LogRealtime = {
     | { event: 'refused'; topic: string; reason: string };
 };
 
-export type LogParams =
-  | LogNavigation['params']
-  | LogInteraction['params']
-  | LogEventBridge['params']
-  | LogStore['params']
-  | LogNetwork['params']
-  | LogAction['params']
-  | LogRealtime['params'];
 export type Log = { logType: LogType; message: ReactNode; time?: string } & (
   LogInteraction | LogNavigation | LogEventBridge | LogStore | LogNetwork | LogAction | LogRealtime
 );

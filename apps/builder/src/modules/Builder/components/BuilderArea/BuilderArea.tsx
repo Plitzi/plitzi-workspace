@@ -14,6 +14,7 @@ import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@p
 import { ownHtml } from '@plitzi/sdk-shared/security';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { fontLinkAssets, fontsToHead, fontUrlResolver, layoutGridCss } from '@plitzi/sdk-shared/style';
+import { SERVER_WINDOW } from '@plitzi/sdk-shared/style/react';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import { processCssTokens } from '@plitzi/sdk-style/helpers';
 import { schemaVariablesToCss } from '@plitzi/sdk-variables';
@@ -87,7 +88,6 @@ const BuilderArea = ({
 }: BuilderAreaProps) => {
   const [cache] = useBuilderStore('style.cache');
   const [fonts = NO_FONTS] = useBuilderStore('style.fonts');
-  // @todo: variables should be only related to styles
   const [variables] = useBuilderStore('runtime.sources.variables');
   const trackingContainerRef = useRef<HTMLDivElement | null>(null);
   const { assets } = use(PluginAssetsContext);
@@ -230,8 +230,7 @@ const BuilderArea = ({
       return window;
     }
 
-    // @todo: Hmm what to put here
-    return { innerWidth: 1440, innerHeight: 900 } as Window;
+    return SERVER_WINDOW;
   }, []);
 
   // A link to a section — `#plans`, or a page and its section — lands on it in the canvas while it is previewed: the

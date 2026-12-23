@@ -60,7 +60,6 @@ export const SchemaActions = {
   SCHEMA_ADD_ELEMENT: 'SCHEMA_ADD_ELEMENT',
   SCHEMA_REMOVE_ELEMENT: 'SCHEMA_REMOVE_ELEMENT',
   SCHEMA_MOVE_ELEMENT: 'SCHEMA_MOVE_ELEMENT',
-  SCHEMA_CLONE_ELEMENT: 'SCHEMA_CLONE_ELEMENT',
   SCHEMA_UPDATE_ELEMENT: 'SCHEMA_UPDATE_ELEMENT',
   SCHEMA_RENAME_ELEMENT: 'SCHEMA_RENAME_ELEMENT',
   SCHEMA_UPDATE_ELEMENTS: 'SCHEMA_UPDATE_ELEMENTS',
@@ -78,7 +77,7 @@ export type SchemaReducerActionsBase = ReducerActionOrigin;
 export type SchemaReducerActions = SchemaReducerActionsBase &
   (
     | { type: 'SCHEMA_UPDATE'; schema: Schema; step?: ChangeStep }
-    | { type: 'SCHEMA_ADD_PAGE'; page: Element }
+    | { type: 'SCHEMA_ADD_PAGE'; page: Element; initialItems?: Element[] }
     | { type: 'SCHEMA_HOME_PAGE'; pageId: string }
     | { type: 'SCHEMA_UPDATE_PAGE'; page: Element }
     | { type: 'SCHEMA_REMOVE_PAGE'; pageId: string }
@@ -107,13 +106,6 @@ export type SchemaReducerActions = SchemaReducerActionsBase &
         to: string;
         dropPosition: DropPosition;
       }
-    | {
-        type: 'SCHEMA_CLONE_ELEMENT';
-        to: string;
-        data: Element;
-        dropPosition: DropPosition;
-        initialItems: Record<string, Element>;
-      }
     | { type: 'SCHEMA_UPDATE_ELEMENT'; element: Element }
     | { type: 'SCHEMA_RENAME_ELEMENT'; elementId: string; id: string }
     | { type: 'SCHEMA_UPDATE_ELEMENTS'; elements: Element[] }
@@ -138,10 +130,11 @@ const SchemaReducer = (state: Schema, action: SchemaReducerActions) => {
       return { ...state, ...action.schema };
 
     case SchemaActions.SCHEMA_ADD_PAGE: {
-      const { page } = action;
+      const { page, initialItems = [] } = action;
 
       return produce(state, draft => {
-        set(draft, 'flat', { ...draft.flat, [page.id]: page });
+        const added = Object.fromEntries([page, ...initialItems].map(element => [element.id, element]));
+        set(draft, 'flat', { ...draft.flat, ...added });
         draft.pages.push(page.id);
       });
     }
@@ -305,14 +298,6 @@ const SchemaReducer = (state: Schema, action: SchemaReducerActions) => {
         if (map && Object.hasOwn(map.flat, to)) {
           map.moveElement(from, to, elementId, dropPosition);
         }
-      });
-    }
-
-    case SchemaActions.SCHEMA_CLONE_ELEMENT: {
-      const { to, data, dropPosition, initialItems } = action;
-
-      return produce(state, draft => {
-        flatMapOf(draft, to)?.addElement(data, to, dropPosition, initialItems);
       });
     }
 

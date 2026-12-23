@@ -90,15 +90,14 @@ export default tsEslint.config(
       // together. A project's own files are held to the same idea by `plitzi lint` (`file-too-long`, `MAX_LINES`).
       'max-lines': ['error', { max: 600, skipBlankLines: true, skipComments: true }],
       curly: 'error',
-      // indent: ['warn', 2],
       'linebreak-style': ['error', 'unix'],
       'prefer-const': ['error', { destructuring: 'any', ignoreReadBeforeAssign: false }],
-      // semi: ['warn', 'never'],
       'react/jsx-key': ['warn', { checkFragmentShorthand: true }],
-      'react-hooks/refs': 'off', // @todo: review later
-      'react-hooks/immutability': 'off', // @todo: review later
-      'react-hooks/set-state-in-effect': 'off', // @todo: review later
-      'react-hooks/preserve-manual-memoization': 'off', // @todo: review later
+      // The React Compiler's own checks: nothing here is compiled by it, so what it could not optimise costs nothing.
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
       // sdk-elements' memos that the page server, which draws once, makes as values (`Element/hooks/drawnMemo.ts`).
       'react-hooks/exhaustive-deps': ['warn', { additionalHooks: '(useDrawnMemo|useDrawnCallback)' }],
       'prettier/prettier': ['warn', { trailingComma: 'none' }],

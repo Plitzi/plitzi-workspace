@@ -14,6 +14,7 @@ import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@p
 import { MOTION_SEEN_CSS } from '@plitzi/sdk-shared/schema';
 import { ownHtml } from '@plitzi/sdk-shared/security';
 import { useBuilderStore, useRenderOverride } from '@plitzi/sdk-shared/store';
+import { SERVER_WINDOW } from '@plitzi/sdk-shared/style/react';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import { processCssTokens } from '@plitzi/sdk-style/helpers';
 import { schemaVariablesToCss } from '@plitzi/sdk-variables';
@@ -70,8 +71,7 @@ const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: Bu
       return window;
     }
 
-    // @todo: Hmm what to put here
-    return { innerWidth: 1440, innerHeight: 900 } as Window;
+    return SERVER_WINDOW;
   }, []);
 
   const plitziContextValue = useMemo(

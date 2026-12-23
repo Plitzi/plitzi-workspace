@@ -217,13 +217,10 @@ class FlatMap {
    * worked because an id was 24 improbable hex characters, and with an id that reads like `hero` it would rewrite
    * the word inside labels, prose, class names and content. References pointing OUT of the subtree are left alone,
    * so a copy keeps reading the data source it was cloned next to.
+   *
+   * @param rootName - What the copy itself is called, when it is asked for by name rather than after its original.
    */
-  cloneElements = (
-    elementId: Element['id'],
-    parentId: Element['id'] = '',
-    rootId: Element['id'] = '',
-    excludeRoot = false
-  ) => {
+  cloneElements = (elementId: Element['id'], parentId: Element['id'] = '', rootName?: Element['id']) => {
     const result: { acum: Record<Element['id'], Element>; item?: Element } = { acum: {}, item: undefined };
     const mapIds: Record<Element['id'], Element['id']> = {};
 
@@ -234,7 +231,12 @@ class FlatMap {
 
     const ids = [elementId, ...descendants(this.flat, elementId)];
     const taken = takenIds(this.flat);
-    for (const id of ids) {
+    if (rootName !== undefined) {
+      taken.add(rootName);
+      mapIds[elementId] = rootName;
+    }
+
+    for (const id of rootName === undefined ? ids : ids.slice(1)) {
       // Derived from the name being copied, not minted from the type: a copy of `hero` is `hero-2`, which still
       // says what it is.
       const copyId = uniqueElementId(id, candidate => taken.has(candidate) || this.takenElsewhere(candidate));
@@ -246,21 +248,12 @@ class FlatMap {
     // `repointIds` rewrites bindings, params and items in place.
     const acum: Record<Element['id'], Element> = {};
     for (const id of ids) {
-      const copy = structuredClone(this.flat[id]);
-      if (rootId) {
-        copy.definition.rootId = rootId;
-      }
-
-      acum[id] = copy;
+      acum[id] = structuredClone(this.flat[id]);
     }
 
     repointIds(acum, mapIds);
     result.acum = acum;
     result.item = acum[mapIds[elementId]];
-
-    if (excludeRoot) {
-      Reflect.deleteProperty(result.acum, mapIds[elementId]);
-    }
 
     // Dropped onto an element that holds no children, the copy goes beside it instead.
     const parentElement = this.flat[parentId] as Element | undefined;
@@ -273,6 +266,29 @@ class FlatMap {
     }
 
     return result;
+  };
+
+  /**
+   * A page like another, under a name of its own: what it holds, its look, its layout and its flows. What says which
+   * page it is stays behind — being the home, and the title and description it is found by.
+   */
+  copyPage = (from: Element['id'], page: Pick<Element, 'id' | 'attributes'>) => {
+    if ((this.flat[from] as Element | undefined)?.definition.type !== 'page') {
+      return undefined;
+    }
+
+    const { acum, item } = this.cloneElements(from, '', page.id);
+    if (!item) {
+      return undefined;
+    }
+
+    const { [page.id]: _page, ...elements } = acum;
+    const { seoPageTitle: _title, seoPageDescription: _description, tenant: _tenant, ...attributes } = item.attributes;
+
+    return {
+      page: { ...item, attributes: { ...attributes, ...page.attributes, default: false } },
+      elements: Object.values(elements)
+    };
   };
 
   removeElement = (elementId: Element['id'], removePage = false) => {
@@ -483,13 +499,8 @@ class FlatMap {
     dropPosition: DropPosition = 'inside'
   ) => this.getInstance({ flat }).moveElement(from, to, elementId, dropPosition);
 
-  static cloneElements = (
-    flat: Schema['flat'],
-    elementId: Element['id'],
-    parentId: Element['id'] = '',
-    rootId: Element['id'] = '',
-    excludeRoot = false
-  ) => this.getInstance({ flat }).cloneElements(elementId, parentId, rootId, excludeRoot);
+  static cloneElements = (flat: Schema['flat'], elementId: Element['id'], parentId: Element['id'] = '') =>
+    this.getInstance({ flat }).cloneElements(elementId, parentId);
 
   static removeElement = (flat: Schema['flat'], elementId: Element['id'], removePage = false) =>
     this.getInstance({ flat }).removeElement(elementId, removePage);

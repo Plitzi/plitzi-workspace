@@ -6,7 +6,8 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { attributesAsType } from '@plitzi/sdk-shared/navigation';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
 
-import { nameOf, SOLE_PAGES } from './solePages';
+import { nameOf } from './sites';
+import { SOLE_PAGES } from './solePages';
 
 import type { SolePageType } from './solePages';
 import type { Element } from '@plitzi/sdk-shared';
@@ -34,7 +35,7 @@ export const useSetSolePage = (
       const sole = SOLE_PAGES[type];
       const previous = sole.current(schema, id);
       const previousPage = previous === undefined ? undefined : schema.flat[previous];
-      const name = nameOf(page, id);
+      const name = nameOf(page);
       const response = await showDialog(
         <Modal.Header>
           <h4>{`Use as ${sole.name}`}</h4>
@@ -46,8 +47,7 @@ export const useSetSolePage = (
             ))}
             {previousPage && (
               <p>
-                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the {sole.name} until now, becomes an ordinary
-                page again.
+                &ldquo;{nameOf(previousPage)}&rdquo;, the {sole.name} until now, becomes an ordinary page again.
               </p>
             )}
           </div>
@@ -73,7 +73,7 @@ export const useSetSolePage = (
       });
       addToast(
         previousPage
-          ? `"${name}" is the ${sole.name}; "${nameOf(previousPage, previous ?? '')}" is now an ordinary page`
+          ? `"${name}" is the ${sole.name}; "${nameOf(previousPage)}" is now an ordinary page`
           : `"${name}" is the ${sole.name}`,
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );

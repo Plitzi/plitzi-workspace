@@ -1,6 +1,7 @@
 import type { Element } from '../../../../../../types';
 
-export type TSpaceAddPageMutation = Element;
+/** The page, and what it holds when it was made as a copy of another. */
+export type TSpaceAddPageMutation = Element & { initialItems?: Element[] | null };
 
 const SpaceAddPageMutation = /* GraphQL */ `
   mutation SpaceAddPageMutation(
@@ -11,6 +12,7 @@ const SpaceAddPageMutation = /* GraphQL */ `
     $id: String!
     $pageFolder: String
     $tenant: String
+    $from: String
   ) {
     SpaceAddPage(
       environment: $environment
@@ -20,10 +22,12 @@ const SpaceAddPageMutation = /* GraphQL */ `
       id: $id
       pageFolder: $pageFolder
       tenant: $tenant
+      from: $from
     ) {
       id
       definition
       attributes
+      initialItems
     }
   }
 `;

@@ -89,19 +89,6 @@ export const siteMarkOf = (
   return own === section ? undefined : own;
 };
 
-/** The page a site opens on: its home, else its first page — nothing for a site with no page of its own. */
-export const homeOfSite = (
-  flat: Readonly<Record<string, Element>>,
-  pageFolders: readonly PageFolder[],
-  tenant: PageTenant
-): string | undefined => {
-  const own = Object.values(flat).filter(
-    element => element.definition.type === 'page' && pageAudienceOf(element.attributes, pageFolders) === tenant
-  );
-
-  return (own.find(page => page.attributes.default === true) ?? own.at(0))?.id;
-};
-
 /** A page's or a layout's name, as the panel lists it. */
 export const nameOf = (element: Element): string => {
   const { name } = element.attributes;

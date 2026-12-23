@@ -10,7 +10,8 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
 import RowAction from '@pmodules/App/components/RowAction';
 
-import { nameOf, SOLE_PAGES } from './solePages';
+import { nameOf } from './sites';
+import { SOLE_PAGES } from './solePages';
 import { useSetSolePage } from './useSetSolePage';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -110,7 +111,7 @@ const ItemActions = ({
       const previousAttributes =
         previous === undefined ? undefined : attributesAsType({ flat, pages }, previous, 'page');
       const previousSlug = typeof previousAttributes?.slug === 'string' ? previousAttributes.slug : undefined;
-      const name = nameOf(page, id);
+      const name = nameOf(page);
       const response = await showDialog(
         <Modal.Header>
           <h4>Use as 404 page</h4>
@@ -123,7 +124,7 @@ const ItemActions = ({
             </p>
             {previousPage && (
               <p>
-                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the current 404 page, will be at &ldquo;
+                &ldquo;{nameOf(previousPage)}&rdquo;, the current 404 page, will be at &ldquo;
                 {previousSlug}&rdquo;.
               </p>
             )}
@@ -148,7 +149,7 @@ const ItemActions = ({
       });
       addToast(
         previousPage
-          ? `"${name}" is the 404 page ${place}; "${nameOf(previousPage, previous ?? '')}" is at "${String(previousSlug)}" now`
+          ? `"${name}" is the 404 page ${place}; "${nameOf(previousPage)}" is at "${String(previousSlug)}" now`
           : `"${name}" is the 404 page ${place}`,
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );

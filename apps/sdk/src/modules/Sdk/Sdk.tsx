@@ -16,6 +16,7 @@ import {
   RUNTIME_CSS_LAYER,
   STYLE_SHEET_ID
 } from '@plitzi/sdk-shared/style';
+import { SERVER_WINDOW } from '@plitzi/sdk-shared/style/react';
 import { processCssTokens } from '@plitzi/sdk-style/helpers';
 import { schemaVariablesToCss } from '@plitzi/sdk-variables';
 
@@ -140,8 +141,7 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
       return window;
     }
 
-    // @todo: Hmm what to put here
-    return { innerWidth: 1440, innerHeight: 900 } as Window;
+    return SERVER_WINDOW;
   }, [iframeRef]);
 
   /**

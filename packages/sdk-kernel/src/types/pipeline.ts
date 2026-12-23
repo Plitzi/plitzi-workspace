@@ -131,8 +131,6 @@ export type SSRTemplateProps = {
    * puts it in the head, where it is applied from the page's first frame.
    */
   styleSheetPath?: string;
-  builderJsPath?: string;
-  builderCssPath?: string;
   plugins?: PluginEntry[];
   react?: string;
   reactJsx?: string;

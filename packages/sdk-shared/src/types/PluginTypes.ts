@@ -35,9 +35,8 @@ export type PluginSchema = {
 export type ManifestAsset = {
   integrity?: string;
   src?: string;
-  srcPath?: string;
   url?: string;
-  type: 'style' | 'script'; // @todo: Asset['type'];
+  type: 'style' | 'script';
   isMain?: boolean;
 };
 

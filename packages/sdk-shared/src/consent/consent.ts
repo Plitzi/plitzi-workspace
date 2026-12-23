@@ -63,9 +63,6 @@ const CHOICE_CODES: Record<ConsentChoice, string> = { all: 'a', necessary: 'n', 
 
 const CATEGORY_CODES: Record<OptionalConsentCategory, string> = { preferences: 'p', analytics: 's', marketing: 'm' };
 
-export const isConsentCategory = (value: unknown): value is ConsentCategory =>
-  CONSENT_CATEGORIES.some(category => category === value);
-
 export const isOptionalConsentCategory = (value: unknown): value is OptionalConsentCategory =>
   OPTIONAL_CONSENT_CATEGORIES.some(category => category === value);
 

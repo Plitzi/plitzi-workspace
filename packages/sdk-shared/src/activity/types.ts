@@ -178,15 +178,6 @@ export type ReviewActivity = {
 export type SketchEvent =
   'sketch-made' | 'sketch-deleted' | 'page-made' | 'page-changed' | 'page-converted' | 'page-deleted';
 
-export const SKETCH_EVENTS: readonly SketchEvent[] = [
-  'sketch-made',
-  'sketch-deleted',
-  'page-made',
-  'page-changed',
-  'page-converted',
-  'page-deleted'
-];
-
 export type SketchActivity = {
   kind: 'sketch';
   at: number;

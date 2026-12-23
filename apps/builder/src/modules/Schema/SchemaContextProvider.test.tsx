@@ -52,9 +52,10 @@ const platform = () => {
 
     if (mutation === 'SpaceAddPage') {
       const page = pageOf(id);
-      queueMicrotask(() => tell(by, 'SPACE_ADD_PAGE', { page }));
+      const initialItems = 'from' in variables ? [{ ...pageOf(`${id}-hero`) }] : undefined;
+      queueMicrotask(() => tell(by, 'SPACE_ADD_PAGE', { page, initialItems }));
 
-      return Promise.resolve({ success: true, result: page });
+      return Promise.resolve({ success: true, result: { ...page, initialItems } });
     }
 
     return Promise.resolve({ success: true });
@@ -163,6 +164,17 @@ describe('two builders on one space', () => {
     expect(space.writes).toEqual([{ by: 'ana', mutation: 'SpaceAddPage' }]);
     expect(luis.schema().pages).toEqual(['home', 'added-1']);
     expect(luis.schema().flat['added-1']).toEqual(ana.schema().flat['added-1']);
+  });
+
+  it('adds a page made as a copy with what it holds, in both', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+
+    await ana.emit('schemaAddPage', { name: 'About', slug: 'about', from: 'home' });
+
+    expect(luis.schema().pages).toEqual(['home', 'added-1']);
+    expect(Object.keys(luis.schema().flat)).toEqual(['home', 'added-1', 'added-1-hero']);
+    expect(luis.schema().flat).toEqual(ana.schema().flat);
+    expect(ana.schema().flat['added-1']).not.toHaveProperty('initialItems');
   });
 });
 

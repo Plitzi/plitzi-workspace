@@ -191,12 +191,6 @@ export default defineConfig(({ mode, command }) => {
     ],
     resolve: {
       conditions: testConditions(defaultClientConditions),
-      alias: {
-        //     '@icons': resolve(__dirname, './src/icons'),
-        //     '@components': path.resolve(__dirname, './src/components'),
-        //     '@hooks': path.resolve(__dirname, './src/hooks'),
-        //     '@': resolve(__dirname, './src'),
-      },
       extensions: ['.js', '.ts', '.tsx', '.mjs'],
       // `@plitzi/nexus` and `@plitzi/plitzi-ui` may be linked through portals, each carrying its own node_modules. React and
       // CodeMirror check identity (a hook's dispatcher, an extension's `instanceof`), so a second copy breaks them: one each.
@@ -219,9 +213,8 @@ export default defineConfig(({ mode, command }) => {
       resolve: { conditions: testConditions(defaultServerConditions) }
     },
     build: {
-      // outDir: 'dist/src',
       lib: {
-        entry: Object.values(getEntries()) // ['./src/index.ts'] // , './src/network/index.ts', './src/network/graphql/index.ts'
+        entry: Object.values(getEntries())
       },
       rollupOptions: {
         treeshake: false,

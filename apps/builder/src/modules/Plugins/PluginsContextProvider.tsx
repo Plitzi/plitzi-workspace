@@ -1,15 +1,20 @@
-import { get, set, omit, isEmpty, cloneDeep } from '@plitzi/plitzi-ui/helpers';
+import { get, set, omit, cloneDeep } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useEffect, useMemo, useRef, useState, useReducer } from 'react';
 
 import { getStyle, pluginParseDefinition, getLocalCustomStyle } from '@plitzi/sdk-plugins';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
-import { ElementRegistryContext, PluginAssetsContext, PluginsContext } from '@plitzi/sdk-shared/plugins/react';
+import {
+  ElementRegistryContext,
+  PluginAssetsContext,
+  PluginsContext,
+  useCustomAssets
+} from '@plitzi/sdk-shared/plugins/react';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import PluginsReducer from './PluginsReducer';
 
-import type { ComponentDefinition, Asset, PluginRaw } from '@plitzi/sdk-shared';
+import type { ComponentDefinition, PluginRaw } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
 export type PluginsContextProviderProps = {
@@ -27,7 +32,7 @@ const PluginsContextProvider = ({ children, plugins: pluginsProp }: PluginsConte
     return internalData.plugins;
   }, [internalData.plugins, pluginsProp]);
   const [plugins, dispatchPlugins] = useReducer(PluginsReducer, pluginsPropMemo);
-  const [temporalCustomStyles, setTemporalCustomStyles] = useState<Record<string, Asset>>({});
+  const { customAssets, registerCustomAssets, unregisterCustomAssets } = useCustomAssets();
   const { mutate, subscriptionManager } = useBuilderNetwork();
   const { components, registerDefinition, unregisterDefinition, unregister } = use(ComponentContext);
 
@@ -221,43 +226,13 @@ const PluginsContextProvider = ({ children, plugins: pluginsProp }: PluginsConte
     [mutate, applyRemoved]
   );
 
-  const registerCustomAssets = useCallback((assets: Asset[] = []) => {
-    const assetsProcessed = assets.reduce<Record<string, Asset>>((acum, asset) => {
-      let url = '';
-      if (asset.type === 'script') {
-        url = asset.params.src;
-      } else {
-        url = asset.params.href;
-      }
-
-      if (!url) {
-        return acum;
-      }
-
-      url = btoa(url);
-
-      return { ...acum, [url]: { ...asset, key: url } };
-    }, {});
-
-    if (Object.keys(assetsProcessed).length === 0) {
-      return;
-    }
-
-    setTemporalCustomStyles(state => ({ ...state, ...assetsProcessed }));
-  }, []);
-
-  const unregisterCustomAssets = useCallback((assets: string[] = []) => {
-    const keys = assets.filter(asset => !isEmpty(asset)).map(asset => btoa(asset));
-    setTemporalCustomStyles(state => omit(state, keys));
-  }, []);
-
   // The host's own plugins' stylesheets, read from the registry (`components.current`) — the box is a new one whenever
   // the host's plugins change, which is when these do.
   const pluginCustomStyleAssets = useMemo(() => getLocalCustomStyle(components.current), [components]);
 
   const assetsState = useMemo(
-    () => ({ ...pluginStyleAssets, ...pluginCustomStyleAssets, ...temporalCustomStyles }),
-    [pluginStyleAssets, pluginCustomStyleAssets, temporalCustomStyles]
+    () => ({ ...pluginStyleAssets, ...pluginCustomStyleAssets, ...customAssets }),
+    [pluginStyleAssets, pluginCustomStyleAssets, customAssets]
   );
 
   const pluginSettingsStyles = useMemo(() => {

@@ -147,29 +147,6 @@ class EventBridge<T = unknown> {
     return results;
   }
 
-  async emitWithResponse(module: EventBridgeModule, event: EventBridgeEvent, ...data: T[]) {
-    if (!this.has(module, event)) {
-      return undefined;
-    }
-
-    const events = this.get(module, event);
-    if (!events) {
-      return undefined;
-    }
-
-    const answers: Awaited<T>[] = await Promise.all(
-      events
-        .filter(eventItem => !eventItem.filter || eventItem.filter(...data))
-        .map(eventItem => eventItem.callback(...data))
-    );
-
-    if (answers.length === 1) {
-      return answers[0];
-    }
-
-    return answers;
-  }
-
   once(
     module: EventBridgeModule,
     event: EventBridgeEvent,
@@ -222,10 +199,6 @@ class EventBridge<T = unknown> {
     }
 
     return Object.keys(this.events[module]);
-  }
-
-  getModuleEventsCount(module: EventBridgeModule) {
-    return this.getModuleEventsNames(module).length;
   }
 
   // Others

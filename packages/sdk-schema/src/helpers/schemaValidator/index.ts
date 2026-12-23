@@ -59,17 +59,3 @@ const validate = (schema: Schema, options?: SchemaValidationOptions): SchemaVali
 export const validateSchema = (schema: Schema, options?: SchemaValidationOptions): SchemaValidationResult => {
   return validate(schema, options);
 };
-
-// Convenience function: throws if schema is invalid
-export const assertSchemaValid = (schema: Schema, options?: SchemaValidationOptions, context?: string): void => {
-  const result = validateSchema(schema, options);
-  if (!result.valid) {
-    const message = `Invalid schema${context ? ` (${context})` : ''}: ${result.errors.map(e => e.message).join('; ')}`;
-    throw new Error(message);
-  }
-};
-
-// Convenience function: returns true if schema is valid
-export const isSchemaValid = (schema: Schema, options?: SchemaValidationOptions): boolean => {
-  return validateSchema(schema, options).valid;
-};

@@ -29,8 +29,6 @@ export const registerAuthProvider = <U = Record<string, unknown>>(
   providers.set(name, factory as AuthProviderFactory);
 };
 
-export const getAuthProviderNames = (): string[] => [...providers.keys()];
-
 /**
  * Holds the provider a space selected and forwards to it. Its reason for existing is that the provider is chosen at
  * runtime from the schema: everything above this line talks to one object whether the space authenticates against

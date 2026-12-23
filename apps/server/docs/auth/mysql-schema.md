@@ -22,8 +22,8 @@ Authorization is small. It is these three lookups, and nothing else touches a da
 | `findMembership(userId, spaceId)` | What may this account do *inside* that space? |
 
 The `/auth` flows add the account half — sign in, sign up, renew, reset, verify — which is
-[`AccountAdapters`](../../src/core/auth/api.ts). The space-credential lifecycle adds
-[`SpaceTokenAdapters`](../../src/core/auth/spaceTokens.ts).
+[`AccountAdapters`](../../../../packages/sdk-kernel/src/identity/accounts.ts). The space-credential lifecycle adds
+[`SpaceTokenAdapters`](../../../../packages/sdk-kernel/src/identity/spaceTokens.ts).
 
 ## The tables
 
@@ -336,5 +336,5 @@ Spread them on top: `adapters: { ...store.authAdapters, sendMail }`.
 
 - A working deployment on these tables: [`examples/self-hosting/04-mysql`](../../../../examples/self-hosting/04-mysql).
 - The same pages over a store you wrote: [`examples/self-hosting/03-sessions`](../../../../examples/self-hosting/03-sessions).
-- The adapter types themselves: [`src/core/auth/api.ts`](../../src/core/auth/api.ts) and
-  [`src/core/auth/identity.ts`](../../src/core/auth/identity.ts).
+- The adapter types themselves: [`accounts.ts`](../../../../packages/sdk-kernel/src/identity/accounts.ts), [`identity.ts`](../../../../packages/sdk-kernel/src/identity/identity.ts) and
+  [`spaceTokens.ts`](../../../../packages/sdk-kernel/src/identity/spaceTokens.ts), of `@plitzi/sdk-kernel`.

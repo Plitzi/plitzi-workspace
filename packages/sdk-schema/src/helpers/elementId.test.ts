@@ -433,3 +433,54 @@ describe('FlatMap.cloneElements', () => {
     expect(flat.hero.definition.items).toEqual(['cta']);
   });
 });
+
+describe('a page made as a copy of another', () => {
+  const page = (id: string, extra: Partial<Element['attributes']> = {}): Element => ({
+    id,
+    attributes: { name: 'Home', slug: '', default: true, layout: 'main', seoPageTitle: 'Our café', ...extra },
+    definition: { type: 'page', label: 'Page', rootId: id, items: ['hero'], styleSelectors: { base: 'warm' } }
+  });
+  const flat = () => ({
+    home: page('home'),
+    hero: {
+      id: 'hero',
+      attributes: {},
+      definition: {
+        type: 'container',
+        label: 'Hero',
+        parentId: 'home',
+        rootId: 'home',
+        items: [],
+        styleSelectors: { base: 'big' }
+      }
+    } satisfies Element
+  });
+
+  it('takes the name asked for, and gives what it holds names no element answers to', () => {
+    // Asked for with the very name the copy of `hero` would have been given.
+    const copy = new FlatMap({ flat: flat() }).copyPage('home', {
+      id: 'hero-2',
+      attributes: { name: 'Menu', slug: 'menu' }
+    });
+
+    expect(copy?.page).toMatchObject({ id: 'hero-2', definition: { rootId: 'hero-2', items: ['hero-3'] } });
+    expect(copy?.elements).toHaveLength(1);
+    expect(copy?.elements[0]).toMatchObject({ id: 'hero-3', definition: { parentId: 'hero-2', rootId: 'hero-2' } });
+  });
+
+  it('keeps its look and its layout, never being the home nor what it is found by', () => {
+    const source = flat();
+    const copy = new FlatMap({ flat: source }).copyPage('home', {
+      id: 'menu',
+      attributes: { name: 'Menu', slug: 'menu' }
+    });
+
+    expect(copy?.page.attributes).toEqual({ name: 'Menu', slug: 'menu', default: false, layout: 'main' });
+    expect(copy?.page.definition.styleSelectors).toEqual({ base: 'warm' });
+    expect(source).toEqual(flat());
+  });
+
+  it('copies pages alone', () => {
+    expect(new FlatMap({ flat: flat() }).copyPage('hero', { id: 'menu', attributes: {} })).toBeUndefined();
+  });
+});

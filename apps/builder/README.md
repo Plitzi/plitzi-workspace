@@ -1,3 +1,4 @@
-# plitzi-builder
+# @plitzi/plitzi-builder
 
-to be able to link plitzi-sdk with yarn 3 do `yarn link ../plitzi-sdk -r` and to unlink `yarn unlink ../plitzi-sdk`
+The visual builder of a Plitzi space: the canvas, its panels and what they write. `yarn start` serves it from its sources;
+how it is built, tested and tried against a running platform is in [`docs/en/development.md`](../../docs/en/development.md).

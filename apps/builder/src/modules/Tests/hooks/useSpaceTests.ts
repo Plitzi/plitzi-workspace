@@ -12,7 +12,8 @@ import type { TSpaceRunE2eTestsMutation, TSpaceTests } from '@plitzi/sdk-shared/
 
 /**
  * The space's tests as the saved document keeps them, and how they stand against it — what a snapshot would meet. Asked
- * again each time the save queue drains, as the issues are: an edit of the space is what makes a test pass or fail.
+ * again each time the save queue drains, as the issues are: an edit of the space is what makes a test pass or fail — and
+ * when somebody else saves the tests: the list is stored whole, and one saved from an old list would drop theirs.
  * `save` stores the list whole and answers how it stands, or what was wrong with it.
  */
 export type SpaceTestsState = {
@@ -25,7 +26,7 @@ export type SpaceTestsState = {
 
 const useSpaceTests = (): SpaceTestsState => {
   const processing = use(QueueStatusContext);
-  const { mutate: mutateNetwork } = useBuilderNetwork();
+  const { mutate: mutateNetwork, subscriptionManager } = useBuilderNetwork();
   const { data, isLoading, mutate } = useGraphQL('SpaceTests', undefined, TESTS_VARIABLES, {
     revalidateOnFocus: false
   });
@@ -43,6 +44,11 @@ const useSpaceTests = (): SpaceTestsState => {
 
     wasProcessing.current = processing;
   }, [processing, mutate]);
+
+  useEffect(
+    () => subscriptionManager.subscribe('SPACE_UPDATE_TESTS', () => void mutate()),
+    [mutate, subscriptionManager]
+  );
 
   const store = useSaveSpaceTests();
   const save = useCallback(

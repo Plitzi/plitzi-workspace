@@ -62,7 +62,6 @@ import SpaceBranchRemoveMutation from './Space/SpaceBranchRemoveMutation';
 import SpaceBranchUpdateMutation from './Space/SpaceBranchUpdateMutation';
 import SpaceCancelDeployMutation from './Space/SpaceCancelDeployMutation';
 import SpaceCancelScheduledPublishMutation from './Space/SpaceCancelScheduledPublishMutation';
-import SpaceCloneElementMutation from './Space/SpaceCloneElementMutation';
 import SpaceCommentApproveMutation from './Space/SpaceCommentApproveMutation';
 import SpaceCommentAssignMutation from './Space/SpaceCommentAssignMutation';
 import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
@@ -283,7 +282,6 @@ export type BuilderMutationsMap = {
   SpaceUpdateElements: unknown;
   SpaceRemoveElement: unknown;
   SpaceMoveElement: unknown;
-  SpaceCloneElement: unknown;
   SpaceAddComponent: TSpaceAddComponentMutation;
   SpaceUpdateComponent: TSpaceUpdateComponentMutation;
   SpaceRemoveComponent: TSpaceRemoveComponentMutation;
@@ -438,7 +436,6 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceUpdateElements: SpaceUpdateElementsMutation,
   SpaceRemoveElement: SpaceRemoveElementMutation,
   SpaceMoveElement: SpaceMoveElementMutation,
-  SpaceCloneElement: SpaceCloneElementMutation,
   SpaceAddComponent: SpaceAddComponentMutation,
   SpaceUpdateComponent: SpaceUpdateComponentMutation,
   SpaceRemoveComponent: SpaceRemoveComponentMutation,

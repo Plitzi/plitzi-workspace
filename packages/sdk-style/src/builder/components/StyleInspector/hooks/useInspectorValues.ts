@@ -14,7 +14,6 @@ export type UseInspectorValuesProps<TAsValue extends boolean> = {
   keys?: StyleCategory[];
   skipContext?: boolean;
   context?: StyleInspectorContextValue;
-  skipValidations?: boolean;
   asValue?: TAsValue;
   defaultValues?: Partial<Record<StyleCategory, StyleValue>>;
   strictMode?: boolean;

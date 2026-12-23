@@ -30,6 +30,12 @@
 - **An open dropdown keeps the page's text**: its menu is drawn at the root of the space, above everything, and took the
   browser's font there — a menu in Times on a page in another. It has the font, size and colour of where it is written.
 
+- **Removed, as nothing used them**: from `@plitzi/sdk-shared` `hexToRGB`, `isRefusalCode`, `isStyleCondition`,
+  `isConsentCategory`, `SKETCH_EVENTS`, `getCacheStats` and the `SpaceCloneElement` operation with its event (a clone is
+  an added element); from `@plitzi/sdk-schema` `assertSchemaValid` and `isSchemaValid` (`validateSchema` answers both);
+  from `@plitzi/sdk-style` `selectorToString` and `cssToSelectors`; from `@plitzi/sdk-authoring` `getTransformer` and
+  `suggestTransformer`; `emitWithResponse` of the event bridge.
+
 ## Server
 
 - **A page with no title of its own is called by its name and the site's** — `Menu — Café Lumen`, the home by the
@@ -141,6 +147,11 @@
 
 ## Builder
 
+- **A new page starts as a copy of one you have**: _New page_ asks what to start from — a blank page, or a copy of any
+  of the space's, with its sections, look and data. Its title and description for search are left to be written, and
+  everybody with the space open sees it at once.
+- **Tests somebody else saves are read at once**: the list is stored whole, so one saved from an old list dropped theirs.
+- **The header says _Save version_** at every width it has room for, and is the icon with that name below.
 - **A list's items are written in its settings**: a menu's dishes, a team's people — each one opened, changed, added,
   copied, put in order or removed there, with the fields its row shows. They were in the space and nowhere in the
   builder. An element whose words come from data says which, and one inside a row leads to the items.
