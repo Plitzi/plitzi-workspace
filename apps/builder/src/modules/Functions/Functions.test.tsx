@@ -22,8 +22,20 @@ const install = vi.fn<() => Promise<FunctionsSaveResult>>();
 const remove = vi.fn();
 let draft: FunctionsDraft | undefined;
 
+// Each test is another space: what one leaves unsaved is kept for its own.
+const space = vi.hoisted(() => ({ number: 0 }));
+vi.mock('@pmodules/FileTree/useKeptKey', () => ({ default: () => `space-${String(space.number)}` }));
 vi.mock('./useFunctions', () => ({
-  default: () => ({ draft, error: '', isLoading: false, save, install, remove, tryTask })
+  default: () => ({
+    draft,
+    failed: false,
+    isLoading: false,
+    refresh: () => Promise.resolve(),
+    save,
+    install,
+    remove,
+    tryTask
+  })
 }));
 
 // The space's runs of the job the inspector shows, and the controls it sends — the queue's answers are `SpaceJobs`'.
@@ -37,7 +49,14 @@ vi.mock('./useJobs', () => ({
   default: (name: string) => {
     queue.asked.push(name);
 
-    return { jobs: queue.jobs, total: queue.jobs.length, error: '', isLoading: false, control: queue.control };
+    return {
+      jobs: queue.jobs,
+      total: queue.jobs.length,
+      failed: false,
+      isLoading: false,
+      refresh: () => Promise.resolve(),
+      control: queue.control
+    };
   }
 }));
 
@@ -74,6 +93,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  space.number++;
   save.mockReset();
   tryTask.mockReset();
   install.mockReset();

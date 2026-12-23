@@ -1,6 +1,7 @@
 import { propNameProblem, isValidElementId } from '@plitzi/sdk-schema';
 import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { BUILTIN_PARAM_TYPES } from '@plitzi/sdk-shared/authoring';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { isPageType, isUnavailableScenario, PAGE_TYPES, UNAVAILABLE_SCENARIOS } from '@plitzi/sdk-shared/navigation';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { spaceIdentity, spaceIdentityProblems } from '@plitzi/sdk-shared/schema';
@@ -217,9 +218,21 @@ export const assertSpaceShape = (author: SpaceAuthor): void => {
   }
 };
 
-/** An element spec's own fields, before any of them is used. */
-export const assertElementShape = (spec: ElementSpec, path: string): void => {
+/** An element spec's own fields, before any of them is used; `taken` are the attributes its type takes. */
+export const assertElementShape = (spec: ElementSpec, path: string, taken: readonly string[] = []): void => {
+  const written: unknown = spec;
   const where = `The element at ${path}${typeof spec.id === 'string' ? ` ("${spec.id}")` : ''}`;
+  // One of its attributes written beside them: told where it goes, never the field its name comes near.
+  const misplaced = isRecord(written)
+    ? Object.keys(written).find(key => !(ELEMENT_SPEC_KEYS as readonly string[]).includes(key) && taken.includes(key))
+    : undefined;
+  if (misplaced !== undefined) {
+    throw new AuthoringError(
+      'unknown-field',
+      `${where} has "${misplaced}" beside its attributes, and it is one of them: write \`attributes: { ${misplaced}: … }\` — the \`${spec.type}(…)\` factory puts it there for you.`
+    );
+  }
+
   assertKnownKeys(
     spec,
     ELEMENT_SPEC_KEYS,

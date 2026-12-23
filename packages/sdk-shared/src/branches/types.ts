@@ -238,9 +238,19 @@ export type BranchSummary = {
 
 /** One thing a branch and the draft both changed since the branch was made, differently: the person picks which stays. */
 export type BranchConflict = {
-  /** `element:hero`, `selector:btn`: what a merge's choice names. */
+  /**
+   * What a merge's choice names: `element:hero@1f0c9a2b` — what it is about, and which values were seen. Another once
+   * either side changes it again, so a choice never settles what nobody looked at.
+   */
   key: string;
+  /** What the branch did. */
   said: string;
+  /** What the draft did. */
+  inDraft: string;
+  /** Who changed it last on the draft. */
+  draftBy?: string;
+  /** What each side left of what both changed; none when it is a whole thing — kept by one, removed by the other. */
+  parts: { part: string; branch: string; draft: string }[];
 };
 
 /**
@@ -251,6 +261,11 @@ export type BranchComparison = {
   lines: string[];
   conflicts: BranchConflict[];
   overlaps: { name: string; said: string[] }[];
+  /**
+   * What the merge would leave wrong that neither side has wrong now — a link to a page the draft removed, a class
+   * deleted and still worn. Said, never refused: it is mended on the draft or on the branch.
+   */
+  breaks: string[];
   /** Whether a review approved the branch as it is now: what a merge waits for. */
   approved: boolean;
   /**
@@ -294,7 +309,7 @@ export type MergeChoice = 'branch' | 'main';
 /**
  * A branch refused, in the platform's words — `code` says why: `bad-input` (its name), `not-found`, `plan-required`,
  * `conflicts` (each to choose, `branch` or `main`), `not-approved` (a merge waits for a review approving it as it is),
- * `changes-nothing`.
+ * `changes-nothing`, `busy` (somebody else is merging or updating it right now).
  */
 export type BranchRefusal = { done: false; reason: string; code?: string };
 

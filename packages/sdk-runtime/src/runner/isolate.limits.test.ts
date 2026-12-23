@@ -32,6 +32,27 @@ describe("an invocation's limits", () => {
     expect(outcomes.map(messageOf)).toEqual(Array.from({ length: 5 }, () => 'Did not finish within 300 ms'));
   });
 
+  // It asked for nothing and used no CPU, so all its time was taken for the runner's: it ran until its caller left.
+  it('stops code that awaits a promise nobody resolves, by its time limit, and says none of it was the runner', async () => {
+    const started = Date.now();
+    const outcome = await invoke(runner, bundleOf('await new Promise(() => undefined); return "never";'), {
+      wallMs: 300
+    });
+
+    expect(messageOf(outcome)).toBe('Did not finish within 300 ms');
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  it('stops it after an answer it did hear too', async () => {
+    const outcome = await invoke(
+      runner,
+      bundleOf('await new Promise(r => setTimeout(r, 20)); await new Promise(() => undefined);'),
+      { wallMs: 300 }
+    );
+
+    expect(messageOf(outcome)).toBe('Did not finish within 300 ms');
+  });
+
   it('leaves a long timer the code clears alone, when the code finishes in time', async () => {
     const outcome = await invoke(
       runner,

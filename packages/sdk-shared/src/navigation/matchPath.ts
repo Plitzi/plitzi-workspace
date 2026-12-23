@@ -80,13 +80,24 @@ const compilePath = (path: string, caseSensitive: boolean, end: boolean): [RegEx
   return made;
 };
 
+/** Whatever an address never carries as it is written: a browser sends `/menú` as `/men%C3%BA`. */
+const UNSENT = /[^\x21-\x7e]+/g;
+
+// Half of a character, which nothing encodes, is sent as what stands for one that could not be read.
+const HALF_CHARACTER = /\p{Surrogate}/gu;
+
+const asSent = (text: string): string =>
+  text.replace(UNSENT, found => encodeURIComponent(found.replace(HALF_CHARACTER, '\uFFFD')));
+
 export const matchPath = (pattern: PathPattern | string, pathname: string): PathMatch | null => {
   const resolved: Required<PathPattern> =
     typeof pattern === 'string'
       ? { path: pattern, caseSensitive: false, end: true }
       : { path: pattern.path, caseSensitive: pattern.caseSensitive ?? false, end: pattern.end ?? true };
-  const [matcher, compiledParams] = compilePath(resolved.path, resolved.caseSensitive, resolved.end);
-  const match = pathname.match(matcher);
+  // A page may be called by its name, accents and spaces included: matched as written, no request ever reached it.
+  const encoded = asSent(resolved.path);
+  const [matcher, compiledParams] = compilePath(encoded, resolved.caseSensitive, resolved.end);
+  const match = (encoded === resolved.path ? pathname : asSent(pathname)).match(matcher);
   if (!match) {
     return null;
   }

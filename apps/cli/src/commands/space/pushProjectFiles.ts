@@ -54,12 +54,15 @@ const saveDraft = async (
     said,
     files,
     base,
+    force,
     placeOf
   }: {
     part: 'data' | 'instructions';
     said: string;
     files: Readonly<Record<string, string>>;
     base: string | undefined;
+    /** Over whatever the space holds now, whoever wrote it. */
+    force: boolean;
     placeOf: (file: string) => string;
   }
 ): Promise<{ outcome: PushOutcome; version?: string }> => {
@@ -72,7 +75,7 @@ const saveDraft = async (
   }>(connection, `/spaces/${String(space.id)}/${part}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ files, ...(base ? { base } : {}) })
+    body: JSON.stringify({ files, ...(force ? { force } : base ? { base } : {}) })
   });
   if (!answered.ok) {
     fail(answered.code, answered.error);
@@ -91,10 +94,12 @@ const saveDraft = async (
   }
 
   // A 409 is also a space with nowhere to keep its data (`limit: 'storage'`): only `version` is another copy's push.
-  if (status === 409 && base && data.refusal?.limit === 'version') {
+  if (status === 409 && data.refusal?.limit === 'version') {
     fail(
-      'changed-since',
-      `${space.name}’s ${said} changed since this project last had it — ${part === 'data' ? 'pushed from another copy' : 'in the builder, or pushed from another copy'}.\n` +
+      base ? 'changed-since' : 'exists',
+      (base
+        ? `${space.name}’s ${said} changed since this project last had it — in the builder, or pushed from another copy.\n`
+        : `${space.name} already has ${said}, which this project never had: pushing would replace it.\n`) +
         'Pull first (plitzi space pull) and push again, or pass --force to replace it with this project’s.'
     );
 
@@ -136,7 +141,8 @@ export const pushDataOf = async (
     part: 'data',
     said: 'data',
     files,
-    base: force ? undefined : base,
+    base,
+    force,
     placeOf: file => `${DATA_DIR}/${file}`
   });
   if (saved.version) {
@@ -185,7 +191,8 @@ export const pushInstructionsOf = async (
     part: 'instructions',
     said: 'instructions for agents',
     files,
-    base: force ? undefined : base,
+    base,
+    force,
     placeOf: instructionsPlaceOf
   });
   if (saved.version) {

@@ -4,7 +4,7 @@ import { isRecord } from '../helpers/isRecord';
 /** A value both sides changed, settled — and whether they changed the very same part, where `mine` was taken. */
 export type Merged = { value: unknown; clash: boolean };
 
-const isNameList = (value: unknown): value is string[] =>
+export const isNameList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(item => typeof item === 'string') && new Set(value).size === value.length;
 
 const reordered = (base: readonly string[], list: readonly string[]): boolean => {
@@ -17,7 +17,7 @@ const reordered = (base: readonly string[], list: readonly string[]): boolean =>
 };
 
 /** What `change` did to `base` — names taken out, names put in beside a neighbour — done to `onto`. */
-const patchNames = (base: readonly string[], change: readonly string[], onto: readonly string[]): string[] => {
+export const patchNames = (base: readonly string[], change: readonly string[], onto: readonly string[]): string[] => {
   const [was, kept] = [new Set(base), new Set(change)];
   const next = onto.filter(name => !was.has(name) || kept.has(name));
   change.forEach((name, index) => {
@@ -36,7 +36,7 @@ const patchNames = (base: readonly string[], change: readonly string[], onto: re
 };
 
 /** Two changes to one list of names — an element's children, the pages' order: both hold, but for two new orders. */
-const mergeNames = (base: readonly string[], mine: readonly string[], theirs: readonly string[]): Merged => {
+export const mergeNames = (base: readonly string[], mine: readonly string[], theirs: readonly string[]): Merged => {
   if (!reordered(base, mine)) {
     return { value: patchNames(base, mine, theirs), clash: false };
   }
@@ -67,7 +67,9 @@ export const mergeValue = (
     const value: Record<string, unknown> = {};
     let clash = false;
     for (const key of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
-      const part = mergeValue(base[key], mine[key], theirs[key], derived);
+      // An object neither had — the first bindings of an element, given on both sides — is both sides' parts.
+      const from = base[key] === undefined && isRecord(mine[key]) && isRecord(theirs[key]) ? {} : base[key];
+      const part = mergeValue(from, mine[key], theirs[key], derived);
       clash ||= part.clash && !derived.has(key);
       if (part.value !== undefined) {
         value[key] = part.value;

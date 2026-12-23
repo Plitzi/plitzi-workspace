@@ -24,6 +24,7 @@ const comparison: BranchComparison = {
   behind: [],
   alreadyInDraft: false,
   inDraft: [],
+  breaks: [],
   elements: ['hero-ritual'],
   kinds: ['element']
 };
@@ -126,7 +127,7 @@ describe('a branch’s card at its merge', () => {
 
   // Back on the draft as the branch it was on closed, the builder drew the card again from a list not read again yet.
   it('asks nothing of a branch this tab knows closed, drawn again', async () => {
-    branchClosed('gone-before');
+    branchClosed('gone-before', branch.createdAt);
     render(
       <ReviewsContext value={{ reviews: [] } as unknown as ReviewsContextValue}>
         <BranchCard branch={{ ...branch, name: 'gone-before' }} tone="sky" current={false} onChanged={vi.fn()} />
@@ -159,12 +160,12 @@ describe('a branch’s card at its merge', () => {
 
     await remove();
     expect(screen.getByText('The branch could not be removed.')).toBeTruthy();
-    expect(isBranchClosed('kept')).toBe(false);
+    expect(isBranchClosed({ name: 'kept', createdAt: branch.createdAt })).toBe(false);
     expect(onChanged).not.toHaveBeenCalled();
 
     await remove();
     expect(screen.queryByText('The branch could not be removed.')).toBeNull();
-    expect(isBranchClosed('kept')).toBe(true);
+    expect(isBranchClosed({ name: 'kept', createdAt: branch.createdAt })).toBe(true);
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 

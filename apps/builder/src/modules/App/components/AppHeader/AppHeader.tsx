@@ -14,6 +14,7 @@ import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorB
 import ExportSpace from '@pmodules/Export';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { InboxButton } from '@pmodules/Notifications';
+import QueueHealthContext, { NOT_SAVED_YET } from '@pmodules/Queue/QueueHealthContext';
 import { ShortcutsHelpContext } from '@pmodules/Shortcuts';
 import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
@@ -67,6 +68,7 @@ const AppHeader = () => {
   const { addToast } = useToast();
   const { mutate, webId, server } = useBuilderNetwork();
   const draft = useDraftStatus();
+  const { whenSaved } = use(QueueHealthContext);
   const [collaborators] = useBuilderStore('collaboration.collaborators');
   const { refresh: refreshIssues } = useSpaceIssues();
   const showSpaceIssues = useShowSpaceIssues();
@@ -129,6 +131,20 @@ const AppHeader = () => {
       return;
     }
 
+    // An edit still on its way is not in the draft yet, nor in the version made of it.
+    const isSaved = async () => {
+      if (await whenSaved()) {
+        return true;
+      }
+
+      addToast(NOT_SAVED_YET, { appeareance: 'error', autoDismiss: true, placement: 'top-right' });
+
+      return false;
+    };
+    if (!(await isSaved())) {
+      return;
+    }
+
     // Read fresh before asking for a description: the server refuses a space with errors anyway, and finding that out
     // after filling in the form is finding it out one step too late.
     const issues = await refreshIssues();
@@ -151,7 +167,8 @@ const AppHeader = () => {
       FORM_MODAL
     );
 
-    if (!response) {
+    // Somebody else's or an undo made with the form open: waited for again.
+    if (!response || !(await isSaved())) {
       return;
     }
 
@@ -184,7 +201,18 @@ const AppHeader = () => {
         placement: 'top-right'
       });
     }
-  }, [addToast, draft, mutate, openPlans, openPublish, refreshIssues, showModal, showSpaceIssues, snapshotsLocked]);
+  }, [
+    addToast,
+    draft,
+    mutate,
+    openPlans,
+    openPublish,
+    refreshIssues,
+    showModal,
+    showSpaceIssues,
+    snapshotsLocked,
+    whenSaved
+  ]);
 
   // Always the sheet, whatever the plan: it shows the space live at its own address and says which plan includes a
   // domain of its own — sent to the plans instead, somebody whose site was already live was told it was not theirs to

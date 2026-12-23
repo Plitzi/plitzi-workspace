@@ -1,5 +1,5 @@
 import type { ChangeEntry, ChangeKind } from './types';
-import type { DisplayMode, Schema, Style, StyleItem } from '../types';
+import type { DisplayMode, Element, Schema, Style, StyleItem } from '../types';
 
 /**
  * Structural equality for documents as they are stored: JSON — objects, arrays and scalars, nothing else.
@@ -85,7 +85,7 @@ export type HistorySchema = Pick<
  * Every element of the document, in whichever tree it is. Ids are one namespace across the pages' tree and every
  * component's, so an element inside a component is the same kind of entry as one on a page.
  */
-const elementsOf = (schema: Partial<HistorySchema>): Record<string, unknown> =>
+export const elementsOf = (schema: Partial<HistorySchema>): Record<string, Element> =>
   Object.fromEntries(
     [schema.flat ?? {}, ...Object.values(schema.components ?? {}).map(component => component.flat)].flatMap(flat =>
       Object.entries(flat)
@@ -93,7 +93,9 @@ const elementsOf = (schema: Partial<HistorySchema>): Record<string, unknown> =>
   );
 
 /** What each component declares — its tree's elements are entries of their own. */
-const declarationsOf = (schema: Partial<HistorySchema>): Record<string, unknown> =>
+export const declarationsOf = (
+  schema: Partial<HistorySchema>
+): Record<string, Omit<NonNullable<HistorySchema['components']>[string], 'flat'>> =>
   Object.fromEntries(
     Object.entries(schema.components ?? {}).map(([id, { flat: _flat, ...declaration }]) => [id, declaration])
   );

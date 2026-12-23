@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -23,9 +24,14 @@ const Decisions = () => {
   const [[flat, pageIds, elementSelected]] = useBuilderStore(['schema.flat', 'schema.pages', 'elementSelected']);
   const { mutate } = useBuilderNetwork();
   const { may } = useSpaceAccess();
-  const { data: decisions = [], mutate: refresh } = useGraphQL('SpaceDecisions', decisionsOf, undefined, {
+  const {
+    data,
+    error,
+    mutate: refresh
+  } = useGraphQL('SpaceDecisions', decisionsOf, undefined, {
     revalidateOnMount: true
   });
+  const decisions = useMemo(() => data ?? [], [data]);
   // `new` for a decision not written yet; a decision's id while it is changed.
   const [writing, setWriting] = useState<string | undefined>();
   const [refused, setRefused] = useState<string | undefined>();
@@ -101,6 +107,7 @@ const Decisions = () => {
         )
       }
     >
+      {error && !data && <ReadFailed what="The decisions" onRetry={refresh} />}
       {writing && (
         <DecisionForm
           key={writing}
@@ -112,7 +119,7 @@ const Decisions = () => {
           onCancel={handleCancel}
         />
       )}
-      {decisions.length === 0 && !writing && (
+      {data && decisions.length === 0 && !writing && (
         <EmptyState
           icon="fa-solid fa-scale-balanced"
           title="No decisions yet"

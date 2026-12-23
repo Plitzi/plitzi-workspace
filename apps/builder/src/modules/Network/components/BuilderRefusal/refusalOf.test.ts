@@ -1,4 +1,4 @@
-import { CombinedGraphQLErrors } from '@apollo/client/core';
+import { CombinedGraphQLErrors, ServerParseError } from '@apollo/client/errors';
 import { describe, expect, it } from 'vitest';
 
 import { refusalOf } from './refusalOf';
@@ -32,6 +32,20 @@ describe('why the builder could not open its space', () => {
       kind: 'notFound',
       description: offline
     });
+  });
+
+  // "Unexpected token '<'" read as a token refused: signing in again went nowhere.
+  it('reads a page answered in place of the API as the platform being unreachable, never as a session that ended', () => {
+    const notJson = new ServerParseError(new SyntaxError('Unexpected token \'<\', "<html>" is not valid JSON'), {
+      response: new Response('<html>'),
+      bodyText: '<html>'
+    });
+
+    expect(refusalOf(notJson).kind).toBe('unreachable');
+    expect(refusalOf(Object.assign(new Error('Bad gateway'), { statusCode: 502 })).kind).toBe('unreachable');
+    expect(refusalOf(Object.assign(new Error('Malformed for InitQuery'), { statusCode: 200 })).kind).toBe(
+      'unreachable'
+    );
   });
 
   it('reads no answer at all as the platform being unreachable, and anything else with what the server said', () => {

@@ -36,6 +36,15 @@ const parse = (body: string): unknown => {
   }
 };
 
+/** The id a path names; none when it does not decode, which no call's does. */
+const decoded = (id: string): string | undefined => {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Calls kept for later, on the page server: what a page falls back to when no worker answered its call — the page
  * server serves the page's host whatever the workers do. A call is checked here as `/_action` checks it — the action
@@ -62,10 +71,10 @@ export const createQueuedCallsStage = (config: EngineServerConfig, actions: Acti
     }
 
     if (req.method === 'GET' && req.path.startsWith(`${QUEUED_CALLS_PATH}/`)) {
-      const jobId = decodeURIComponent(req.path.slice(QUEUED_CALLS_PATH.length + 1));
+      const jobId = decoded(req.path.slice(QUEUED_CALLS_PATH.length + 1));
       const raw = req.headers[TICKET_HEADER];
       const ticket = Array.isArray(raw) ? raw[0] : raw;
-      const kept = ticket ? await readKeptCall(jobs.queue, spaceId, jobId, ticket) : undefined;
+      const kept = ticket && jobId ? await readKeptCall(jobs.queue, spaceId, jobId, ticket) : undefined;
       if (!kept) {
         send(res, 404, { error: 'No call is kept under this id for this ticket', reason: 'not_found' });
 

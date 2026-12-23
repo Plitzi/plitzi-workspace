@@ -84,7 +84,7 @@ const Branches = () => {
   );
   // The branch the card under the graph is about: the one picked, else the one this builder is on, else the latest open —
   // never one this tab knows closed while the list still says it open.
-  const cardable = shown.filter(branch => branch.merged !== undefined || !isBranchClosed(branch.name));
+  const cardable = shown.filter(branch => branch.merged !== undefined || !isBranchClosed(branch));
   const selected =
     cardable.find(branch => branch.name === picked) ??
     cardable.find(branch => branch.name === here) ??
@@ -105,8 +105,8 @@ const Branches = () => {
   // A branch merged and closed, or removed, by anyone: known closed at once, and the list read again.
   useEffect(
     () =>
-      subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name: closedName }) => {
-        branchClosed(closedName);
+      subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name: closedName, createdAt }) => {
+        branchClosed(closedName, createdAt);
         void refresh();
       }),
     [refresh, subscriptionManager]

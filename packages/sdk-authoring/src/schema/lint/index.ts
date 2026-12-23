@@ -33,6 +33,7 @@ import { lintVariantsElements } from './variantsElements';
 import type { LintCatalogs, LintIssue } from './context';
 import type { Schema, Style } from '@plitzi/sdk-shared';
 
+export { connectorFieldsOf } from './connectorAnswer';
 export type { LintCatalogs, LintIssue } from './context';
 export { ELEMENT_FIXABLE_CODES, FIXABLE_CODES, fixSpace } from './fixes';
 export { STATE_PATH_PARAMS } from './flows';

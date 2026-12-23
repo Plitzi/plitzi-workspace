@@ -238,8 +238,19 @@ export const meantAnchor = (section: string, anchors: ReadonlyMap<string, string
 };
 
 /** One element's own anchor: well formed, on something that renders, and rendered once. */
-const lintOwnAnchor = (ctx: LintContext, element: Element, anchor: string): void => {
+const lintOwnAnchor = (ctx: LintContext, element: Element, anchor: unknown): void => {
   const where = ctx.describe(element.id);
+  if (typeof anchor !== 'string') {
+    // Written by hand or by a script: read as a string, one `null` made every write of the space fail.
+    ctx.error(
+      'anchor-invalid',
+      `${where} has ${JSON.stringify(anchor)} for an anchor, which is not text. Leave \`anchor\` out, or give it the element's id in the URL (\`/page#anchor\`): ${FORMAT}.`,
+      element.id
+    );
+
+    return;
+  }
+
   if (!isAnchor(anchor)) {
     ctx.error(
       'anchor-invalid',

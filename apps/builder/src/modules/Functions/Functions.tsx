@@ -8,9 +8,10 @@ import { confirmFooter } from '@plitzi/sdk-style/builder';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import { SERVER_SECTION_KEY } from '@pmodules/App/hooks/useOpenSettings';
 import useData from '@pmodules/Data/useData';
-import { isSaveKey, saveState } from '@pmodules/FileTree';
+import { isSaveKey, SAVED_MEANWHILE, SavedElsewhere, saveState, useWorkingFiles } from '@pmodules/FileTree';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
 
 import FunctionInspector from './components/FunctionInspector';
@@ -65,12 +66,12 @@ const NO_USERS: readonly TaskUser[] = [];
  */
 const Functions = () => {
   const { functionsWorkerUrl } = use(AppContext);
-  const { draft, error, isLoading, save, install, remove, tryTask } = useFunctions();
+  const { draft, failed, isLoading, refresh, save, install, remove, tryTask } = useFunctions();
   const { showDialog } = useModal();
   const { resolvedTheme } = useTheme();
   const saved = draft?.files ?? EMPTY_FILES;
   const manifest = draft?.manifest ?? null;
-  const [files, setFiles] = useState<Record<string, string>>(EMPTY_FILES);
+  const { files, modified, clashes, setFiles, takeSaved, discard } = useWorkingFiles('functions', draft?.files);
   const [selectedFile, setSelectedFile] = useState('index.ts');
   // The task the inspector shows — the first one declared until another is picked — or the job picked instead.
   const [picked, setPicked] = useState('');
@@ -117,16 +118,7 @@ const Functions = () => {
     [jobs, routes, selectedFile, sharedLimits, tasks, users]
   );
 
-  // The saved files are the starting point every time they change underneath — a save of ours, or one from elsewhere.
-  useEffect(() => {
-    setFiles(saved);
-  }, [saved]);
-
   const names = useMemo(() => Object.keys(files).sort(), [files]);
-  const modified = useMemo(
-    () => [...new Set([...names, ...Object.keys(saved)])].filter(file => files[file] !== saved[file]),
-    [files, names, saved]
-  );
   const extensions = useMemo(() => typescript.extensionsFor(selectedFile), [typescript, selectedFile]);
   const hasFiles = names.length > 0;
   const canSave = !isSaving && hasFiles && modified.length > 0;
@@ -137,13 +129,16 @@ const Functions = () => {
     setTarget({ file: place.file, line: place.line, key: jumps.current, focus });
   }, []);
 
-  const applyEdit = useCallback((edit: SourceEdit | undefined) => {
-    if (edit) {
-      setFiles(current => ({ ...current, [edit.file]: edit.code }));
-    }
+  const applyEdit = useCallback(
+    (edit: SourceEdit | undefined) => {
+      if (edit) {
+        setFiles(current => ({ ...current, [edit.file]: edit.code }));
+      }
 
-    return Boolean(edit);
-  }, []);
+      return Boolean(edit);
+    },
+    [setFiles]
+  );
 
   useEffect(() => {
     const written = awaited ? tasks.find(task => taskNameOf(task) === awaited) : undefined;
@@ -155,7 +150,7 @@ const Functions = () => {
 
   const handleChange = useCallback(
     (code: string) => setFiles(current => ({ ...current, [selectedFile]: code })),
-    [selectedFile]
+    [selectedFile, setFiles]
   );
 
   const handleSelectTask = useCallback(
@@ -291,10 +286,13 @@ const Functions = () => {
     [sharedLimits, writeLimits]
   );
 
-  const handleAddFile = useCallback((file: string) => {
-    setFiles(current => (Object.hasOwn(current, file) ? current : { ...current, [file]: '' }));
-    setSelectedFile(file);
-  }, []);
+  const handleAddFile = useCallback(
+    (file: string) => {
+      setFiles(current => (Object.hasOwn(current, file) ? current : { ...current, [file]: '' }));
+      setSelectedFile(file);
+    },
+    [setFiles]
+  );
 
   const handleRemoveFile = useCallback(
     (file: string) => {
@@ -303,13 +301,13 @@ const Functions = () => {
         setSelectedFile('index.ts');
       }
     },
-    [selectedFile]
+    [selectedFile, setFiles]
   );
 
   const handleStart = useCallback(() => {
-    setFiles(STARTER_FILES);
+    setFiles(() => STARTER_FILES);
     setSelectedFile('index.ts');
-  }, []);
+  }, [setFiles]);
 
   const showResult = useCallback((result: FunctionsSaveResult | undefined) => {
     setProblems(result && !result.ok && 'problems' in result ? result.problems : []);
@@ -393,13 +391,13 @@ const Functions = () => {
       { size: 'sm' }
     );
     if (confirmed) {
-      setFiles(saved);
+      discard();
       setSelectedFile(current => (Object.hasOwn(saved, current) ? current : 'index.ts'));
       setTarget(undefined);
       setAwaited('');
       showResult(undefined);
     }
-  }, [modified.length, saved, showDialog, showResult]);
+  }, [discard, modified.length, saved, showDialog, showResult]);
 
   const handleRemoveAll = useCallback(async () => {
     const confirmed = await showDialog(
@@ -444,20 +442,23 @@ const Functions = () => {
           onRemove={handleRemoveAll}
         />
       )}
-      {error && (
-        <div className="px-6 pt-3">
-          <Notice tone="danger">{error}</Notice>
+      {failed && !draft && <ReadFailed className="px-6 pt-3" what="The functions" onRetry={refresh} />}
+      {clashes.length > 0 && (
+        <div className="flex flex-col gap-2 px-6 pt-3">
+          {clashes.map(file => (
+            <SavedElsewhere key={file} file={file} onTake={takeSaved} />
+          ))}
         </div>
       )}
       {refusal && (
         <div className="px-6 pt-3">
-          <Notice tone="caution">{refusal.error}</Notice>
+          <Notice tone="caution">{refusal.limit === 'version' ? SAVED_MEANWHILE : refusal.error}</Notice>
         </div>
       )}
-      {!isLoading && !hasFiles && draft?.offer && (
+      {!hasFiles && draft?.offer && (
         <FunctionsOffer template={draft.offer.template} isInstalling={isInstalling} onInstall={handleInstall} />
       )}
-      {!isLoading && !hasFiles && !draft?.offer && <FunctionsWelcome onStart={handleStart} />}
+      {!isLoading && !hasFiles && draft && !draft.offer && <FunctionsWelcome onStart={handleStart} />}
       {hasFiles && (
         <div className="flex grow basis-0 overflow-hidden">
           <FunctionsSidebar

@@ -1,5 +1,7 @@
 import { BlockList, isIP } from 'node:net';
 
+import { cookieOf } from './cookies';
+
 import type { SSRAuthCookie } from '../types';
 import type { SSRRequest, SSRSession } from '../types';
 import type { SSRSpaceDeployment } from '../types';
@@ -295,25 +297,8 @@ export const readFlowCookie = (
   config?: SSRAuthCookie
 ): string | undefined => readCookie(req, `${sessionCookieParams(req, config).name}_oauth`);
 
-const parseCookieHeader = (header: string): Record<string, string> => {
-  const cookies: Record<string, string> = {};
-  for (const part of header.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator === -1) {
-      continue;
-    }
-
-    cookies[part.slice(0, separator).trim()] = decodeURIComponent(part.slice(separator + 1).trim());
-  }
-
-  return cookies;
-};
-
-const readCookie = (req: { headers: { cookie?: string } }, name: string): string | undefined => {
-  const header = req.headers.cookie;
-
-  return header ? parseCookieHeader(header)[name] || undefined : undefined;
-};
+const readCookie = (req: { headers: { cookie?: string } }, name: string): string | undefined =>
+  cookieOf(req.headers.cookie, name) || undefined;
 
 /** The session credential this request carries, for an adapter that resolves identity from it. */
 export const readSessionToken = (

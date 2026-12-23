@@ -205,6 +205,25 @@ describe('what was changed while the subscriptions were down', () => {
     expect(builder.variables()).toEqual(['theirs', 'mine']);
   });
 
+  // Read once and given up, the canvas went on without the others' changes for good.
+  it('reads again, later each time, what could not be read', async () => {
+    const builder = openBuilder();
+    builder.theirs('theirs');
+    const failed = { success: false } as unknown as Awaited<ReturnType<typeof builder.query>>;
+    builder.query.mockResolvedValueOnce(failed).mockResolvedValueOnce(failed);
+    connect(true);
+    await pass(SETTLED_MS);
+    expect(builder.query).toHaveBeenCalledTimes(1);
+    await pass(SETTLED_MS);
+    expect(builder.query).toHaveBeenCalledTimes(1);
+
+    await pass(SETTLED_MS);
+    expect(builder.query).toHaveBeenCalledTimes(2);
+    await pass(SETTLED_MS * 4);
+    expect(builder.query).toHaveBeenCalledTimes(3);
+    expect(builder.variables()).toEqual(['theirs']);
+  });
+
   it('opens the place anew when its documents are gone', async () => {
     const builder = openBuilder();
     builder.stored.gone = true;

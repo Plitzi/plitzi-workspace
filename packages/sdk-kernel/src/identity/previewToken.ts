@@ -1,3 +1,5 @@
+import { cookieOf } from './cookies';
+
 import type { SSRRequest } from '../types';
 
 // Query param carrying a draft-preview token. A normal render sees it, resolves the stashed draft offline-data from
@@ -19,21 +21,6 @@ export const PREVIEW_TOKEN_PARAM = '__pt';
  */
 export const PREVIEW_COOKIE = 'plitzi_draft';
 
-const cookieValue = (header: string | undefined, name: string): string | undefined => {
-  if (!header) {
-    return undefined;
-  }
-
-  for (const part of header.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator > 0 && part.slice(0, separator).trim() === name) {
-      return decodeURIComponent(part.slice(separator + 1).trim());
-    }
-  }
-
-  return undefined;
-};
-
 /**
  * The draft this request is looking at, whichever way it says so.
  *
@@ -43,5 +30,5 @@ const cookieValue = (header: string | undefined, name: string): string | undefin
 export const readDraftToken = (req: SSRRequest): string | undefined => {
   const fromQuery = req.query[PREVIEW_TOKEN_PARAM];
 
-  return fromQuery || cookieValue(req.headers.cookie, PREVIEW_COOKIE);
+  return fromQuery || cookieOf(req.headers.cookie, PREVIEW_COOKIE);
 };

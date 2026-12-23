@@ -5,7 +5,7 @@ import { StyleVariableCategory } from '@plitzi/sdk-shared/types';
 import StyleMap from './StyleMap';
 import { createBaseStyle, paramsBase } from './tests/StyleMap';
 
-import type { SpaceFont, Style } from '@plitzi/sdk-shared';
+import type { DisplayMode, SpaceFont, Style } from '@plitzi/sdk-shared';
 
 describe('StyleMap', () => {
   let style: Pick<Style, 'platform' | 'variables'>;
@@ -209,6 +209,7 @@ describe('StyleMap', () => {
 
     it('returns false when trying to remove a non-existent selector', () => {
       expect(StyleMap.removeSelector(style, 'desktop', 'nope')).toBe(false);
+      expect(StyleMap.removeSelector(style, 'watch' as DisplayMode, 'btn')).toBe(false);
       const ok = StyleMap.removeSelector(style, undefined, 'nope');
       expect(ok).toBe(false);
     });

@@ -407,7 +407,7 @@ const writeElement = (
   above: Above,
   tree: AuthorTree
 ): string => {
-  assertElementShape(spec, place);
+  assertElementShape(spec, place, author.options.attributeNames?.[spec.type] ?? []);
   const id = spec.id ?? nextId(author, spec.type);
   // Named by its id, written or given, where its parent placed it by position: an element and everything it holds
   // keep the selectors and binding ids their rules are named after wherever its siblings are moved.

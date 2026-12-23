@@ -1,6 +1,7 @@
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useState } from 'react';
 
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -13,7 +14,11 @@ const guideOf = (response: { SpaceClientGuide: Guide } | undefined) => response?
 /** A guide for whoever edits the space after the handover, written from what their role allows. */
 const ClientGuide = () => {
   const [role, setRole] = useState('spaceContentEditor');
-  const { data } = useGraphQL('SpaceClientGuide', guideOf, { role }, { revalidateOnMount: true });
+  const {
+    data,
+    error,
+    mutate: refresh
+  } = useGraphQL('SpaceClientGuide', guideOf, { role }, { revalidateOnMount: true });
 
   const handleRole = useCallback((value: string) => setRole(value), []);
 
@@ -29,6 +34,7 @@ const ClientGuide = () => {
           </option>
         ))}
       </Select>
+      {error && !data && <ReadFailed what="The guide" onRetry={refresh} />}
       {data && <MarkdownDoc markdown={data.guide} />}
     </ViewPage>
   );

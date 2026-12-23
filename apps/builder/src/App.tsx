@@ -77,6 +77,7 @@ import customFetch from '@pmodules/Network/helpers/customFetch';
 import { createOutdatedLink } from '@pmodules/Network/helpers/outdatedLink';
 import { versionedFetch } from '@pmodules/Network/helpers/platformVersion';
 import { CREDENTIAL_HEADER, renewingFetch } from '@pmodules/Network/helpers/renewingFetch';
+import { resumingWebSocket } from '@pmodules/Network/helpers/resumingWebSocket';
 import { createStripTypenameLink } from '@pmodules/Network/helpers/stripTypename';
 import { subscriptionRenewal } from '@pmodules/Network/helpers/subscriptionRenewal';
 import useInstanceId from '@pmodules/Network/hooks/useInstanceId';
@@ -252,6 +253,7 @@ const App = (props: AppProps) => {
       const renewal = subscriptionRenewal(credential, server.subscriptionServer);
       const subscriptionClient = createClient({
         url: server.subscriptionServer,
+        webSocketImpl: resumingWebSocket(),
         shouldRetry: () => true,
         retryAttempts: Infinity,
         // Read at each connection, so a reconnect after a renewal carries the new credential.

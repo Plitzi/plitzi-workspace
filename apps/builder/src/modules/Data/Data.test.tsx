@@ -13,9 +13,14 @@ import type { DataDraft, DataSaveResult } from '@plitzi/sdk-shared';
 
 const save = vi.fn<(files: Record<string, string>) => Promise<DataSaveResult>>();
 let draft: DataDraft | undefined;
+let failed = false;
+const refresh = vi.fn(() => Promise.resolve());
 
+// Each test is another space: what one leaves unsaved is kept for its own.
+const space = vi.hoisted(() => ({ number: 0 }));
+vi.mock('@pmodules/FileTree/useKeptKey', () => ({ default: () => `space-${String(space.number)}` }));
 vi.mock('./useData', () => ({
-  default: () => ({ draft, error: '', isLoading: false, save })
+  default: () => ({ draft, failed, isLoading: false, refresh, save })
 }));
 
 vi.mock('@plitzi/plitzi-ui/Modal', async importOriginal => ({
@@ -35,7 +40,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  space.number++;
   save.mockReset();
+  failed = false;
   draft = { files: {}, version: 'd0' };
 });
 
@@ -98,7 +105,58 @@ describe('the Data panel', () => {
     await waitFor(() => expect(filesList().getByText('hours.json')).toBeDefined());
     fireEvent.click(screen.getByText('Save'));
 
-    expect(await screen.findByText('The space’s data changed since this copy was taken')).toBeDefined();
+    expect(await screen.findByText('somebody else saved while you were editing', { exact: false })).toBeDefined();
     expect(save).toHaveBeenCalledWith({ 'a.json': '{}', 'hours.json': '{}\n' });
+  });
+
+  // It showed the welcome: its example, saved, took the place of everything the space had.
+  it('offers no example over data it could not read, and reads it again', () => {
+    draft = undefined;
+    failed = true;
+    render(<Data />);
+
+    expect(screen.queryByText('Start with an example')).toBeNull();
+    fireEvent.click(screen.getByText('Try again'));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  const addHours = async () => {
+    fireEvent.click(screen.getByTitle('New file'));
+    fireEvent.change(screen.getByPlaceholderText('shop/products.json'), { target: { value: 'hours' } });
+    fireEvent.keyDown(screen.getByPlaceholderText('shop/products.json'), { key: 'Enter' });
+    await waitFor(() => expect(filesList().getByText('hours.json')).toBeDefined());
+  };
+
+  it('keeps what is not saved through somebody else’s save, and through closing its section', async () => {
+    draft = { files: { 'a.json': '{}' }, version: 'd1' };
+    const { rerender, unmount } = render(<Data />);
+    await addHours();
+
+    draft = { files: { 'a.json': '{}', 'theirs.json': '[]' }, version: 'd2' };
+    rerender(<Data />);
+    await waitFor(() => expect(filesList().getByText('theirs.json')).toBeDefined());
+    expect(filesList().getByText('hours.json')).toBeDefined();
+
+    unmount();
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+
+    render(<Data />);
+    expect(filesList().getByText('hours.json')).toBeDefined();
+    expect(screen.getByText('Unsaved · 1 file')).toBeDefined();
+  });
+
+  it('says which file somebody else saved too, and takes theirs when asked', async () => {
+    draft = { files: { 'a.json': '{}' }, version: 'd1' };
+    const { rerender } = render(<Data />);
+    await addHours();
+
+    draft = { files: { 'a.json': '{}', 'hours.json': '["theirs"]' }, version: 'd2' };
+    rerender(<Data />);
+    fireEvent.click(await screen.findByText('Use theirs'));
+
+    await waitFor(() => expect(screen.queryByText('Use theirs')).toBeNull());
+    expect(screen.queryByText('Unsaved · 1 file')).toBeNull();
   });
 });

@@ -31,7 +31,8 @@ const useData = () => {
     async (files: DataDraft['files']): Promise<DataSaveResult | undefined> => {
       const response = await mutateNetwork('SpaceSaveData', { files, base: data?.version });
       const result = saveResultOf(response.result);
-      if (result?.ok) {
+      if (result?.ok || (result && 'refusal' in result && result.refusal.limit === 'version')) {
+        // Refused for a newer copy: it is read, so what was written here is saved over what is seen.
         await mutate();
       }
 
@@ -40,7 +41,14 @@ const useData = () => {
     [data?.version, mutate, mutateNetwork]
   );
 
-  return useMemo(() => ({ draft: data, error: error?.message ?? '', isLoading, save }), [data, error, isLoading, save]);
+  const refresh = useCallback(async (): Promise<void> => {
+    await mutate();
+  }, [mutate]);
+
+  return useMemo(
+    () => ({ draft: data, failed: error !== undefined, isLoading, refresh, save }),
+    [data, error, isLoading, refresh, save]
+  );
 };
 
 export default useData;

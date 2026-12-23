@@ -350,23 +350,30 @@ export const isPageElement = (schema: Schema, el: Element): boolean =>
 
 export const getPageElements = (schema: Schema): Element[] => spaceIndex(schema).pageElements;
 
+/**
+ * Indexed lookup that reflects the runtime reality: a flat id may be dangling (rsc placeholders, stale items). Its own
+ * keys alone: a name an agent sends is any text, and `constructor` is one every object answers to.
+ */
+export const elementById = (schema: Schema, id: string): Element | undefined =>
+  Object.hasOwn(schema.flat, id) ? schema.flat[id] : undefined;
+
 /** A page by the one name it answers to, which is also its key in `flat`. */
 export const findPageByRef = (schema: Schema, pageId: string): Element | undefined => {
-  const el = schema.flat[pageId] as Element | undefined;
+  const el = elementById(schema, pageId);
 
   return el && spaceIndex(schema).pageIds.has(el.id) ? el : undefined;
 };
 
 /** A non-page element by the one name it answers to, anywhere in the space. */
 export const findElementByRef = (schema: Schema, id: string): Element | undefined => {
-  const el = schema.flat[id] as Element | undefined;
+  const el = elementById(schema, id);
 
   return el && !spaceIndex(schema).pageIds.has(el.id) ? el : undefined;
 };
 
 /** A layout SHELL by name — the root a page names in its `layout` attribute. */
 export const findLayoutByRef = (schema: Schema, id: string): Element | undefined => {
-  const el = schema.flat[id] as Element | undefined;
+  const el = elementById(schema, id);
 
   return el && spaceIndex(schema).layoutIds.has(el.id) ? el : undefined;
 };
@@ -491,9 +498,6 @@ export const routeParamNames = (schema: Schema): string[] => {
   return [...params];
 };
 
-/** Indexed lookup that reflects the runtime reality: a flat id may be dangling (rsc placeholders, stale items). */
-export const elementById = (schema: Schema, id: string): Element | undefined => schema.flat[id];
-
 /** Resolve a name to a concrete element within a page subtree (or the page root itself). The name is the element's
  *  key in `flat`; what this adds is the check that it really belongs to this page. */
 export const resolveRef = (schema: Schema, page: Element, ref: string): Element | undefined => {
@@ -502,7 +506,7 @@ export const resolveRef = (schema: Schema, page: Element, ref: string): Element 
   }
 
   const index = spaceIndex(schema);
-  const el = schema.flat[ref] as Element | undefined;
+  const el = elementById(schema, ref);
 
   return el && index.pageOf.get(el.id) === page.id ? el : undefined;
 };

@@ -50,6 +50,22 @@ describe('delivering a call', () => {
     expect(onQueued).not.toHaveBeenCalled();
   });
 
+  // A captive portal answers 200 with its own page to everything: the form said "sent", and nothing had it.
+  it('never takes for done a 200 that is no answer of the server’s: the call is kept for later', async () => {
+    const page = () => new Response('<html>Welcome</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    const asked = answering(page(), page());
+
+    const delivered = await deliverCall({
+      endpoint: '/_action',
+      call,
+      signal: new AbortController().signal,
+      onQueued: vi.fn()
+    });
+
+    expect(asked.map(each => each.url)).toEqual(['/_action', QUEUED_CALLS_PATH]);
+    expect(delivered).toMatchObject({ status: 502 });
+  });
+
   // The space went under maintenance since the page was drawn: its own answer, kept by nobody — nothing of it runs.
   it('answers a refusal for the space’s maintenance as it came, never keeping the call for later', async () => {
     const refusal = { error: 'Back soon', reason: 'maintenance' };

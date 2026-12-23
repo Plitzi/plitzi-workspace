@@ -73,6 +73,18 @@ describe('matchPath', () => {
     expect(matchPath({ path: '/blog', end: false }, '/blogging')).toBeNull();
   });
 
+  // Taken from agents and never answered: the browser asks for it encoded.
+  it('matches a page called with accents, spaces or an emoji, as a browser asks for it and as it is written', () => {
+    for (const slug of ['menú', 'mi página', 'año-2026', '🍕']) {
+      expect(matchPath(`/${slug}`, new URL(`https://x.test/${slug}`).pathname)).not.toBeNull();
+      expect(matchPath(`/${slug}`, `/${slug}`)).not.toBeNull();
+    }
+
+    expect(matchPath('/menú/:plato', '/men%C3%BA/pan')?.params).toEqual({ plato: 'pan' });
+    expect(matchPath('/menú', '/menu')).toBeNull();
+    expect(matchPath('/half\uD83D', '/other')).toBeNull();
+  });
+
   it('escapes regex metacharacters in the pattern', () => {
     expect(matchPath('/a.b', '/axb')).toBeNull();
     expect(matchPath('/a.b', '/a.b')).not.toBeNull();

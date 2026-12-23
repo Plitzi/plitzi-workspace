@@ -1,12 +1,15 @@
 /**
- * The branches this tab knows closed — merged and closed, or removed — before the space's list says so. A branch's name
- * is never taken again, so knowing it closed holds for the tab: a card drawn again as the builder went back to the draft,
- * the list not read again yet, asked the comparison of a branch gone, and was answered 404.
+ * The branches this tab knows closed — merged and closed, or removed — before the space's list says so: a card drawn
+ * again as the builder went back to the draft, the list not read again yet, asked the comparison of a branch gone, and
+ * was answered 404. Each by when it was made too: the name of one removed may be given to another.
  */
 const closed = new Set<string>();
 
-export const branchClosed = (name: string): void => {
-  closed.add(name);
+const keyOf = (name: string, createdAt: number): string => `${name}@${String(createdAt)}`;
+
+export const branchClosed = (name: string, createdAt: number): void => {
+  closed.add(keyOf(name, createdAt));
 };
 
-export const isBranchClosed = (name: string): boolean => closed.has(name);
+export const isBranchClosed = ({ name, createdAt }: { name: string; createdAt: number }): boolean =>
+  closed.has(keyOf(name, createdAt));

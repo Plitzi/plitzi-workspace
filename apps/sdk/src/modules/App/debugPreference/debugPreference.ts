@@ -1,3 +1,5 @@
+import { cookieFromHeader, documentCookies } from '@plitzi/sdk-shared/helpers';
+
 /**
  * The visitor's "show the dev tools" preference, which is a cookie so that the SSR render and the hydration agree
  * on it (apps/server `prepareRender` reads the very same name back).
@@ -12,24 +14,7 @@
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 /** Shown unless the visitor hid them. Absent means no preference, and no preference means show. */
-export const readDebugPreference = (name: string): boolean => {
-  if (typeof document === 'undefined') {
-    return true;
-  }
-
-  for (const part of document.cookie.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator === -1) {
-      continue;
-    }
-
-    if (part.slice(0, separator).trim() === name) {
-      return decodeURIComponent(part.slice(separator + 1).trim()) !== 'false';
-    }
-  }
-
-  return true;
-};
+export const readDebugPreference = (name: string): boolean => cookieFromHeader(documentCookies(), name) !== 'false';
 
 /** JSON, because that is the shape `useStorage` wrote for as long as this was a `useStorage` value, and a cookie
  *  written before this change still has to read back the same. */

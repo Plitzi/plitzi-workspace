@@ -13,7 +13,7 @@ import { isDuplicateShortcut, isHelpShortcut, isPanelsShortcut, ShortcutsContext
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
 
 import { sharedZoom } from '../../helpers/canvasView';
-import { isEditingText, selectWhenEdited } from '../../helpers/editingText';
+import { endEditing, isEditingText, selectWhenEdited } from '../../helpers/editingText';
 import useDuplicate from '../../hooks/useDuplicate';
 import usePaste from '../../hooks/usePaste';
 import BuilderSearchContext from '../BuilderSearch/BuilderSearchContext';
@@ -309,6 +309,12 @@ const BuilderAreaTracking = ({
       return;
     }
 
+    const handleLeave = (event: BeforeUnloadEvent) => {
+      if (endEditing(iframeDOM?.contentWindow?.document)) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', handleLeave);
     window.document.addEventListener('copy', handleCopy);
     window.document.addEventListener('paste', handlePaste);
     if (iframeDOM && iframeDOM.contentWindow) {
@@ -318,6 +324,7 @@ const BuilderAreaTracking = ({
     }
 
     return () => {
+      window.removeEventListener('beforeunload', handleLeave);
       window.document.removeEventListener('copy', handleCopy);
       window.document.removeEventListener('paste', handlePaste);
       if (iframeDOM && iframeDOM.contentWindow) {

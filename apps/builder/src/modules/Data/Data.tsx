@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
-import { isSaveKey, saveState } from '@pmodules/FileTree';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
+import { isSaveKey, SAVED_MEANWHILE, SavedElsewhere, saveState, useWorkingFiles } from '@pmodules/FileTree';
 
 import DataEditor from './components/DataEditor';
 import DataHeader from './components/DataHeader';
@@ -24,26 +25,17 @@ const EMPTY_FILES: Record<string, string> = {};
  * overwritten unseen. The live site reads what the space was last published with.
  */
 const Data = () => {
-  const { draft, error, isLoading, save } = useData();
+  const { draft, failed, isLoading, refresh, save } = useData();
   const { showDialog } = useModal();
   const { resolvedTheme } = useTheme();
   const saved = draft?.files ?? EMPTY_FILES;
-  const [files, setFiles] = useState<Record<string, string>>(EMPTY_FILES);
+  const { files, modified, clashes, setFiles, takeSaved, discard } = useWorkingFiles('data', draft?.files);
   const [selectedFile, setSelectedFile] = useState('');
   const [problems, setProblems] = useState<DataProblem[]>([]);
   const [refusal, setRefusal] = useState<DataRefusal | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
 
-  // The saved files are the starting point every time they change underneath — a save of ours, or one from elsewhere.
-  useEffect(() => {
-    setFiles(saved);
-  }, [saved]);
-
   const names = useMemo(() => Object.keys(files).sort(), [files]);
-  const modified = useMemo(
-    () => [...new Set([...names, ...Object.keys(saved)])].filter(file => files[file] !== saved[file]),
-    [files, names, saved]
-  );
   const broken = useMemo(() => names.filter(file => jsonProblemOf(files[file]) !== undefined), [files, names]);
   const current = Object.hasOwn(files, selectedFile) ? selectedFile : (names.at(0) ?? '');
   const hasFiles = names.length > 0;
@@ -87,24 +79,27 @@ const Data = () => {
 
   const handleChange = useCallback(
     (text: string) => setFiles(previous => ({ ...previous, [current]: text })),
-    [current]
+    [current, setFiles]
   );
 
-  const handleAddFile = useCallback((file: string) => {
-    setFiles(previous => (Object.hasOwn(previous, file) ? previous : { ...previous, [file]: '{}\n' }));
-    setSelectedFile(file);
-  }, []);
+  const handleAddFile = useCallback(
+    (file: string) => {
+      setFiles(previous => (Object.hasOwn(previous, file) ? previous : { ...previous, [file]: '{}\n' }));
+      setSelectedFile(file);
+    },
+    [setFiles]
+  );
 
   const handleRemoveFile = useCallback(
     (file: string) =>
       setFiles(previous => Object.fromEntries(Object.entries(previous).filter(([name]) => name !== file))),
-    []
+    [setFiles]
   );
 
   const handleStart = useCallback(() => {
-    setFiles(STARTER_FILES);
+    setFiles(() => STARTER_FILES);
     setSelectedFile(Object.keys(STARTER_FILES)[0]);
-  }, []);
+  }, [setFiles]);
 
   // Back to what was last saved, every file — or to nothing, for data never saved.
   const handleDiscard = useCallback(async () => {
@@ -124,10 +119,10 @@ const Data = () => {
       { size: 'sm' }
     );
     if (confirmed) {
-      setFiles(saved);
+      discard();
       showResult(undefined);
     }
-  }, [modified.length, saved, showDialog, showResult]);
+  }, [discard, modified.length, showDialog, showResult]);
 
   return (
     <div className="flex min-h-0 grow basis-0 flex-col">
@@ -143,17 +138,20 @@ const Data = () => {
           onDiscard={handleDiscard}
         />
       )}
-      {error && (
-        <div className="px-6 pt-3">
-          <Notice tone="danger">{error}</Notice>
+      {failed && !draft && <ReadFailed className="px-6 pt-3" what="The data" onRetry={refresh} />}
+      {clashes.length > 0 && (
+        <div className="flex flex-col gap-2 px-6 pt-3">
+          {clashes.map(file => (
+            <SavedElsewhere key={file} file={file} onTake={takeSaved} />
+          ))}
         </div>
       )}
       {refusal && (
         <div className="px-6 pt-3">
-          <Notice tone="caution">{refusal.error}</Notice>
+          <Notice tone="caution">{refusal.limit === 'version' ? SAVED_MEANWHILE : refusal.error}</Notice>
         </div>
       )}
-      {!isLoading && !hasFiles && !hasSaved && <DataWelcome onStart={handleStart} />}
+      {!isLoading && draft && !hasFiles && !hasSaved && <DataWelcome onStart={handleStart} />}
       {(hasFiles || hasSaved) && (
         <div className="flex grow basis-0 overflow-hidden">
           <DataSidebar

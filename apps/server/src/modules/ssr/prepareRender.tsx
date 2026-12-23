@@ -7,6 +7,7 @@ import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { flagUserFromSSR, flagValues, resolveFlags } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
+import { cookieFromHeader } from '@plitzi/sdk-shared/helpers';
 import { maintenancePageOf, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
@@ -48,7 +49,6 @@ import { requestExperiments } from '../../helpers/experiments';
 import { hydrationPayload, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
 import { createOfflineDataLoader } from '../../helpers/offlineDataLoader';
 import { requestPaintedStateWithDefaults } from '../../helpers/paintedCookie';
-import { readCookie } from '../../helpers/readCookie';
 import { resolveDebugMode } from '../../helpers/resolveDebugMode';
 import { requestRollout } from '../../helpers/rollout';
 import { visitorScheme } from '../../helpers/visitorScheme';
@@ -411,7 +411,7 @@ export const prepareRender = async (
   const debugRendered = resolveDebugMode(
     debugAuthorized,
     // Named for this origin, port included — the browser writes it under the same name. See `debugCookieName`.
-    readCookie(req.headers.cookie, debugCookieName(requestAuthority(req)))
+    cookieFromHeader(req.headers.cookie, debugCookieName(requestAuthority(req)))
   );
 
   /**

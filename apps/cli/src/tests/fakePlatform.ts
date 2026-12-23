@@ -127,6 +127,12 @@ const json = (res: ServerResponse, status: number, body: unknown): void => {
   res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
 };
 
+type SentDraft = { files: Record<string, string>; base?: string; force?: boolean };
+
+/** Whether a save is over another copy than the one there is, as the API holds it: naming none is naming an empty one. */
+const movedOn = (sent: SentDraft, there: { files: Record<string, string>; version: string }): boolean =>
+  sent.force !== true && (sent.base === undefined ? Object.keys(there.files).length > 0 : sent.base !== there.version);
+
 export const fakePlatform = async (): Promise<FakePlatform> => {
   let issued = 0;
   const pending = new Map<string, { challenge: string; target: string }>();
@@ -230,9 +236,9 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
       } else if (url.pathname === '/spaces/3/functions' && req.method === 'GET') {
         json(res, 200, { ...platform.functions, manifest: { hosts: [], tasks: [], routes: [] } });
       } else if (url.pathname === '/spaces/3/functions' && req.method === 'PUT') {
-        const sent = JSON.parse(body.toString()) as { files: Record<string, string>; base?: string };
+        const sent = JSON.parse(body.toString()) as SentDraft;
         const broken = Object.entries(sent.files).find(([, text]) => text.includes('BROKEN'));
-        if (sent.base !== undefined && sent.base !== platform.functions.version) {
+        if (movedOn(sent, platform.functions)) {
           json(res, 409, { ok: false, refusal: { status: 409, error: 'moved on', limit: 'version' } });
         } else if (platform.storageFull) {
           json(res, 402, {
@@ -253,9 +259,9 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
           });
         }
       } else if (url.pathname === '/spaces/3/instructions' && req.method === 'PUT') {
-        const sent = JSON.parse(body.toString()) as { files: Record<string, string>; base?: string };
+        const sent = JSON.parse(body.toString()) as SentDraft;
         const problems = instructionsProblems(sent.files);
-        if (sent.base !== undefined && sent.base !== platform.instructions.version) {
+        if (movedOn(sent, platform.instructions)) {
           json(res, 409, { ok: false, refusal: { status: 409, error: 'moved on', limit: 'version' } });
         } else if (problems.length > 0) {
           json(res, 422, { ok: false, problems });
@@ -265,7 +271,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
           json(res, 200, { ok: true, version: platform.instructions.version });
         }
       } else if (url.pathname === '/spaces/3/data' && req.method === 'PUT') {
-        const sent = JSON.parse(body.toString()) as { files: Record<string, string>; base?: string };
+        const sent = JSON.parse(body.toString()) as SentDraft;
         const broken = Object.entries(sent.files).find(([, text]) => {
           try {
             JSON.parse(text);
@@ -275,7 +281,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             return true;
           }
         });
-        if (sent.base !== undefined && sent.base !== platform.data.version) {
+        if (movedOn(sent, platform.data)) {
           json(res, 409, { ok: false, refusal: { status: 409, error: 'moved on', limit: 'version' } });
         } else if (broken) {
           json(res, 422, { ok: false, problems: [{ file: broken[0], message: 'is not JSON' }] });

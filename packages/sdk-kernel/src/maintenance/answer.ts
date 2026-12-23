@@ -1,5 +1,6 @@
 import { isBypass } from './state';
 import { maintenanceNow } from './watch';
+import { cookieOf } from '../identity/cookies';
 
 import type { MaintenanceState } from './state';
 import type { Stage } from '../http/types';
@@ -26,17 +27,6 @@ export interface MaintenanceAsk {
  * can show.
  */
 export const MAINTENANCE_CALLS = /^\/(?:[^/]+\/)?(?:_action|_rsc|fn|_realtime|_render|_plitzi\/queued)(?:\/|$)/;
-
-const cookieOf = (header: string | undefined, name: string): string | undefined => {
-  for (const part of (header ?? '').split(';')) {
-    const [key, ...value] = part.trim().split('=');
-    if (key === name) {
-      return decodeURIComponent(value.join('='));
-    }
-  }
-
-  return undefined;
-};
 
 const DEFAULT_MESSAGE = 'We are making some improvements and will be back shortly.';
 

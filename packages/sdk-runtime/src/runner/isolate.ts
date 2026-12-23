@@ -12,6 +12,7 @@ import { guestCrypto } from './guest/crypto';
 import { guestEvents } from './guest/events';
 import { guestFetch } from './guest/fetch';
 import { installGuest } from './guest/install';
+import { createIdleWatch } from './idleWatch';
 import { guestPrelude } from './prelude';
 import { createRunClock } from './runClock';
 import { createStops, failureOfStop, failureOfThrown, stopMessage } from './stops';
@@ -439,6 +440,7 @@ export const createIsolateRunner = ({
      * the invocation ends stopped at its memory, as it would have a line of its own code later.
      */
     const answered = (id: number, text: Promise<string>): void => {
+      idle.asks();
       text
         // Neither kind of answer rejects, each saying its own failure; one that did is still an answer, never a wait
         // that ends at the invocation's time with no word of why.
@@ -448,8 +450,14 @@ export const createIsolateRunner = ({
         )
         // The isolate is gone — at its memory taking this in, or stopped while the host worked: the invocation's own
         // ending says which, to whoever awaits it.
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(idle.answered);
     };
+    let driver: IsolatedVM.Reference<GuestInstalled> | undefined;
+    const idle = createIdleWatch({
+      clock,
+      probe: async () => (await driver?.get('settle', { reference: true }))?.release()
+    });
     const watchdog = setInterval(() => {
       const cpuMs = readCpu();
       // Its CPU is its share of what the process took (`createCpuMeter`): beside more isolates than cores, never the time
@@ -457,6 +465,10 @@ export const createIsolateRunner = ({
       const over = isolate.isDisposed ? undefined : clock.overLimit(limits);
       if (over) {
         stop(over);
+      }
+
+      if (readyCpuMs !== undefined && !isolate.isDisposed) {
+        idle.look(cpuMs);
       }
 
       const untold = onWaited ? clock.untoldWaitedMs() : undefined;
@@ -473,7 +485,6 @@ export const createIsolateRunner = ({
       lastCpuMs = cpuMs;
     }, WATCHDOG_MS);
 
-    let driver: IsolatedVM.Reference<GuestInstalled> | undefined;
     const onAbort = (): void => {
       // Why it was asked to end, when it was said — a job's slice tells its code whether it was paused or timed.
       const reason = typeof signal?.reason === 'string' ? signal.reason : 'The run was aborted';
@@ -526,6 +537,8 @@ export const createIsolateRunner = ({
             return waitingOn(() => new Promise<void>(() => undefined));
           }
 
+          idle.asks();
+
           return waitingOn(
             () =>
               new Promise<void>(resolve => {
@@ -534,7 +547,7 @@ export const createIsolateRunner = ({
                   resolve();
                 });
               })
-          );
+          ).finally(idle.answered);
         })
       );
       global.setSync(

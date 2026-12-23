@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -17,7 +18,7 @@ import type { ResourceCdnFormValues } from './Models/ResourceCdnForm';
 const Resources = () => {
   const { mutate } = useBuilderNetwork();
   const { showModal } = useModal();
-  const { data, isLoading, mutate: mutateCdns } = useGraphQL('SpaceCdns');
+  const { data, error, isLoading, mutate: mutateCdns } = useGraphQL('SpaceCdns');
 
   const [collapsedCache, setCollapsedCache] = useStorage<Record<string, boolean | undefined>>(
     'builder-state.resources.cdn.collapsedCache',
@@ -72,7 +73,8 @@ const Resources = () => {
           <h3 className="text-ui-fg text-[13px] font-semibold">CDN providers</h3>
         </PanelToolbar>
       )}
-      {!isLoading && cdns.length === 0 && (
+      {error && !data && <ReadFailed what="The CDN providers" onRetry={mutateCdns} />}
+      {data && cdns.length === 0 && (
         <EmptyState
           size="panel"
           icon="fa-solid fa-cloud-arrow-up"

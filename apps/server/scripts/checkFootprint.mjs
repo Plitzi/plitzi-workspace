@@ -53,7 +53,8 @@ const BUDGET = {
   // 32: maintenance — the deployment's, watched by every HTTP server before it listens (`maintenance/answer`, its state
   // in Redis or a file), and a space's: its stage, its state and the server's page where the space has none.
   // 33: `engine`, values now — what a run wrote of a space's data, said on the page cache bus (`dataChanges`).
-  '@plitzi/sdk-kernel': 33,
+  // 34: a visitor's cookies, read by one function (`identity/cookies`) that no malformed one stops.
+  '@plitzi/sdk-kernel': 34,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.

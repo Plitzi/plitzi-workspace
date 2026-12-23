@@ -1,9 +1,16 @@
 import { templatePaths } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { textOf } from './context';
+import { didYouMean } from '../suggest';
 
 import type { LintContext } from './context';
-import type { Element } from '@plitzi/sdk-shared';
+import type { ConnectorManifest, Element } from '@plitzi/sdk-shared';
+
+/** What each connector of a space declares of its records, as the linter takes it (`connectorFields`). */
+export const connectorFieldsOf = (
+  connectors: readonly { id: string; manifest: Pick<ConnectorManifest, 'fields'> }[]
+): Record<string, string[]> =>
+  Object.fromEntries(connectors.map(({ id, manifest }) => [id, Object.keys(manifest.fields ?? {})]));
 
 const PROVIDER = 'apiContainer_';
 const LIST = 'list_';
@@ -17,8 +24,11 @@ const boundTo = (element: Element, to: string): string | undefined =>
   (element.definition.bindings?.attributes ?? []).find(binding => binding.enabled !== false && binding.to === to)
     ?.source;
 
-/** The provider a path starts at, when a connector feeds it; `one` when it publishes a `record` rather than `records`. */
-const connectorProvider = (ctx: LintContext, root: string): { one: boolean } | undefined => {
+/**
+ * The provider a path starts at, when a connector feeds it: which one, and whether it publishes a `record` (`one`)
+ * rather than `records`.
+ */
+const connectorProvider = (ctx: LintContext, root: string): { one: boolean; connector: string } | undefined => {
   if (!root.startsWith(PROVIDER)) {
     return undefined;
   }
@@ -30,16 +40,16 @@ const connectorProvider = (ctx: LintContext, root: string): { one: boolean } | u
     return undefined;
   }
 
-  return { one: provider.attributes.singleRecord === true };
+  return { one: provider.attributes.singleRecord === true, connector: textOf(provider.attributes.connector) };
 };
 
-/** Whether a list draws the records of a provider fed by a connector: its row is then one of them. */
-const drawsRecords = (ctx: LintContext, listId: string): boolean => {
+/** The connector whose records a list draws — its row is then one of them — or nothing when it draws anything else. */
+const connectorOfRows = (ctx: LintContext, listId: string): string | undefined => {
   const list = ctx.element(listId);
   const source = list && boundTo(list, 'items');
   const suffix = '.records';
 
-  return source?.endsWith(suffix) === true && connectorProvider(ctx, source.slice(0, -suffix.length)) !== undefined;
+  return source?.endsWith(suffix) ? connectorProvider(ctx, source.slice(0, -suffix.length))?.connector : undefined;
 };
 
 /** Where the field a path asks a record for is: under `values`, unless it asks for what a record itself has. */
@@ -55,7 +65,9 @@ const meantPath = (ctx: LintContext, path: string): string | undefined => {
 
   const [key, ...field] = keys;
   if (root.startsWith(LIST)) {
-    return key === 'item' && drawsRecords(ctx, root.slice(LIST.length)) ? inValues(`${root}.item`, field) : undefined;
+    return key === 'item' && connectorOfRows(ctx, root.slice(LIST.length)) !== undefined
+      ? inValues(`${root}.item`, field)
+      : undefined;
   }
 
   const provider = connectorProvider(ctx, root);
@@ -68,6 +80,40 @@ const meantPath = (ctx: LintContext, path: string): string | undefined => {
   }
 
   return key === 'records' ? undefined : `${root}.records`;
+};
+
+/** The value of a record a path reads, and the connector it is of: `list_rows.item.values.price`. */
+const valueRead = (ctx: LintContext, path: string): { connector: string; field: string } | undefined => {
+  const [root, key, part, field] = path.split('.');
+  if (part !== 'values' || !field) {
+    return undefined;
+  }
+
+  const connector =
+    key === 'item' && root.startsWith(LIST)
+      ? connectorOfRows(ctx, root.slice(LIST.length))
+      : key === 'record'
+        ? connectorProvider(ctx, root)?.connector
+        : undefined;
+
+  return connector === undefined ? undefined : { connector, field };
+};
+
+/** A value the connector declares no field for: it is empty on every record, and the page draws nothing in its place. */
+const checkField = (ctx: LintContext, path: string, where: string, id?: string): void => {
+  const read = valueRead(ctx, path);
+  const declared = ctx.catalogs.connectorFields;
+  const fields = read && declared && Object.hasOwn(declared, read.connector) ? declared[read.connector] : [];
+  if (!read || fields.length === 0 || fields.includes(read.field)) {
+    return;
+  }
+
+  ctx.warn(
+    'connector-field-unknown',
+    `${where} reads \`${path}\`, and the connector "${read.connector}" declares no field "${read.field}"${didYouMean(read.field, fields) || '.'} It declares ${fields.join(', ')}.`,
+    id,
+    { source: path }
+  );
 };
 
 /**
@@ -84,7 +130,11 @@ const checkRead = (ctx: LintContext, path: string, where: string, id?: string): 
       id,
       { source: path }
     );
+
+    return;
   }
+
+  checkField(ctx, path, where, id);
 };
 
 /** Every template's reads of a connector's answer — see {@link checkRead}. */

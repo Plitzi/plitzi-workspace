@@ -362,7 +362,9 @@ const Form = ({
       tag="form"
       ref={ref}
       noValidate={noValidate}
-      method={method}
+      // Its flow sends it. Sent by the browser all the same — before the page's code is there, or with none — what was
+      // written goes in the request, never in the address, where it stayed in the history and in every server's logs.
+      method={managedByInteractions ? 'post' : method}
       className={clsx('plitzi-component__form', className)}
       interactionTriggers={interactionTriggers}
       interactionCallbacks={interactionCallbacks}

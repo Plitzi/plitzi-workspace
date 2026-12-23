@@ -8,6 +8,7 @@ import { healthOf, lastRunByAction, NEEDS_LOOK } from '@pmodules/Actions/helpers
 import { ACTION_RUNS_READ } from '@pmodules/Actions/useActionsAttention';
 import BlockCard from '@pmodules/App/components/BlockCard';
 import Checklist from '@pmodules/App/components/Checklist';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import { ViewNavContext } from '@pmodules/App/components/ViewNav';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ConnectorsContext from '@pmodules/Connectors/ConnectorsContext';
@@ -36,26 +37,36 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   const { actions } = use(ActionsContext);
   const { connectors } = use(ConnectorsContext);
   const { webId } = useBuilderNetwork();
-  const { data: events = [] } = useGraphQL(
+  const { data: events = [], ...eventsRead } = useGraphQL(
     sections.has('actions') ? 'SpaceActionEvents' : null,
     data => data?.SpaceActionEvents.edges,
     {
       pageSize: ACTION_RUNS_READ
     }
   );
-  const { data: credentials = [] } = useGraphQL(
+  const { data: credentials = [], ...credentialsRead } = useGraphQL(
     sections.has('credentials') ? 'SpaceCredentials' : null,
     data => data?.SpaceCredentials.edges
   );
-  const { data: functions } = useGraphQL(
+  const { data: functions, ...functionsRead } = useGraphQL(
     sections.has('functions') ? 'SpaceFunctions' : null,
     answer => answer?.SpaceFunctions
   );
-  const { data: dataDraft } = useGraphQL(sections.has('data') ? 'SpaceData' : null, answer => answer?.SpaceData);
-  const { data: storage } = useGraphQL(sections.has('storage') ? 'SpaceStorage' : null, answer => answer?.SpaceStorage);
-  const { data: skillCount = 0 } = useGraphQL(
+  const { data: dataDraft, ...dataRead } = useGraphQL(
+    sections.has('data') ? 'SpaceData' : null,
+    answer => answer?.SpaceData
+  );
+  const { data: storage, ...storageRead } = useGraphQL(
+    sections.has('storage') ? 'SpaceStorage' : null,
+    answer => answer?.SpaceStorage
+  );
+  const { data: skillCount = 0, ...skillsRead } = useGraphQL(
     sections.has('skills') ? 'SpaceInstructions' : null,
     answer => answer && skillsOf(answer.SpaceInstructions.files).length
+  );
+  // Counted as none, what could not be read said that the space has nothing on the server.
+  const unread = [eventsRead, credentialsRead, functionsRead, dataRead, storageRead, skillsRead].filter(
+    ({ error }) => error !== undefined
   );
   const [hidden, setHidden] = useStorage<boolean>(`builder-state.serverStartHere.${String(webId)}`, false);
 
@@ -71,6 +82,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   const handleOpen = useCallback((id: string) => open(id), [open]);
   const handleOpenActions = useCallback(() => open('actions'), [open]);
   const handleOpenCredentials = useCallback(() => open('credentials'), [open]);
+  const handleReadAgain = () => Promise.all(unread.map(({ mutate }) => mutate()));
   const handleHide = useCallback(() => setHidden(true), [setHidden]);
 
   const steps: ChecklistStep[] = [
@@ -118,7 +130,8 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
       title="Server"
       description="What your site does on the server: answer a form, store data, connect to other services or run on a schedule. A simple website needs none of it."
     >
-      {showStart && (
+      {unread.length > 0 && <ReadFailed what="Part of what your server has" onRetry={handleReadAgain} />}
+      {showStart && unread.length === 0 && (
         <Checklist
           id="start-here"
           title="Start here"

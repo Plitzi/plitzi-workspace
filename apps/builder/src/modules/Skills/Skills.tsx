@@ -8,6 +8,7 @@ import { confirmFooter } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { createKeptWork, useKeptKey } from '@pmodules/FileTree';
 
 import SkillEditor from './components/SkillEditor';
 import SkillNotes from './components/SkillNotes';
@@ -17,13 +18,16 @@ import SkillTemplates from './components/SkillTemplates';
 import { draftOf, importedSkill, saidOf, skillPart, withoutSkill } from './helpers';
 import useSkills from './useSkills';
 
+import type { SkillWork } from './components/SkillEditor';
 import type { InstructionsFiles, SkillDraft } from './helpers';
 import type { SkillText } from '@plitzi/sdk-shared/instructions';
 import type { ChangeEvent } from 'react';
 
 const NO_FILES: InstructionsFiles = {};
 
-type Editing = { name: string; start: SkillDraft; leftOut?: string[] };
+type Editing = { name: string; start: SkillDraft; leftOut?: string[]; work?: SkillWork };
+
+const kept = createKeptWork<Editing>();
 
 /**
  * How the people of a space want its agents to work: the skills they pick up when a task asks for one, and the general
@@ -34,18 +38,35 @@ const Skills = () => {
   const { draft, error, isLoading, save } = useSkills();
   const { showDialog } = useModal();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [editing, setEditing] = useState<Editing>();
+  const key = useKeptKey('skill');
+  // Another section opened for a moment, the skill being written is found as it was left.
+  const [editing, setEditing] = useState<Editing | undefined>(() => kept.find(key));
   const [choosing, setChoosing] = useState(false);
   const [problem, setProblem] = useState('');
   const files = draft?.files ?? NO_FILES;
   const skills = useMemo(() => skillsOf(files), [files]);
   const names = useMemo(() => skills.map(({ name }) => name), [skills]);
 
-  const open = useCallback((next: Editing | undefined) => {
-    setProblem('');
-    setChoosing(false);
-    setEditing(next);
-  }, []);
+  const open = useCallback(
+    (next: Editing | undefined) => {
+      kept.drop(key);
+      setProblem('');
+      setChoosing(false);
+      setEditing(next);
+    },
+    [key]
+  );
+
+  const handleWork = useCallback(
+    (work: SkillWork | undefined) => {
+      if (editing && work) {
+        kept.keep(key, { ...editing, work });
+      } else {
+        kept.drop(key);
+      }
+    },
+    [editing, key]
+  );
 
   const handleNew = useCallback(() => {
     open(undefined);
@@ -115,6 +136,7 @@ const Skills = () => {
         files={files}
         names={names}
         onSave={save}
+        onWork={handleWork}
         onClose={handleClose}
         onSelect={handleSelect}
         onNew={handleNew}

@@ -1,5 +1,4 @@
 import { SchemaActions } from '@plitzi/sdk-schema';
-import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { diffSchema, diffStyle, sameValue, schemaClashes, settleEntries } from '@plitzi/sdk-shared/history';
 import { StyleActions, styleClashes } from '@plitzi/sdk-style';
 
@@ -40,17 +39,9 @@ export const hasEffect = (change: UndoableChange, step: Step, now: Schema | Styl
   return settleEntries(held, entries).entries.some(({ before, after }) => !sameValue(before, after));
 };
 
-/** An entity as the panels call it: an element by its label, a class, a token or a font by its name. */
-const nameOf = ({ kind, id, before, after }: ChangeEntry): string => {
-  const value = after ?? before;
-  const definition = kind === 'element' && isRecord(value) ? value.definition : undefined;
-
-  return isRecord(definition) && typeof definition.label === 'string' && definition.label ? definition.label : id;
-};
-
 export const clashNotice = (clashes: readonly ChangeEntry[], step: Step): string => {
   const [first] = clashes;
   const rest = clashes.length > 1 ? ` and ${String(clashes.length - 1)} more` : '';
 
-  return `Someone changed “${nameOf(first)}”${rest} after you. Your change was not ${step === 'undo' ? 'undone' : 'redone'}: it would take theirs away.`;
+  return `Someone changed “${first.id}”${rest} after you. Your change was not ${step === 'undo' ? 'undone' : 'redone'}: it would take theirs away.`;
 };

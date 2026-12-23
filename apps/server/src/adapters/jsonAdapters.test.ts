@@ -56,7 +56,7 @@ describe('createJsonAdapters — reading the space', () => {
     }
 
     // The same bytes, stamped with the same time: what a save inside the same clock tick looks like to a stat.
-    await authoring?.schema?.save?.(1, { environment: 'main' }, { ...read.schema }, { batch: 'test' });
+    await authoring?.schema?.save?.(1, { environment: 'main' }, { ...read.schema }, { batch: 'test' }, read.schema);
     utimesSync(file, stamp, stamp);
 
     const after = await space.document(1, { environment: 'main' });
@@ -85,9 +85,16 @@ describe('createJsonAdapters — the MCP over the same file', () => {
       1,
       { environment: 'main' },
       { ...read.schema, settings: { ...read.schema.settings, customCss: '.saved{}' } },
-      { batch: 'test' }
+      { batch: 'test' },
+      read.schema
     );
-    await authoring?.style?.save?.(1, { environment: 'main' }, { ...read.style, cache: '.a{}' }, { batch: 'test' });
+    await authoring?.style?.save?.(
+      1,
+      { environment: 'main' },
+      { ...read.style, cache: '.a{}' },
+      { batch: 'test' },
+      read.style
+    );
 
     expect(await space.document(1, { environment: 'main' })).toEqual({
       schema: { settings: { title: 'first', customCss: '.saved{}' } },
@@ -128,7 +135,13 @@ describe('createJsonAdapters — the MCP over the same file', () => {
     const { authoring } = createJsonAdapters({ offlineData: () => held });
 
     await expect(
-      authoring?.schema?.save?.(1, { environment: 'main' }, { ...held.schema, pages: [] }, { batch: 'test' })
+      authoring?.schema?.save?.(
+        1,
+        { environment: 'main' },
+        { ...held.schema, pages: [] },
+        { batch: 'test' },
+        held.schema
+      )
     ).rejects.toThrow('held in memory, not in a file');
     expect(held.schema).toBe(oneEmptyPage);
   });

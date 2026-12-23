@@ -16,9 +16,25 @@
   by part, to a document others went on changing, and tell which parts somebody else changed since. `SpaceUpdateSchema`
   and `StyleUpdate` take those `entries` in place of the whole document: a GraphQL server of your own reads them with
   `readEntries`.
+- **Two versions of a document made from one are joined**: `joinSchema` (`@plitzi/sdk-shared/history`) and `joinStyle`
+  (`@plitzi/sdk-style`) take the version both started from and the two, keep what each did, and ask which stays of what
+  both changed. The tree they give is always whole. `BranchConflict` says what each side left (`inDraft`, `parts`,
+  `draftBy`), and `BranchComparison` what would need fixing once joined (`breaks`).
+- **A GraphQL server of your own has to follow**: `SpaceUpdateElement`, `SpaceUpdateElements` and `SpaceUpdatePage` take
+  `before`, the element as it was, so that only what was changed is saved. `SPACE_BRANCH_CLOSED` carries `createdAt`,
+  `STYLE_UPDATED` the fonts, and `SPACE_ROLLED_BACK` is new. An added element whose name is taken is refused with the code
+  `NAME_TAKEN`, which the builder answers by giving it another.
+- **A single CSS value somebody else sets arrives live**: the event was held to a whole class and dropped.
+- **An element moves from where it is now**, not from where whoever moves it last saw it: moved by two people, it was left
+  in two places.
+- **A cookie that does not decode is skipped**: one another site of the same domain wrote (`100%`) answered every page
+  and sign-in with an error. `cookieFromHeader` reads one, the first of two with a name.
+- **A page whose address has accents, spaces or an emoji opens**: the browser asks for it encoded, and it matched no page.
 
 ## SDK
 
+- **An image nobody gave a picture draws nothing to a visitor**: it keeps its room, without the builder's grey box. One
+  whose picture failed still shows it.
 - **What a tenant has not set is empty on its pages**: `{{ tenant.brand.logo }}` in an image drew an address with the
   braces in it. In the builder, with no tenant tried, a template still says what it will read.
 - **A link to a section of the page on screen lands at once**, however it says to scroll (smooth, centred): with view
@@ -48,6 +64,11 @@
 - **The notice of a site past its plan names no period**: it said “monthly”, and Free's allowance is a day's.
 - **A notification's words stay clear of its close button**: a long one ran under it on a phone. A space's own
   `notifications.padding` still holds, so leave some 30px on its right.
+- **A form says it was sent only when the server says so**: a page put in between (a hotel's Wi-Fi, a proxy) answers 200
+  to everything, and the visitor read "sent" with nothing kept. The call is now kept for later, as with no server.
+- **What is typed in a form a flow sends never goes in the address**: sent by the browser before the page's code was
+  there, an email ended in the history and in the servers' logs.
+- **A tab named with what does not decode** (`#100%`) no longer breaks its page.
 
 ## Server
 
@@ -84,9 +105,18 @@
   takes any value.
 - **A trigger's `input` kept as an object is refused**: it read as no fields at all, and what a visitor sent was dropped
   without a word. It is JSON text.
+- **A visitor's malformed cookie is not an error**: the page is answered without it.
+- **A function that waits for what never comes is ended** by the clock of its own code, saying so, instead of holding its
+  runner's place until the request's limit.
+- **`/_action` with an `actionId` that is no text is refused (422)**, where it answered 500.
 
 ## Authoring
 
+- **A field a connector does not have is said** (`connector-field-unknown`): a read of `item.values.prices` is held to the
+  `fields` its manifest declares, with the nearest one — in the builder's Space check, for an agent and with
+  `connectorFields` in code. A connector that declares none is held to nothing.
+- **An attribute written beside `attributes` is told where it goes**: `subType` on a heading was answered with "did you
+  mean `type`?".
 - **A sketch's page converts as a page of the space should be**: its largest heading is its `h1`, a row or a grid that
   does not fit a phone stacks there, the empty board under it is no padding, and no id is one the space already has.
 - **A page fed by a connector says when it reads what its provider does not publish** (`connector-answer-path`): a
@@ -121,9 +151,12 @@
 
 - **`authorSnippet` for a space already there**: `readInPlace` leaves what the snippet names to the reading of the space
   it goes into, and `declaredSources` are that space's elements its bindings may name.
+- **An anchor that is no text is an `anchor-invalid` error**, where the check of the whole space ended there.
 
 ## Agents (MCP guide, skills)
 
+- **A name no element has is said to be missing, whatever it is**: reading an element called `constructor` or
+  `__proto__` failed the whole read with JavaScript's own error.
 - **`addSpec` writes what leans on the space**: its tree was read apart from it, so a `channel` of a topic the space
   declares, an element behind one of its flags, a binding to data it is put inside of and a step run against an element
   already there were all refused as unknown. They are held to the space with the tree in it, and refused only when it
@@ -198,6 +231,11 @@
 - **A batch refused twice is run again when it is sent again**: it was held for ten minutes after the person had put right
   what refused it, on the very plan it had asked for. Refused a third time it says `repeated` with its reasons, and what
   the platform itself did not answer is not counted.
+- **An agent's write keeps what people saved while it worked**: an adapter's `schema.save` and `style.save` are given the
+  document as the agent read it (`read`), to bring only what the agent did to the document as it is now. The whole
+  document it wrote was saved over theirs.
+- **`plitzi_branches` says what each side of a conflict left**, who did on the draft, and what would need fixing once the
+  branch is joined. A conflict's key goes with what it is about: it is asked again when either side changes.
 
 ## CLI
 
@@ -214,9 +252,14 @@
   `sdkIconsStylePath`, each a `?url` import of the SDK's sheet — `plitzi upgrade` shows the entry point as it is now.
 - **`space pull` that meets the same file changed on both sides says how to go on**: commit yours, take the space’s copy
   with `--force`, and put back what you want of yours from git. It said to pull first, which is what was refused.
+- **`space push` sends nothing unless its space can be sent**: the space, its actions and its connectors are read before
+  anything goes up. Its functions had already been pushed when it said that nothing was.
+- **An error in a project's file is said at its line**, `src/actions/` included, and one of the CLI's own no longer
+  prints the source around it.
 
 ## Builder
 
+- **Tools says you are in a sketch** instead of "Nothing selected" beside the sketch's own inspector.
 - **Adding a sketch's page to the space asks one thing first**: what it becomes — a new page, a component, or the page it
   came from, updated — with one button, always in sight. What to include is folded under how it is set.
 - **A sketch opens with its page clear of the tools**: it was centred under the toolbar and the rail, which covered its
@@ -381,3 +424,28 @@
   tools say what a selection is for. Opening the builder no longer asks the server what their role may not read.
 - **A space deleted or taken offline says so** when its builder is opened. It said the session had ended, and signing in
   again ended in the same place.
+- **An edit made with no connection is kept and sent once it is back**: one request that got no answer took the edit off
+  the canvas. The header says _Not saved yet_ or _Offline_ meanwhile. A server in trouble is asked a few times, and an
+  edit that is lost in the end says so.
+- **Two people on one element keep both their changes**, each part by its own, and the canvas is checked against what was
+  saved whenever two saves cross.
+- **Two copies of one element made at the same moment both stay**: the second one was refused for its name and lost.
+- **The page you are on renamed or removed by somebody else is said**: the first is followed to its new address, and the
+  second leaves you on the home page saying so, instead of on the “not found” page, open to be edited. Whoever rolls the
+  draft back is named to everybody on it.
+- **A conflict of a branch shows both sides**: what the branch and the draft each left, and who changed the draft. The
+  card also says what would need fixing once they are joined, before the merge.
+- **A branch can take the name of one that was removed** without being hidden as closed.
+- **What is refused because somebody else came first says so**: “somebody removed or renamed it”, where it said that the
+  element was already added.
+- **What is not saved is kept**: a function, data, or a skill half written stays through another section, somebody else's
+  save and a refused one, and leaving the builder asks first — text still being typed on the canvas too. A file somebody
+  else saved meanwhile is marked, with _Use theirs_ beside it.
+- **A list that could not be read says so, with _Try again_**: Functions and Data offered their example instead, and
+  saving it took the place of everything the space had.
+- **A version holds what you just did**: saving or publishing one waits for the edits on their way, and says when they are
+  not saved yet.
+- **A save nobody answers is asked again** after 30 seconds, instead of holding every edit after it for good.
+- **Live edits come back after the server closes the connection**, whatever its reason; the canvas went on alone.
+- **A space that takes long to open says so and offers a reload**, where the window stayed blank; and a server's or a
+  Wi-Fi's own error page no longer reads as "Your session has ended".

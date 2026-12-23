@@ -19,4 +19,11 @@ if (removed) {
 // Before the CLI is read: every command its messages name is said the way the project here installs (`managerAt`).
 setProjectManager(managerAt(process.cwd()) ?? 'npm');
 
-await import('./index');
+try {
+  await import('./index');
+} catch (error) {
+  // Left to Node, an error of the CLI's own is printed under the whole line it was thrown from: a module's 80 KB.
+  const stack = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  process.stderr.write(`${stack.slice(0, 4000)}\n`);
+  process.exitCode = 1;
+}

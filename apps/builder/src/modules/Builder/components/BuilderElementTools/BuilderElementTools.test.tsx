@@ -13,10 +13,16 @@ import type { ElementDefinitionSettingsProps } from './ElementDefinitionSettings
 import type { ElementSettingsProps } from './ElementSettings';
 import type { Element } from '@plitzi/sdk-shared';
 import type { BuilderContextValue } from '@plitzi/sdk-shared/builder/contexts';
+import type * as ActiveView from '@pmodules/App/helpers/activeView';
 import type { ChangeEvent, ComponentProps } from 'react';
 
 vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({
   useSpaceAccess: () => ({ may: () => true, holding: undefined })
+}));
+const inSketch = vi.hoisted(() => vi.fn(() => false));
+vi.mock('@pmodules/App/helpers/activeView', async original => ({
+  ...(await original<typeof ActiveView>()),
+  useInSketch: inSketch
 }));
 vi.mock('../BuilderBreadcrumb', () => ({ default: () => null }));
 vi.mock('./ElementDefinitionSettings', () => ({
@@ -60,10 +66,10 @@ const settle = (change: () => void) =>
 type SpaceState = { selected: string; flat: Record<string, Element> };
 
 /** The tools on `title`, the store they read, and every write they made; a write lands in the store, as it does. */
-const openTools = () => {
+const openTools = (opened = 'title') => {
   let setSpace: (next: (space: SpaceState) => SpaceState) => void = () => undefined;
   const Space = () => {
-    const [{ selected, flat }, set] = useState<SpaceState>({ selected: 'title', flat: { title, price } });
+    const [{ selected, flat }, set] = useState<SpaceState>({ selected: opened, flat: { title, price } });
     setSpace = set;
     useBuilderStoreSync('elementSelected', selected);
     useBuilderStoreSync('schema.flat', flat);
@@ -84,7 +90,7 @@ const openTools = () => {
     typeof ComponentContext
   >['value'];
   const store = {
-    elementSelected: 'title',
+    elementSelected: opened,
     displayMode: 'desktop',
     style: { platform: { desktop: {} } },
     schema: { flat: { title, price } }
@@ -122,6 +128,7 @@ describe('BuilderElementTools', () => {
   });
 
   afterEach(() => {
+    inSketch.mockReturnValue(false);
     vi.useRealTimers();
   });
 
@@ -229,5 +236,14 @@ describe('BuilderElementTools', () => {
     await rest();
 
     expect(builderHandler).not.toHaveBeenCalled();
+  });
+
+  // It said "Nothing selected" beside the sketch's own inspector, open on the layer just picked.
+  it('says where a sketch’s own things are changed while one is open', () => {
+    inSketch.mockReturnValue(true);
+    openTools('nothing');
+
+    expect(screen.getByText('You are in a sketch')).toBeTruthy();
+    expect(screen.queryByText('Nothing selected')).toBeNull();
   });
 });

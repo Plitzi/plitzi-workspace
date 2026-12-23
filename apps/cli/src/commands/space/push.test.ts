@@ -186,6 +186,22 @@ describe('plitzi space push', () => {
     expect(platform.data.files).toMatchObject({ 'shop/stock.json': '[1]' });
   });
 
+  // A project from before the space had any: with no copy to name, its push took the place of what somebody wrote since.
+  it('refuses data the project never had, saying to pull it', async () => {
+    const said: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((line: unknown) => said.push(String(line)));
+    const origin = await readOrigin(project);
+    await write('.plitzi/space.json', JSON.stringify({ ...origin, data: undefined }));
+    platform.data = { files: { 'theirs.json': '[]' }, version: 'd4' };
+    await write('src/data/mine.json', '[]');
+
+    await push(['data'], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(platform.data.files).toEqual({ 'theirs.json': '[]' });
+    expect(said.join('\n')).toContain('already has data, which this project never had');
+  });
+
   it('sends SPACE.md and the space’s own skills, never the project’s notes nor the CLI’s skills', async () => {
     const skill = '---\nname: space-tone\ndescription: "Use it for any text."\n---\n\nShort sentences.\n';
     const said: string[] = [];
@@ -311,6 +327,40 @@ describe('plitzi space push', () => {
 
     expect(platform.functions.version).toBe('v2');
     expect(platform.shop.imports).toHaveLength(1);
+  });
+
+  // The functions went up first, and only then the space was refused, saying that nothing had been pushed.
+  it('sends nothing at all when the space does not author or load, saying it in lines a person reads', async () => {
+    const said: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((line: unknown) => said.push(String(line)));
+    await write('src/functions/index.ts', 'export default { feed: {} };\n');
+    await write('src/space/index.ts', "export const space = { name: 'Shop', permanentUrl: 'shop', pages: [ };\n");
+
+    await push([], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(platform.functions.version).toBe('v1');
+    expect(platform.shop.imports).toHaveLength(0);
+    expect(said.join('\n')).toContain('nothing was pushed');
+    expect(said.join('\n').length).toBeLessThan(2000);
+  });
+
+  it.each([
+    ['src/actions/index.ts', 'export const actions = [ };\n', 'src/actions/index.ts'],
+    ['src/connectors/shop.json', '{ "id": ', 'shop.json']
+  ])('sends nothing at all when %s cannot be read, naming it', async (file, text, named) => {
+    const said: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((line: unknown) => said.push(String(line)));
+    await write('src/functions/index.ts', 'export default { feed: {} };\n');
+    await write('src/space/index.ts', edited('Welcome'));
+    await write(file, text);
+
+    await push([], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(platform.functions.version).toBe('v1');
+    expect(said.join('\n')).toContain('Nothing was pushed');
+    expect(said.join('\n')).toContain(named);
   });
 
   it('asks at a terminal, with what changed ticked, and sends what is ticked', async () => {

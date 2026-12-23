@@ -7,7 +7,7 @@ import { elementEntry, pluginTypeOf } from '@plitzi/sdk-shared/project';
 
 import { pushPlugin } from './pushPlugin';
 import { pushDataOf, pushFilesOf, pushInstructionsOf } from './pushProjectFiles';
-import { pushSpaceOf } from './pushSpace';
+import { spacePartsOf, pushSpaceOf } from './pushSpace';
 import { packSource } from '../../pack/source';
 import { projectEntries, projectFromSpace } from '../../scaffold/fromSpace';
 import { DATA_DIR, FUNCTIONS_DIR, SKILLS_DIR, SPACE_DIR, SPACE_ENTRY, SPACE_NOTES } from '../../scaffold/paths';
@@ -593,6 +593,11 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
     return;
   }
 
+  const parts = chosen.some(item => item.part === 'space') ? await spacePartsOf(root) : undefined;
+  if (!parts && chosen.some(item => item.part === 'space')) {
+    return;
+  }
+
   const sent: Pushable[] = [];
   const settled: Pushable[] = [];
   const unchanged: string[] = [];
@@ -619,7 +624,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
     return target;
   };
   for (const item of [...chosen].sort((a, b) => ORDER.indexOf(a.part) - ORDER.indexOf(b.part))) {
-    let outcome: PushOutcome;
+    let outcome: PushOutcome = 'failed';
     if (item.part === 'plugins') {
       const at = await targetOnce();
       if (!at) {
@@ -649,8 +654,9 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
       outcome = await pushFunctionsOf(root, connection, space, { force });
     } else if (item.part === 'runtime') {
       outcome = await pushRuntimeOf(root, connection, space, item.entry);
-    } else {
+    } else if (parts) {
       const pushed = await pushSpaceOf(root, connection, space, {
+        parts,
         base: origin?.draft ?? null,
         force,
         downloads,

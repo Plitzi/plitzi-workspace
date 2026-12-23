@@ -16,7 +16,7 @@ import type { ChangeEntry, ChangeKind } from './types';
 export type Settled = { entries: ChangeEntry[]; clashes: ChangeEntry[] };
 
 /** A selector's compiled rule, written from its attributes: `stepStyle` (`@plitzi/sdk-style`) writes it again. */
-const DERIVED: Partial<Record<ChangeKind, ReadonlySet<string>>> = Object.fromEntries(
+export const DERIVED: Partial<Record<ChangeKind, ReadonlySet<string>>> = Object.fromEntries(
   (['selector', 'globalStyle', 'idStyle'] satisfies ChangeKind[]).map(kind => [kind, new Set(['cache'])])
 );
 

@@ -1,5 +1,6 @@
 import {
   authoringCodeEntry,
+  connectorFieldsOf,
   ELEMENT_FIXABLE_CODES,
   elementSourceTypes,
   fixSpace,
@@ -65,8 +66,14 @@ const touchedIds = (space: Space, ops: Operation[]): Set<string> =>
     })
   );
 
-/** The deployment's own plugins are types too; without them every one of them reads as a typo. */
-const catalogsOf = (space: Space): LintCatalogs => ({ pluginTypes: pluginTypesOf(space) });
+/**
+ * The deployment's own plugins are types too; without them every one of them reads as a typo. And what each connector
+ * declares of its records, which the page's bindings are held to.
+ */
+const catalogsOf = (space: Space): LintCatalogs => ({
+  pluginTypes: pluginTypesOf(space),
+  connectorFields: connectorFieldsOf(space.connectors)
+});
 
 /**
  * The space as the batch should meet it: what was already wrong with the elements it is about to change, fixed where

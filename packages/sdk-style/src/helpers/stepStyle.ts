@@ -9,8 +9,10 @@ import type { ChangeEntry } from '@plitzi/sdk-shared/history';
 
 const SELECTORS: readonly ChangeEntry['kind'][] = ['selector', 'globalStyle', 'idStyle'];
 
+export const isSelectorEntry = (entry: ChangeEntry): boolean => SELECTORS.includes(entry.kind);
+
 /** A selector both sides changed, its rule of each display mode compiled from the attributes they come to. */
-const compiled = (entry: ChangeEntry): ChangeEntry => ({
+export const compiledEntry = (entry: ChangeEntry): ChangeEntry => ({
   ...entry,
   after: Object.fromEntries(
     Object.entries(isRecord(entry.after) ? entry.after : {}).map(([mode, item]) => {
@@ -27,9 +29,9 @@ export const stepStyle = <S extends Style>(style: S, entries: readonly ChangeEnt
   const asked = new Map(entries.map(entry => [`${entry.kind}:${entry.id}`, entry.after]));
   const settled = settleEntries(diffStyle({}, style), entries).entries.map(entry =>
     entry.after !== undefined &&
-    SELECTORS.includes(entry.kind) &&
+    isSelectorEntry(entry) &&
     !sameValue(entry.after, asked.get(`${entry.kind}:${entry.id}`))
-      ? compiled(entry)
+      ? compiledEntry(entry)
       : entry
   );
   const next = applyStyle(style, settled);

@@ -861,6 +861,11 @@ export interface AuthorSpaceOptions {
    * browser is answered.
    */
   serverData?: (query: string) => unknown;
+  /**
+   * The fields each connector of the space declares of its records (`fields` of its manifest), by the connector's id: a
+   * read of a record's value is held to them, and says the ones there are. One that declares none is held to nothing.
+   */
+  connectorFields?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface AuthoredSpace {

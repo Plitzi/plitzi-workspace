@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
-import { getFallbackSVGBase64 } from './ImageHelper';
+import { getBlankSVGBase64, getFallbackSVGBase64 } from './ImageHelper';
 import withElement from '../../../Element/hocs/withElement';
 import { emptyMark } from '../../../Element/hooks/useEditableContent';
 import RootElement from '../../../Element/RootElement';
@@ -17,7 +17,7 @@ export type ImageProps = {
   src?: string;
   /**
    * What is shown when `src` is empty or does not load — the brand's placeholder for a product, a generic portrait. When
-   * that fails too, or none is given, the SDK's own placeholder.
+   * that fails too, the SDK's own placeholder; given neither, a visitor sees nothing in its room.
    */
   fallbackSrc?: string;
   /**
@@ -46,6 +46,12 @@ export type ImageProps = {
  * the same.
  */
 const fallback = getFallbackSVGBase64();
+
+/**
+ * What a visitor gets where no picture was ever given: its room and nothing in it. The grey box is the author's cue in
+ * the builder, and to a visitor it read as a page left broken; a picture that failed still says so with it.
+ */
+const blank = getBlankSVGBase64();
 
 const Image = ({
   ref,
@@ -82,10 +88,12 @@ const Image = ({
    * `src` gets its own attempt and the marker goes with the old one.
    */
   const [failed, setFailed] = useState<readonly string[]>([]);
-  const src = [srcProp, fallbackSrc].find(each => each && !failed.includes(each)) ?? fallback;
+  const given = [srcProp, fallbackSrc].filter(Boolean);
+  const own = previewMode && given.length === 0 ? blank : fallback;
+  const src = given.find(each => each && !failed.includes(each)) ?? own;
   const address = useSiteAddress(src);
   const broken = Boolean(srcProp) && failed.includes(srcProp ?? '');
-  const ownPlaceholder = src === fallback;
+  const ownPlaceholder = src === own;
   const handleError = useCallback(() => setFailed(was => (was.includes(src) ? was : [...was, src])), [src]);
 
   // A picture that failed before the page hydrated fired its `error` with nobody listening — a server-drawn page whose

@@ -39,6 +39,9 @@ export type ActionResponse = {
 /** How a call ended: answered (by the server, now or once it ran), or never answered by anything. */
 export type Delivery = { status: number; payload: ActionResponse } | { unreachable: unknown };
 
+/** What an answer that is no worker's counts as, however it was answered. */
+const BAD_GATEWAY = 502;
+
 type Receipt = { jobId: string; ticket: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -110,7 +113,16 @@ const post = async (
     })
   );
 
-  return { status: response.status, payload: answerOf(await response.json().catch(() => ({}))) };
+  let read: unknown;
+  try {
+    read = await response.json();
+  } catch {
+    // Not a worker's: a page put in the way — a proxy's, a hotel's Wi-Fi — answers 200 for everything, and a form's
+    // visitor was told that it was sent.
+    return { status: response.ok ? BAD_GATEWAY : response.status, payload: {} };
+  }
+
+  return { status: response.status, payload: answerOf(read) };
 };
 
 /**

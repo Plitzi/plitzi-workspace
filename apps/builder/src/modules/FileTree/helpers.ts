@@ -65,3 +65,7 @@ export const matchesQuery = (query: string, ...names: string[]): boolean => {
 
   return wanted === '' || names.some(name => name.toLowerCase().includes(wanted));
 };
+
+/** What a save refused for a newer copy says, once that copy is read: what they saved is beside what is written here. */
+export const SAVED_MEANWHILE =
+  'Not saved yet: somebody else saved while you were editing. What they saved is here now, beside yours. Look at it and save again.';

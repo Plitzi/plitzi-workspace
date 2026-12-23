@@ -103,11 +103,13 @@ class StyleMap {
 
   removeSelector = (displayMode: DisplayMode | undefined, selector: string) => {
     if (displayMode) {
-      if (!(this.platform[displayMode][selector] as StyleItem | undefined)) {
+      // Which display mode is text a request sent: one that is no mode has nothing to remove.
+      const selectors = this.platform[displayMode] as Record<string, StyleItem | undefined> | undefined;
+      if (!selectors?.[selector]) {
         return false;
       }
 
-      Reflect.deleteProperty(this.platform[displayMode], selector);
+      Reflect.deleteProperty(selectors, selector);
 
       return true;
     }

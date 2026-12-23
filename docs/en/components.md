@@ -67,8 +67,9 @@ model and the MCP all call it.
 | `detachInstance` | Replaces an instance with a copy of the component, with deterministic names (`card` → `card-2`) |
 | `renameElement` | Renames across every tree, carrying component roots, slots and the `slot` children name |
 
-Element edits (`SpaceAddElement`, `SpaceUpdateElement`, `SpaceMoveElement`…) keep their arguments: the server and the
-reducer resolve the tree from the id with `flatMapOf`. A move between two trees is refused — a subtree enters a
+Element edits (`SpaceAddElement`, `SpaceUpdateElement`, `SpaceMoveElement`…) name no tree: the server and the reducer
+resolve it from the id with `flatMapOf`. An element saved whole is sent with how it was (`before`), and only what changed
+between the two is put on it as it is now (`FlatMap.updateElement`). A move between two trees is refused — a subtree enters a
 component through `addComponent` and leaves one through `detachInstance`.
 
 The declaration has four mutations of its own — `SpaceAddComponent`, `SpaceUpdateComponent`, `SpaceRemoveComponent`,

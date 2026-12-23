@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { skillFileOf, skillNameOf } from '@plitzi/sdk-shared/instructions';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
@@ -24,17 +24,24 @@ import type { SkillPart, SkillParts } from '../../skillParts';
 import type { SkillsChange } from '../../useSkills';
 import type { InstructionsSaveResult } from '@plitzi/sdk-shared/instructions';
 
+/** A skill as it is being written, and the copy of the space's skills it was started from. */
+export type SkillWork = { draft: SkillDraft; from: InstructionsFiles };
+
 export type SkillEditorProps = {
   /** The skill's name in the space, or nothing for a new one. */
   name: string;
   /** What the form starts with: the skill as it is kept, a starter, or a file brought in. */
   start: SkillDraft;
+  /** What was written of it before its section was closed. */
+  work?: SkillWork;
   /** Said above the form of a skill brought in: what of its file was left out. */
   leftOut?: string[];
   files: InstructionsFiles;
   /** The space's skills, by name: the way to another one from here. */
   names: string[];
   onSave: (change: SkillsChange) => Promise<InstructionsSaveResult | undefined>;
+  /** What is written and not saved, each time it changes; nothing, once there is none. */
+  onWork: (work: SkillWork | undefined) => void;
   onClose: () => void;
   onSelect: (name: string) => void;
   onNew: () => void;
@@ -90,23 +97,30 @@ const fieldId = (part: SkillPart): string => `skill-${part}`;
 const SkillEditor = ({
   name,
   start,
+  work,
   leftOut = [],
   files,
   names,
   onSave,
+  onWork,
   onClose,
   onSelect,
   onNew
 }: SkillEditorProps) => {
   const { showDialog } = useModal();
-  const [draft, setDraft] = useState<SkillDraft>(start);
+  const [draft, setDraft] = useState<SkillDraft>(work?.draft ?? start);
   // What is typed is kept as typed, spaces and all: the text is made of the parts, never read back while writing.
-  const [parts, setParts] = useState<SkillParts | undefined>(() => readParts(start.body));
-  const [from, setFrom] = useState(files);
+  const [parts, setParts] = useState<SkillParts | undefined>(() => readParts((work?.draft ?? start).body));
+  const [from, setFrom] = useState(work?.from ?? files);
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const isNew = name === '';
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
+
+  useEffect(() => {
+    onWork(dirty ? { draft, from } : undefined);
+  }, [dirty, draft, from, onWork]);
+
   const slug = skillNameOf(draft.name);
   const blanks = blanksIn(draft.name, draft.description, draft.body);
   const nameBlanks = blanksIn(draft.name);

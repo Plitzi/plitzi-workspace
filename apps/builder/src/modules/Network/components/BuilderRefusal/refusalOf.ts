@@ -1,4 +1,4 @@
-import { CombinedGraphQLErrors } from '@apollo/client/core';
+import { CombinedGraphQLErrors, ServerParseError } from '@apollo/client/errors';
 
 /** Why the builder could not open its space, as the person reads it: what happened, what to do, and the way out. */
 export type BuilderRefusalKind = 'signedOut' | 'notFound' | 'unreachable' | 'outdated' | 'other';
@@ -21,7 +21,9 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
       ? error.statusCode
       : undefined;
 
-  if (message === 'Failed to fetch') {
+  // Not the API's answer: a gateway's own page, or — answered 200 — a Wi-Fi's that asks to sign in to it.
+  const isNotTheApi = ServerParseError.is(error) || (status !== undefined && (status < 400 || status >= 500));
+  if (message === 'Failed to fetch' || isNotTheApi) {
     return {
       kind: 'unreachable',
       title: 'The builder cannot reach Plitzi',

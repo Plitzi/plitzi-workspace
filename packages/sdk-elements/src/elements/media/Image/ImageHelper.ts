@@ -29,3 +29,7 @@ export const getFallbackSVGBase64 = (): string => {
 
   return 'data:image/svg+xml;base64,' + btoa(svg);
 };
+
+/** The room the SDK's own placeholder takes, with nothing drawn in it. */
+export const getBlankSVGBase64 = (): string =>
+  'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200"/>');

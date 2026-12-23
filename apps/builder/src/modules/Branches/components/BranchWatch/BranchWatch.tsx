@@ -21,10 +21,10 @@ const BranchWatch = () => {
   useEffect(
     () =>
       branch
-        ? subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name, how, by }) => {
+        ? subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name, how, by, createdAt }) => {
             // The builder back on the draft, saying why: a branch is never worked on once it is merged or removed.
             if (name === branch) {
-              branchClosed(name);
+              branchClosed(name, createdAt);
               go(draftUrlAfter(window.location.href, { name, how, by }));
             }
           })

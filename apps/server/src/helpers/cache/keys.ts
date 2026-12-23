@@ -2,12 +2,12 @@ import { requestAuthority } from '@plitzi/sdk-kernel/http';
 import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { experimentsCookieName, forcedExperimentsCookieName } from '@plitzi/sdk-shared/experiments';
 import { flagsCookieName, rolloutCookieName } from '@plitzi/sdk-shared/flags';
+import { cookieFromHeader } from '@plitzi/sdk-shared/helpers';
 import { isFreshVisit } from '@plitzi/sdk-shared/state';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
 import { consentCacheKey, requestConsent } from '../consentCookie';
 import { ssrPaintedCookieName } from '../paintedCookie';
-import { readCookie } from '../readCookie';
 import { visitorScheme } from '../visitorScheme';
 import { canonicalSearch } from './queryParams';
 
@@ -141,14 +141,15 @@ export const buildHtmlCacheKey = (
     // A first visit asked for is drawn without the cookie (`requestPaintedState`): keyed as without one.
     painted: isFreshVisit(req.search)
       ? ''
-      : (readCookie(req.headers.cookie, ssrPaintedCookieName(requestAuthority(req))) ?? ''),
+      : (cookieFromHeader(req.headers.cookie, ssrPaintedCookieName(requestAuthority(req))) ?? ''),
     consent: consentCacheKey(requestConsent(req)),
-    experiments: readCookie(req.headers.cookie, experimentsCookieName(requestAuthority(req))) ?? '',
-    rollout: readCookie(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
+    experiments: cookieFromHeader(req.headers.cookie, experimentsCookieName(requestAuthority(req))) ?? '',
+    rollout: cookieFromHeader(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
     audience: req.ctx?.audienceKey ?? '',
-    debugHidden: readCookie(req.headers.cookie, debugCookieName(requestAuthority(req))) === 'false' ? 'debug-off' : '',
-    forcedFlags: readCookie(req.headers.cookie, flagsCookieName(requestAuthority(req))) ?? '',
-    forcedExperiments: readCookie(req.headers.cookie, forcedExperimentsCookieName(requestAuthority(req))) ?? '',
+    debugHidden:
+      cookieFromHeader(req.headers.cookie, debugCookieName(requestAuthority(req))) === 'false' ? 'debug-off' : '',
+    forcedFlags: cookieFromHeader(req.headers.cookie, flagsCookieName(requestAuthority(req))) ?? '',
+    forcedExperiments: cookieFromHeader(req.headers.cookie, forcedExperimentsCookieName(requestAuthority(req))) ?? '',
     // A page drawn for an iframe is drawn embedded (`navigation.embedded`, `server.embed`): never a tab's page.
     embedded: req.headers['sec-fetch-dest'] === 'iframe' ? 'iframe' : '',
     hostname: req.hostname,
@@ -233,7 +234,7 @@ export const buildRscCacheKey = (
     revision: String(revision),
     flags: flagsVersionOf(req),
     tenant: tenantOf(req),
-    rollout: readCookie(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
+    rollout: cookieFromHeader(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
     user: userId === undefined ? 'anon' : String(userId),
     ids: idsParam ?? '',
     hostname: req.hostname,

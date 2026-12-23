@@ -1,5 +1,6 @@
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 
+import QueueHealthContext, { NOT_SAVED_YET } from '@pmodules/Queue/QueueHealthContext';
 import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 
 import { errorOf, isPublished, reasonVariables } from './helpers';
@@ -37,9 +38,18 @@ const useKeepLatest = ({
   showSpaceIssues,
   refreshKept,
   onFailure
-}: KeepLatestOptions) =>
-  useCallback(async (): Promise<number | undefined> => {
+}: KeepLatestOptions) => {
+  const { whenSaved } = use(QueueHealthContext);
+
+  return useCallback(async (): Promise<number | undefined> => {
     if (!isPublished(environment)) {
+      return undefined;
+    }
+
+    // An edit still on its way is not in the draft yet, nor in the version made of it.
+    if (!(await whenSaved())) {
+      onFailure(NOT_SAVED_YET);
+
       return undefined;
     }
 
@@ -71,6 +81,7 @@ const useKeepLatest = ({
     await refreshKept();
 
     return kept.result.revision;
-  }, [description, environment, mutate, onFailure, reason, refreshIssues, refreshKept, showSpaceIssues]);
+  }, [description, environment, mutate, onFailure, reason, refreshIssues, refreshKept, showSpaceIssues, whenSaved]);
+};
 
 export default useKeepLatest;

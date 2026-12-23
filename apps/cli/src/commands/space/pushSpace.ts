@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import chalk from 'chalk';
 
 import { authorSpace } from '@plitzi/sdk-authoring';
+import { moduleProblem } from '@plitzi/sdk-authoring/node';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { SPACE_IMPORT_FORMAT } from '@plitzi/sdk-shared/source';
 
@@ -32,6 +33,15 @@ import type { SpaceImport } from '@plitzi/sdk-shared/source';
 
 type Entries = { identifier: string; name: string }[];
 
+/** The value of a JSON text; nothing when it is not one, which whoever reads it says as it says any other wrong value. */
+const jsonOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
 /** The JSON documents of a folder, by file: none when there is no such folder. */
 const readJsonFolder = async (dir: string): Promise<{ file: string; value: unknown }[] | undefined> => {
   let files: string[];
@@ -42,7 +52,7 @@ const readJsonFolder = async (dir: string): Promise<{ file: string; value: unkno
   }
 
   return Promise.all(
-    files.map(async file => ({ file, value: JSON.parse(await fs.readFile(path.join(dir, file), 'utf-8')) as unknown }))
+    files.map(async file => ({ file, value: jsonOf(await fs.readFile(path.join(dir, file), 'utf-8')) }))
   );
 };
 
@@ -55,7 +65,13 @@ const projectActions = async (root: string): Promise<SpaceImport['actions'] | { 
     return undefined;
   }
 
-  const loaded: unknown = await import(pathToFileURL(file).href);
+  let loaded: unknown;
+  try {
+    loaded = await import(pathToFileURL(file).href);
+  } catch (error) {
+    return { problem: moduleProblem(error, root) };
+  }
+
   const listed = isRecord(loaded) ? loaded.actions : undefined;
   if (!Array.isArray(listed)) {
     return { problem: `${ACTIONS_ENTRY} exports no \`actions\` list: it is where the project’s actions are.` };
@@ -155,6 +171,46 @@ const notCarried = async (
   ];
 };
 
+/** What the space part of a push sends: the space authored, and the project's server actions and connectors. */
+export type SpaceParts = Pick<SpaceImport, 'documents' | 'actions' | 'connectors'>;
+
+/**
+ * The space part, made before anything of a push is sent: the project's functions went up first, and only then was the
+ * push refused, saying that nothing had been. `undefined` when the project does not make one, said why.
+ */
+export const spacePartsOf = async (root: string): Promise<SpaceParts | undefined> => {
+  const refuse = (said: string): undefined => {
+    fail('does-not-build', said);
+
+    return undefined;
+  };
+  const project = await loadProjectSpace(root);
+  if ('problem' in project) {
+    return refuse(`The space does not load, so nothing was pushed:\n${project.problem}`);
+  }
+
+  let documents: SpaceImport['documents'];
+  try {
+    const { schema, style } = authorSpace(project.space, project.authoring);
+    documents = { schema, style };
+  } catch (error) {
+    return refuse(
+      `The space does not author, so nothing was pushed — ${projectRun('author')} says why:\n${String(error instanceof Error ? error.message : error)}`
+    );
+  }
+
+  const [actions, connectors] = await Promise.all([projectActions(root), projectConnectors(root)]);
+  if (actions && 'problem' in actions) {
+    return refuse(`Nothing was pushed: ${actions.problem}`);
+  }
+
+  if (connectors && 'problem' in connectors) {
+    return refuse(`Nothing was pushed: ${connectors.problem}`);
+  }
+
+  return { documents, ...(actions ? { actions } : {}), ...(connectors ? { connectors } : {}) };
+};
+
 /**
  * The project's space sent as the draft of the space the connection works in: refused when the draft moved on since
  * `base` (the draft the project last had), or — with no base — when the space holds work of its own; `force` takes it
@@ -165,11 +221,14 @@ export const pushSpaceOf = async (
   connection: Connection,
   space: ConnectedSpace,
   {
+    parts,
     base,
     force,
     downloads,
     branch
   }: {
+    /** What is sent, made before anything of the push was (`spacePartsOf`). */
+    parts: SpaceParts;
     base: string | null;
     force: boolean;
     /** The branch of the draft the project follows, by name — a draft of its own, which takes the design alone. */
@@ -178,46 +237,15 @@ export const pushSpaceOf = async (
     downloads: Readonly<Record<string, string>>;
   }
 ): Promise<SpacePush> => {
-  const project = await loadProjectSpace(root);
-  if ('problem' in project) {
-    fail('does-not-build', project.problem);
-
-    return { outcome: 'failed' };
-  }
-
-  let documents: SpaceImport['documents'];
-  try {
-    const { schema, style } = authorSpace(project.space, project.authoring);
-    documents = { schema, style };
-  } catch (error) {
-    fail(
-      'does-not-build',
-      `The space does not author, so nothing was pushed — ${projectRun('author')} says why:\n${String(error instanceof Error ? error.message : error)}`
-    );
-
-    return { outcome: 'failed' };
-  }
-
-  const [actions, connectors] = await Promise.all([projectActions(root), projectConnectors(root)]);
-  for (const read of [actions, connectors]) {
-    if (read && 'problem' in read) {
-      fail('does-not-build', read.problem);
-
-      return { outcome: 'failed' };
-    }
-  }
-
   const sent: SpaceImport = {
     format: SPACE_IMPORT_FORMAT,
-    documents,
-    ...(Array.isArray(actions) ? { actions } : {}),
-    ...(Array.isArray(connectors) ? { connectors } : {}),
+    ...parts,
     base,
     force,
     ...(branch === undefined ? {} : { branch })
   };
   const body = onItsCdn(JSON.stringify(sent), downloads);
-  for (const warning of await notCarried(root, body, documents, downloads)) {
+  for (const warning of await notCarried(root, body, parts.documents, downloads)) {
     console.log(chalk.yellow(warning));
   }
 

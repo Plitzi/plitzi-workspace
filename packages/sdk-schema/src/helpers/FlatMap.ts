@@ -1,3 +1,4 @@
+import { mergeValue } from '@plitzi/sdk-shared/history';
 import { VARIABLE_REGEX } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 import { calculateInheriting } from '@plitzi/sdk-style/helpers';
@@ -131,12 +132,18 @@ class FlatMap {
 
   /** Replaces a stored element with an edited copy of itself. The id is its identity, not a field an update may
    *  carry a new value for — changing the name is `renameElement`, which is a document-wide operation. */
-  updateElement = (element?: Element) => {
-    if (!element || !(this.flat[element.id] as Element | undefined)) {
+  /**
+   * An element as somebody left it. Given what they had `before`, only what they changed is put on the element as it is
+   * now: another's words, or the children it was given since, stay.
+   */
+  updateElement = (element?: Element, before?: Element) => {
+    const now = element && (this.flat[element.id] as Element | undefined);
+    if (!element || !now) {
       return false;
     }
 
-    this.flat[element.id] = element;
+    // Joined from three of one element: an element.
+    this.flat[element.id] = before ? (mergeValue(before, element, now).value as Element) : element;
 
     return true;
   };
@@ -173,14 +180,15 @@ class FlatMap {
    * of its own descendants: the subtree would end up holding itself. Crossing into another page or layout takes the
    * subtree's `rootId` along, so the tree agrees with itself about where everything lives.
    */
+  /** Moves an element from wherever it is now: `from` is where the mover saw it, and somebody may have moved it since. */
   moveElement = (
     from: Element['id'],
     to: Element['id'],
     elementId: Element['id'],
     dropPosition: DropPosition = 'inside'
   ) => {
-    const source = this.flat[from] as Element | undefined;
     const element = this.flat[elementId] as Element | undefined;
+    const source = this.flat[element?.definition.parentId ?? from] as Element | undefined;
     if (!source || !element || elementId === to || parentChain(this.flat, to).includes(elementId)) {
       return false;
     }

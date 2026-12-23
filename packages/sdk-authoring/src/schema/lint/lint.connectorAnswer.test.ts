@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { apiContainer, authorSpace, lintSpace, list, listItem, text } from '../../index';
 import { IDENTITY } from '../tests/space';
 
-const shop = ({ items, name, singleRecord = false }: { items: string; name: string; singleRecord?: boolean }) => {
+type Shop = { items: string; name: string; singleRecord?: boolean };
+
+const shopSpace = ({ items, name, singleRecord = false }: Shop) => {
   const { schema, style } = authorSpace({
     name: 'Shop',
     settings: IDENTITY,
@@ -35,8 +37,14 @@ const shop = ({ items, name, singleRecord = false }: { items: string; name: stri
     ]
   });
 
-  return lintSpace({ schema, style }).warnings.filter(({ code }) => code === 'connector-answer-path');
+  return { schema, style };
 };
+
+const shop = (reads: Shop) =>
+  lintSpace(shopSpace(reads)).warnings.filter(({ code }) => code === 'connector-answer-path');
+
+const fieldsOf = (reads: Shop, connectorFields?: Record<string, string[]>) =>
+  lintSpace(shopSpace(reads), { connectorFields }).warnings.filter(({ code }) => code === 'connector-field-unknown');
 
 describe('lintSpace / what a connector answers', () => {
   // A page wired to a service by the service's own names was served empty, with nothing said to the agent that wrote it.
@@ -64,5 +72,25 @@ describe('lintSpace / what a connector answers', () => {
     expect(shop({ items: 'products.records', name: 'rows.item.values.title' })).toEqual([]);
     expect(shop({ items: 'products.records', name: 'products.pageInfo.total' })).toEqual([]);
     expect(shop({ items: '', name: 'products.record.values.title', singleRecord: true })).toEqual([]);
+  });
+
+  it('connector-field-unknown — a value the connector declares no field for, naming the ones it does', () => {
+    const declared = { shop: ['title', 'price'] };
+    const row = { items: 'products.records', name: 'rows.item.values.prices' };
+    const one = { items: '', name: 'products.record.values.prices', singleRecord: true };
+
+    for (const reads of [row, one]) {
+      expect(fieldsOf(reads, declared)).toEqual([
+        expect.objectContaining({
+          elementId: 'name',
+          message: expect.stringContaining('did you mean "price"? It declares title, price.') as string
+        })
+      ]);
+    }
+
+    expect(fieldsOf({ ...row, name: 'rows.item.values.price' }, declared)).toEqual([]);
+    // One that declares none, and a space whose connectors nobody handed in: nothing to hold it to.
+    expect(fieldsOf(row, { shop: [] })).toEqual([]);
+    expect(fieldsOf(row)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { notesWriterOf } from '@plitzi/sdk-shared/handover';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import { refusalOf } from '@pmodules/Comments/helpers';
@@ -35,9 +36,14 @@ const Deliveries = () => {
   const { query, mutate } = useBuilderNetwork();
   const { may } = useSpaceAccess();
   const { data: snapshots = [] } = useGraphQL('SpaceSnapshots', snapshotsOf, RECENT, { revalidateOnMount: true });
-  const { data: deliveries = [], mutate: refresh } = useGraphQL('SpaceDeliveries', deliveriesOf, undefined, {
+  const {
+    data,
+    error,
+    mutate: refresh
+  } = useGraphQL('SpaceDeliveries', deliveriesOf, undefined, {
     revalidateOnMount: true
   });
+  const deliveries = data ?? [];
   const [picked, setPicked] = useState('');
   const [notes, setNotes] = useState('');
   const [drafted, setDrafted] = useState<DeliveryNotes['drafted']>();
@@ -113,7 +119,8 @@ const Deliveries = () => {
           </Button>
         </ViewSection>
       )}
-      {deliveries.length === 0 && (
+      {error && !data && <ReadFailed what="The deliveries" onRetry={refresh} />}
+      {data && deliveries.length === 0 && (
         <EmptyState
           icon="fa-solid fa-box-open"
           title="No versions delivered yet"

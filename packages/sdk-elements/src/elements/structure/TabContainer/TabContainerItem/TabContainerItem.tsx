@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { usePrePaint } from '@plitzi/sdk-shared/hooks';
 
+import { hashName } from './hashName';
 import { openTabFromHash } from './openTabFromHash';
 import withElement from '../../../../Element/hocs/withElement';
 import RootElement from '../../../../Element/RootElement';
@@ -74,7 +75,7 @@ const TabContainerItem = ({
     }
 
     const follow = () => {
-      if (decodeURIComponent(window.location.hash.slice(1)) === name) {
+      if (hashName(window.location.hash) === name) {
         onSelect?.(position);
       }
     };
@@ -93,7 +94,7 @@ const TabContainerItem = ({
       return;
     }
 
-    if (decodeURIComponent(window.location.hash.slice(1)) !== name) {
+    if (hashName(window.location.hash) !== name) {
       const { pathname, search } = window.location;
       window.history.replaceState(window.history.state, '', `${pathname}${search}#${encodeURIComponent(name)}`);
     }

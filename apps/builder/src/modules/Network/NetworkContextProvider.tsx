@@ -121,18 +121,9 @@ const NetworkContextProvider = ({
          * because that is what the person can act on. Only a request that never got an answer is a network problem;
          * a GraphQL error is the server speaking, and used to be announced as the network being down.
          */
-        const answered = CombinedGraphQLErrors.is(e);
         if (!silentError) {
-          const message = answered ? e.errors.map(error => error.message).join(' ') : '';
-          addToast(message || `Query ${queryKey} failed`, {
-            appeareance: 'error',
-            autoDismiss: true,
-            placement: 'top-right'
-          });
-        }
-
-        if (!answered) {
-          addToast('The network is not available. Please try again', {
+          const said = CombinedGraphQLErrors.is(e) ? e.errors.map(error => error.message).join(' ') : '';
+          addToast(said || 'The network is not available. Please try again', {
             appeareance: 'error',
             autoDismiss: true,
             placement: 'top-right'

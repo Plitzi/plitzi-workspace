@@ -12,6 +12,9 @@ const { mutateNetwork, showDialog, reread } = vi.hoisted(() => ({
   reread: vi.fn()
 }));
 
+// Each test is another space: what one leaves unsaved is kept for its own.
+const space = vi.hoisted(() => ({ number: 0 }));
+vi.mock('@pmodules/FileTree/useKeptKey', () => ({ default: () => `space-${String(space.number)}` }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ mutate: mutateNetwork }) }));
 vi.mock('@plitzi/plitzi-ui/Modal', async importOriginal => ({
@@ -53,6 +56,7 @@ const savedFile = (file: string) =>
   (mutateNetwork.mock.calls[0] as [string, { files: Record<string, string> }])[1].files[file];
 
 beforeEach(() => {
+  space.number++;
   vi.clearAllMocks();
   mutateNetwork.mockResolvedValue(SAVED);
   kept(FILES);
@@ -265,5 +269,16 @@ describe('Skills', () => {
 
     expect((await screen.findByRole('status')).textContent).toContain('allowed-tools');
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('deploy');
+  });
+
+  it('keeps a skill half written while another section is open', () => {
+    const { unmount } = render(<Skills />);
+    press('New skill');
+    fireEvent.click(screen.getByRole('button', { name: /^Start from scratch/ }));
+    type('Name', 'Write a post');
+    unmount();
+
+    render(<Skills />);
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Write a post');
   });
 });

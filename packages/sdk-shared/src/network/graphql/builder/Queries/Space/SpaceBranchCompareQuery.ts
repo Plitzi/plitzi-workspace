@@ -10,11 +10,19 @@ const SpaceBranchCompareQuery = /* GraphQL */ `
       conflicts {
         key
         said
+        inDraft
+        draftBy
+        parts {
+          part
+          branch
+          draft
+        }
       }
       overlaps {
         name
         said
       }
+      breaks
       approved
       behind
       alreadyInDraft

@@ -55,6 +55,22 @@ describe('Image Tests', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml;base64,/);
   });
 
+  // A card whose record has no photo showed every visitor the builder's grey box.
+  it('draws a visitor nothing where no picture was given, and its grey box where one failed', () => {
+    const { container } = render(
+      <ElementContext value={skipHocEntry()}>
+        <Image src="" />
+        <Image src="https://cdn.test/missing.png" />
+      </ElementContext>
+    );
+    const [empty, broken] = [...container.querySelectorAll('img')];
+    fireEvent.error(broken);
+
+    const drawn = (image: HTMLImageElement) => atob(image.src.replace('data:image/svg+xml;base64,', ''));
+    expect(drawn(empty)).not.toContain('<rect');
+    expect(drawn(broken)).toContain('<rect');
+  });
+
   it('asks the space’s own host for a file its functions serve, drawn on another', () => {
     const { container } = render(
       <SiteOriginContext value="https://pizarra.plitzi.app">

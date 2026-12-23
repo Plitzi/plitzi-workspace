@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
+import { cookieOf } from './cookies';
 import { appendCookies, sessionCookieParams } from './session';
 
 import type { CookieRequest, CookieSink } from './session';
@@ -141,19 +142,7 @@ const readCookieHeader = (carrier: CsrfCarrier, name: string): string | undefine
     return carrier.cookies[name];
   }
 
-  const raw = header(carrier, 'cookie');
-  if (!raw) {
-    return undefined;
-  }
-
-  for (const part of raw.split(';')) {
-    const index = part.indexOf('=');
-    if (index !== -1 && part.slice(0, index).trim() === name) {
-      return decodeURIComponent(part.slice(index + 1).trim());
-    }
-  }
-
-  return undefined;
+  return cookieOf(header(carrier, 'cookie'), name);
 };
 
 /**

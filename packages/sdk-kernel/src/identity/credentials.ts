@@ -1,3 +1,5 @@
+import { cookiesOf } from './cookies';
+
 import type { IncomingHttpHeaders } from 'node:http';
 
 /**
@@ -14,28 +16,12 @@ export interface CredentialCarrier {
   ip?: string;
 }
 
-const parseCookieHeader = (cookieHeader: string): Record<string, string> => {
-  const cookies: Record<string, string> = {};
-  for (const part of cookieHeader.split(';')) {
-    const eqIndex = part.indexOf('=');
-    if (eqIndex === -1) {
-      continue;
-    }
-
-    cookies[part.slice(0, eqIndex).trim()] = decodeURIComponent(part.slice(eqIndex + 1).trim());
-  }
-
-  return cookies;
-};
-
 export const readCookies = (carrier: CredentialCarrier): Record<string, string> => {
   if (carrier.cookies) {
     return carrier.cookies;
   }
 
-  const cookieHeader = carrier.headers.cookie;
-
-  return cookieHeader ? parseCookieHeader(cookieHeader) : {};
+  return cookiesOf(carrier.headers.cookie);
 };
 
 const headerValue = (value: string | string[] | undefined): string =>

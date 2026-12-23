@@ -1,3 +1,5 @@
+import { cookieFromHeader, documentCookies } from '@plitzi/sdk-shared/helpers';
+
 export type SessionHint = {
   /** Unix seconds the session's access credential dies at. */
   expiresAt: number;
@@ -29,22 +31,7 @@ const parseHint = (value: string): SessionHint | undefined => {
  * in, which is how a signed-out visitor gets a page rendered without a round trip to be told so.
  */
 export const readSessionHint = (cookieName?: string): SessionHint | undefined => {
-  if (!cookieName || typeof document === 'undefined') {
-    return undefined;
-  }
+  const hint = cookieName ? cookieFromHeader(documentCookies(), cookieName) : undefined;
 
-  for (const part of document.cookie.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator === -1) {
-      continue;
-    }
-
-    if (part.slice(0, separator).trim() !== cookieName) {
-      continue;
-    }
-
-    return parseHint(decodeURIComponent(part.slice(separator + 1).trim()));
-  }
-
-  return undefined;
+  return hint === undefined ? undefined : parseHint(hint);
 };

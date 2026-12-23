@@ -193,6 +193,11 @@ export const ELEMENT_CODES = {
       'a read of the service’s own shape on a provider fed by a connector — it publishes `records`, each an `id` and its `values`, whatever the service sends',
     fix: '`apiContainer_shop.records` for the list, `list_rows.item.values.title` for a row, `apiContainer_post.record.values.title` with `singleRecord`'
   },
+  'connector-field-unknown': {
+    kind: 'warned',
+    means: 'a read of a record’s value under a name its connector declares no field of — it is empty on every record',
+    fix: 'one of the fields the message lists, or the field declared in the connector’s `fields` when the service does send it'
+  },
   'path-not-in-data': {
     kind: 'warned',
     means:

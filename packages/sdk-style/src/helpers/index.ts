@@ -7,6 +7,7 @@ export * from './calculateInheriting';
 export * from './generateStyleSelector';
 export * from './processCssTokens';
 export * from './processSelector';
+export * from './joinStyle';
 export * from './stepStyle';
 
 export { calculateInheriting, processCssTokens, generateStyleSelector, processSelector };

@@ -91,7 +91,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // Set beside the draft as it shows: whether the draft moved on, and what both changed, without being asked.
   useEffect(() => {
     // Closed — here, or by anyone, as this tab heard it: no branch to compare any more.
-    if (isBranchClosed(branch.name)) {
+    if (isBranchClosed({ name: branch.name, createdAt: branch.createdAt })) {
       return undefined;
     }
 
@@ -107,7 +107,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     };
     // `moved`: the draft moving on changes what is behind and what both changed — read again with it. And with its
     // review's standing: approved while the card shows, it may be merged there and then.
-  }, [branch.name, branch.seq, moved, query, review?.status]);
+  }, [branch.name, branch.createdAt, branch.seq, moved, query, review?.status]);
 
   const handleOpen = useCallback(() => go(branchUrl(window.location.href, branch.name)), [branch.name, go]);
 
@@ -138,14 +138,14 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
       if (!answer.error) {
         if (close) {
-          branchClosed(branch.name);
+          branchClosed(branch.name, branch.createdAt);
         }
 
         setChoices({});
         onChanged();
       }
     },
-    [branch.name, choices, mutate, onChanged]
+    [branch.name, branch.createdAt, choices, mutate, onChanged]
   );
 
   const handleMergeClose = useCallback(() => void merge(true), [merge]);
@@ -184,10 +184,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     setRemoving(false);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be removed.') : undefined);
     if (!answer.error) {
-      branchClosed(branch.name);
+      branchClosed(branch.name, branch.createdAt);
       onChanged();
     }
-  }, [branch.name, mutate, onChanged]);
+  }, [branch.name, branch.createdAt, mutate, onChanged]);
 
   const changesSaid =
     changes === undefined
@@ -264,6 +264,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     behind > 0,
     (comparison?.conflicts.length ?? 0) > 0,
     comparison !== undefined && !alreadyInDraft && comparison.inDraft.length > 0,
+    (comparison?.breaks.length ?? 0) > 0,
     (comparison?.overlaps.length ?? 0) > 0
   ].some(Boolean);
 
@@ -420,14 +421,28 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               <i className="fa-solid fa-code-compare mt-0.5 shrink-0 text-red-500" aria-hidden />
               <span className="min-w-0 grow">
                 <ConflictChoice
-                  conflictKey={conflict.key}
-                  said={conflict.said}
+                  conflict={conflict}
                   {...(Object.hasOwn(choices, conflict.key) ? { value: choices[conflict.key] } : {})}
                   onChoose={handleChoose}
                 />
               </span>
             </li>
           ))}
+          {comparison && comparison.breaks.length > 0 && (
+            <li className={STATUS_ROW}>
+              <i className="fa-solid fa-link-slash mt-0.5 shrink-0 text-amber-500" aria-hidden />
+              <span className="flex min-w-0 grow flex-col gap-1">
+                <span>Joined with the draft, this needs fixing — here first, or in the draft afterwards:</span>
+                <ul className="flex list-disc flex-col gap-0.5 pl-4">
+                  {comparison.breaks.map(line => (
+                    <li key={line} className="wrap-anywhere">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </span>
+            </li>
+          )}
           {comparison && !alreadyInDraft && comparison.inDraft.length > 0 && (
             <li className={STATUS_ROW}>
               <i className="fa-solid fa-equals text-ui-fg-subtle mt-0.5 shrink-0" aria-hidden />

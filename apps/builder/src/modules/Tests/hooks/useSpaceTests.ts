@@ -19,6 +19,9 @@ import type { TSpaceRunE2eTestsMutation, TSpaceTests } from '@plitzi/sdk-shared/
 export type SpaceTestsState = {
   answer: TSpaceTests | undefined;
   isLoading: boolean;
+  /** The tests could not be read, and none are known. */
+  failed: boolean;
+  refresh: () => Promise<unknown>;
   save: (tests: SpaceTests) => Promise<SavedTests>;
   /** The e2e tests played now on the saved draft, by the server: each as it went, or why none was run. */
   runE2e: () => Promise<TSpaceRunE2eTestsMutation | { notRun: string; results: [] }>;
@@ -27,7 +30,7 @@ export type SpaceTestsState = {
 const useSpaceTests = (): SpaceTestsState => {
   const processing = use(QueueStatusContext);
   const { mutate: mutateNetwork, subscriptionManager } = useBuilderNetwork();
-  const { data, isLoading, mutate } = useGraphQL('SpaceTests', undefined, TESTS_VARIABLES, {
+  const { data, error, isLoading, mutate } = useGraphQL('SpaceTests', undefined, TESTS_VARIABLES, {
     revalidateOnFocus: false
   });
   const wasProcessing = useRef(processing);
@@ -74,7 +77,16 @@ const useSpaceTests = (): SpaceTestsState => {
     return response.result;
   }, [mutateNetwork]);
 
-  return { answer: data?.SpaceTests ?? undefined, isLoading, save, runE2e };
+  const refresh = useCallback(() => mutate(), [mutate]);
+
+  return {
+    answer: data?.SpaceTests ?? undefined,
+    isLoading,
+    failed: error !== undefined && !data,
+    refresh,
+    save,
+    runE2e
+  };
 };
 
 export default useSpaceTests;

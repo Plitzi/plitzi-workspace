@@ -71,7 +71,11 @@ const schemaVariable = z.custom<SchemaVariable>(value => isRecord(value) && type
 
 const schemaFlag = z.custom<SchemaFlag>(isSchemaFlag, { message: 'expected a flag with a value and its rules' });
 
-const styleAttributes = z.custom<StyleItem['attributes']>(isRecord, { message: 'expected a style attributes object' });
+// A class's attributes whole, or — with a `path` — the value set there: `"3px"`, as text or a number.
+const styleAttributes = z.custom<StyleItem['attributes']>(
+  value => isRecord(value) || typeof value === 'string' || typeof value === 'number',
+  { message: 'expected a style attributes object, or the value set at the path' }
+);
 
 /** A keyframes rule's frames by offset, each its CSS — `SpaceKeyframes`' values. */
 const keyframesFrames = z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()])));
@@ -144,6 +148,7 @@ export const spaceEventSchemas = {
     variables: z.custom<Style['variables']>(isRecord),
     // An agent's batch may have changed them, and they are compiled into the cache beside it.
     keyframes: z.record(z.string(), keyframesFrames).optional(),
+    fonts: z.custom<Style['fonts']>(Array.isArray).optional(),
     cache: z.string()
   }),
 
@@ -282,7 +287,15 @@ export const spaceEventSchemas = {
    * A branch gone: merged into the draft, or removed — told on the branch, whose open builders go back to the draft,
    * and on the draft, whose Branches panel lists it so. `by`: who did it, by name.
    */
-  SPACE_BRANCH_CLOSED: z.object({ name: z.string(), how: z.enum(['merged', 'removed']), by: z.string() }),
+  SPACE_BRANCH_CLOSED: z.object({
+    name: z.string(),
+    how: z.enum(['merged', 'removed']),
+    by: z.string(),
+    /** When it was made: another may have its name since. */
+    createdAt: z.number()
+  }),
+  /** The draft taken back to a point of its history: what was made since is off everybody's canvas, and who did it. */
+  SPACE_ROLLED_BACK: z.object({ by: z.string(), undone: z.number() }),
   /** A branch made, told on the draft: every builder open there lists it. `by`: who made it, by name. */
   /**
    * Something joined the space's activity — a change (of the draft, or a branch's: `environment` says where), a

@@ -132,7 +132,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
   const tenant = runTenantOf(req);
 
   const body = parseBody(req.body);
-  if (!body?.actionId) {
+  if (typeof body?.actionId !== 'string' || body.actionId === '') {
     fail(res, 'invalid_input', 'Expected { actionId, input }');
 
     return;

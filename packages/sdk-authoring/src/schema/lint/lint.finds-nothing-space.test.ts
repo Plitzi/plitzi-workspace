@@ -505,6 +505,15 @@ describe('lintSpace', () => {
       expect(errorsOf(documents)).toContain('anchor-invalid');
     });
 
+    // Written by an agent's raw JSON: the whole lint threw, and with it every check of the space.
+    it('anchor-invalid, for one that is no text', () => {
+      const documents = withChange(({ schema }) => {
+        Object.assign(schema.flat.hello.definition, { anchor: null });
+      });
+
+      expect(errorsOf(documents)).toContain('anchor-invalid');
+    });
+
     it('anchor-no-tag', () => {
       const documents = withChange(({ schema }) => {
         schema.flat.feed.attributes.subType = '';

@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { confirmFooter } from '@plitzi/sdk-style/builder';
+import ReadFailed from '@pmodules/App/components/ReadFailed';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 
@@ -39,7 +40,7 @@ const TABS: { id: Tab; label: string }[] = [
  * to end — beside the page they are played on; its element checks — one element for a state, checked on every save.
  */
 const Tests = ({ externalStyle = '' }: TestsProps) => {
-  const { answer, isLoading, save, runE2e } = useSpaceTests();
+  const { answer, isLoading, failed, refresh, save, runE2e } = useSpaceTests();
   const { mayTest } = useMayTest();
   const studio = use(TestStudioContext);
   // Read here, against the document being edited — as a snapshot reads them.
@@ -140,6 +141,14 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
 
   const viewedResult = viewing ? serverRun?.results.find(result => result.id === viewing) : undefined;
   const viewedFlow = viewing ? studio.tests.e2e?.find(each => each.id === viewing) : undefined;
+  if (failed) {
+    return (
+      <ViewPage title="Tests">
+        <ReadFailed what="The tests" onRetry={refresh} />
+      </ViewPage>
+    );
+  }
+
   if (viewedResult && viewedFlow) {
     return <E2eRunView test={viewedFlow} result={viewedResult} onBack={handleBack} />;
   }

@@ -7,6 +7,7 @@
  * every copy of this module reads the same one — the SDK's, the builder's bundle, a plugin's. Sent to those APIs alone:
  * the token is bound to the session, and a request to anywhere else never carries it.
  */
+import { cookieFromHeader, documentCookies } from '../helpers/cookies';
 import { underTenantBase } from '../tenants/pagePath';
 
 /** The header the token is echoed in. */
@@ -64,17 +65,6 @@ export const readCsrfHint = (doc?: Pick<Document, 'querySelector'>): CsrfHint | 
   }
 };
 
-const cookieValue = (cookies: string, name: string): string | undefined => {
-  for (const part of cookies.split(';')) {
-    const index = part.indexOf('=');
-    if (index !== -1 && part.slice(0, index).trim() === name) {
-      return decodeURIComponent(part.slice(index + 1).trim());
-    }
-  }
-
-  return undefined;
-};
-
 const originOf = (input: string | URL, base: string | undefined): string | undefined => {
   try {
     return new URL(input, base).origin;
@@ -121,7 +111,7 @@ const renew = async (fetchImpl: typeof fetch, hint: CsrfHint, origin: string): P
 };
 
 const tokenFor = (api: CsrfHint['apis'][number]): string | undefined =>
-  cookieValue(typeof document === 'undefined' ? '' : document.cookie, api.cookie) ?? handedOut.get(api.origin);
+  cookieFromHeader(documentCookies(), api.cookie) ?? handedOut.get(api.origin);
 
 const withToken = (init: RequestInit, token: string): RequestInit => {
   const headers = new Headers(init.headers);

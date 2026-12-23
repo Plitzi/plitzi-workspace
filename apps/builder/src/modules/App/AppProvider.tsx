@@ -6,6 +6,8 @@ import { EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
 import ActionsContextProvider from '@pmodules/Actions/ActionsContextProvider';
 import BranchWatch from '@pmodules/Branches/components/BranchWatch';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
+import RollbackNotice from '@pmodules/History/components/RollbackNotice';
+import PageWatch from '@pmodules/Navigation/components/PageWatch';
 import NavigationProvider from '@pmodules/Navigation/NavigationProvider';
 import MissedChanges from '@pmodules/Network/components/MissedChanges';
 import SiteOrigin from '@pmodules/Network/components/SiteOrigin';
@@ -20,6 +22,7 @@ import TenantPreview from '@pmodules/Tenants/components/TenantPreview';
 import JourneyVisitor from '@pmodules/Tests/studio/JourneyVisitor';
 import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
 
+import SlowStart from './components/SlowStart';
 import useWorkingPlace from './hooks/useWorkingPlace';
 import WorkingPlaceContext from './WorkingPlaceContext';
 
@@ -56,8 +59,8 @@ const AppProvider = ({
 
   return (
     <WorkingPlaceContext value={working}>
-      {/* The first load shows nothing, as before; a move to another place keeps what is shown until it is read. */}
-      <Suspense fallback={null}>
+      {/* The first load shows nothing until it takes too long; a move to another place keeps what is shown until it is read. */}
+      <Suspense fallback={<SlowStart />}>
         <NetworkContextProvider
           // Drawn again for each space (`instanceId`) and place: everything below works on one place's documents,
           // subscriptions and room.
@@ -88,6 +91,9 @@ const AppProvider = ({
                                 <BranchWatch />
                                 {/* What the others changed while the subscriptions were down. */}
                                 <MissedChanges />
+                                <RollbackNotice />
+                                {/* On a page that is there: a renamed one followed, a removed one left, saying so. */}
+                                <PageWatch />
                                 {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
                                 <TenantFollowsPage />
                                 {/* The tenant the canvas is tried as: everything below reads it as the server's. */}

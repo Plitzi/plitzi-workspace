@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isEditingText, selectWhenEdited } from './editingText';
+import { endEditing, isEditingText, selectWhenEdited } from './editingText';
 
 const draw = (html: string): HTMLElement => {
   document.body.innerHTML = html;
@@ -24,6 +24,21 @@ describe('a text edited in place', () => {
     text.focus();
 
     expect(document.getSelection()?.toString()).toBe('Welcome to Plitzi');
+  });
+
+  it('ends, keeping its words, as the builder is left with the caret in it — and asks nothing when it is as it was', () => {
+    document.addEventListener('focusin', selectWhenEdited);
+    const text = draw('<div contenteditable="true" tabindex="0">Welcome</div>');
+    const ended = vi.fn();
+    text.addEventListener('blur', ended);
+    text.focus();
+    expect(endEditing(document)).toBe(false);
+    expect(ended).not.toHaveBeenCalled();
+
+    text.textContent = 'Welcome home';
+    expect(endEditing(document)).toBe(true);
+    expect(ended).toHaveBeenCalledOnce();
+    expect(endEditing(document)).toBe(false);
   });
 
   it('leaves the selection alone when what is focused is no text being edited', () => {

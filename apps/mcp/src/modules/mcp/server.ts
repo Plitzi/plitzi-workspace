@@ -278,15 +278,21 @@ export const createMcpServer = async ({
     return { ...requestWrite, ...(reason ? { reason } : {}), ...(threadId ? { threadId } : {}) };
   };
   const persistersFor = (write: SSRWriteContext, env: Env): Persisters => ({
-    schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), env, schema, write) : undefined,
-    style: saveStyle ? style => saveStyle(requireWritableSpaceId(), env, style, write) : undefined,
+    schema: saveSchema
+      ? async schema => saveSchema(requireWritableSpaceId(), env, schema, write, (await getSpace(env)).schema)
+      : undefined,
+    style: saveStyle
+      ? async style => saveStyle(requireWritableSpaceId(), env, style, write, (await getSpace(env)).style)
+      : undefined,
     saveConnector: saveConnector ? entry => saveConnector(requireCodeSpaceId(), entry) : undefined,
     deleteConnector: deleteConnector ? id => deleteConnector(requireCodeSpaceId(), id) : undefined,
     saveAction: saveAction ? entry => saveAction(requireCodeSpaceId(), entry) : undefined,
     deleteAction: deleteAction ? id => deleteAction(requireCodeSpaceId(), id) : undefined,
     saveFunctions: saveFunctions ? (files, base) => saveFunctions(requireCodeSpaceId(), files, base, write) : undefined,
     saveData: saveData ? (files, base) => saveData(requireWritableSpaceId(), files, base, write) : undefined,
-    tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), env, schema, write) : undefined,
+    tests: saveSchema
+      ? async schema => saveSchema(requireTestableSpaceId(), env, schema, write, (await getSpace(env)).schema)
+      : undefined,
     ...(grant?.codeRefusal === undefined ? {} : { codeRefusal: grant.codeRefusal })
   });
 

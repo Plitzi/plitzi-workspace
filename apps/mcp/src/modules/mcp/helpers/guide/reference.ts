@@ -230,12 +230,13 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   On a domain whose site a provider holds, a publish that needs a deploy is refused with why unless \`deploy: true\`;
   the answer's \`deployId\` is the deploy it queued.
 - \`plitzi_branches { action?, name?, choices?, close?, reason? }\` — left out, the space's branches with their latest
-  changes; \`compare\` says what one changes against the draft, its \`conflicts\` with it (each a \`key\`) and whether a
-  review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since;
+  changes; \`compare\` says what one changes against the draft, its \`conflicts\` with it (each a \`key\`, what each side
+  left and who did on the draft), what would need fixing once joined (\`breaks\`) and whether a review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since;
   \`merge\` brings it into the draft once a review approved it as it is (\`not-approved\` otherwise: ask for one with
   \`plitzi_reviews\`), closing it unless \`close: false\`; \`remove\` drops it. \`choices\` settles each conflict by its
-  key: \`"branch"\` or \`"main"\` stays (\`conflicts\` otherwise). Refused as data with a \`code\`: \`plan-required\`,
-  \`not-found\`, \`changes-nothing\`, \`bad-input\`. Merge and remove only when asked.
+  key, copied as the last \`compare\` gave it — either side changed since, it is another key and is asked again —:
+  \`"branch"\` or \`"main"\` stays (\`conflicts\` otherwise). Refused as data with a \`code\`: \`plan-required\`,
+  \`not-found\`, \`changes-nothing\`, \`bad-input\`, \`busy\` (another merge of it is under way: ask again). Merge and remove only when asked.
 - \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
   maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
   and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that

@@ -66,6 +66,11 @@ describe('a declaration TypeScript never saw', () => {
   it.each([
     ['a field the space does not take', () => author([], {}, { colours: {} }), /"colours", which it does not take/],
     ['a field a page does not take', () => author([], { titel: 'x' }), /"titel", which it does not take/],
+    [
+      'an attribute written beside the others’ place, told where it goes',
+      () => author([{ type: 'heading', id: 'title', subType: 'h1', attributes: { content: 'Hi' } }]),
+      /one of them: write `attributes: { subType: … }`/
+    ],
     ['an access level that does not exist', () => author([], { accessLevel: 'admins' }), /'public', 'authenticated'/],
     [
       'two pages for the same visitors at one address',

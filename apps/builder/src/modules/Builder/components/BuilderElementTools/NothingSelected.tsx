@@ -1,5 +1,6 @@
 import { use } from 'react';
 
+import { useInSketch } from '@pmodules/App/helpers/activeView';
 import KeyboardKey from '@pmodules/Keyboard';
 import { ShortcutsContext, shortcutGroups } from '@pmodules/Shortcuts';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -16,11 +17,25 @@ const TAUGHT = new Set(['Canvas', 'History']);
 const NothingSelected = () => {
   const { openHelp } = use(ShortcutsContext);
   const { may } = useSpaceAccess();
+  const inSketch = useInSketch();
   const designs = may('spaceUpdate');
   const does = designs ? 'change its style and settings' : may('spaceContent') ? 'change its content' : 'read it';
   const shortcuts = shortcutGroups(designs)
     .filter(group => TAUGHT.has(group.title))
     .flatMap(group => group.shortcuts);
+
+  // What is selected there is changed on the sketch, by its own inspector: said, so its layer is not looked for here.
+  if (inSketch) {
+    return (
+      <div className="border-ui-line bg-ui-raised text-ui-fg-muted m-3 flex flex-col items-center gap-2 rounded-lg border p-4 text-center text-xs">
+        <span className="bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300 flex h-9 w-9 items-center justify-center rounded-lg">
+          <i className="fa-solid fa-pen-ruler" />
+        </span>
+        <span className="text-ui-fg text-sm font-medium">You are in a sketch</span>
+        <span>What you select in it is changed on the sketch itself. These tools are for the pages of the space.</span>
+      </div>
+    );
+  }
 
   return (
     <div className="border-ui-line bg-ui-raised text-ui-fg-muted m-3 flex flex-col gap-4 rounded-lg border p-4 text-xs">

@@ -59,7 +59,9 @@ describe('useQueueManager', () => {
 
     result.current.enqueue(item);
 
-    await waitFor(() => expect(mutate).toHaveBeenCalledWith('SpaceUpdatePage', { page: item.action.page }));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith('SpaceUpdatePage', { page: item.action.page, before: page })
+    );
     await waitFor(() => expect(result.current.processing).toBe(false));
     expect(dispatch).not.toHaveBeenCalled();
   });

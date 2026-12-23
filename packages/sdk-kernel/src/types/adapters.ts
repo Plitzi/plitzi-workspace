@@ -388,16 +388,26 @@ export type AuthoringAdapter = {
   /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
   schema?: {
     get: (spaceId: number, place: WorkingPlace) => Promise<Schema | undefined>;
-    /** Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. */
-    save?: (spaceId: number, place: WorkingPlace, schema: Schema, write: SSRWriteContext) => Promise<void>;
+    /**
+     * Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. `read` is the schema as the
+     * agent read it: what somebody else saved since is in neither, and is to be kept (`joinSchema`).
+     */
+    save?: (
+      spaceId: number,
+      place: WorkingPlace,
+      schema: Schema,
+      write: SSRWriteContext,
+      read: Schema
+    ) => Promise<void>;
   };
   style?: {
     get: (spaceId: number, place: WorkingPlace) => Promise<Style | undefined>;
     /**
      * Persist the style mutated by `apply`, as given: `style.cache` arrives already compiled — the renderer serves that
      * string and nothing else, so recomputing it is not a detail to delegate. Omitted, `apply` reports `persisted: false`.
+     * `read` is the style as the agent read it, as the schema's is (`joinStyle` compiles what the two come to).
      */
-    save?: (spaceId: number, place: WorkingPlace, style: Style, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, place: WorkingPlace, style: Style, write: SSRWriteContext, read: Style) => Promise<void>;
   };
   /** Read the semantic catalog of the space's PLUGIN (custom) element types — label/description/category from
    *  each installed plugin's manifest — so the MCP `plitzi://types` resource can explain what custom elements do.

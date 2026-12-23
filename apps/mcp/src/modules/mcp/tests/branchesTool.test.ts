@@ -30,6 +30,7 @@ const wired = () => ({
       behind: [],
       alreadyInDraft: false,
       inDraft: [],
+      breaks: [],
       elements: ['hero'],
       kinds: ['element' as const]
     })

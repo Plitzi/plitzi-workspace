@@ -309,13 +309,18 @@ export const suggestSpace = (
  * gate, an agent over the MCP: its errors and warnings (`validateSpace`), and the shorter ways to the same page
  * (`suggestSpace`). Structure first: suggestions are read only off a document with no error, since on a broken one the
  * copies they compare are not what will be served. `pluginTypes` are the plugins' element types, read as types and not
- * as typos; `stylesheets` the CSS they publish, so a token only a plugin reads is not said unused.
+ * as typos; `stylesheets` the CSS they publish, so a token only a plugin reads is not said unused;
+ * `connectorFields` what each connector declares of its records (`connectorFieldsOf`).
  */
 export const spaceIssues = (
   space: SpaceDocuments,
-  { pluginTypes, stylesheets }: { pluginTypes?: string[]; stylesheets?: string[] } = {}
+  {
+    pluginTypes,
+    stylesheets,
+    connectorFields
+  }: { pluginTypes?: string[]; stylesheets?: string[] } & Pick<LintCatalogs, 'connectorFields'> = {}
 ): SpaceIssues => {
-  const { errors, warnings } = validateSpace(space, pluginTypes ? { pluginTypes } : {});
+  const { errors, warnings } = validateSpace(space, { ...(pluginTypes ? { pluginTypes } : {}), connectorFields });
   const suggestions =
     errors.length > 0
       ? []
