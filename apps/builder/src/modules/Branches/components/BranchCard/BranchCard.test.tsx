@@ -67,8 +67,8 @@ const enabled = async (name: string) => {
  * The card of an approved branch. Each test names its own: a branch merged and closed is known closed to the whole tab
  * (`closedBranches`), and asks nothing more after — as it should.
  */
-const draw = (name: string, moved = 0) => (
-  <ReviewsContext value={{ reviews: [{ ...approved, branch: name }] } as unknown as ReviewsContextValue}>
+const draw = (name: string, moved = 0, status: VersionReview['status'] = 'approved') => (
+  <ReviewsContext value={{ reviews: [{ ...approved, branch: name, status }] } as unknown as ReviewsContextValue}>
     <BranchCard branch={{ ...branch, name }} tone="sky" current={false} moved={moved} onChanged={vi.fn()} />
   </ReviewsContext>
 );
@@ -96,6 +96,17 @@ describe('a branch’s card at its merge', () => {
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', choices: {}, close: true }, true)
     );
+  });
+
+  // The approval arrives on its own; Merge stayed off until the builder was opened again.
+  it('may be merged as soon as its review is approved', async () => {
+    query.mockResolvedValueOnce({ result: { SpaceBranchCompare: { ...comparison, approved: false } } });
+    const view = render(draw('approved-live', 0, 'open'));
+    await waitFor(() => expect(query).toHaveBeenCalledTimes(1));
+
+    view.rerender(draw('approved-live'));
+
+    expect(await enabled('Merge and close')).toBeTruthy();
   });
 
   // Merged and closed from its card, the space moving on asked the comparison of a branch gone, and was answered 404.

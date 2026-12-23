@@ -4,6 +4,7 @@ import {
   lastLookedWords,
   policyOf,
   policyWords,
+  reviewersBefore,
   reviewsInOrder,
   snapshotKey,
   snapshotOfKey,
@@ -50,6 +51,21 @@ describe('reviews in the builder', () => {
     expect(
       waitsOn(review('r1', { verdicts: [{ by: { userId: 2, name: 'bruno' }, verdict: 'approved', at: 2 }] }), 2)
     ).toBe(false);
+  });
+
+  it('asks again those a branch was asked of, but who may no longer approve', () => {
+    const asked = { environment: 'main', branch: 'faq', revision: 5 };
+    const before = review('r1', {
+      environment: 'main',
+      branch: 'faq',
+      reviewers: [
+        { userId: 2, name: 'bruno' },
+        { userId: 9, name: 'gone' }
+      ]
+    });
+
+    expect(reviewersBefore(asked, [before], [{ userId: 2 }, { userId: 3 }])).toEqual([2]);
+    expect(reviewersBefore({ environment: 'production', revision: 4 }, [before], [{ userId: 2 }])).toEqual([]);
   });
 
   it('reads a picked snapshot back', () => {

@@ -7,7 +7,7 @@ import { use, useCallback, useMemo, useState } from 'react';
 import { revisionTitle } from '@pmodules/App/helpers/environments';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import { snapshotKey, snapshotOfKey, versionTitle } from '../../helpers';
+import { reviewersBefore, snapshotKey, snapshotOfKey, versionTitle } from '../../helpers';
 import ReviewsContext from '../../ReviewsContext';
 
 import type { SpaceSnapshot } from '@plitzi/sdk-shared';
@@ -27,9 +27,10 @@ export type RequestReviewProps = {
  * people who may publish it to look, and a word for them. A version, never the draft: what is approved is what ships.
  */
 const RequestReview = ({ onClose }: RequestReviewProps) => {
-  const { approvers, viewerId, draft, askFor, request } = use(ReviewsContext);
+  const { approvers, viewerId, draft, reviews, askFor, request } = use(ReviewsContext);
   const { data: snapshots = [] } = useGraphQL('SpaceSnapshots', snapshotsOf, recent, { revalidateOnMount: true });
-  const [picked, setPicked] = useState<number[]>([]);
+  // A branch asked again, after what a review of it asked for, is asked of the same people.
+  const [picked, setPicked] = useState<number[]>(() => reviewersBefore(draft, reviews, approvers));
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const others = useMemo(() => approvers.filter(person => person.userId !== viewerId), [approvers, viewerId]);

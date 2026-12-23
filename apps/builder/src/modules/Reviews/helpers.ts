@@ -4,7 +4,6 @@ import { ENVIRONMENT_META, revisionTitle } from '@pmodules/App/helpers/environme
 import type { Element, Environment } from '@plitzi/sdk-shared';
 import type { ReviewPolicy, ReviewStatus, SinceLastLooked, VersionReview } from '@plitzi/sdk-shared/reviews';
 
-/** A review put in its place in the list, the latest asked first: what a write's answer or another editor's sends. */
 /**
  * A review as GraphQL answers it, read as the builder holds one: a snapshot's has no branch — GraphQL says `null`, which
  * every `branch !== undefined` would read as a branch.
@@ -15,6 +14,7 @@ export const reviewRead = (review: VersionReview): VersionReview => {
   return typeof branch === 'string' ? { ...rest, branch } : rest;
 };
 
+/** A review put in its place in the list, the latest asked first: what a write's answer or another editor's sends. */
 export const withReview = (reviews: readonly VersionReview[], review: VersionReview): VersionReview[] =>
   [...reviews.filter(each => each.id !== review.id), reviewRead(review)].sort((a, b) => b.requestedAt - a.requestedAt);
 
@@ -84,6 +84,22 @@ export const snapshotOfKey = (key: string): NamedVersion | undefined => {
   return environment && Number.isInteger(number) && number > 0
     ? { environment, ...(branch ? { branch } : {}), revision: number }
     : undefined;
+};
+
+/** Who a branch's latest review was asked of, and may still approve: who is asked first when it is asked again. */
+export const reviewersBefore = (
+  asked: NamedVersion | undefined,
+  reviews: readonly VersionReview[],
+  approvers: readonly { userId: number }[]
+): number[] => {
+  const before =
+    asked?.branch === undefined
+      ? undefined
+      : reviews.find(review => review.branch === asked.branch && review.environment === asked.environment);
+
+  return (before?.reviewers ?? [])
+    .map(person => person.userId)
+    .filter(userId => approvers.some(person => person.userId === userId));
 };
 
 /** `Version 12`, `Staging version 3`, `Branch menu at change 4`: a version said as the builder says them everywhere. */

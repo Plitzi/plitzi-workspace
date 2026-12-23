@@ -105,8 +105,9 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     return () => {
       live = false;
     };
-    // `moved`: the draft moving on changes what is behind and what both changed — read again with it.
-  }, [branch.name, branch.seq, moved, query]);
+    // `moved`: the draft moving on changes what is behind and what both changed — read again with it. And with its
+    // review's standing: approved while the card shows, it may be merged there and then.
+  }, [branch.name, branch.seq, moved, query, review?.status]);
 
   const handleOpen = useCallback(() => go(branchUrl(window.location.href, branch.name)), [branch.name, go]);
 

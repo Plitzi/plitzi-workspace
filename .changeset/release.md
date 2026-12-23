@@ -256,6 +256,8 @@
 - **What you may not change is not typed over**: on a branch under review, or with a role that only reads, a text opened
   for typing and each word came back refused. It is only read there. A change the server refuses leaves the undo history
   too, and the notice is the reason alone, not the name of the call that failed.
+- **A review goes on without opening the builder again**: Merge is offered the moment the approval arrives, and a branch
+  asked again is asked of the same people.
 - **The inbox closes as every menu of the header does**: with Escape, or a press anywhere else, the canvas included.
 - **A branch is named in your own words**: `Spring menu` is written `spring-menu` for you, where it was refused.
 - **A list of the Style panel shows the value the property holds** when it is none of its own: a font given by a token read
