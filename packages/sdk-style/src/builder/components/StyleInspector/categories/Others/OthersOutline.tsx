@@ -1,3 +1,4 @@
+import CategoryGroup from '../../components/CategoryGroup';
 import CategoryOption from '../../components/CategoryOption';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -12,10 +13,10 @@ export type OthersOutlineProps = {
 
 const OthersOutline = ({ outlineWidth, outlineStyle, outlineColor, outlineOffset, onChange }: OthersOutlineProps) => {
   return (
-    <>
+    <CategoryGroup title="Outline">
       <CategoryOption
         keys={['outline-style']}
-        label="Outline"
+        label="Style"
         value={outlineStyle}
         onChange={onChange?.('outline-style')}
         type="select"
@@ -32,14 +33,14 @@ const OthersOutline = ({ outlineWidth, outlineStyle, outlineColor, outlineOffset
       </CategoryOption>
       <CategoryOption
         keys={['outline-color']}
-        label="Outline color"
+        label="Color"
         type="color"
         value={outlineColor}
         onChange={onChange?.('outline-color')}
       />
       <CategoryOption
         keys={['outline-width']}
-        label="Outline width"
+        label="Width"
         value={outlineWidth}
         onChange={onChange?.('outline-width')}
         type="metric"
@@ -47,13 +48,13 @@ const OthersOutline = ({ outlineWidth, outlineStyle, outlineColor, outlineOffset
       />
       <CategoryOption
         keys={['outline-offset']}
-        label="Outline offset"
+        label="Offset"
         value={outlineOffset}
         onChange={onChange?.('outline-offset')}
         type="metric"
         min={-Infinity}
       />
-    </>
+    </CategoryGroup>
   );
 };
 

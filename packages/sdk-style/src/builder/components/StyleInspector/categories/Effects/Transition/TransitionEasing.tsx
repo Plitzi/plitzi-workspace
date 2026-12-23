@@ -75,7 +75,12 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
   return (
     <div className="flex flex-col gap-2">
       <CategorySection label="Easing">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <RowToggle
+          icon="fa-solid fa-bezier-curve"
+          pressed={curveOpen}
+          title={curveOpen ? 'Hide the curve' : 'Edit the curve'}
+          onClick={handleToggleCurve}
+        >
           <CategoryOption type="select" value={value} onChange={handleChangePreset}>
             {!listed && <option value={value}>{customLabel}</option>}
             {OPTIONS.map(option => (
@@ -84,13 +89,7 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
               </option>
             ))}
           </CategoryOption>
-          <RowToggle
-            icon="fa-solid fa-bezier-curve"
-            pressed={curveOpen}
-            title={curveOpen ? 'Hide the curve' : 'Edit the curve'}
-            onClick={handleToggleCurve}
-          />
-        </div>
+        </RowToggle>
       </CategorySection>
       {curveOpen && !curve && (
         <p className="text-ui-fg-subtle m-0 text-[11px]">

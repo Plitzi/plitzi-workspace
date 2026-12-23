@@ -86,6 +86,13 @@ const DisplayGridTemplate = ({
         <CategoryOption type="iconGroup" items={itemsDirection} onChange={handleChangeAutoFlow} />
       </CategorySection>
       <CategoryOption
+        keys={['grid-template-areas']}
+        label="Areas"
+        value={templateAreas}
+        onChange={handleChangeTemplateArea}
+        type="input"
+      />
+      <CategoryOption
         keys={['grid-template-columns']}
         label="Columns"
         value={templateColumns}
@@ -100,25 +107,18 @@ const DisplayGridTemplate = ({
         type="input"
       />
       <CategoryOption
-        keys={['grid-template-areas']}
-        label="Areas"
-        value={templateAreas}
-        onChange={handleChangeTemplateArea}
-        type="input"
-      />
-      <CategoryOption
         keys={['grid-auto-columns']}
         label="Auto columns"
         value={templateAutoColumns}
         onChange={handleChangeAutoColumn}
-        type="metric"
+        type="input"
       />
       <CategoryOption
         keys={['grid-auto-rows']}
         label="Auto rows"
         value={templateAutoRows}
         onChange={handleChangeAutoRow}
-        type="metric"
+        type="input"
       />
     </>
   );

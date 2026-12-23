@@ -91,28 +91,51 @@ const GradientStopBar = ({ stops, onChange }: GradientStopBarProps) => {
     }
   }, [removeStop, selectedStop]);
 
+  const canRemove = stops.length > 2;
+
   return (
-    <div className={clsx('flex flex-col gap-2', WHOLE_ROW)}>
-      <GradientPreviewBar gradientCSS={gradientCSS} onClick={handleBarClick}>
-        <GradientStopTrack
-          stops={stops}
-          selectedId={selectedStop?.id ?? ''}
-          onChange={handleChangeTrack}
-          onSelect={setSelectedId}
-          onRemove={removeStop}
-        />
-      </GradientPreviewBar>
+    <>
+      <div className={clsx('flex flex-col gap-1', WHOLE_ROW)}>
+        <div className="text-ui-fg-muted flex h-6.5 items-center gap-1 text-xs">
+          <span className="grow">Stops</span>
+          <button
+            type="button"
+            className="focus-visible:outline-primary-500 text-ui-fg-subtle flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:hover:text-red-400"
+            title={canRemove ? 'Remove this stop' : 'A gradient needs two stops'}
+            aria-label="Remove this stop"
+            disabled={!canRemove}
+            onClick={handleRemoveSelected}
+          >
+            <i className="fa-solid fa-trash-can text-xs" />
+          </button>
+          <button
+            type="button"
+            className="focus-visible:outline-primary-500 text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg -mr-1.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2"
+            title="Add a stop"
+            aria-label="Add a stop"
+            onClick={handleAddStop}
+          >
+            <i className="fa-solid fa-plus text-xs" />
+          </button>
+        </div>
+        <GradientPreviewBar gradientCSS={gradientCSS} onClick={handleBarClick}>
+          <GradientStopTrack
+            stops={stops}
+            selectedId={selectedStop?.id ?? ''}
+            onChange={handleChangeTrack}
+            onSelect={setSelectedId}
+            onRemove={removeStop}
+          />
+        </GradientPreviewBar>
+      </div>
       {selectedStop && (
         <GradientStopEditor
           stop={selectedStop}
-          canRemove={stops.length > 2}
           onColorChange={handleColorChange}
           onPositionChange={handlePositionChange}
-          onAdd={handleAddStop}
-          onRemove={handleRemoveSelected}
         />
       )}
-    </div>
+    </>
   );
 };
 

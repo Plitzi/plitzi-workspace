@@ -1,3 +1,4 @@
+import CategoryGroup from '../../components/CategoryGroup';
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
 
@@ -12,10 +13,10 @@ export type OthersTableProps = {
 
 const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: OthersTableProps) => {
   return (
-    <>
+    <CategoryGroup title="Table">
       <CategoryOption
         keys={['border-collapse']}
-        label="Collapse"
+        label="Borders"
         value={borderCollapse}
         onChange={onChange?.('border-collapse')}
         type="select"
@@ -25,7 +26,7 @@ const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: O
       </CategoryOption>
       <CategoryOption
         keys={['table-layout']}
-        label="Table layout"
+        label="Layout"
         value={tableLayout}
         onChange={onChange?.('table-layout')}
         type="select"
@@ -36,7 +37,7 @@ const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: O
       <CategorySection label="Cell spacing" keys={['border-spacing']}>
         <CategoryOption value={borderSpacing} onChange={onChange?.('border-spacing')} type="metric" />
       </CategorySection>
-    </>
+    </CategoryGroup>
   );
 };
 

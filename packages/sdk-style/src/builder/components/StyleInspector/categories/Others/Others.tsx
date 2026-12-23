@@ -3,8 +3,7 @@ import { memo, useCallback } from 'react';
 import OthersForm from './OthersForm';
 import OthersInteraction from './OthersInteraction';
 import OthersOutline from './OthersOutline';
-import OthersScrollbar from './OthersScrollbar';
-import OthersScrollSnap from './OthersScrollSnap';
+import OthersScroll from './OthersScroll';
 import OthersSvg from './OthersSvg';
 import OthersTable from './OthersTable';
 import { OTHERS_KEYS } from '../../categoryKeys';
@@ -62,47 +61,50 @@ const Others = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Other
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <OthersInteraction
-        pointerEvents={pointerEvents}
-        userSelect={userSelect}
-        touchAction={touchAction}
-        resize={resize}
-        appearance={appearance}
-        scrollBehavior={scrollBehavior}
-        overscrollBehavior={overscrollBehavior}
-        onChange={handleChange}
-      />
-      <OthersOutline
-        outlineWidth={outlineWidth}
-        outlineStyle={outlineStyle}
-        outlineColor={outlineColor}
-        outlineOffset={outlineOffset}
-        onChange={handleChange}
-      />
-      <CategoryAdvanced>
-        <OthersScrollbar scrollbarWidth={scrollbarWidth} scrollbarColor={scrollbarColor} onChange={handleChange} />
-        <OthersScrollSnap
-          scrollSnapType={scrollSnapType}
-          scrollSnapAlign={scrollSnapAlign}
-          scrollSnapStop={scrollSnapStop}
-          scrollPaddingTop={scrollPaddingTop}
-          scrollMarginTop={scrollMarginTop}
+      <div className="flex flex-col gap-4">
+        <OthersInteraction
+          pointerEvents={pointerEvents}
+          userSelect={userSelect}
+          touchAction={touchAction}
+          resize={resize}
           onChange={handleChange}
         />
-        <OthersForm
-          accentColor={accentColor}
-          caretColor={caretColor}
-          colorScheme={colorScheme}
+        <OthersOutline
+          outlineWidth={outlineWidth}
+          outlineStyle={outlineStyle}
+          outlineColor={outlineColor}
+          outlineOffset={outlineOffset}
           onChange={handleChange}
         />
-        <OthersTable
-          borderCollapse={borderCollapse}
-          borderSpacing={borderSpacing}
-          tableLayout={tableLayout}
-          onChange={handleChange}
-        />
-        <OthersSvg fill={fill} stroke={stroke} strokeWidth={strokeWidth} onChange={handleChange} />
-      </CategoryAdvanced>
+        <CategoryAdvanced>
+          <OthersScroll
+            scrollBehavior={scrollBehavior}
+            overscrollBehavior={overscrollBehavior}
+            scrollbarWidth={scrollbarWidth}
+            scrollbarColor={scrollbarColor}
+            scrollSnapType={scrollSnapType}
+            scrollSnapAlign={scrollSnapAlign}
+            scrollSnapStop={scrollSnapStop}
+            scrollPaddingTop={scrollPaddingTop}
+            scrollMarginTop={scrollMarginTop}
+            onChange={handleChange}
+          />
+          <OthersForm
+            appearance={appearance}
+            accentColor={accentColor}
+            caretColor={caretColor}
+            colorScheme={colorScheme}
+            onChange={handleChange}
+          />
+          <OthersTable
+            borderCollapse={borderCollapse}
+            borderSpacing={borderSpacing}
+            tableLayout={tableLayout}
+            onChange={handleChange}
+          />
+          <OthersSvg fill={fill} stroke={stroke} strokeWidth={strokeWidth} onChange={handleChange} />
+        </CategoryAdvanced>
+      </div>
     </CategoryContainer>
   );
 };

@@ -17,7 +17,8 @@ export type OptionColorProps = {
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue>) => void;
 };
 
-const allowedWords = ['inherit'];
+/** What a colour property takes besides a colour. */
+const allowedWords = ['inherit', 'auto', 'none'];
 
 const OptionColor = ({ className, value, disabled, title, name, onChange }: OptionColorProps) => {
   const { tokens, variables } = use(StyleInspectorContext);

@@ -1,3 +1,4 @@
+import CategoryGroup from '../../components/CategoryGroup';
 import CategoryOption from '../../components/CategoryOption';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -11,7 +12,7 @@ export type OthersSvgProps = {
 
 const OthersSvg = ({ fill, stroke, strokeWidth, onChange }: OthersSvgProps) => {
   return (
-    <>
+    <CategoryGroup title="SVG">
       <CategoryOption keys={['fill']} label="Fill" type="color" value={fill} onChange={onChange?.('fill')} />
       <CategoryOption keys={['stroke']} label="Stroke" type="color" value={stroke} onChange={onChange?.('stroke')} />
       <CategoryOption
@@ -20,7 +21,7 @@ const OthersSvg = ({ fill, stroke, strokeWidth, onChange }: OthersSvgProps) => {
         value={strokeWidth}
         onChange={onChange?.('stroke-width')}
       />
-    </>
+    </CategoryGroup>
   );
 };
 

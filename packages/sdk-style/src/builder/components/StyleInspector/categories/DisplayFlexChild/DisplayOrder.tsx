@@ -30,13 +30,13 @@ const DisplayOrder = ({ value, onChange }: DisplayOrderProps) => {
       },
       {
         value: '-1',
-        text: 'First',
+        icon: 'fa-solid fa-backward-step',
         description: 'First',
         active: value === '-1'
       },
       {
         value: '1',
-        text: 'Last',
+        icon: 'fa-solid fa-forward-step',
         description: 'Last',
         active: value === '1'
       }

@@ -139,14 +139,19 @@
 ## Builder
 
 - **The Style tab reads as one list, at any width of its panel**: every property is a row, its name on the left and its
-  control on the right, all starting at the same place and all as tall. A narrow panel puts the two sizes of a row one
-  under the other, and a wide one flows its rows in two columns; no number is hidden and nothing runs past the margin.
-  Choices are one bar of buttons a keyboard and a screen reader can use, with the chosen one filled; _Offsets_ (top,
-  bottom, left, right) are four inputs, shown once the element is placed; a radius opens into its four corners. What adds
-  a shadow, a transition or a layer opens the same rows.
+  control on the right, all starting where the search box and the titles do and all as tall. A narrow panel puts the two
+  sizes of a row one under the other; a wide one puts related rows side by side, a row on its own taking the whole line,
+  and the four _Offsets_ and the four corners on one. No number is hidden and nothing runs past the margin. Choices are
+  one bar of buttons a keyboard and a screen reader can use, with the chosen one filled, and reversing a direction or a
+  wrap is a button beside it. _Others_ is read in parts: interaction, outline, scroll, form controls, table and SVG. What
+  adds a shadow, a transition or a layer opens the same rows.
+- **A property's name says where its value comes from by its colour alone**, with no block behind it, and is a button a
+  keyboard reaches: pressing it takes the value away.
 - **The Style tab shows and keeps what it should**: _Align baseline_ and _Bottom right_ were never drawn as chosen,
   setting a border on the four sides gave the top one the right one's style, width or colour, and a grid's areas could
-  not be typed. Letter space, word space, indent and offsets take values under zero.
+  not be typed. Letter spacing, word spacing, indent and offsets take values under zero, a size takes `fit-content` and
+  its like, a line height a bare number, an opacity a percentage, and _Origin_, _Perspective_, _Clip path_ and _Will
+  change_ show what they are when nothing is set.
 - **Every side panel keeps the same margins**: what it holds starts where its title does, as far from one side as from
   the other, with the same room between its controls, and its lines and rows run from edge to edge. Each panel had an
   inset of its own, which showed as soon as several were open one on the next.

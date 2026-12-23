@@ -21,7 +21,7 @@ const RawMode = ({ layer, onChange }: RawModeProps) => {
   return (
     <>
       <CategoryOption label="CSS" type="input" value={layer.raw} onChange={handleChange} />
-      <p className="text-ui-fg-subtle col-span-full m-0 text-[11px]">
+      <p className="text-ui-fg-subtle m-0 basis-full! text-[11px]">
         Any CSS image: a token such as var(--hero-bg), image-set(…) or cross-fade(…).
       </p>
     </>

@@ -14,7 +14,6 @@ import { BACKGROUND_KEYS } from '../../categoryKeys';
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
-import { WHOLE_ROW } from '../../components/CategoryRows';
 import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import StyleInspectorContext from '../../StyleInspectorContext';
@@ -155,7 +154,6 @@ const Background = ({ replaceTokens = false, isCollapsed = true, onCollapse }: B
       onCollapse={handleCollapse}
     >
       <ValueList
-        className={WHOLE_ROW}
         label="Layers"
         keys={BG_LAYER_KEYS}
         addLabel="Add a layer. The first one is on top"

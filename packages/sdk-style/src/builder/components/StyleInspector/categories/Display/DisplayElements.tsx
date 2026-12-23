@@ -6,7 +6,6 @@ import DisplayInlineBlock from '@plitzi/plitzi-ui/icons/DisplayInlineBlock';
 import { useCallback, useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
-import { WHOLE_ROW } from '../../components/CategoryRows';
 import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -73,7 +72,7 @@ const DisplayElements = ({ value = 'block', onChange }: DisplayElementsProps) =>
   );
 
   return (
-    <CategorySection className={WHOLE_ROW} keys={keyValues} label="Display">
+    <CategorySection wide keys={keyValues} label="Display">
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
     </CategorySection>
   );

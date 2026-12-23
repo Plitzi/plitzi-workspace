@@ -58,7 +58,7 @@ const SpacingEditor = ({ fragmentSelected, value, onChange }: SpacingEditorProps
   return (
     <div className="border-ui-line-strong bg-ui-raised flex flex-col gap-2 rounded-md border p-2 select-none">
       <div className="grid grid-cols-2 items-center gap-2">
-        <div className="text-ui-fg flex min-w-0 items-center gap-1.5 text-xs [&_svg]:size-4 [&_svg]:shrink-0">
+        <div className="text-ui-fg flex min-w-0 items-center gap-1.5 text-xs [&_svg]:size-4 [&_svg]:shrink-0 @max-[13rem]:[&_svg]:hidden">
           {iconsMap[fragmentSelected as keyof typeof iconsMap]}
           <span className="block truncate first-letter:uppercase">{name}</span>
         </div>

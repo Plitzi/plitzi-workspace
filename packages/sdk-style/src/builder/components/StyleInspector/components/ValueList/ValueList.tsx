@@ -1,13 +1,12 @@
-import clsx from 'clsx';
 import { memo } from 'react';
 
+import { WHOLE_ROW } from '../CategoryRows';
 import InspectorLabel from '../InspectorLabel';
 
 import type { StyleCategory } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
 export type ValueListProps = {
-  className?: string;
   label: string;
   keys: StyleCategory[];
   /** What the add button says it adds — "Add box shadow" — its tooltip and its name for a screen reader. */
@@ -20,8 +19,8 @@ export type ValueListProps = {
  * A property that holds a list — shadows, transforms, transitions, filters: its label (which resets the whole list,
  * as any label does), a button that appends one, and a row per item.
  */
-const ValueList = ({ className, label, keys, addLabel, onAdd, children }: ValueListProps) => (
-  <div className={clsx('flex w-full min-w-0 flex-col gap-1', className)}>
+const ValueList = ({ label, keys, addLabel, onAdd, children }: ValueListProps) => (
+  <div className={`${WHOLE_ROW} flex flex-col gap-1`}>
     <div className="flex h-6.5 items-center justify-between gap-2">
       <InspectorLabel keyValue={keys}>{label}</InspectorLabel>
       <button

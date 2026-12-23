@@ -49,7 +49,7 @@ const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: Option
           title={title ?? (description || undefined)}
           disabled={disabled}
           className={clsx(
-            'focus-visible:outline-primary-500 flex min-w-0 flex-auto cursor-pointer items-center justify-center rounded-[3px] text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full [&_svg]:shrink',
+            'focus-visible:outline-primary-500 flex min-w-fit flex-1 cursor-pointer items-center justify-center rounded-[3px] text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full',
             {
               'bg-ui-active text-primary-ui': active,
               'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !active
@@ -57,7 +57,7 @@ const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: Option
           )}
           onClick={handleChange(value)}
         >
-          {text && <span className="truncate">{text}</span>}
+          {text && <span className="px-1 whitespace-nowrap">{text}</span>}
           {!text && (typeof icon === 'string' ? <i className={icon} /> : icon)}
         </button>
       ))}

@@ -22,7 +22,7 @@ const InspectorFooter = ({
   onChangeReplaceTokens,
   onChangeShowAllOptions
 }: InspectorFooterProps) => (
-  <div className="border-ui-line flex items-center justify-between gap-3 border-t px-3 py-1.5">
+  <div className="border-ui-line flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-3 py-1.5">
     <div className="text-ui-fg-subtle flex items-center gap-3">
       <Icon
         className="hover:text-ui-fg cursor-pointer text-xs"
@@ -32,7 +32,7 @@ const InspectorFooter = ({
       />
       <Icon className="cursor-help text-xs" icon="fa-solid fa-circle-info" title={LEGEND} />
     </div>
-    <div className="flex items-center gap-3 whitespace-nowrap">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap">
       <Switch
         size="xs"
         label="Token values"

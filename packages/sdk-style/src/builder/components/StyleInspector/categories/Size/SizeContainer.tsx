@@ -27,7 +27,7 @@ const SizeContainer = ({ containerType, containerName, onChange }: SizeContainer
     </CategoryOption>
     <CategoryOption
       keys={['container-name']}
-      label="Name"
+      label="Container name"
       value={containerName}
       onChange={onChange?.('container-name')}
       type="input"

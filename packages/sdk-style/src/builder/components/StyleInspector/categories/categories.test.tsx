@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 
 import Border from './Border';
 import DisplayFlexAlignItems from './Display/DisplayFlexAlignItems';
+import DisplayFlexDirection from './Display/DisplayFlexDirection';
 import Position from './Position';
 import StyleInspectorProvider from '../StyleInspectorProvider';
 import PositionAdvancedButtons from './Position/PositionAdvancedButtons';
@@ -44,6 +45,33 @@ describe('what a category shows as chosen', () => {
     inspecting({}, <PositionAdvancedButtons value={value} />);
 
     expect(pressed()).toEqual(['Bottom right']);
+  });
+});
+
+describe('Direction', () => {
+  it('keeps what is chosen when it is reversed, and stays reversed when another is chosen', () => {
+    const onChange = vi.fn();
+    inspecting({}, <DisplayFlexDirection value="column" isReverse={false} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse direction' }));
+    expect(onChange).toHaveBeenLastCalledWith('flex-direction', 'column-reverse');
+
+    cleanup();
+    inspecting({}, <DisplayFlexDirection value="column-reverse" isReverse onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Row' }));
+    expect(onChange).toHaveBeenLastCalledWith('flex-direction', 'row-reverse');
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse direction' }));
+    expect(onChange).toHaveBeenLastCalledWith('flex-direction', 'column');
+  });
+});
+
+describe('a property’s name', () => {
+  it('is a button that takes its value away, only when it has one', () => {
+    const onChange = inspecting({ position: 'absolute' }, <Position isCollapsed={false} />);
+    expect(screen.queryByRole('button', { name: 'Z-index' })).toBeNull();
+    fireEvent.click(screen.getByText('Position', { selector: '.inspector__label button' }));
+
+    expect(onChange).toHaveBeenCalled();
+    expect(JSON.stringify(onChange.mock.calls.at(-1))).not.toContain('absolute');
   });
 });
 

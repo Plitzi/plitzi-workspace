@@ -5,6 +5,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { nodeOf } from '@plitzi/sdk-shared/helpers';
 
 import { CLIP_OPTIONS, isGradient, LAYER_TYPE_LABELS, LAYER_TYPES, layerSummary } from './helpers';
+import CategoryGroup from '../../../../components/CategoryGroup';
 import CategoryOption from '../../../../components/CategoryOption';
 import CategorySection from '../../../../components/CategorySection';
 import ColorSwatch from '../../../../components/ColorSwatch';
@@ -19,7 +20,6 @@ import BackgroundAttachment from '../BackgroundAttachment';
 import BackgroundPosition from '../BackgroundPosition';
 import BackgroundSize from '../BackgroundSize';
 import BackgroundTile from '../BackgroundTile';
-import LayerGroup from '../LayerGroup';
 
 import type { BackgroundLayer as BackgroundLayerType } from '../../helpers/backgroundParser';
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -177,7 +177,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
       </div>
       {expanded && (
         <div className="border-ui-line flex flex-col gap-4 border-t p-2.5">
-          <LayerGroup title={gradient ? 'Gradient' : LAYER_TYPE_LABELS[layer.type]}>
+          <CategoryGroup title={gradient ? 'Gradient' : LAYER_TYPE_LABELS[layer.type]}>
             <CategoryOption label="Type" type="select" value={layer.type} onChange={handleTypeChange}>
               {LAYER_TYPES.map(type => (
                 <option key={type} value={type}>
@@ -191,16 +191,21 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
             {layer.type === 'radial-gradient' && <RadialGradientMode layer={layer} onChange={onChange} />}
             {layer.type === 'conic-gradient' && <ConicGradientMode layer={layer} onChange={onChange} />}
             {gradient && (
-              <Switch
-                size="xs"
-                label="Repeat the gradient"
-                checked={layer.repeating}
-                onChange={handleRepeatingChange}
-              />
+              <CategorySection label="Repeat">
+                <div className="flex h-6.5 items-center">
+                  <Switch
+                    size="xs"
+                    aria-label="Repeat the gradient"
+                    title="Repeat the gradient"
+                    checked={layer.repeating}
+                    onChange={handleRepeatingChange}
+                  />
+                </div>
+              </CategorySection>
             )}
-          </LayerGroup>
+          </CategoryGroup>
           {placed && (
-            <LayerGroup title="Placement">
+            <CategoryGroup title="Placement">
               <BackgroundSize layer={layer} onChange={onChange} />
               <BackgroundPosition layer={layer} onChange={onChange} />
               <BackgroundTile layer={layer} onChange={onChange} />
@@ -214,7 +219,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
                   ))}
                 </CategoryOption>
               </CategorySection>
-            </LayerGroup>
+            </CategoryGroup>
           )}
         </div>
       )}

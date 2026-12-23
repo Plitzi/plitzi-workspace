@@ -13,6 +13,8 @@ import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
+const BASIS_WORDS = ['auto', 'content', 'min-content', 'max-content', 'fit-content'];
+
 export type DisplayFlexChildProps = {
   replaceTokens?: boolean;
   isCollapsed?: boolean;
@@ -130,6 +132,7 @@ const DisplayFlexChild = ({
         label="Basis"
         onChange={handleChangeBasis}
         type="metric"
+        allowedWords={BASIS_WORDS}
         value={flexBasis}
       />
       <DisplayAlignSelf value={alignSelf} isFlexVertical={isFlexVertical} onChange={handleChange} />

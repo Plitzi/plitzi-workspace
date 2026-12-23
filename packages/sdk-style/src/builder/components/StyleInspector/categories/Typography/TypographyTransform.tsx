@@ -1,5 +1,3 @@
-import TextDirectionLtr from '@plitzi/plitzi-ui/icons/TextDirectionLtr';
-import TextDirectionRtl from '@plitzi/plitzi-ui/icons/TextDirectionRtl';
 import XMark from '@plitzi/plitzi-ui/icons/XMark';
 import { useMemo } from 'react';
 
@@ -9,11 +7,10 @@ import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
 export type TypographyTransformProps = {
   textTransform?: StyleValue;
-  direction?: StyleValue;
   onChange?: (category: StyleCategory) => (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
 };
 
-const TypographyTransform = ({ textTransform, direction, onChange }: TypographyTransformProps) => {
+const TypographyTransform = ({ textTransform, onChange }: TypographyTransformProps) => {
   const itemsTransform = useMemo(
     () => [
       {
@@ -44,24 +41,6 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
     [textTransform]
   );
 
-  const itemsDirection = useMemo(
-    () => [
-      {
-        value: 'ltr',
-        icon: <TextDirectionLtr />,
-        description: 'Left to right',
-        active: direction === 'ltr'
-      },
-      {
-        value: 'rtl',
-        icon: <TextDirectionRtl />,
-        description: 'Right to left',
-        active: direction === 'rtl'
-      }
-    ],
-    [direction]
-  );
-
   return (
     <>
       <CategoryOption
@@ -70,13 +49,6 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
         onChange={onChange?.('text-transform')}
         type="iconGroup"
         items={itemsTransform}
-      />
-      <CategoryOption
-        keys={['direction']}
-        label="Direction"
-        onChange={onChange?.('direction')}
-        type="iconGroup"
-        items={itemsDirection}
       />
     </>
   );

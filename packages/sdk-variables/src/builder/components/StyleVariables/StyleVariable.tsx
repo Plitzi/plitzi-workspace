@@ -64,15 +64,15 @@ const StyleVariable = ({ category, name, value, onUpdate, onRemove }: StyleVaria
   }
 
   return (
-    <div className="group border-ui-line-strong bg-ui-raised text-ui-fg flex flex-col gap-1 rounded-sm border px-1 py-0.5 text-sm">
+    <div className="group border-ui-line-strong bg-ui-raised text-ui-fg flex flex-col gap-1 rounded-sm border px-2 py-1 text-xs">
       <div className="flex w-full cursor-pointer items-center gap-2" onClick={handleClick}>
         <div className="flex w-full overflow-hidden">
           <div className="flex min-w-0 grow basis-0 justify-between gap-2">
-            <div className="truncate font-bold" title={name}>
+            <div className="truncate font-medium" title={name}>
               {name}
             </div>
             <VariableValue
-              className="truncate text-xs"
+              className="truncate"
               type={category === StyleVariableCategory.COLOR ? 'color' : 'text'}
               value={value}
             />

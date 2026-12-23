@@ -109,6 +109,9 @@ const Position = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Pos
       <CategorySection keys={keyValue} label="Position">
         <CategoryOption onChange={handleChange('position')} type="iconGroup" items={items} />
       </CategorySection>
+      <CategorySection keys={['z-index']} label="Z-index">
+        <CategoryOption onChange={handleChange('z-index')} type="input" value={zIndex} />
+      </CategorySection>
       {(position === 'fixed' || position === 'absolute') && (
         <PositionAdvancedButtons value={advancedbuttons} onChange={handleChange('position-path')} />
       )}
@@ -117,9 +120,6 @@ const Position = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Pos
         <PositionFloat value={float} onChange={handleChange('float')} />
         <PositionClear value={clear} onChange={handleChange('clear')} />
       </CategoryAdvanced>
-      <CategorySection keys={['z-index']} label="Z-index">
-        <CategoryOption onChange={handleChange('z-index')} type="input" value={zIndex} />
-      </CategorySection>
     </CategoryContainer>
   );
 };

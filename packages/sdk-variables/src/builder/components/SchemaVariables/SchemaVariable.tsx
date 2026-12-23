@@ -82,17 +82,15 @@ const SchemaVariable = ({
   }
 
   return (
-    <div className="group border-ui-line-strong bg-ui-raised text-ui-fg flex flex-col gap-1 rounded-sm border px-2 py-0.5 text-sm">
+    <div className="group border-ui-line-strong bg-ui-raised text-ui-fg flex flex-col gap-1 rounded-sm border px-2 py-1 text-xs">
       <div className="flex w-full cursor-pointer items-center gap-2" onClick={handleClick}>
         <div className="flex w-full overflow-hidden">
-          {subValues && subValues.length > 0 && (
-            <i className="fa-solid fa-code-merge px-1 text-sm" title="Has Variations" />
-          )}
+          {subValues && subValues.length > 0 && <i className="fa-solid fa-code-merge px-1" title="Has Variations" />}
           <div className="flex min-w-0 grow basis-0 justify-between gap-2">
-            <div className="font-bold" title={name}>
+            <div className="truncate font-medium" title={name}>
               {name}
             </div>
-            <VariableValue className="truncate text-xs" type={type} value={value} />
+            <VariableValue className="truncate" type={type} value={value} />
           </div>
         </div>
         <VariableActions selected={selected} onUpdate={handleClickUpdate} onRemove={handleClickRemove} />

@@ -1,15 +1,13 @@
-import ColorPicker from '@plitzi/plitzi-ui/ColorPicker';
-import MetricInput from '@plitzi/plitzi-ui/MetricInput';
+import CategoryOption from '../../../../components/CategoryOption';
+import { asText } from '../../../../cssValues';
 
 import type { GradientStop } from '../../helpers/backgroundParser';
+import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
 type GradientStopEditorProps = {
   stop: GradientStop;
-  canRemove: boolean;
   onColorChange: (color: string) => void;
   onPositionChange: (value: string) => void;
-  onAdd: () => void;
-  onRemove: () => void;
 };
 
 const POSITION_UNITS = [
@@ -17,57 +15,29 @@ const POSITION_UNITS = [
   { label: 'PX', value: 'px' }
 ];
 
-/** The selected stop's color and position, and the two buttons that change how many stops there are. */
-const GradientStopEditor = ({
-  stop,
-  canRemove,
-  onColorChange,
-  onPositionChange,
-  onAdd,
-  onRemove
-}: GradientStopEditorProps) => (
-  <div className="flex flex-col gap-1.5">
-    <ColorPicker
-      size="xs"
-      className={{ root: 'w-full min-w-0' }}
-      value={stop.color}
-      allowVariables
-      showAlpha
-      onChange={onColorChange}
-    />
-    <div className="flex items-center gap-1.5">
-      <span className="text-ui-fg-subtle text-xs">At</span>
-      <MetricInput
-        size="xs"
-        className="w-24 shrink-0"
+const NO_WORDS: string[] = [];
+
+/** The selected stop's color and where on the bar it is. */
+const GradientStopEditor = ({ stop, onColorChange, onPositionChange }: GradientStopEditorProps) => {
+  const handleColor = (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => onColorChange(asText(value));
+
+  const handlePosition = (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) =>
+    onPositionChange(asText(value));
+
+  return (
+    <>
+      <CategoryOption label="Stop color" type="color" value={stop.color} onChange={handleColor} />
+      <CategoryOption
+        label="Stop at"
+        type="metric"
         value={stop.position}
         units={POSITION_UNITS}
-        allowedWords={[]}
+        allowedWords={NO_WORDS}
         min={-Infinity}
-        onChange={onPositionChange}
+        onChange={handlePosition}
       />
-      <span className="grow" />
-      <button
-        type="button"
-        className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md"
-        title="Add a stop"
-        aria-label="Add a stop"
-        onClick={onAdd}
-      >
-        <i className="fa-solid fa-plus text-xs" />
-      </button>
-      <button
-        type="button"
-        className="text-ui-fg-subtle disabled:hover:text-ui-fg flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-red-500/10 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:hover:text-red-400"
-        title={canRemove ? 'Remove this stop' : 'A gradient needs two stops'}
-        aria-label="Remove this stop"
-        disabled={!canRemove}
-        onClick={onRemove}
-      >
-        <i className="fa-solid fa-trash-can text-xs" />
-      </button>
-    </div>
-  </div>
-);
+    </>
+  );
+};
 
 export default GradientStopEditor;

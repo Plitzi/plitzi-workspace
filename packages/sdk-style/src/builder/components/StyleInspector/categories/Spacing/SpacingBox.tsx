@@ -38,7 +38,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
     <div className={className}>
       <div className="flex items-center justify-center py-0.5">
         <InspectorLabel
-          className="absolute top-0.5 left-1.5 text-[10px] @min-[13rem]:text-[11px]"
+          className="absolute top-0.5 left-1 text-[10px] tracking-tight @min-[13rem]:left-1.5 @min-[13rem]:text-[11px] @min-[13rem]:tracking-normal"
           keyValue={[top, left, right, bottom]}
         >
           {property === 'margin' ? 'Margin' : 'Padding'}

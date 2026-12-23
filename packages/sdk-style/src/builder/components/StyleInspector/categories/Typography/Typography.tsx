@@ -6,9 +6,9 @@ import TypographyAlign from './TypographyAlign';
 import TypographyBreaking from './TypographyBreaking';
 import TypographyClamp from './TypographyClamp';
 import { weights } from './TypographyConstants';
+import TypographyDirection from './TypographyDirection';
 import TypographyFigures from './TypographyFigures';
 import TypographyFont from './TypographyFont';
-import TypographySmoothing from './TypographySmoothing';
 import TypographyStyle from './TypographyStyle';
 import TypographyTextShadow from './TypographyTextShadow';
 import TypographyTransform from './TypographyTransform';
@@ -22,6 +22,19 @@ import usePropertyChange from '../../hooks/usePropertyChange';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleObject } from '@plitzi/sdk-shared';
+
+const SPACING_WORDS = ['normal'];
+
+const NO_WORDS: string[] = [];
+
+/** A bare number first — `1.5` — which is how a line height follows the size of its text. */
+const LINE_HEIGHT_UNITS = [
+  { label: '-', value: '' },
+  { label: 'PX', value: 'px' },
+  { label: '%', value: '%' },
+  { label: 'EM', value: 'em' },
+  { label: 'REM', value: 'rem' }
+];
 
 export type TypographyProps = {
   replaceTokens?: boolean;
@@ -85,7 +98,6 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <TypographyAlign partialValue={textAlign} onChange={handleChange('text-align')} />
       <TypographyFont partialValue={fontFamily} onChange={handleChange('font-family')} />
       <CategoryOption
         keys={['font-weight']}
@@ -100,13 +112,13 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
           </option>
         ))}
       </CategoryOption>
-      <CategoryOption keys={['color']} label="Color" type="color" value={color} onChange={handleChange('color')} />
       <CategoryOption
         keys={['font-size']}
         label="Size"
         value={fontSize}
         onChange={handleChange('font-size')}
         type="metric"
+        allowedWords={NO_WORDS}
       />
       <CategoryOption
         keys={['line-height']}
@@ -114,7 +126,11 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
         value={lineHeight}
         onChange={handleChange('line-height')}
         type="metric"
+        units={LINE_HEIGHT_UNITS}
+        allowedWords={SPACING_WORDS}
       />
+      <CategoryOption keys={['color']} label="Color" type="color" value={color} onChange={handleChange('color')} />
+      <TypographyAlign partialValue={textAlign} onChange={handleChange('text-align')} />
       <TypographyStyle
         fontStyle={fontStyle}
         textDecoration={textDecoration}
@@ -124,18 +140,20 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
       />
       <CategoryOption
         keys={['letter-spacing']}
-        label="Letter space"
+        label="Letter spacing"
         value={letterSpacing}
         onChange={handleChange('letter-spacing')}
         type="metric"
+        allowedWords={SPACING_WORDS}
         min={-Infinity}
       />
       <CategoryOption
         keys={['word-spacing']}
-        label="Word space"
+        label="Word spacing"
         value={wordSpacing}
         onChange={handleChange('word-spacing')}
         type="metric"
+        allowedWords={SPACING_WORDS}
         min={-Infinity}
       />
       <CategoryOption
@@ -144,16 +162,15 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
         value={textIndent}
         onChange={handleChange('text-indent')}
         type="metric"
+        allowedWords={NO_WORDS}
         min={-Infinity}
       />
-      <TypographyTransform textTransform={textTransform} direction={direction} onChange={handleChange} />
+      <TypographyTransform textTransform={textTransform} onChange={handleChange} />
       <TypographyBreaking
         whiteSpace={whiteSpace}
         textWrap={textWrap}
         wordBreak={wordBreak}
         overflowWrap={overflowWrap}
-        hyphens={hyphens}
-        verticalAlign={verticalAlign}
         onChange={handleChange}
       />
       <CategoryOption
@@ -165,20 +182,22 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
       >
         <option value="clip">Clip</option>
         <option value="ellipsis">Ellipsis</option>
-        <option value="string">String</option>
         <option value="initial">Initial</option>
         <option value="inherit">Inherit</option>
       </CategoryOption>
       <TypographyClamp value={lineClamp} onChange={handleChangeMany} />
+      <TypographyDirection direction={direction} verticalAlign={verticalAlign} onChange={handleChange} />
       <CategoryAdvanced>
-        <TypographyTextShadow value={textShadow} onChange={handleChange('text-shadow')} />
         <TypographyFigures
+          hyphens={hyphens}
           fontVariantNumeric={fontVariantNumeric}
           fontFeatureSettings={fontFeatureSettings}
+          fontSmoothing={fontSmoothing}
           textFillColor={textFillColor}
           onChange={handleChange}
+          onChangeMany={handleChangeMany}
         />
-        <TypographySmoothing value={fontSmoothing} onChange={handleChangeMany} />
+        <TypographyTextShadow value={textShadow} onChange={handleChange('text-shadow')} />
       </CategoryAdvanced>
     </CategoryContainer>
   );

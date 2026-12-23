@@ -14,6 +14,13 @@ import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import usePropertyChange from '../../hooks/usePropertyChange';
 
+const OPACITY_UNITS = [
+  { label: '-', value: '' },
+  { label: '%', value: '%' }
+];
+
+const NO_WORDS: string[] = [];
+
 export type EffectsProps = {
   replaceTokens?: boolean;
   isCollapsed?: boolean;
@@ -51,11 +58,11 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
       'backdrop-filter': undefined,
       'mix-blend-mode': 'normal',
       isolation: 'auto',
-      'clip-path': undefined,
+      'clip-path': 'none',
       transform: undefined,
-      'transform-origin': undefined,
-      perspective: undefined,
-      'will-change': undefined,
+      'transform-origin': '50% 50%',
+      perspective: 'none',
+      'will-change': 'auto',
       'animation-name': undefined,
       'animation-duration': undefined,
       'animation-timing-function': undefined,
@@ -86,6 +93,9 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
         value={opacity}
         onChange={handleChange('opacity')}
         type="metric"
+        units={OPACITY_UNITS}
+        allowedWords={NO_WORDS}
+        step={0.1}
       />
       <CategoryOption
         keys={['visibility']}
@@ -148,6 +158,21 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           </optgroup>
         </CategoryOption>
       </CategorySection>
+      <CategoryAdvanced>
+        <CategoryOption
+          keys={['mix-blend-mode']}
+          label="Blend"
+          value={mixBlendMode}
+          onChange={handleChange('mix-blend-mode')}
+          type="select"
+        >
+          {BLEND_MODES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </CategoryOption>
+      </CategoryAdvanced>
       <BoxShadow onChange={handleChange('box-shadow')} value={boxShadow} />
       <Transform onChange={handleChange('transform')} value={transform} />
       <CategoryAdvanced>
@@ -176,19 +201,6 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           value={backdropFilter}
         />
         <CategoryOption
-          keys={['mix-blend-mode']}
-          label="Blend"
-          value={mixBlendMode}
-          onChange={handleChange('mix-blend-mode')}
-          type="select"
-        >
-          {BLEND_MODES.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </CategoryOption>
-        <CategoryOption
           keys={['isolation']}
           label="Isolation"
           value={isolation}
@@ -198,13 +210,13 @@ const Effects = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Effe
           <option value="auto">Auto</option>
           <option value="isolate">Isolate</option>
         </CategoryOption>
-        <CategoryOption keys={['clip-path']} label="Clip path" value={clipPath} onChange={handleChange('clip-path')} />
         <CategoryOption
           keys={['will-change']}
           label="Will change"
           value={willChange}
           onChange={handleChange('will-change')}
         />
+        <CategoryOption keys={['clip-path']} label="Clip path" value={clipPath} onChange={handleChange('clip-path')} />
       </CategoryAdvanced>
     </CategoryContainer>
   );

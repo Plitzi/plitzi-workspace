@@ -28,7 +28,9 @@ const typography = (rules: StyleObject, props: { isCollapsed?: boolean; onCollap
 
 /** The select of a row, found by its label: a row's title says whether it is set, its label what it is. */
 const selectOf = (label: string): HTMLSelectElement => {
-  const found = screen.getByText(label, { selector: 'label' }).parentElement?.parentElement?.querySelector('select');
+  const found = screen
+    .getByText(label, { selector: '.inspector__label *' })
+    .parentElement?.parentElement?.querySelector('select');
   if (!found) {
     throw new Error(`No select in the row “${label}”`);
   }

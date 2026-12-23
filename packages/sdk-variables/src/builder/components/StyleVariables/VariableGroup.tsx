@@ -19,7 +19,7 @@ const VariableGroup = ({ category, variables = {}, onUpdate, onRemove }: Variabl
   return (
     <ContainerCollapsable collapsed>
       <ContainerCollapsable.Header
-        className="h-7 px-1"
+        className="h-7"
         title={
           <span className="text-ui-fg flex w-full items-center justify-between gap-1 text-xs font-medium capitalize">
             {category}

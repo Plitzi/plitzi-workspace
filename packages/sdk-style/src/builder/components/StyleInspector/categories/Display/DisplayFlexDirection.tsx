@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
+import RowToggle from '../../components/RowToggle';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -16,47 +17,37 @@ const keyValues: StyleCategory[] = ['flex-direction'];
 
 const DisplayFlexDirection = ({ value = 'row', isReverse = false, onChange }: DisplayFlexDirectionProps) => {
   const handleChange = useCallback(
-    (newValue: StyleValue | Record<StyleCategory, StyleValue> | boolean) => {
-      if (typeof newValue === 'boolean') {
-        if (newValue) {
-          onChange?.('flex-direction', `${value as string}-reverse`);
-        } else {
-          onChange?.('flex-direction', (value as string).replace('-reverse', ''));
-        }
-      } else {
-        onChange?.('flex-direction', newValue as StyleValue);
-      }
-    },
-    [onChange, value]
+    (newValue: StyleValue | Record<StyleCategory, StyleValue> | boolean) =>
+      onChange?.('flex-direction', newValue as StyleValue),
+    [onChange]
   );
+
+  const handleReverse = useCallback(() => {
+    const current = value as string;
+    onChange?.('flex-direction', isReverse ? current.replace('-reverse', '') : `${current}-reverse`);
+  }, [isReverse, onChange, value]);
 
   const items = useMemo(
     () => [
       {
         value: isReverse ? 'row-reverse' : 'row',
-        text: 'Horizontal',
-        description: '',
+        text: 'Row',
         active: value === 'row' || value === 'row-reverse'
       },
       {
         value: isReverse ? 'column-reverse' : 'column',
-        text: 'Vertical',
-        description: '',
+        text: 'Column',
         active: value === 'column' || value === 'column-reverse'
-      },
-      {
-        value: !isReverse,
-        icon: <ArrowReverse />,
-        description: 'Reverse direction',
-        active: isReverse
       }
     ],
     [value, isReverse]
   );
 
   return (
-    <CategorySection keys={keyValues} label="Direction">
-      <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
+    <CategorySection label="Direction" keys={keyValues}>
+      <RowToggle icon={<ArrowReverse />} pressed={isReverse} title="Reverse direction" onClick={handleReverse}>
+        <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
+      </RowToggle>
     </CategorySection>
   );
 };

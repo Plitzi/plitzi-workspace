@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
+import RowToggle from '../../components/RowToggle';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -16,39 +17,27 @@ export type DisplayFlexProps = {
 
 const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) => {
   const handleChange = useCallback(
-    (newValue: StyleValue | Record<StyleCategory, StyleValue> | boolean) => {
-      if (typeof newValue === 'boolean') {
-        if (newValue) {
-          onChange?.('flex-wrap', `${value as string}-reverse`);
-        } else {
-          onChange?.('flex-wrap', (value as string).replace('-reverse', ''));
-        }
-      } else {
-        onChange?.('flex-wrap', newValue as StyleValue);
-      }
-    },
-    [onChange, value]
+    (newValue: StyleValue | Record<StyleCategory, StyleValue> | boolean) =>
+      onChange?.('flex-wrap', newValue as StyleValue),
+    [onChange]
   );
+
+  const handleReverse = useCallback(() => {
+    const current = value as string;
+    onChange?.('flex-wrap', isReverse ? current.replace('-reverse', '') : `${current}-reverse`);
+  }, [isReverse, onChange, value]);
 
   const items = useMemo(
     () => [
       {
         value: isReverse ? 'nowrap-reverse' : 'nowrap',
-        text: "Don't wrap",
-        description: '',
+        text: 'No wrap',
         active: value === 'nowrap' || value === 'nowrap-reverse'
       },
       {
         value: isReverse ? 'wrap-reverse' : 'wrap',
         text: 'Wrap',
-        description: '',
         active: value === 'wrap' || value === 'wrap-reverse'
-      },
-      {
-        value: !isReverse,
-        icon: <ArrowReverse />,
-        description: 'Reverse wrap',
-        active: isReverse
       }
     ],
     [value, isReverse]
@@ -56,7 +45,9 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
 
   return (
     <CategorySection label="Wrap" keys={keyValues}>
-      <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
+      <RowToggle icon={<ArrowReverse />} pressed={isReverse} title="Reverse wrap" onClick={handleReverse}>
+        <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
+      </RowToggle>
     </CategorySection>
   );
 };

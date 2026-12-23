@@ -71,10 +71,10 @@ const BackgroundSize = ({ layer, onChange }: BackgroundSizeProps) => {
         <CategoryOption type="iconGroup" items={items} onChange={handlePresetChange} />
       </CategorySection>
       {preset === 'custom' && (
-        <>
-          <CategoryOption label="Width" type="metric" value={width} onChange={handleWidthChange} />
-          <CategoryOption label="Height" type="metric" value={height} onChange={handleHeightChange} />
-        </>
+        <CategorySection label="Custom size">
+          <CategoryOption prefix="W" title="Width" type="metric" value={width} onChange={handleWidthChange} />
+          <CategoryOption prefix="H" title="Height" type="metric" value={height} onChange={handleHeightChange} />
+        </CategorySection>
       )}
     </>
   );

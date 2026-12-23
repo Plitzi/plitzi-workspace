@@ -49,7 +49,7 @@ const BuilderBreadcrumbItem = ({
   return (
     <li
       className={clsx(
-        'breadcrumb__item dark:before:text-ui-fg-subtle flex items-center gap-2 text-xs select-none before:text-black not-first:before:content-[">"] first:before:content-none',
+        'breadcrumb__item dark:before:text-ui-fg-subtle flex items-center gap-2 text-xs select-none before:text-black not-first:before:content-[">"] first:-ml-0.5 first:before:content-none',
         className,
         { 'hover:text-primary-text': !isActive, 'text-primary-text': isActive }
       )}

@@ -53,18 +53,17 @@ const BorderRadius = ({ values, onChange, onChangeSegment }: BorderRadiusProps) 
   return (
     <>
       <CategorySection label="Radius" keys={keyValues}>
-        <div className="flex min-w-0 items-center gap-1.5">
+        <RowToggle
+          icon="fa-solid fa-expand"
+          pressed={showCorners}
+          title={showCorners ? 'One radius for the four corners' : 'A radius for each corner'}
+          onClick={handleToggleCorners}
+        >
           <CategoryOption value={all} units={units} onChange={onChange} type="metric" />
-          <RowToggle
-            icon="fa-solid fa-expand"
-            pressed={showCorners}
-            title={showCorners ? 'One radius for the four corners' : 'A radius for each corner'}
-            onClick={handleToggleCorners}
-          />
-        </div>
+        </RowToggle>
       </CategorySection>
       {showCorners && (
-        <CategorySection label="Corners" keys={keyValues}>
+        <CategorySection label="Corners" keys={keyValues} wide>
           {corners.map(({ corner, prefix, title }) => (
             <CategoryOption
               key={corner}

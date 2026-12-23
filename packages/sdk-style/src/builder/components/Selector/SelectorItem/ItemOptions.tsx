@@ -50,7 +50,7 @@ const ItemOptions = ({ selector = '', type = 'class', onAction }: ItemOptionsPro
       <ContainerFloating.Trigger>
         <Icon
           icon="fa-solid fa-ellipsis-vertical"
-          className="h-4 w-3 !min-w-3 rounded-sm opacity-70 hover:opacity-100"
+          className="h-4 w-3 !min-w-3 rounded-sm text-inherit! opacity-70 hover:opacity-100"
           title="Class actions: duplicate, remove, delete"
         />
       </ContainerFloating.Trigger>

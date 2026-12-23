@@ -41,7 +41,7 @@ const ListItem = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Lis
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <CategorySection keys={LIST_ITEM_KEYS.dot} label="Style">
+      <CategorySection keys={LIST_ITEM_KEYS.dot} label="Style" wide>
         <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
       </CategorySection>
     </CategoryContainer>

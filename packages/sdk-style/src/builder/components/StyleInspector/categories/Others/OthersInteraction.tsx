@@ -1,6 +1,6 @@
 import CategoryAdvanced from '../../components/CategoryAdvanced';
+import CategoryGroup from '../../components/CategoryGroup';
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -9,24 +9,12 @@ export type OthersInteractionProps = {
   userSelect?: StyleValue;
   touchAction?: StyleValue;
   resize?: StyleValue;
-  appearance?: StyleValue;
-  scrollBehavior?: StyleValue;
-  overscrollBehavior?: StyleValue;
   onChange?: (category: StyleCategory) => (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
 };
 
-const OthersInteraction = ({
-  pointerEvents,
-  userSelect,
-  touchAction,
-  resize,
-  appearance,
-  scrollBehavior,
-  overscrollBehavior,
-  onChange
-}: OthersInteractionProps) => {
+const OthersInteraction = ({ pointerEvents, userSelect, touchAction, resize, onChange }: OthersInteractionProps) => {
   return (
-    <>
+    <CategoryGroup title="Interaction">
       <CategoryOption
         keys={['pointer-events']}
         label="Pointer"
@@ -70,35 +58,8 @@ const OthersInteraction = ({
           <option value="horizontal">Horizontal</option>
           <option value="vertical">Vertical</option>
         </CategoryOption>
-        <CategoryOption
-          keys={['scroll-behavior']}
-          label="Scroll"
-          value={scrollBehavior}
-          onChange={onChange?.('scroll-behavior')}
-          type="select"
-        >
-          <option value="auto">Auto</option>
-          <option value="smooth">Smooth</option>
-        </CategoryOption>
-        <CategoryOption
-          keys={['overscroll-behavior']}
-          label="Overscroll"
-          value={overscrollBehavior}
-          onChange={onChange?.('overscroll-behavior')}
-          type="select"
-        >
-          <option value="auto">Auto</option>
-          <option value="contain">Contain</option>
-          <option value="none">None</option>
-        </CategoryOption>
-        <CategorySection label="Appearance" keys={['appearance']}>
-          <CategoryOption value={appearance} onChange={onChange?.('appearance')} type="select">
-            <option value="auto">Auto</option>
-            <option value="none">None</option>
-          </CategoryOption>
-        </CategorySection>
       </CategoryAdvanced>
-    </>
+    </CategoryGroup>
   );
 };
 

@@ -18,6 +18,8 @@ const keyValueSize = ['width', 'height'] as StyleCategory[];
 const keyValueSizeMin = ['min-width', 'min-height'] as StyleCategory[];
 const keyValueSizeMax = ['max-width', 'max-height'] as StyleCategory[];
 
+const SIZE_WORDS = ['auto', 'none', 'min-content', 'max-content', 'fit-content'];
+
 export type SizeProps = {
   replaceTokens?: boolean;
   isCollapsed?: boolean;
@@ -61,6 +63,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={width}
           onChange={handleChange('width')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
         <CategoryOption
           keys={['height']}
@@ -69,6 +72,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={height}
           onChange={handleChange('height')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
       </CategorySection>
       <CategorySection label="Min size" keys={keyValueSizeMin}>
@@ -79,6 +83,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={minWidth}
           onChange={handleChange('min-width')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
         <CategoryOption
           keys={['min-height']}
@@ -87,6 +92,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={minHeight}
           onChange={handleChange('min-height')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
       </CategorySection>
       <CategorySection label="Max size" keys={keyValueSizeMax}>
@@ -97,6 +103,7 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={maxWidth}
           onChange={handleChange('max-width')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
         <CategoryOption
           keys={['max-height']}
@@ -105,8 +112,10 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           value={maxHeight}
           onChange={handleChange('max-height')}
           type="metric"
+          allowedWords={SIZE_WORDS}
         />
       </CategorySection>
+      <SizeOverflow value={overflow} onChange={handleChange} />
       <CategoryAdvanced>
         <CategoryOption
           keys={['aspect-ratio']}
@@ -121,14 +130,11 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
           onChange={handleChange('box-sizing')}
           type="select"
         >
-          <option value="border-box">Border Box</option>
-          <option value="content-box">Content Box</option>
+          <option value="border-box">Border box</option>
+          <option value="content-box">Content box</option>
         </CategoryOption>
-      </CategoryAdvanced>
-      <SizeOverflow value={overflow} onChange={handleChange} />
-      <CategoryAdvanced>
-        <SizePosition value={objectPosition} onChange={handleChange} />
         <SizeFit value={objectFit} onChange={handleChange} />
+        <SizePosition value={objectPosition} onChange={handleChange} />
         <SizeContainer containerType={containerType} containerName={containerName} onChange={handleChange} />
       </CategoryAdvanced>
     </CategoryContainer>
