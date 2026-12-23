@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 
 import SpacingNumber from './SpacingNumber';
 import InspectorLabel from '../../components/InspectorLabel';
+import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -29,6 +30,8 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
   const right: StyleCategory = `${property}-right`;
   const bottom: StyleCategory = `${property}-bottom`;
 
+  const attributes = use(StyleInspectorContext).getValues();
+
   const handleClickSelect = useCallback(
     (side: StyleCategory) => () => onSelectFragment?.(side === fragmentSelected ? undefined : side),
     [fragmentSelected, onSelectFragment]
@@ -46,6 +49,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
         <SpacingNumber
           name={sideName(top)}
           value={values?.[top]}
+          isDefault={attributes[top] === undefined}
           active={fragmentSelected === top}
           onClick={handleClickSelect(top)}
         />
@@ -55,6 +59,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
           <SpacingNumber
             name={sideName(left)}
             value={values?.[left]}
+            isDefault={attributes[left] === undefined}
             active={fragmentSelected === left}
             onClick={handleClickSelect(left)}
           />
@@ -64,6 +69,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
           <SpacingNumber
             name={sideName(right)}
             value={values?.[right]}
+            isDefault={attributes[right] === undefined}
             active={fragmentSelected === right}
             onClick={handleClickSelect(right)}
           />
@@ -73,6 +79,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
         <SpacingNumber
           name={sideName(bottom)}
           value={values?.[bottom]}
+          isDefault={attributes[bottom] === undefined}
           active={fragmentSelected === bottom}
           onClick={handleClickSelect(bottom)}
         />

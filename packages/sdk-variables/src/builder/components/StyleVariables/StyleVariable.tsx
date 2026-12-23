@@ -51,7 +51,7 @@ const StyleVariable = ({ category, name, value, onUpdate, onRemove }: StyleVaria
 
   if (editMode) {
     return (
-      <div className="border-ui-line-strong bg-ui-raised text-ui-fg rounded-sm border p-2">
+      <div className="border-ui-line text-ui-fg rounded-sm border p-2">
         <StyleVariableForm
           name={name}
           category={category}

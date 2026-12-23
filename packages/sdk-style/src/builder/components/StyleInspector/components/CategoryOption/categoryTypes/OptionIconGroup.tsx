@@ -26,7 +26,7 @@ export type OptionIconGroupProps = {
 
 /**
  * One of a few values, each a cell of the same bar: as tall as an input and drawn as one, its cells sharing the whole
- * width — the one chosen is a filled cell, wherever the panel's edge is.
+ * width — the one chosen is a filled cell, wherever the panel's edge is, in the accent's colour once somebody chose it.
  */
 const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: OptionIconGroupProps) => {
   const handleChange = useCallback((value: OptionIconGroupItem['value']) => () => onChange?.(value), [onChange]);
@@ -51,8 +51,9 @@ const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: Option
           className={clsx(
             'focus-visible:outline-primary-500 flex min-w-fit flex-1 cursor-pointer items-center justify-center rounded-[3px] text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full',
             {
-              'bg-ui-active text-primary-ui': active,
-              'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !active
+              'bg-ui-panel text-primary-ui in-data-[from=none]:text-ui-fg-muted in-data-[from=inherit]:text-ui-fg shadow-xs dark:bg-white/10 dark:shadow-none':
+                active,
+              'text-ui-fg-subtle hover:text-ui-fg-muted': !active
             }
           )}
           onClick={handleChange(value)}

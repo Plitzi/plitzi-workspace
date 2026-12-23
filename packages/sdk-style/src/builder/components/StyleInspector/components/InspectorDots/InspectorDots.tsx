@@ -1,32 +1,26 @@
+import clsx from 'clsx';
+
 import useInspectorValues from '../../hooks/useInspectorValues';
+import { SOURCE_COLOR } from '../InspectorLabel/helpers';
 
 import type { StyleCategory } from '@plitzi/sdk-shared';
+
+const DOT = 'size-1.5 rounded-full';
 
 export type InspectorDotsProps = {
   styleKeys?: StyleCategory[];
 };
 
-/** The same four sources a row's label is tinted by, summed up for a whole category while it is folded. */
+/** The same four sources a row's dot tells, summed up for a whole category. */
 const InspectorDots = ({ styleKeys }: InspectorDotsProps) => {
   const { hasInherit, hasBinding, hasVariables, hasValues } = useInspectorValues({ keys: styleKeys, asValue: false });
 
   return (
     <div className="flex items-center gap-1.5">
-      {hasValues && (
-        <div className="h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" title="Has values set on this selector" />
-      )}
-      {hasVariables && (
-        <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" title="Uses tokens" />
-      )}
-      {hasBinding && (
-        <div className="h-1.5 w-1.5 rounded-full bg-violet-500 dark:bg-violet-400" title="Has values bound to data" />
-      )}
-      {hasInherit && (
-        <div
-          className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
-          title="Inherits values from elsewhere"
-        />
-      )}
+      {hasValues && <div className={clsx(DOT, SOURCE_COLOR.value)} title="Has values set on this selector" />}
+      {hasVariables && <div className={clsx(DOT, SOURCE_COLOR.variable)} title="Uses tokens" />}
+      {hasBinding && <div className={clsx(DOT, SOURCE_COLOR.binding)} title="Has values bound to data" />}
+      {hasInherit && <div className={clsx(DOT, SOURCE_COLOR.inherit)} title="Inherits values from elsewhere" />}
     </div>
   );
 };

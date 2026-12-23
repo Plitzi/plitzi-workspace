@@ -130,8 +130,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
     <div
       className={clsx('rounded-md border transition-colors duration-150', {
         'border-primary-500 bg-primary-500/5 dark:border-primary-400 dark:bg-primary-400/10': isDragOver,
-        'border-primary-500/60 dark:border-primary-400/60': expanded && !isDragOver,
-        'border-ui-line': !expanded && !isDragOver
+        'border-ui-line': !isDragOver
       })}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -192,7 +191,7 @@ const BackgroundLayer = ({ layer, index, expanded, onExpand, onChange, onRemove,
             {layer.type === 'conic-gradient' && <ConicGradientMode layer={layer} onChange={onChange} />}
             {gradient && (
               <CategorySection label="Repeat">
-                <div className="flex h-6.5 items-center">
+                <div className="flex h-6.5 items-center [--color-ui-line-strong:color-mix(in_oklab,var(--color-ui-fg-subtle)_50%,transparent)]">
                   <Switch
                     size="xs"
                     aria-label="Repeat the gradient"

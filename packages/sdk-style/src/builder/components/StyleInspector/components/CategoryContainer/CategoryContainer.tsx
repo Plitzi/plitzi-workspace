@@ -26,6 +26,8 @@ export type CategoryContainerProps = {
   onCollapse: (collapsed: boolean) => void;
 };
 
+const CHEVRON = 'text-ui-fg-subtle group-hover:text-ui-fg text-xs';
+
 const CategoryContainer = ({
   className,
   whole = false,
@@ -56,21 +58,20 @@ const CategoryContainer = ({
   return (
     <ContainerCollapsable className={className} collapsed={isCollapsed} onChange={onCollapse}>
       <ContainerCollapsable.Header
-        className={clsx('h-8 px-3', {
-          'border-ui-line border-b': isCollapsed,
-          'bg-ui-raised': !isCollapsed
+        className={clsx('group hover:bg-ui-raised h-9 px-3 transition-colors duration-150', {
+          'border-ui-line border-b': isCollapsed
         })}
-        title={<span className="text-ui-fg text-[13px] font-medium">{title}</span>}
+        title={<span className="text-ui-fg text-[13px] font-semibold">{title}</span>}
         placement="right"
-        iconCollapsed={<Icon icon="fa-solid fa-angle-down" />}
-        iconExpanded={<Icon icon="fa-solid fa-angle-up" />}
+        iconCollapsed={<Icon className={CHEVRON} icon="fa-solid fa-angle-down" />}
+        iconExpanded={<Icon className={CHEVRON} icon="fa-solid fa-angle-up" />}
       >
         <div className="flex items-center gap-2">
           <InspectorDots styleKeys={dotKeys} />
           {!!advancedKeys?.length && !isCollapsed && (
             <Icon
               className={clsx('cursor-pointer text-xs', {
-                'text-primary-500 dark:text-primary-400': advancedVisible,
+                'text-ui-fg': advancedVisible,
                 // A value living in a hidden row would be invisible otherwise, so the toggle carries the hint.
                 'text-sky-600 dark:text-sky-400': !advancedVisible && hasAdvancedValues,
                 'text-ui-fg-subtle hover:text-ui-fg': !advancedVisible && !hasAdvancedValues
@@ -86,7 +87,7 @@ const CategoryContainer = ({
         className={clsx({ 'border-ui-line border-b': !isCollapsed, grow: whole && !isCollapsed })}
       >
         <CategoryAdvancedContext value={advancedVisible}>
-          {whole ? children : <CategoryRows className="px-3 py-3">{children}</CategoryRows>}
+          {whole ? children : <CategoryRows className="px-3 pt-1 pb-4">{children}</CategoryRows>}
         </CategoryAdvancedContext>
       </ContainerCollapsable.Content>
     </ContainerCollapsable>

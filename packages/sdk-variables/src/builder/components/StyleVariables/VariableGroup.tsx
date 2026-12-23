@@ -19,7 +19,7 @@ const VariableGroup = ({ category, variables = {}, onUpdate, onRemove }: Variabl
   return (
     <ContainerCollapsable collapsed>
       <ContainerCollapsable.Header
-        className="h-7"
+        className="h-7 px-0"
         title={
           <span className="text-ui-fg flex w-full items-center justify-between gap-1 text-xs font-medium capitalize">
             {category}
@@ -27,8 +27,8 @@ const VariableGroup = ({ category, variables = {}, onUpdate, onRemove }: Variabl
           </span>
         }
         placement="right"
-        iconCollapsed={<Icon icon="fa-solid fa-angle-down" />}
-        iconExpanded={<Icon icon="fa-solid fa-angle-up" />}
+        iconCollapsed={<Icon className="text-ui-fg-subtle text-xs" icon="fa-solid fa-angle-down" />}
+        iconExpanded={<Icon className="text-ui-fg-subtle text-xs" icon="fa-solid fa-angle-up" />}
       />
       {variablesCount > 0 && (
         <ContainerCollapsable.Content className="flex flex-col gap-1 py-1">

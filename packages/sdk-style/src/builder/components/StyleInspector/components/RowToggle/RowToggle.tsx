@@ -17,7 +17,7 @@ const RowToggle = ({ icon, pressed, title, onClick, children }: RowToggleProps) 
     <div className="min-w-0 grow">{children}</div>
     <button
       type="button"
-      className="focus-visible:outline-primary-500 border-ui-line-strong bg-ui-raised text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg aria-pressed:bg-ui-active aria-pressed:text-primary-ui flex size-6.5 shrink-0 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-150 focus-visible:outline-2 [&_svg]:size-4"
+      className="focus-visible:outline-primary-500 border-ui-line-strong bg-ui-raised text-ui-fg-subtle hover:bg-ui-active hover:text-ui-fg aria-pressed:bg-ui-active aria-pressed:text-primary-ui flex size-6.5 shrink-0 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-150 focus-visible:outline-2 [&_svg]:size-4"
       aria-pressed={pressed}
       title={title}
       aria-label={title}

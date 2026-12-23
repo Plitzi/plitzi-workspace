@@ -145,8 +145,12 @@
   one bar of buttons a keyboard and a screen reader can use, with the chosen one filled, and reversing a direction or a
   wrap is a button beside it. _Others_ is read in parts: interaction, outline, scroll, form controls, table and SVG. What
   adds a shadow, a transition or a layer opens the same rows.
-- **A property's name says where its value comes from by its colour alone**, with no block behind it, and is a button a
-  keyboard reaches: pressing it takes the value away.
+- **The Style tab rests the eye on what you set**: a default is drawn back, and what somebody set stands out by its name
+  and its value. A field is a quiet fill whose edge shows under the pointer, the accent's colour is kept for a choice
+  somebody made, and a small dot after a name says where its value comes from: this selector, a token, data or another
+  selector. A name that has a value of its own is a button a keyboard reaches, and pressing it takes the value away.
+- **_Find a property_ stays at hand**: it no longer scrolls away with the categories, marks the rows it found in
+  each one it opens, and a button clears it.
 - **The Style tab shows and keeps what it should**: _Align baseline_ and _Bottom right_ were never drawn as chosen,
   setting a border on the four sides gave the top one the right one's style, width or colour, and a grid's areas could
   not be typed. Letter spacing, word spacing, indent and offsets take values under zero, a size takes `fit-content` and

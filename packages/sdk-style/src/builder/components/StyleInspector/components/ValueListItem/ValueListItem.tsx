@@ -67,7 +67,7 @@ const ValueListItem = ({ summary, preview, title, removeLabel, onRemove, childre
           'group flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2 text-xs transition-colors duration-150 select-none',
           {
             'border-primary-500/60 bg-primary-500/5 dark:border-primary-400/60 dark:bg-primary-400/10': open,
-            'border-ui-line bg-ui-raised hover:border-ui-line-strong hover:bg-ui-hover': !open
+            'bg-ui-raised hover:bg-ui-active border-transparent': !open
           }
         )}
         onClick={handleToggle}
@@ -100,7 +100,7 @@ const ValueListItem = ({ summary, preview, title, removeLabel, onRemove, childre
               <i className="fa-solid fa-xmark text-xs" />
             </button>
           </div>
-          <CategoryRows className="p-3">{children}</CategoryRows>
+          <CategoryRows className="p-3 dark:[--color-ui-raised:var(--color-ui-active)]">{children}</CategoryRows>
         </div>
       </ContainerFloating.Content>
     </ContainerFloating>

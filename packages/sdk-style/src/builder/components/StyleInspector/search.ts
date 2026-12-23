@@ -37,6 +37,10 @@ const hasKey = (keys: StyleCategory[], query: string): boolean => keys.some(key 
 export const categoryMatches = ({ title, dot }: CategoryKeys, query: string): boolean =>
   !query || nameMatches(title.toLowerCase().replace(/\s+/g, '-'), query) || hasKey(dot, query);
 
+/** Whether a row edits what was typed: the one a search marks in a category it opened. */
+export const rowMatches = (keys: StyleCategory[] | undefined, query: string): boolean =>
+  !!query && !!keys && hasKey(keys, query);
+
 /** Whether what was typed lives behind the category's advanced toggle — which a search then opens. */
 export const advancedMatches = (advanced: StyleCategory[] | undefined, query: string): boolean =>
   !!query && !!advanced && hasKey(advanced, query);

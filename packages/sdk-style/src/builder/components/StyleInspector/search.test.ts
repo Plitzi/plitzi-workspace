@@ -8,12 +8,21 @@ import {
   RAW_STYLE_KEYS,
   TYPOGRAPHY_KEYS
 } from './categoryKeys';
-import { advancedMatches, categoryMatches, normalizeQuery } from './search';
+import { advancedMatches, categoryMatches, normalizeQuery, rowMatches } from './search';
 
 import type { CategoryId } from './categoryKeys';
 
 const matching = (query: string): CategoryId[] =>
   CATEGORY_IDS.filter(id => categoryMatches(CATEGORY_KEYS[id], normalizeQuery(query)));
+
+describe('rowMatches', () => {
+  it('is the row that edits the property, and none while nobody searches', () => {
+    expect(rowMatches(['row-gap'], normalizeQuery('gap'))).toBe(true);
+    expect(rowMatches(['align-items'], normalizeQuery('gap'))).toBe(false);
+    expect(rowMatches(undefined, 'gap')).toBe(false);
+    expect(rowMatches(['row-gap'], '')).toBe(false);
+  });
+});
 
 describe('normalizeQuery', () => {
   it('writes the words the way property names are written', () => {

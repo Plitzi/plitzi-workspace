@@ -1,8 +1,16 @@
 import type { InheritData } from '../../../../../helpers';
 import type { StyleCategory } from '@plitzi/sdk-shared';
 
-/** Where the value a row shows comes from — what the label's colour says, from strongest to weakest. */
+/** Where the value a row shows comes from — what the dot after its name says, from strongest to weakest. */
 export type LabelSource = 'binding' | 'variable' | 'value' | 'inherit' | 'none';
+
+/** The dot of each source, the same after a row's name and on a category's header. */
+export const SOURCE_COLOR: Record<Exclude<LabelSource, 'none'>, string> = {
+  value: 'bg-sky-500 dark:bg-sky-400',
+  variable: 'bg-emerald-500 dark:bg-emerald-400',
+  binding: 'bg-violet-500 dark:bg-violet-400',
+  inherit: 'bg-amber-500 dark:bg-amber-400'
+};
 
 export type LabelFlags = {
   hasValues: boolean;

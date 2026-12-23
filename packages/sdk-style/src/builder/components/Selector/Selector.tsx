@@ -307,11 +307,11 @@ const Selector = ({
         <ContainerFloating.Trigger className="w-full">
           <div
             className={clsx(
-              'bg-ui-panel relative flex min-h-8 items-center gap-1 rounded-md border py-1 pr-1 pl-1',
+              'bg-ui-hover relative flex min-h-8 items-center gap-1 rounded-md border py-1 pr-1 pl-1',
               className,
               {
                 'border-ui-line pointer-events-none cursor-not-allowed opacity-60': disabled,
-                'focus-within:border-primary-500 focus-within:ring-primary-500/20 border-ui-line-strong cursor-text focus-within:ring-2':
+                'focus-within:border-primary-500 focus-within:ring-primary-500/20 hover:border-ui-line-strong cursor-text border-transparent focus-within:ring-2':
                   !disabled
               }
             )}

@@ -1,5 +1,7 @@
 import clsx from 'clsx';
 
+import { QUIET_FIELDS } from './helpers';
+
 import type { ReactNode } from 'react';
 
 export type CategoryRowsProps = {
@@ -15,7 +17,7 @@ export type CategoryRowsProps = {
  * (`CategorySection`).
  */
 const CategoryRows = ({ className, children }: CategoryRowsProps) => (
-  <div className={clsx('@container w-full min-w-0', className)}>
+  <div className={clsx('@container w-full min-w-0', QUIET_FIELDS, className)}>
     <div className="flex flex-wrap items-start gap-x-5 gap-y-2 *:min-w-0 *:grow *:basis-full @min-[36.5rem]:*:basis-[calc(50%-0.625rem)]">
       {children}
     </div>
