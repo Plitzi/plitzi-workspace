@@ -79,6 +79,8 @@
 ## Server
 
 - **Without Redis, what needs it is answered 503**, as passing, instead of a 500 (`redisClientOf`).
+- **A MySQL that hangs is answered 503 too**: Prisma's MariaDB adapter keeps why under an error with no code of its own,
+  and `failureOf` reads it there.
 - **What fails is answered on purpose** — `failureOf` (`@plitzi/sdk-kernel/http`), the one reading of whatever was
   thrown: a refusal in its own words, a store out of reach as a 503 that says to try again (`Retry-After`), a value no
   column takes as a 400, and a defect as a 500 that carries only a `reference`, the same one its log line has. The

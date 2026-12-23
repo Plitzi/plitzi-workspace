@@ -52,4 +52,18 @@ describe('failureOf', () => {
 
     expect(failureOf(loop).status).toBe(500);
   });
+
+  // MySQL frozen, not stopped: Prisma calls it P2039 and keeps why under its adapter's error. It was a 500 everywhere.
+  it('reads what the MariaDB adapter was refused with, under the Prisma error that hides it', () => {
+    const under = (code: number) =>
+      named('PrismaClientKnownRequestError', {
+        code: 'P2039',
+        meta: { driverAdapterError: { name: 'DriverAdapterError', cause: { kind: 'mysql', code } } }
+      });
+
+    expect(failureOf(under(45028)).status).toBe(503);
+    expect(failureOf(under(1205)).status).toBe(503);
+    expect(failureOf(under(1366)).status).toBe(400);
+    expect(failureOf(under(1064)).reference).toBeDefined();
+  });
 });

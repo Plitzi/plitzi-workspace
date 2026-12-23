@@ -45,6 +45,16 @@ const BY_CODE: Readonly<Record<string, Failure>> = {
   ER_CON_COUNT_ERROR: UNAVAILABLE,
   ER_LOCK_DEADLOCK: UNAVAILABLE,
   ER_LOCK_WAIT_TIMEOUT: UNAVAILABLE,
+  // The same, as numbers: what Prisma's MariaDB adapter keeps of an error it has no name for. The server's own first
+  // — shutting down, read-only after a failover, a lock waited for too long — then its driver's: no connection to be had,
+  // or one that closed or went quiet.
+  ...Object.fromEntries(
+    [
+      1040, 1053, 1203, 1205, 1213, 1290, 1836, 1927, 45001, 45004, 45009, 45012, 45013, 45019, 45026, 45027, 45028,
+      45035, 45037, 45042, 45061
+    ].map(code => [String(code), UNAVAILABLE])
+  ),
+  ...Object.fromEntries([1264, 1292, 1366, 1406, 3140].map(code => [String(code), BAD_VALUE])),
   ER_DATA_TOO_LONG: BAD_VALUE,
   ER_WARN_DATA_OUT_OF_RANGE: BAD_VALUE,
   ER_TRUNCATED_WRONG_VALUE: BAD_VALUE,
@@ -105,6 +115,13 @@ const saidByItself = (error: Record<string, unknown>, message: string): Failure 
 /** How deep a cause is looked for: Prisma wraps what its adapter refused with, and a service what Prisma did. */
 const CAUSES_MOST = 5;
 
+/** What an error was raised for: its `cause` — or, under a Prisma error with no code of its own, its adapter's. */
+const causeOf = (error: Record<string, unknown>): unknown => {
+  const adapter = isObject(error.meta) ? error.meta.driverAdapterError : undefined;
+
+  return error.cause ?? (isObject(adapter) ? adapter.cause : undefined);
+};
+
 const knownFailure = (error: unknown): Failure | undefined => {
   let cause: unknown = error;
   for (let depth = 0; depth < CAUSES_MOST && isObject(cause); depth += 1) {
@@ -128,7 +145,7 @@ const knownFailure = (error: unknown): Failure | undefined => {
       return BY_CODE[code];
     }
 
-    cause = cause.cause;
+    cause = causeOf(cause);
   }
 
   return undefined;
