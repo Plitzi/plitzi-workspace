@@ -12,7 +12,8 @@ import { NetworkContext, NetworkInternalContext } from '@plitzi/sdk-shared/netwo
 import { EMPTY_SCHEMA, schemaFromWire } from '@plitzi/sdk-shared/schema';
 import { draftUrlAfter } from '@pmodules/Branches/helpers';
 
-import BuilderRefusal, { refusalOf } from './components/BuilderRefusal';
+import BuilderRefusal, { ACCESS_REMOVED, refusalOf } from './components/BuilderRefusal';
+import { isAccessLost, onAccessLost } from './helpers/accessLost';
 import { onPlatformVersion } from './helpers/platformVersion';
 import useSubscriptionsManager from './hooks/useSubscriptionsManager';
 import packageSettings from '../../../package.json';
@@ -93,6 +94,20 @@ const NetworkContextProvider = ({
   const own = useId();
   const { registerDefinition } = use(ComponentContext);
 
+  // A space deleted or taken offline says so itself; a person with no role in it any more is told that.
+  const stopIfAccessLost = useCallback((e: unknown): boolean => {
+    if (!isAccessLost(e)) {
+      return false;
+    }
+
+    const said = refusalOf(e);
+    const notServed =
+      CombinedGraphQLErrors.is(e) && e.errors.some(each => each.extensions?.code === 'SPACE_NOT_SERVED');
+    setError(notServed ? said : ACCESS_REMOVED);
+
+    return true;
+  }, []);
+
   const query = useCallback(
     async <T extends keyof BuilderQueriesMap>(
       queryKey: T,
@@ -121,7 +136,9 @@ const NetworkContextProvider = ({
          * because that is what the person can act on. Only a request that never got an answer is a network problem;
          * a GraphQL error is the server speaking, and used to be announced as the network being down.
          */
-        if (!silentError) {
+        // The first read's refusal is the page's own answer (`refusalOf`): only a space already open can be lost.
+        const lost = queryKey !== 'Init' && stopIfAccessLost(e);
+        if (!silentError && !lost) {
           const said = CombinedGraphQLErrors.is(e) ? e.errors.map(error => error.message).join(' ') : '';
           addToast(said || 'The network is not available. Please try again', {
             appeareance: 'error',
@@ -141,7 +158,7 @@ const NetworkContextProvider = ({
 
       return { success: true, result: result.data };
     },
-    [addToast, client, place]
+    [addToast, client, place, stopIfAccessLost]
   );
 
   const mutate = useCallback(
@@ -176,7 +193,8 @@ const NetworkContextProvider = ({
           }
         });
       } catch (e: unknown) {
-        if (!silentError) {
+        const lost = stopIfAccessLost(e);
+        if (!silentError && !lost) {
           // The server's own words name what is refused and what to do; the call's name is for whoever debugs it.
           console.warn(`${mutationKey} failed`, e);
           const said = CombinedGraphQLErrors.is(e)
@@ -195,7 +213,7 @@ const NetworkContextProvider = ({
 
       return { success: true, result: result.data };
     },
-    [addToast, client, place]
+    [addToast, client, place, stopIfAccessLost]
   );
 
   // A branch merged or removed since the address was made has no documents: the builder goes back to the draft, which
@@ -292,6 +310,15 @@ const NetworkContextProvider = ({
         });
       }),
     [addToast]
+  );
+
+  // The subscriptions closed because the person may not see the space: said here, whether they were editing or not.
+  useEffect(
+    () =>
+      onAccessLost(() => {
+        setError(ACCESS_REMOVED);
+      }),
+    []
   );
 
   const subscriptionManager = useSubscriptionsManager({ client, place, onMessage: handleMessage });

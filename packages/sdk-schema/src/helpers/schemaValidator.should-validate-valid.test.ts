@@ -434,6 +434,24 @@ describe('schemaValidator', () => {
     expect(result.valid).toBe(false);
     expect(result.errors.some(e => e.code === 'ORPHANED_FOLDER_PARENT')).toBe(true);
   });
+  // The builder keeps folders in the order they were made: one moved into a newer one was refused.
+  it('takes a folder inside one listed after it, and refuses folders inside each other', () => {
+    const withFolders = (second: Partial<Schema['pageFolders'][number]>) =>
+      validateSchema({
+        ...EMPTY_SCHEMA.schema,
+        flat: {},
+        pages: [],
+        pageFolders: [
+          { id: 'old', name: 'Old', slug: 'old', parentId: 'new' },
+          { id: 'new', name: 'New', slug: 'new', ...second }
+        ]
+      }).errors.filter(({ code }) => code.includes('FOLDER'));
+
+    expect(withFolders({})).toEqual([]);
+    expect(withFolders({ parentId: 'old' })).toMatchObject([
+      { code: 'FOLDER_CYCLE', details: { cycle: ['old', 'new', 'old'] } }
+    ]);
+  });
   it('should detect duplicate page ids in pages array', () => {
     const schema: Schema = {
       ...EMPTY_SCHEMA.schema,

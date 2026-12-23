@@ -425,36 +425,6 @@ export const findFolderByRef = (schema: Schema, ref: string): PageFolder | undef
   return bySlug.length === 1 ? bySlug[0] : undefined;
 };
 
-/** Order folders so every parent precedes its children — the invariant the schema validator enforces on
- *  pageFolders (a parentId must appear earlier in the array). Cycles (rejected upstream) are left in place. */
-export const sortFolders = (folders: PageFolder[]): PageFolder[] => {
-  const byId = new Map(folders.map(f => [f.id, f]));
-  const placed = new Set<string>();
-  const result: PageFolder[] = [];
-
-  const visit = (folder: PageFolder, ancestry: Set<string>): void => {
-    if (placed.has(folder.id)) {
-      return;
-    }
-
-    const parent = folder.parentId ? byId.get(folder.parentId) : undefined;
-    if (parent && !ancestry.has(parent.id)) {
-      visit(parent, new Set(ancestry).add(folder.id));
-    }
-
-    if (!placed.has(folder.id)) {
-      placed.add(folder.id);
-      result.push(folder);
-    }
-  };
-
-  for (const folder of folders) {
-    visit(folder, new Set([folder.id]));
-  }
-
-  return result;
-};
-
 /** Ancestor ids of a folder (following parentId), stopping on a cycle. Used to reject a parent change that would
  *  make a folder its own ancestor. */
 export const folderAncestorIds = (folders: PageFolder[], startParentId: string | undefined): string[] => {

@@ -88,9 +88,16 @@ export const createMcpServer = async ({
   proxy
 }: McpServerContext): Promise<McpServer> => {
   const log = createMcpLog(logger);
-  // What this connection reaches, resolved once for the whole request. A token that cannot be verified is not an
-  // error here — it is simply a connection with no space, which is a supported way to use this server.
-  const grant = await getGrant().catch(() => undefined);
+  // What this connection reaches, resolved once for the whole request. A token refused is not an error here — it is
+  // simply a connection with no space, which is a supported way to use this server. A token nobody could look up is:
+  // answered as no space, an agent at work was told it had none while the database was away.
+  const grant = await getGrant().catch((error: unknown) => {
+    if ([401, 403].includes(failureOf(error).status)) {
+      return undefined;
+    }
+
+    throw error;
+  });
   // A space is reached through a member's consent alone. A site's credential — the `render` token every published page
   // embeds, a self-hosting `host` key — names a space too, but what is here is its draft, its functions' source, its
   // private data and who edits it: none of that is a site's to read. It is a connection with no space.
@@ -205,23 +212,29 @@ export const createMcpServer = async ({
 
   const loadSpace = async (env: Env): Promise<Space> => {
     const id = requireSpaceId();
-    // The catalog is optional reference data (plugin type semantics); a failure to load it must never block the
-    // space read, so it is fetched best-effort and degrades to built-in-only type descriptions. Connectors are
-    // read the same way: a deployment that wires no connector adapter still edits pages and styles.
+    // What describes the space — the plugins' types, the native tasks, the plan — is reference: without it the space is
+    // still read, and the log says so. What the space HOLDS is never read as empty because it could not be read: an
+    // agent told there are no connectors or functions writes them again, over the ones there.
+    const reference = <T>(what: string, read: Promise<T> | undefined): Promise<T | undefined> | undefined =>
+      read?.catch((error: unknown) => {
+        serverLog.error('MCP', `${what} of space ${String(id)} could not be read`, error);
+
+        return undefined;
+      });
     const [schema, style, catalog, connectors, actions, actionTasks, functions, data, instructions, entitlements] =
       await Promise.all([
         authoring?.schema?.get(id, env),
         authoring?.style?.get(id, env),
-        authoring?.components?.(id, env).catch(() => undefined),
-        authoring?.connectors?.list(id).catch(() => undefined),
-        authoring?.actions?.list(id).catch(() => undefined),
-        authoring?.actions?.tasks?.(id).catch(() => undefined),
-        authoring?.functions?.get(id).catch(() => undefined),
-        authoring?.data?.get(id).catch(() => undefined),
+        reference('the components', authoring?.components?.(id, env)),
+        authoring?.connectors?.list(id),
+        authoring?.actions?.list(id),
+        reference('the tasks', authoring?.actions?.tasks?.(id)),
+        authoring?.functions?.get(id),
+        authoring?.data?.get(id),
         readInstructions(id),
-        authoring?.entitlements?.(id).catch(() => undefined)
+        reference('the plan', authoring?.entitlements?.(id))
       ]);
-    const branches = await branchesOf().catch(() => undefined);
+    const branches = await reference('the branches', branchesOf());
     if (!schema || !style) {
       throw new RefusedCall(emptySpaceMessage);
     }

@@ -61,7 +61,8 @@ export const redisPrefixOf = (redis: RedisConnection): string => redis.prefix ??
 export const redisClientOf = (redis: RedisConnection, what: string): RedisClient => {
   const client = redis.client();
   if (!client) {
-    throw new Error(`${what} needs Redis, which is not connected`);
+    // The code a driver gives a store out of reach: `failureOf` answers it as passing, a 503, never as a defect.
+    throw Object.assign(new Error(`${what} needs Redis, which is not connected`), { code: 'ECONNREFUSED' });
   }
 
   return client;

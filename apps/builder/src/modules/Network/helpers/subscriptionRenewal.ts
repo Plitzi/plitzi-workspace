@@ -3,6 +3,7 @@ import { CloseCode } from 'graphql-ws';
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { hearAccessRefused } from './accessLost';
 import { renewedCredential } from './renewedCredential';
 
 import type { Credential } from './credential';
@@ -56,7 +57,8 @@ export const subscriptionRenewal = (credential: Credential, url: string) => {
       },
       closed: (event: unknown) => {
         const reason = sessionRefusal(event);
-        if (reason === undefined) {
+        // No renewal gives back a space the person was removed from.
+        if (reason === undefined || hearAccessRefused(reason)) {
           return;
         }
 

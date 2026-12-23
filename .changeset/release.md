@@ -4,6 +4,8 @@
 
 ## Shared
 
+- **A page never sends a visitor round in a circle**: two pages for members that named each other as where a guest goes, or one that named itself, were followed until the browser gave up. `matchRoutePath` answers `accessDenied` there.
+- **A folder can go inside one made after it**: `validateSchema` looked for its parent among the folders before it and refused the move. Folders inside each other in a circle are a problem of their own (`FOLDER_CYCLE`).
 - **A space's settings are held to what reads each** (`settingProblems`): a text saved as the settings themselves, or a
   list where a text goes, is found wherever a space is checked.
 - **`SpaceBranchMerge` takes no `choices`**, nor does the `merge` of `authoring.branches`: an update settles a branch's
@@ -76,6 +78,7 @@
 
 ## Server
 
+- **Without Redis, what needs it is answered 503**, as passing, instead of a 500 (`redisClientOf`).
 - **What fails is answered on purpose** — `failureOf` (`@plitzi/sdk-kernel/http`), the one reading of whatever was
   thrown: a refusal in its own words, a store out of reach as a 503 that says to try again (`Retry-After`), a value no
   column takes as a 400, and a defect as a 500 that carries only a `reference`, the same one its log line has. The
@@ -123,6 +126,7 @@
 
 ## Authoring
 
+- **`redirect-loop`** refuses pages that send a visitor they are not for to each other, or to themselves.
 - **`setting-value`** refuses a setting written as another thing than what reads it takes, and **`setting-unknown`** warns
   of one nothing reads.
 - **A field a connector does not have is said** (`connector-field-unknown`): a read of `item.values.prices` is held to the
@@ -168,6 +172,7 @@
 
 ## Agents (MCP guide, skills)
 
+- **What a space holds is never read as empty because it could not be read**: with the database away an agent was told there were no connectors, actions or functions, and could write them again over the ones there. A token nobody could look up is a failure too, not a connection without a space.
 - **A tool that fails says so in words an agent can act on**: a store away as passing, a defect by a reference to give the
   person — never the words of the code. `plitzi_render` names the field an operation lacks.
 - **A name no element has is said to be missing, whatever it is**: reading an element called `constructor` or
@@ -274,6 +279,7 @@
 
 ## Builder
 
+- **Losing access to a space closes it, saying so**: whoever was removed went on editing what no longer saved.
 - **An edit waits while Plitzi cannot answer** — its database restarting, an update going out — for as long as it takes:
   after a few tries it was taken off the canvas.
 - **A branch in conflict with the draft is neither reviewed, approved nor merged**, as in git: its card offers

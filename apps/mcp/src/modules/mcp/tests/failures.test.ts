@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildSpace } from './helpers';
 import { createMcpServer } from '../server';
 
-import type { ServerLogEvent } from '@plitzi/sdk-kernel/types';
+import type { AuthoringAdapter, ServerLogEvent } from '@plitzi/sdk-kernel/types';
 
 /**
  * What a call answers when something throws: the words of whoever refused, a store away as passing, and a defect by the
  * reference its log line carries. The words of the code went to the agent as they were — a path, a statement.
  */
 
-const connect = async (thrown?: Error) => {
+const connect = async (thrown?: Error, held: Pick<AuthoringAdapter, 'connectors' | 'components'> = {}) => {
   const logger = vi.fn<(event: ServerLogEvent) => void>();
   const server = await createMcpServer({
     adapters: {
@@ -20,7 +20,8 @@ const connect = async (thrown?: Error) => {
           get: () => (thrown ? Promise.reject(thrown) : Promise.resolve(buildSpace().schema)),
           save: () => Promise.resolve()
         },
-        style: { get: () => Promise.resolve(buildSpace().style), save: () => Promise.resolve() }
+        style: { get: () => Promise.resolve(buildSpace().style), save: () => Promise.resolve() },
+        ...held
       }
     },
     getGrant: () => Promise.resolve({ spaceId: 9, scope: 'agent', userId: 4, canWrite: true }),
@@ -72,5 +73,29 @@ describe('a call that throws', () => {
 
     expect(said.error).toBe('bad-value');
     expect(said.message).toContain('operations[0]');
+  });
+
+  // Read as none, an agent wrote the connectors again over the ones that were there.
+  it('never says a space holds nothing because it could not be read', async () => {
+    const away = Object.assign(new Error('gone'), { code: 'ECONNREFUSED' });
+    const unread = await connect(undefined, {
+      connectors: { list: () => Promise.reject(away), save: () => Promise.resolve(), delete: () => Promise.resolve() }
+    });
+
+    expect((await unread.call('plitzi_search', { query: 'home' })).said.error).toBe('UNAVAILABLE');
+
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const undescribed = await connect(undefined, { components: () => Promise.reject(away) });
+
+    expect((await undescribed.call('plitzi_search', { query: 'home' })).isError).toBeFalsy();
+    expect(String(said.mock.calls.at(0)?.at(0))).toContain('the components of space 9 could not be read');
+    said.mockRestore();
+  });
+
+  it('takes a refused token as no space, and one nobody could look up as a failure', async () => {
+    const served = (thrown: Error) => createMcpServer({ adapters: {}, getGrant: () => Promise.reject(thrown) });
+
+    await expect(served(Object.assign(new Error('no'), { status: 401 }))).resolves.toBeDefined();
+    await expect(served(Object.assign(new Error('gone'), { code: 'ECONNREFUSED' }))).rejects.toThrow('gone');
   });
 });

@@ -129,6 +129,11 @@ export const PAGE_CODES = {
     means: 'a page that sends visitors it is not for to a page the space does not have',
     fix: "a page's id or slug (`''` is the home page), or a full URL"
   },
+  'redirect-loop': {
+    kind: 'refused',
+    means: 'pages that send a visitor they are not for to each other, or one that sends them to itself',
+    fix: 'send them to a page they may see — the sign-in, for one signed out — or to a full URL'
+  },
   'when-refused-conflict': {
     kind: 'refused',
     means: "a page's `whenRefused: 'notFound'` beside `unauthorizedRedirect`, or on a page nobody is refused",

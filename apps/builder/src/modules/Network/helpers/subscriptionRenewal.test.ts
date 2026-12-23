@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { onAuthFailure } from '@plitzi/sdk-shared/auth';
 
+import { onAccessLost } from './accessLost';
 import { createCredential } from './credential';
 import { subscriptionRenewal } from './subscriptionRenewal';
 
@@ -54,6 +55,18 @@ describe('the subscriptions across a renewal', () => {
     expect(renewal.credentialToSend()).toBe('renewed-1');
     // The renewal, not the backoff's second or more, is what it waited for.
     expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('renew nothing when it is the access that ended, not the session', () => {
+    const credential = createCredential('old');
+    const reports = renewingAuth(credential);
+    const lost = vi.fn();
+    stops.push(onAccessLost(lost));
+
+    subscriptionRenewal(credential, URL_).on.closed(refusedSession('Access Not Authorized'));
+
+    expect(lost).toHaveBeenCalledOnce();
+    expect(reports).toEqual([]);
   });
 
   it('renew nothing for a renewed credential refused again before any connection was accepted', async () => {

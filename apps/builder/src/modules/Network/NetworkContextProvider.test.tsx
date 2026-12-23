@@ -1,9 +1,11 @@
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode, Suspense, use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 
+import { hearAccessRefused } from './helpers/accessLost';
 import useBuilderNetwork from './hooks/useBuilderNetwork';
 import useInstanceId from './hooks/useInstanceId';
 import NetworkContextProvider from './NetworkContextProvider';
@@ -77,6 +79,7 @@ const open = async (builder: ReactNode) => {
 describe('NetworkContextProvider', () => {
   beforeEach(() => {
     query.mockReset();
+    addToast.mockReset();
   });
 
   // The module outlives the builder where its page is left without a load: the second space opened was read as the
@@ -172,5 +175,58 @@ describe('NetworkContextProvider', () => {
     await open(<Builder webId={1} />);
 
     expect(await screen.findByText('The builder cannot reach Plitzi')).toBeTruthy();
+  });
+
+  describe('open on a space the person is removed from', () => {
+    const refusedFor = (role: string | null) =>
+      new CombinedGraphQLErrors({ errors: [{ message: 'refused', extensions: { code: 'FORBIDDEN', role } }] });
+
+    const openCafe = async () => {
+      query.mockResolvedValueOnce(documentsOf('Cafe'));
+      const network: { query?: BuilderNetworkContextValue<BuilderQueriesMap, BuilderMutationsMap>['query'] } = {};
+      const Probe = () => {
+        network.query = useBuilderNetwork().query;
+
+        return null;
+      };
+      await open(<Builder webId={1} below={<Probe />} />);
+
+      return network;
+    };
+
+    // They went on editing what no longer saved, told only by a toast for each edit.
+    it('says so as soon as a request is refused for want of any role', async () => {
+      const network = await openCafe();
+      query.mockRejectedValue(refusedFor(null));
+
+      await settled(() => {
+        network.query?.('SpaceReviews', {}).catch(() => undefined);
+      });
+
+      expect(screen.getByText('You no longer have access to this space')).toBeTruthy();
+      expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('says so when the server closes the subscriptions for it', async () => {
+      await openCafe();
+
+      await settled(() => {
+        hearAccessRefused('Access Not Authorized');
+      });
+
+      expect(screen.getByText('You no longer have access to this space')).toBeTruthy();
+    });
+
+    it('stays open for what a role does not allow', async () => {
+      const network = await openCafe();
+      query.mockRejectedValue(refusedFor('spaceViewer'));
+
+      await settled(() => {
+        network.query?.('SpaceReviews', {}).catch(() => undefined);
+      });
+
+      expect(screen.getByText('Cafe')).toBeTruthy();
+      expect(addToast).toHaveBeenCalled();
+    });
   });
 });

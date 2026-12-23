@@ -5,6 +5,15 @@ export type BuilderRefusalKind = 'signedOut' | 'notFound' | 'unreachable' | 'out
 
 export type BuilderRefusal = { kind: BuilderRefusalKind; title: string; description: string };
 
+/** What the builder says once its person may not see the space it is open on. */
+export const ACCESS_REMOVED: BuilderRefusal = {
+  kind: 'notFound',
+  title: 'You no longer have access to this space',
+  description:
+    'An administrator removed you from it, or your role there ended. What you had saved is still there. Ask one of ' +
+    'its administrators if you need to come back.'
+};
+
 /** Whether the server refused with a reason for the person: a space deleted, or taken offline, or not their role's. */
 const saysWhy = (error: unknown): boolean =>
   CombinedGraphQLErrors.is(error) &&

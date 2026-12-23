@@ -56,7 +56,12 @@ const BY_CODE: Readonly<Record<string, Failure>> = {
   P2020: BAD_VALUE,
   P2033: BAD_VALUE,
   P2002: { status: 409, code: 'CONFLICT', message: 'There is one like it already: somebody may have just made it.' },
-  P2003: { status: 409, code: 'CONFLICT', message: 'Something this depends on is not there any more: read it again.' },
+  // Raised both ways: writing what points at a row that is gone, and removing a row something points at.
+  P2003: {
+    status: 409,
+    code: 'CONFLICT',
+    message: 'Something this depends on is not there any more, or something else still uses it: read it again.'
+  },
   P2025: { status: 404, code: 'NOT_FOUND', message: 'It is not there any more: somebody may have just removed it.' },
   ER_DUP_ENTRY: {
     status: 409,

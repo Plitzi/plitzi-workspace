@@ -169,6 +169,39 @@ describe('who may see a page', () => {
   const match = (pathName: string, authenticated: boolean, previewMode = true) =>
     matchRoutePath(getPaths(access, folders, authenticated, previewMode), pathName, authenticated);
 
+  // Two pages for members naming each other sent a guest round until the browser gave up.
+  it('refuses, rather than send a visitor round in a circle', () => {
+    const members = (to: string) => ({
+      accessLevel: 'authenticated',
+      unauthorizedBehaviour: 'redirect',
+      unauthorizedPageRedirect: to
+    });
+    const pages = {
+      one: page('one', { slug: 'one', ...members('two') }),
+      two: page('two', { slug: 'two', ...members('one') }),
+      self: page('self', { slug: 'self', ...members('self') }),
+      into: page('into', { slug: 'into', ...members('one') }),
+      out: page('out', { slug: 'out', ...members('gate') }),
+      gate: page('gate', { slug: 'gate', ...members('open') }),
+      open: page('open', { slug: 'open' })
+    };
+    const ask = (path: string) => matchRoutePath(getPaths(pages, [], false), path, false).action;
+
+    ['/one', '/two', '/self', '/into'].forEach(path => {
+      expect(ask(path).type, path).toBe('accessDenied');
+    });
+    expect(ask('/out')).toEqual({ type: 'redirect', path: '/gate' });
+  });
+
+  it('walks folders inside each other in a circle once', () => {
+    const circle = [
+      { id: 'a', name: 'A', slug: 'a', parentId: 'b' },
+      { id: 'b', name: 'B', slug: 'b', parentId: 'a' }
+    ];
+
+    expect(getPageFullPath({ in: page('in', { slug: 'in', folder: 'a' }) }, circle, 'in', true)).toBe('/b/a/in');
+  });
+
   it('sends a signed-in visitor away from a guest page, to the full path of the page it names', () => {
     expect(match('/sign-in', true).action).toEqual({ type: 'redirect', path: '/analytics/dashboard' });
   });

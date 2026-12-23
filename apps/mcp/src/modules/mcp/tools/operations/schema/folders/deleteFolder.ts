@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { empty, fail, findFolderByRef, isPageElement, pageFoldersOf, sortFolders } from '../../../../helpers';
+import { empty, fail, findFolderByRef, isPageElement, pageFoldersOf } from '../../../../helpers';
 import { folderUri, foldersUri, pagesUri } from '../write';
 
 import type { Space } from '../../../../helpers';
@@ -39,7 +39,7 @@ export const deleteFolder = (space: Space, env: Env, op: DeleteFolder): OpResult
     }
   }
 
-  space.schema.pageFolders = sortFolders(folders.filter(f => f.id !== folder.id));
+  space.schema.pageFolders = folders.filter(f => f.id !== folder.id);
 
   return { ...empty(), deleted: 1, staleResources: [folderUri(env, folder.id), foldersUri(env), pagesUri(env)] };
 };

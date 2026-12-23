@@ -112,9 +112,31 @@ export const validateRootConsistency = ({ errors, getElement, rootIds }: Validat
   });
 };
 
+/** The folders a folder is inside of, back to itself — empty when it is inside none of them. */
+const folderCycle = (id: string, parentOf: ReadonlyMap<string, string | undefined>): string[] => {
+  const path = [id];
+  for (let at = parentOf.get(id); at; at = parentOf.get(at)) {
+    path.push(at);
+    if (at === id) {
+      return path;
+    }
+
+    // Inside a circle it is not part of: that one is said by its own folders.
+    if (path.length > parentOf.size) {
+      return [];
+    }
+  }
+
+  return [];
+};
+
 // 7. Validate page folders
 export const validatePageFolders = ({ errors, pageFolders }: ValidationContext) => {
-  const folderIds = new Set<string>();
+  // Every folder before any parent is looked for: the list keeps the order they were made in, and a folder moved into
+  // a newer one was refused as inside one that does not exist.
+  const parentOf = new Map(pageFolders.map(folder => [folder.id, folder.parentId || undefined]));
+  const seen = new Set<string>();
+  const inCycle = new Set<string>();
 
   pageFolders.forEach((folder, index) => {
     if (!folder.id) {
@@ -122,20 +144,29 @@ export const validatePageFolders = ({ errors, pageFolders }: ValidationContext) 
       return;
     }
 
-    if (folderIds.has(folder.id)) {
+    if (seen.has(folder.id)) {
       errors.push({ code: 'DUPLICATE_FOLDER', message: `Duplicate folder ID "${folder.id}"`, elementId: folder.id });
     }
-    folderIds.add(folder.id);
+    seen.add(folder.id);
 
-    if (folder.parentId) {
-      if (!folderIds.has(folder.parentId)) {
-        errors.push({
-          code: 'ORPHANED_FOLDER_PARENT',
-          message: `Folder "${folder.id}" has non-existent parent "${folder.parentId}"`,
-          elementId: folder.id,
-          details: { parentId: folder.parentId }
-        });
-      }
+    if (folder.parentId && !parentOf.has(folder.parentId)) {
+      errors.push({
+        code: 'ORPHANED_FOLDER_PARENT',
+        message: `Folder "${folder.id}" has non-existent parent "${folder.parentId}"`,
+        elementId: folder.id,
+        details: { parentId: folder.parentId }
+      });
+    }
+
+    const cycle = inCycle.has(folder.id) ? [] : folderCycle(folder.id, parentOf);
+    if (cycle.length > 0) {
+      cycle.forEach(id => inCycle.add(id));
+      errors.push({
+        code: 'FOLDER_CYCLE',
+        message: `Page folders sit inside each other in a circle: ${cycle.join(' → ')}`,
+        elementId: folder.id,
+        details: { cycle }
+      });
     }
   });
 };

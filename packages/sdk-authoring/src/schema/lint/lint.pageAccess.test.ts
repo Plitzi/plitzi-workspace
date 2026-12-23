@@ -22,4 +22,19 @@ describe('lintSpace / who a page is for', () => {
   it('reads an empty `access` as none', () => {
     expect(errorsOf(homeWith({ access: '' }))).not.toContain('page-access');
   });
+
+  it('redirect-loop: refuses pages that send a visitor round, and not a sign-in and what it opens', () => {
+    const between = (home: Record<string, unknown>, about: Record<string, unknown>) =>
+      withChange(({ schema }) => {
+        const [first, second] = schema.pages;
+        const sends = (to: string) => ({ unauthorizedBehaviour: 'redirect', unauthorizedPageRedirect: to });
+        Object.assign(schema.flat[first].attributes, sends(second), home);
+        Object.assign(schema.flat[second].attributes, sends(first), about);
+      });
+    const members = { accessLevel: 'authenticated' };
+
+    expect(errorsOf(between(members, members))).toContain('redirect-loop');
+    expect(errorsOf(between(members, { accessLevel: 'public' }))).not.toContain('redirect-loop');
+    expect(errorsOf(between(members, {}))).not.toContain('redirect-loop');
+  });
 });

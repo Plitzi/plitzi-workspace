@@ -113,6 +113,10 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'A page redirects to a page that does not exist',
     text: 'Visitors who may not see it have nowhere to go. Choose another page to send them to.'
   },
+  'redirect-loop': {
+    title: 'Pages send visitors round in a circle',
+    text: 'Whoever may not see one is sent to another they may not see either. Send them to a page they can open, such as the sign-in.'
+  },
   'page-slug-catch-all': {
     title: 'A page answers every unknown address',
     text: 'Search engines are told that addresses that do not exist are real pages. Make it a “not found” page instead.'

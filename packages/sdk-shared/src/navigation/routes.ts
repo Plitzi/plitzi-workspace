@@ -91,18 +91,17 @@ const foldersById = (pageFolders: PageFolder[]): Record<string, PageFolder> => {
   return index;
 };
 
-const recursiveFolderSlug = (pageFolders: Record<string, PageFolder | undefined>, pageFolderId: string): string => {
-  if (!pageFolderId || !pageFolders[pageFolderId]) {
-    return '';
+/** The folders' slugs down to one, joined — each once: folders inside each other in a circle are walked no further. */
+const folderSlugPath = (pageFolders: Record<string, PageFolder | undefined>, pageFolderId: string): string => {
+  const slugs: string[] = [];
+  const seen = new Set<string>();
+  for (let folder = pageFolders[pageFolderId]; folder && !seen.has(folder.id);) {
+    seen.add(folder.id);
+    slugs.unshift(folder.slug);
+    folder = folder.parentId ? pageFolders[folder.parentId] : undefined;
   }
 
-  const pageFolder = pageFolders[pageFolderId];
-  const { slug, parentId } = pageFolder;
-  if (!parentId) {
-    return slug;
-  }
-
-  return `${recursiveFolderSlug(pageFolders, parentId)}/${slug}`;
+  return slugs.join('/');
 };
 
 function getPageFullPath(
@@ -159,7 +158,7 @@ function getPageFullPath(
   const pageFoldersObj = foldersById(pageFolders);
   // An empty slug is the folder's own address, as it is the space's at the top level: `/analytics` is the page with no
   // slug inside the `analytics` folder, the way `/` is the page with none outside any.
-  const path = [recursiveFolderSlug(pageFoldersObj, folderId), pageSlug].filter(Boolean).join('/');
+  const path = [folderSlugPath(pageFoldersObj, folderId), pageSlug].filter(Boolean).join('/');
   if (asString) {
     return collapseSlashes(`/${path}`);
   }
@@ -319,6 +318,65 @@ const getPaths = (
   return paths;
 };
 
+type Candidate = { matchResult: PathMatch; path: Path; pageId: string };
+
+const candidatesAt = (paths: Path[], pathName: string): Candidate[] =>
+  paths.flatMap(path => {
+    const matchResult = matchPath({ path: path.path, end: path.path !== '*' }, pathName);
+
+    return matchResult ? [{ matchResult, path, pageId: path.pageId }] : [];
+  });
+
+/** The best match among some candidates: one this visitor may see, else one they may not — a possible redirect. */
+const bestOf = (among: Candidate[], authenticated: boolean): Candidate | undefined =>
+  among.find(
+    ({ path: { accessLevel } }) =>
+      (accessLevel === 'authenticated' && authenticated) || (accessLevel === 'public' && !authenticated) || !accessLevel
+  ) ??
+  among.find(
+    ({ path: { accessLevel } }) =>
+      (accessLevel === 'authenticated' && !authenticated) || (accessLevel === 'public' && authenticated)
+  );
+
+/** What answers among an address's candidates: a "not found" page only where no other page does at all. */
+const answeredBy = (candidates: Candidate[], authenticated: boolean): Candidate | undefined =>
+  bestOf(
+    candidates.filter(({ path }) => !path.notFound),
+    authenticated
+  ) ??
+  bestOf(
+    candidates.filter(({ path }) => path.notFound),
+    authenticated
+  );
+
+/** Where a page sends a visitor it is not for — nothing for one who may see it, or a page that sends nobody on. */
+const sendsTo = ({ hasAccess, unauthorizedBehaviour, unauthorizedPageRedirect }: Path): string | undefined =>
+  !hasAccess && unauthorizedBehaviour === 'redirect' && unauthorizedPageRedirect ? unauthorizedPageRedirect : undefined;
+
+/**
+ * Whether the redirects from a page come back round to one of its own: two pages for members that send a guest to each
+ * other, or one that sends them to itself. Followed, the browser went round until it gave up, the address growing at
+ * each turn by the `redirect` it carried.
+ */
+const goesRound = (paths: Path[], from: Candidate, authenticated: boolean): boolean => {
+  const seen = new Set([from.pageId]);
+  for (let target = sendsTo(from.path); target !== undefined && !isOffSite(target);) {
+    const next = answeredBy(candidatesAt(paths, target), authenticated);
+    if (!next) {
+      return false;
+    }
+
+    if (seen.has(next.pageId) && sendsTo(next.path) !== undefined) {
+      return true;
+    }
+
+    seen.add(next.pageId);
+    target = sendsTo(next.path);
+  }
+
+  return false;
+};
+
 const matchRoutePath = (
   paths: Path[],
   pathName: string,
@@ -334,34 +392,8 @@ const matchRoutePath = (
     return { action: { type: 'accessDenied', path: undefined }, pathMatch: undefined };
   }
 
-  const candidates: { matchResult: PathMatch; path: Path; pageId: string }[] = [];
-
-  // Filter all possible Matches
-  paths.forEach(path => {
-    const result = matchPath({ path: path.path, end: path.path !== '*' }, pathName);
-
-    if (result) {
-      candidates.push({ matchResult: result, path, pageId: path.pageId });
-    }
-  });
-
-  // The best match among some candidates: one this visitor may see, else one they may not — a possible redirect.
-  const best = (among: typeof candidates) =>
-    among.find(
-      ({ path: { accessLevel } }) =>
-        (accessLevel === 'authenticated' && authenticated) ||
-        (accessLevel === 'public' && !authenticated) ||
-        !accessLevel
-    ) ??
-    among.find(
-      ({ path: { accessLevel } }) =>
-        (accessLevel === 'authenticated' && !authenticated) || (accessLevel === 'public' && authenticated)
-    );
-
-  // A "not found" page only where no page answers at all: a page this visitor may not see still sends them on.
-  const possibleCandidate =
-    best(candidates.filter(({ path }) => !path.notFound)) ?? best(candidates.filter(({ path }) => path.notFound));
-
+  const candidates = candidatesAt(paths, pathName);
+  const possibleCandidate = answeredBy(candidates, authenticated);
   if (!possibleCandidate) {
     return { action: { type: 'notFound', path: undefined }, pathMatch: undefined };
   }
@@ -369,11 +401,12 @@ const matchRoutePath = (
   const {
     pageId,
     matchResult,
-    path: { hasAccess, unauthorizedBehaviour, unauthorizedPageRedirect, notFound }
+    path: { hasAccess, unauthorizedBehaviour, notFound }
   } = possibleCandidate;
-  if (!hasAccess && unauthorizedBehaviour === 'redirect' && unauthorizedPageRedirect) {
+  const target = sendsTo(possibleCandidate.path);
+  if (target !== undefined && !goesRound(paths, possibleCandidate, authenticated)) {
     return {
-      action: { type: 'redirect', path: unauthorizedPageRedirect },
+      action: { type: 'redirect', path: target },
       pathMatch: undefined,
       redirectedFrom: pageId
     };
@@ -382,7 +415,10 @@ const matchRoutePath = (
   // A page that answers as if it did not exist, to whoever it is not for: what a path no page answers gets — the
   // space's own "not found" page when it declares one.
   if (!hasAccess && unauthorizedBehaviour === 'notFound') {
-    const instead = best(candidates.filter(({ path }) => path.notFound));
+    const instead = bestOf(
+      candidates.filter(({ path }) => path.notFound),
+      authenticated
+    );
 
     return instead
       ? { action: { type: 'notFound', path: undefined }, pathMatch: instead.matchResult, pageId: instead.pageId }

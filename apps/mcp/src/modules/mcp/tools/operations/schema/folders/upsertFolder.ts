@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
-import { empty, fail, findFolderByRef, pageFoldersOf, slugify, sortFolders } from '../../../../helpers';
+import { empty, fail, findFolderByRef, pageFoldersOf, slugify } from '../../../../helpers';
 import { folderUri, foldersUri } from '../write';
 
 import type { Space } from '../../../../helpers';
@@ -77,7 +77,7 @@ export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult
       existing.tenant = op.tenant;
     }
 
-    space.schema.pageFolders = sortFolders(folders);
+    space.schema.pageFolders = folders;
 
     return { ...empty(), updated: 1, staleResources: [folderUri(env, existing.id), foldersUri(env)] };
   }
@@ -92,7 +92,7 @@ export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult
   }
 
   folders.push(folder);
-  space.schema.pageFolders = sortFolders(folders);
+  space.schema.pageFolders = folders;
 
   return { ...empty(), created: 1, staleResources: [folderUri(env, folder.id), foldersUri(env)] };
 };

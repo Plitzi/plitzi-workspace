@@ -20,6 +20,7 @@ import { lintMaintenancePage } from './maintenance';
 import { lintMotion } from './motion';
 import { lintPages } from './pages';
 import { lintQuiet } from './quiet';
+import { lintRedirects } from './redirects';
 import { lintInsecureElements, lintInsecureStyle } from './security';
 import { lintSettings } from './settings';
 import { lintTypeSlots } from './slots';
@@ -63,6 +64,7 @@ export const lintSpace = (
 ): LintResult => {
   const ctx = new LintContext(schema, style, catalogs);
   lintPages(ctx);
+  lintRedirects(ctx);
   lintMaintenancePage(ctx);
   lintUnavailable(ctx);
   lintComputed(ctx);
