@@ -266,7 +266,7 @@ export type BranchComparison = {
    * deleted and still worn. Said, never refused: it is mended on the draft or on the branch.
    */
   breaks: string[];
-  /** Whether a review approved the branch as it is now: what a merge waits for. */
+  /** Whether a review approved the branch as it is now, with no conflict: what a merge waits for. */
   approved: boolean;
   /**
    * What the draft changed since the branch was made or last brought up to it — what "Update from the draft" carries
@@ -303,12 +303,12 @@ export type OpenBranch = {
   underReview: boolean;
 };
 
-/** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */
+/** How an update from the draft settles a conflict: the branch's version stays, or the draft's. */
 export type MergeChoice = 'branch' | 'main';
 
 /**
  * A branch refused, in the platform's words — `code` says why: `bad-input` (its name), `not-found`, `plan-required`,
- * `conflicts` (each to choose, `branch` or `main`), `not-approved` (a merge waits for a review approving it as it is),
+ * `conflicts` (an update settles each, `branch` or `main`, before a review or a merge), `not-approved` (a merge waits for a review approving it as it is),
  * `changes-nothing`, `busy` (somebody else is merging or updating it right now).
  */
 export type BranchRefusal = { done: false; reason: string; code?: string };

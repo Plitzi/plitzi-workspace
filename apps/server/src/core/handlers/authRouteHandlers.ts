@@ -1,8 +1,8 @@
-import { serverLog } from '@plitzi/sdk-kernel/log';
-
+import { reportFailure } from './failed';
 import { isDocumentNavigation, renewForNavigation } from '../auth/renewal';
 import { applySessionOutcome, authRoutes } from '../auth/routes';
 
+import type { ReportError } from './failed';
 import type { AuthedRequest, JsonResponse, HttpRoute, RouterLike } from './types';
 import type { AuthApi } from '../auth/api';
 import type { AuthRequest } from '../auth/routes';
@@ -19,8 +19,8 @@ export interface AuthRouteHandlersOptions {
    * deployment that means to go without says so with `csrf: false` there rather than by forgetting here.
    */
   csrf?: Csrf;
-  /** Reports a flow that threw. Without it the failure goes to the server log at `error`; the caller still gets a 500. */
-  onError?: (error: unknown, context: { method: string; path: string }) => void;
+  /** Reports a flow that threw. Without it the failure goes to the server log; the caller is answered either way. */
+  onError?: ReportError;
 }
 
 /**
@@ -63,13 +63,12 @@ const carrier = (req: AuthedRequest): AuthRequest => ({
  */
 export const createAuthRouteHandlers = ({ api, cookies, csrf, onError }: AuthRouteHandlersOptions): HttpRoute[] => {
   const failed = (error: unknown, method: string, path: string, res: JsonResponse): void => {
-    if (onError) {
-      onError(error, { method, path });
-    } else {
-      serverLog.error('auth', `${method} ${path} failed`, error);
+    const { status, code, message, retryAfter } = reportFailure('auth', error, { method, path }, onError);
+    if (retryAfter !== undefined) {
+      res.setHeader('Retry-After', String(retryAfter));
     }
 
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(status).json({ error: message, code });
   };
 
   const flows = authRoutes({ api, cookies, csrf }).map<HttpRoute>(({ method, path, handler }) => ({

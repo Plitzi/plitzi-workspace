@@ -1,5 +1,5 @@
 import { placeServed } from '@plitzi/sdk-kernel/deployment';
-import { requestAuthority } from '@plitzi/sdk-kernel/http';
+import { failureOf, requestAuthority } from '@plitzi/sdk-kernel/http';
 import { readDraftToken } from '@plitzi/sdk-kernel/identity';
 import { resolveDebugAuthorization } from '@plitzi/sdk-kernel/identity';
 import { serverLog } from '@plitzi/sdk-kernel/log';
@@ -236,9 +236,10 @@ export const handleRsc = async (
       ...(signal ? { signal } : {})
     });
   } catch (err) {
-    serverLog.error('RSC', 'space.rscData failed', err);
-    res.setStatus(500);
-    res.send(JSON.stringify({ error: 'RSC data fetch failed' }));
+    const { status, code, message, reference } = failureOf(err);
+    serverLog.error('RSC', `space.rscData failed${reference ? ` (reference ${reference})` : ''}`, err);
+    res.setStatus(status);
+    res.send(JSON.stringify({ error: message, code }));
 
     return;
   }

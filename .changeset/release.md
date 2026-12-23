@@ -4,6 +4,10 @@
 
 ## Shared
 
+- **A space's settings are held to what reads each** (`settingProblems`): a text saved as the settings themselves, or a
+  list where a text goes, is found wherever a space is checked.
+- **`SpaceBranchMerge` takes no `choices`**, nor does the `merge` of `authoring.branches`: an update settles a branch's
+  conflicts, and `BranchComparison.approved` is false while it has any.
 - **An action keeps its own name when its trigger is titled with its id**, as an agent writes one: runs and lists said
   "start".
 - **Plitzi's icon is named by its drawing**: the tab of a space that names no icon points at
@@ -72,6 +76,13 @@
 
 ## Server
 
+- **What fails is answered on purpose** — `failureOf` (`@plitzi/sdk-kernel/http`), the one reading of whatever was
+  thrown: a refusal in its own words, a store out of reach as a 503 that says to try again (`Retry-After`), a value no
+  column takes as a 400, and a defect as a 500 that carries only a `reference`, the same one its log line has. The
+  dispatcher, `/auth`, single sign-on, OAuth, `/_rsc`, `/_plitzi/space.json` and webhooks answer through it.
+- **An account's id that is none answers 404** in the accounts' administration, and a negative page of them the first.
+- An adapter's own refusal keeps its words when its error carries a `status` under 500 or an `extensions.code`; the words
+  of any other error go to your log alone.
 - **A page with no title of its own is called by its name and the site's** — `Menu — Café Lumen`, the home by the
   site's alone (`settings.siteName`) — in the tab, in a search result and in a shared link, on the server and after
   every move in the browser. It said “Plitzi App”, which is left for a space that names neither. A deployment's
@@ -112,6 +123,8 @@
 
 ## Authoring
 
+- **`setting-value`** refuses a setting written as another thing than what reads it takes, and **`setting-unknown`** warns
+  of one nothing reads.
 - **A field a connector does not have is said** (`connector-field-unknown`): a read of `item.values.prices` is held to the
   `fields` its manifest declares, with the nearest one — in the builder's Space check, for an agent and with
   `connectorFields` in code. A connector that declares none is held to nothing.
@@ -155,6 +168,8 @@
 
 ## Agents (MCP guide, skills)
 
+- **A tool that fails says so in words an agent can act on**: a store away as passing, a defect by a reference to give the
+  person — never the words of the code. `plitzi_render` names the field an operation lacks.
 - **A name no element has is said to be missing, whatever it is**: reading an element called `constructor` or
   `__proto__` failed the whole read with JavaScript's own error.
 - **`addSpec` writes what leans on the space**: its tree was read apart from it, so a `channel` of a topic the space
@@ -259,6 +274,11 @@
 
 ## Builder
 
+- **An edit waits while Plitzi cannot answer** — its database restarting, an update going out — for as long as it takes:
+  after a few tries it was taken off the canvas.
+- **A branch in conflict with the draft is neither reviewed, approved nor merged**, as in git: its card offers
+  `Update the branch` alone, once you choose what to keep. Settling a conflict withdraws the review it had, approved or
+  not: nobody approved what was chosen.
 - **Tools says you are in a sketch** instead of "Nothing selected" beside the sketch's own inspector.
 - **Adding a sketch's page to the space asks one thing first**: what it becomes — a new page, a component, or the page it
   came from, updated — with one button, always in sight. What to include is folded under how it is set.

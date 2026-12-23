@@ -18,6 +18,17 @@ export const SPACE_CODES = {
     means: '`settings.withheldPage` naming no page of the space, or one with an `access` of its own',
     fix: "the id or slug of a page every visitor may see: `withheldPage: 'no-access'`"
   },
+  'setting-value': {
+    kind: 'refused',
+    means:
+      'a setting written as another thing than what reads it takes — a number for `siteName`, one text for `keptState`',
+    fix: "as its type says: `siteName: 'Lumen'`, `keptState: ['cart']`, `keepState: true`"
+  },
+  'setting-unknown': {
+    kind: 'warned',
+    means: 'a key under `settings` that is no setting of a space, so nothing reads it',
+    fix: 'the setting it was meant as, or remove it'
+  },
   'setting-misplaced': {
     kind: 'refused',
     means: '`settings.computed` or `settings.channels` written inside `settings`',

@@ -67,7 +67,7 @@ describe('plitzi_branches', () => {
       done: false,
       code: 'not-approved'
     });
-    expect(branches.merge).toHaveBeenCalledWith('spring-menu', { choices: {}, close: false });
+    expect(branches.merge).toHaveBeenCalledWith('spring-menu', { close: false });
 
     await branchesTool.execute({ action: 'remove', name: 'spring-menu' }, ctx);
     expect(branches.remove).toHaveBeenCalledWith('spring-menu');

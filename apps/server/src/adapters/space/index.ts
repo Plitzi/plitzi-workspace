@@ -1,3 +1,4 @@
+import { failureOf } from '@plitzi/sdk-kernel/http';
 import { frameAncestors as mergeFrameAncestors } from '@plitzi/sdk-kernel/identity';
 
 import { presentsCredential } from './resolvers';
@@ -246,7 +247,9 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
     } catch (error: unknown) {
       onError?.(error, req);
 
-      return { error: { code: 500, message: 'Space could not be resolved' } };
+      const { status, message } = failureOf(error);
+
+      return { error: { code: status, message } };
     }
   };
 

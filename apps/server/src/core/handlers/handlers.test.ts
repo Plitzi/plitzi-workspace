@@ -159,8 +159,24 @@ describe('auth handlers on a plain object request', () => {
     await routes.find(route => route.path === '/login')?.handle(request({ body: {} }), res);
 
     expect(sent.status).toBe(500);
-    expect(sent.body).toEqual({ error: 'Internal server error' });
-    expect(onError).toHaveBeenCalledWith(expect.any(Error), { method: 'POST', path: '/login' });
+    expect(JSON.stringify(sent.body)).not.toContain('store is down');
+    const [, route] = onError.mock.calls[0] as [unknown, { reference: string }];
+    expect(route).toMatchObject({ method: 'POST', path: '/login' });
+    // What the person is told finds the line in the log.
+    expect(sent.body).toMatchObject({ error: expect.stringContaining(route.reference) as string });
+  });
+
+  it('says a store out of reach passes, and when to ask again', async () => {
+    const auth = build();
+    const down = Object.assign(new Error('connect ECONNREFUSED 10.0.0.7:3306'), { code: 'ECONNREFUSED' });
+    vi.spyOn(auth.api, 'login').mockRejectedValueOnce(down);
+    const routes = createAuthRouteHandlers({ api: auth.api, cookies: auth.cookies, onError: vi.fn() });
+    const { res, sent } = response();
+
+    await routes.find(route => route.path === '/login')?.handle(request({ body: {} }), res);
+
+    expect(sent.status).toBe(503);
+    expect(sent.body).toMatchObject({ code: 'UNAVAILABLE' });
   });
 
   it('hangs every flow on anything with get and post', () => {

@@ -1,5 +1,7 @@
 import { ResourceTemplate } from '@modelcontextprotocol/server';
 
+import { failureOf } from '@plitzi/sdk-kernel/http';
+
 import { resourceErrorMessage } from './canonical';
 import { envelope, jsonContents } from './envelope';
 import { EXPLAIN_URI_TEMPLATE, explainResource } from './explain';
@@ -7,6 +9,7 @@ import { registerRenderResources } from './renderGuide';
 import { readResource } from './router';
 import { cssProperties, cssShorthands } from '../catalogs';
 import { guideContents, guideTopics, isGuideTopic } from '../helpers/guide';
+import { RefusedCall } from '../helpers/refusal';
 import {
   changesUri,
   guideTopicUri,
@@ -40,20 +43,27 @@ export const registerResources = (
   hasSpace: boolean,
   readChanges?: (query: SSRChangeQuery) => Promise<SSRChangePage>
 ): void => {
+  /** What the client is told of a read that failed, in words an answer may carry (`failureOf`); the log has the rest. */
+  const readFailed = (uri: string, start: number, error: unknown): Error => {
+    const { message, reference } = failureOf(error);
+    log.resourceRead(uri, performance.now() - start, error, reference);
+
+    return new Error(message, { cause: error });
+  };
+
   const emit = async (uri: string) => {
     const start = performance.now();
     try {
       const result = readResource(await getSpace(), env, uri);
       if (!result) {
-        throw new Error(resourceErrorMessage(env, uri));
+        throw new RefusedCall(resourceErrorMessage(env, uri));
       }
 
       log.resourceRead(uri, performance.now() - start);
 
       return jsonContents(uri, result);
     } catch (error) {
-      log.resourceRead(uri, performance.now() - start, error);
-      throw error;
+      throw readFailed(uri, start, error);
     }
   };
 
@@ -293,8 +303,7 @@ export const registerResources = (
 
         return jsonContents(uri, { data: page });
       } catch (error) {
-        log.resourceRead(uri, performance.now() - start, error);
-        throw error;
+        throw readFailed(uri, start, error);
       }
     };
 

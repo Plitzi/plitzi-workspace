@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/server';
 
+import { failureOf } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
@@ -24,6 +25,7 @@ import {
   widgetsOnlyInstructions,
   WorkingEnvironmentError
 } from './helpers';
+import { RefusedCall } from './helpers/refusal';
 import { MAINTENANCE_FREEZE_CODE, platformFreeze, writeFreeze } from './maintenanceFreeze';
 import { proxyForTool } from './proxy';
 import { registerResources } from './resources';
@@ -221,7 +223,7 @@ export const createMcpServer = async ({
       ]);
     const branches = await branchesOf().catch(() => undefined);
     if (!schema || !style) {
-      throw new Error(emptySpaceMessage);
+      throw new RefusedCall(emptySpaceMessage);
     }
 
     return {
@@ -518,7 +520,8 @@ export const createMcpServer = async ({
 
         return isCallToolResult(result) ? result : asText(result);
       } catch (error) {
-        log.toolCall(tool.name, args, performance.now() - start, error);
+        const { code, message, reference } = failureOf(error);
+        log.toolCall(tool.name, args, performance.now() - start, error, reference);
         // A connection with no space is a state, not a failure: hosts render a failed tool call as "cannot connect
         // to this server", which tells the user their integration is broken when it is merely a guest grant. Said
         // as a plain result instead, so the agent reads it and the user is not misled.
@@ -540,7 +543,9 @@ export const createMcpServer = async ({
           return asText({ error: 'bad-value', message: error.message, validValues: error.validValues });
         }
 
-        throw error;
+        // Whatever else was thrown is said as the platform's every answer says it: a refusal in its words, a store
+        // away as passing, and a defect by the reference its log line carries — never by the words of the code.
+        return { ...asText({ error: code, message, ...(reference ? { reference } : {}) }), isError: true };
       }
     };
 

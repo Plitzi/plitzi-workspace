@@ -12,6 +12,7 @@ export type OAuthErrorCode =
   | 'unsupported_response_type'
   | 'invalid_scope'
   | 'access_denied'
+  | 'temporarily_unavailable'
   | 'server_error';
 
 // Tokens and metadata must never be cached: one is a credential, the other changes with the deployment's host.

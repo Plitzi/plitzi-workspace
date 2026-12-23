@@ -595,12 +595,7 @@ export type AuthoringAdapter = {
       choices: Readonly<Record<string, MergeChoice>>,
       write: SSRWriteContext
     ) => Promise<BranchOutcome>;
-    merge: (
-      spaceId: number,
-      name: string,
-      asked: { choices: Readonly<Record<string, MergeChoice>>; close: boolean },
-      write: SSRWriteContext
-    ) => Promise<BranchOutcome>;
+    merge: (spaceId: number, name: string, asked: { close: boolean }, write: SSRWriteContext) => Promise<BranchOutcome>;
     remove: (spaceId: number, name: string, write: SSRWriteContext) => Promise<BranchOutcome>;
   };
   /**

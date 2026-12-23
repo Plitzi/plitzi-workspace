@@ -1,5 +1,5 @@
 import { DRAFT_REVISION } from '@plitzi/sdk-kernel/deployment';
-import { onAbort, verifySignature } from '@plitzi/sdk-kernel/http';
+import { failureOf, onAbort, verifySignature } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { triggerHasStaleVerify, triggerVerify } from '@plitzi/sdk-shared/actions';
 
@@ -269,10 +269,11 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
       return;
     }
 
-    serverLog.error('Actions', 'webhook run failed', error);
-    // 500 rather than a flat 200: most providers retry a 5xx, and a run that failed for a transient reason is
+    const { status, code, message, reference } = failureOf(error);
+    serverLog.error('Actions', `webhook run failed${reference ? ` (reference ${reference})` : ''}`, error);
+    // Its own status rather than a flat 200: most providers retry a 5xx, and a run that failed for a transient reason is
     // exactly the one worth retrying.
-    send(res, 500, { accepted: false });
+    send(res, status, { accepted: false, reason: code, message });
   } finally {
     releaseAbort();
     // The answer travels with the release, so a redelivery that arrives after this one finished is answered by it

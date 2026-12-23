@@ -1,5 +1,6 @@
 import { buildResponseHelpers } from './buildResponseHelpers';
 import { resolveCompression } from './compress';
+import { failureOf } from './failure';
 import { STATS_LOGS_PATH, STATS_METRICS_PATH, STATS_PATH } from './probes';
 import { clientIp, parseRequest } from './requestParser';
 import { applySecurityHeaders } from './securityHeaders';
@@ -159,8 +160,8 @@ const runPipeline = async <C extends BaseContext>(
   }
 };
 
-// Turns a server's context builder + pipeline into an HTTP handler. Errors that escape a stage produce a bare
-// 500 so the socket is never left hanging. `label` names the server in logs (e.g. SSR, MCP).
+// Turns a server's context builder + pipeline into an HTTP handler. Errors that escape a stage are answered as what
+// they are (`failureOf`), so the socket is never left hanging. `label` names the server in logs (e.g. SSR, MCP).
 export type HandlerOptions = {
   compression?: ServerBaseConfig['compression'];
   /**
@@ -183,13 +184,17 @@ export const makeHandler = <C extends BaseContext>(
   const compression = resolveCompression(compressionConfig);
 
   const fail = (rawRes: RawResponse) => (err: unknown) => {
-    serverLog.error(label, 'Unhandled error', err);
+    const { status, message, retryAfter, reference } = failureOf(err);
+    serverLog.error(label, reference ? `Unhandled error (reference ${reference})` : `Not answered: ${message}`, err);
     try {
       if (!rawRes.headersSent) {
-        rawRes.writeHead(500, { 'Content-Type': 'text/plain' });
+        rawRes.writeHead(status, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          ...(retryAfter === undefined ? {} : { 'Retry-After': String(retryAfter) })
+        });
       }
 
-      rawRes.end('Internal Server Error');
+      rawRes.end(message);
     } catch {
       // stream already closed
     }

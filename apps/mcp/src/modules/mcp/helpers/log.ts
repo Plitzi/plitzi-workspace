@@ -58,11 +58,17 @@ const summarize = (value: unknown): string | undefined => {
   return MCP_LOG_ARGS ? rawSummary(value) : shapeOf(value);
 };
 
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const errorText = (error: unknown, reference?: string): string => {
+  const said = error instanceof Error ? error.message : String(error);
+
+  // A defect is logged with where it was: its answer says only the reference.
+  return reference ? `${said} (reference ${reference}) ${error instanceof Error ? (error.stack ?? '') : ''}` : said;
+};
 
 export interface McpLog {
-  toolCall(name: string, args: unknown, ms: number, error?: unknown): void;
-  resourceRead(uri: string, ms: number, error?: unknown): void;
+  /** `reference` is what the answer names a defect by: said with the error, so either finds the other. */
+  toolCall(name: string, args: unknown, ms: number, error?: unknown, reference?: string): void;
+  resourceRead(uri: string, ms: number, error?: unknown, reference?: string): void;
 }
 
 const noop = (): void => undefined;
@@ -84,23 +90,23 @@ export const createMcpLog = (logger?: ServerLogger): McpLog => {
   };
 
   return {
-    toolCall: (name, args, ms, error) =>
+    toolCall: (name, args, ms, error, reference) =>
       emit({
         kind: 'tool',
         name,
         durationMs: ms,
         ok: !error,
-        ...(error ? { error: errorText(error) } : {}),
+        ...(error ? { error: errorText(error, reference) } : {}),
         ...(summarize(args) !== undefined ? { argsSummary: summarize(args) } : {}),
         timestamp: new Date().toISOString()
       }),
-    resourceRead: (uri, ms, error) =>
+    resourceRead: (uri, ms, error, reference) =>
       emit({
         kind: 'resource',
         name: uri,
         durationMs: ms,
         ok: !error,
-        ...(error ? { error: errorText(error) } : {}),
+        ...(error ? { error: errorText(error, reference) } : {}),
         timestamp: new Date().toISOString()
       })
   };

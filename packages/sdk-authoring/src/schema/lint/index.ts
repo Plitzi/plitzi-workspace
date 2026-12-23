@@ -21,6 +21,7 @@ import { lintMotion } from './motion';
 import { lintPages } from './pages';
 import { lintQuiet } from './quiet';
 import { lintInsecureElements, lintInsecureStyle } from './security';
+import { lintSettings } from './settings';
 import { lintTypeSlots } from './slots';
 import { lintStyle } from './style';
 import { lintComputed } from './templates';
@@ -65,6 +66,7 @@ export const lintSpace = (
   lintMaintenancePage(ctx);
   lintUnavailable(ctx);
   lintComputed(ctx);
+  lintSettings(ctx);
   lintKeptState(ctx);
   lintSpaceIdentity(ctx);
   lintFlags(ctx);

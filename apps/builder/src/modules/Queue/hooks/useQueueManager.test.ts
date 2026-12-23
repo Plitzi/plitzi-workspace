@@ -107,6 +107,26 @@ describe('useQueueManager', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  // The server answered, and said its database was away: what was typed meanwhile was taken off the canvas.
+  it('asks for as long as the server says its stores are away, and takes nothing back', async () => {
+    const away = {
+      success: false,
+      error: new CombinedGraphQLErrors({
+        errors: [{ message: 'Not answering now', extensions: { code: 'UNAVAILABLE' } }]
+      })
+    };
+    const mutate = vi.fn().mockResolvedValue({ success: true });
+    Array.from({ length: 6 }).forEach(() => mutate.mockResolvedValueOnce(away));
+    const { item, dispatch } = edit();
+    const { result } = run(mutate, { maxRetries: 2 });
+
+    result.current.enqueue(item);
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(result.current.processing).toBe(false));
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it('sends nothing while disabled', async () => {
     const mutate = vi.fn() as unknown as Mutate;
     const { item } = edit();

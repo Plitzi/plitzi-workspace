@@ -58,6 +58,7 @@ export { createOAuthRouteHandlers, mountOAuthRoutes, OAUTH_ROUTE_PATHS } from '.
 export { createAuthMiddleware } from './core/handlers/authMiddleware';
 export { createCsrfMiddleware, createOriginGuardMiddleware } from './core/handlers/csrfMiddleware';
 
+export type { FailedRoute, ReportError } from './core/handlers/failed';
 export type { AuthRouteHandlersOptions } from './core/handlers/authRouteHandlers';
 export type { SocialRouteHandlersOptions } from './core/handlers/socialRouteHandlers';
 export type { OAuthResponse, OAuthRouteHandler, OAuthRouteHandlersOptions } from './core/handlers/oauthRouteHandlers';

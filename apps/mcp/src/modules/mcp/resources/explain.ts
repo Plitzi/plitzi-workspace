@@ -1,6 +1,7 @@
 import { EXPLAIN_KINDS, explain, explainKindOf, explainList, explanationText } from '@plitzi/sdk-authoring';
 
 import { envelope } from './envelope';
+import { RefusedCall } from '../helpers/refusal';
 
 import type { ResourceEnvelope } from '../types';
 import type { ExplainKind, Explanation } from '@plitzi/sdk-authoring';
@@ -52,7 +53,7 @@ export const readExplainResource = (uri: string): ResourceEnvelope<ExplainRead> 
 export const explainResource = (uri: string): ExplainRead => {
   const read = explainRead(uri);
   if (!read) {
-    throw new Error(`${nothingToExplain(uri)} ${EXPLAIN_LISTS}`);
+    throw new RefusedCall(`${nothingToExplain(uri)} ${EXPLAIN_LISTS}`);
   }
 
   return read;

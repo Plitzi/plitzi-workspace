@@ -1,11 +1,11 @@
-import { serverLog } from '@plitzi/sdk-kernel/log';
-
+import { reportFailure } from './failed';
 import { handleAuthorizeStart, handleAuthorizeSubmit } from '../oauth/authorize';
 import { authorizationServerMetadata, protectedResourceMetadata } from '../oauth/metadata';
 import { handleRegister } from '../oauth/register';
 import { sendErrorJson } from '../oauth/respond';
 import { handleRevoke, handleToken } from '../oauth/token';
 
+import type { ReportError } from './failed';
 import type { AuthedRequest, HttpRoute, RouterLike } from './types';
 import type { OAuthParams } from '../oauth/params';
 import type { OAuthConfig, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
@@ -28,7 +28,7 @@ export type OAuthRouteHandler = (req: AuthedRequest, res: OAuthResponse) => Prom
 
 export interface OAuthRouteHandlersOptions {
   config: OAuthConfig;
-  onError?: (error: unknown, route: { method: string; path: string }) => void;
+  onError?: ReportError;
 }
 
 /**
@@ -117,13 +117,13 @@ export const createOAuthRouteHandlers = ({
       try {
         await run(req, res);
       } catch (error: unknown) {
-        if (onError) {
-          onError(error, { method, path });
-        } else {
-          serverLog.error('oauth', `${method} ${path} failed`, error);
+        const { status, message, retryAfter } = reportFailure('oauth', error, { method, path }, onError);
+        if (retryAfter !== undefined) {
+          res.setHeader('Retry-After', String(retryAfter));
         }
 
-        sendErrorJson(asHelpers(res), 500, 'server_error', 'The authorization server failed to answer.');
+        // RFC 6749's own words for a server that cannot answer now, and for one that failed.
+        sendErrorJson(asHelpers(res), status, status === 503 ? 'temporarily_unavailable' : 'server_error', message);
       }
     };
 

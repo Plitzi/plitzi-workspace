@@ -88,15 +88,13 @@ describe('a branch’s card at its merge', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Other ways to merge' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Merge and keep the branch open/ }));
     await waitFor(() =>
-      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'stays-open', choices: {}, close: false }, true)
+      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'stays-open', close: false }, true)
     );
 
     cleanup();
     render(draw('closes'));
     fireEvent.click(await enabled('Merge and close'));
-    await waitFor(() =>
-      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', choices: {}, close: true }, true)
-    );
+    await waitFor(() => expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', close: true }, true));
   });
 
   // The approval arrives on its own; Merge stayed off until the builder was opened again.
@@ -241,5 +239,33 @@ describe('a branch’s card at its merge', () => {
       expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
     });
+
+    // As in git: what was approved is not what a conflict is settled with, so the merge waits for another review.
+    it.each<VersionReview['status']>(['approved', 'open'])(
+      'offers a branch in conflict its update alone, whatever its review said: %s',
+      async status => {
+        const conflict = { key: 'element:hero@1', said: 'Wrote “A”', inDraft: 'Wrote “B”', parts: [] };
+        asked({ behind: ['Changed content of link “hero-ritual”'], conflicts: [conflict] }, [
+          { ...approved, branch: 'autumn', status }
+        ]);
+        const update = await screen.findByRole('button', { name: 'Update the branch' });
+
+        expect((update as HTMLButtonElement).disabled).toBe(true);
+        for (const name of ['Update', 'Merge and close', 'Ask for review', 'Under review: open it']) {
+          expect(screen.queryByRole('button', { name })).toBeNull();
+        }
+
+        expect(screen.getByText(/withdraws its review/)).toBeTruthy();
+        fireEvent.change(screen.getByRole('combobox', { name: /Version to keep/ }), { target: { value: 'main' } });
+        fireEvent.click(update);
+        await waitFor(() =>
+          expect(mutate).toHaveBeenCalledWith(
+            'SpaceBranchUpdate',
+            { name: 'autumn', choices: { 'element:hero@1': 'main' } },
+            true
+          )
+        );
+      }
+    );
   });
 });

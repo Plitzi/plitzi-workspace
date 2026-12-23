@@ -1,7 +1,9 @@
-import { serverLog } from '@plitzi/sdk-kernel/log';
+import { reportFailure } from './failed';
 
+import type { ReportError } from './failed';
 import type { HttpRoute, RouterLike, SocialRouteHandler } from './types';
 import type { SocialAuth } from '../auth/oauth';
+import type { Failure } from '@plitzi/sdk-kernel/http';
 import type { Actor } from '@plitzi/sdk-kernel/identity';
 import type { SessionCookies } from '@plitzi/sdk-kernel/identity';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
@@ -16,8 +18,8 @@ export interface SocialRouteHandlersOptions {
    * proves WHO, and what a session is worth is the kernel's answer, not the provider's.
    */
   issueSession: (userId: number) => Promise<SSRSession>;
-  /** Reports a callback that threw. Without it the failure goes to the server log at `error`; the caller still gets a 500. */
-  onError?: (error: unknown, context: { method: string; path: string }) => void;
+  /** Reports a callback that threw. Without it the failure goes to the server log; the caller is answered either way. */
+  onError?: ReportError;
   /**
    * A step of the deployment's own before the destination, for a signed-in person leaving through `/continue` — the
    * first-sign-in questions, terms to accept: where to send them first (vetted like the destination, which it should
@@ -69,15 +71,8 @@ export const createSocialAuthRouteHandlers = ({
   onError,
   beforeContinue
 }: SocialRouteHandlersOptions): HttpRoute<SocialRouteHandler>[] => {
-  const report = (error: unknown, context: { method: string; path: string }): void => {
-    if (onError) {
-      onError(error, context);
-
-      return;
-    }
-
-    serverLog.error('auth', `${context.method} ${context.path} failed`, error);
-  };
+  const report = (error: unknown, route: { method: string; path: string }): Failure =>
+    reportFailure('auth', error, route, onError);
 
   return [
     {
@@ -200,8 +195,8 @@ export const createSocialAuthRouteHandlers = ({
           cookies.write(req, res, await issueSession(result.account.id));
           res.redirect(result.redirectTo);
         } catch (error: unknown) {
-          report(error, { method: 'GET', path: `/${providerId}/callback` });
-          res.status(500).json({ error: 'Internal server error' });
+          const { status, code, message } = report(error, { method: 'GET', path: `/${providerId}/callback` });
+          res.status(status).json({ error: message, code });
         }
       }
     }

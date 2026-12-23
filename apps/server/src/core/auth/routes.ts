@@ -76,6 +76,13 @@ const queryNumber = (req: AuthRequest, name: string): number | undefined => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
+/** How many, or from which: never below none — a listing asked from -1 is a listing no store answers. */
+const queryCount = (req: AuthRequest, name: string): number | undefined => {
+  const asked = queryNumber(req, name);
+
+  return asked === undefined || !Number.isSafeInteger(asked) ? undefined : Math.max(0, asked);
+};
+
 /**
  * Whatever arrived as `roles`, unexamined.
  *
@@ -347,8 +354,8 @@ const FLOWS: Flow[] = [
       api.admin.list(req.actor, {
         search: queryText(req, 'search'),
         status: queryText(req, 'status') as AccountStatus | undefined,
-        limit: queryNumber(req, 'limit'),
-        offset: queryNumber(req, 'offset')
+        limit: queryCount(req, 'limit'),
+        offset: queryCount(req, 'offset')
       })
   },
   {

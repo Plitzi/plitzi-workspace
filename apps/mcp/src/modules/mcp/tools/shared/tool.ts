@@ -1,4 +1,7 @@
+import { z } from 'zod';
+
 import { environment } from './environment';
+import { RefusedCall } from '../../helpers/refusal';
 import { closedInput } from '../operations/closed';
 
 import type { Space } from '../../helpers';
@@ -51,7 +54,7 @@ import type {
   SketchUsageRead,
   SketchWriteOutcome
 } from '@plitzi/sdk-shared/sketch';
-import type { z, ZodObject, ZodRawShape } from 'zod';
+import type { ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
  *  write tools use them). Built by whoever hosts the tools — the MCP server, or a host calling them in-process — so
@@ -122,10 +125,7 @@ export interface ToolContext {
     compare: (name: string) => Promise<BranchComparison | BranchRefusal>;
     create: (name: string) => Promise<BranchOutcome>;
     update: (name: string, choices: Readonly<Record<string, MergeChoice>>) => Promise<BranchOutcome>;
-    merge: (
-      name: string,
-      asked: { choices: Readonly<Record<string, MergeChoice>>; close: boolean }
-    ) => Promise<BranchOutcome>;
+    merge: (name: string, asked: { close: boolean }) => Promise<BranchOutcome>;
     remove: (name: string) => Promise<BranchOutcome>;
   };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
@@ -246,7 +246,15 @@ export interface ToolDef {
 export const defineTool = <Shape extends ZodRawShape>(spec: ToolSpec<Shape>): ToolDef => {
   const { runPublic } = spec;
   const schema = closedInput(spec.name, spec.inputShape);
-  const parse = (args: unknown) => schema.parse(args);
+  // Said as the protocol's own check says it, which a tool listed without its operations' fields never went through.
+  const parse = (args: unknown) => {
+    const read = schema.safeParse(args);
+    if (!read.success) {
+      throw new RefusedCall(`Invalid arguments for ${spec.name}: ${z.prettifyError(read.error)}`, 'bad-value');
+    }
+
+    return read.data;
+  };
 
   return {
     name: spec.name,

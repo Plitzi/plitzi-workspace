@@ -229,7 +229,7 @@ describe('dispatcher request log', () => {
     expect(firstRequest(events)).toMatchObject({ path: '/boom', ok: false, error: 'render blew up' });
     expect(error).toHaveBeenCalledWith(
       'SSR',
-      'Unhandled error',
+      expect.stringMatching(/^Unhandled error \(reference [0-9a-f]{8}\)$/u),
       expect.objectContaining({ message: 'render blew up' })
     );
   });

@@ -56,7 +56,8 @@ export type BranchCardProps = {
  * A branch, as a person follows it, laid out as a merge box: its name with Open and its menu; who made it, how much it
  * changes, See changes (the list of what, opened in place) and Compare (beside the draft); where it is on its way — changes, review, approval, merge — and, a line
  * each, what stands in the way or is worth knowing (the draft moved on, with Update; a conflict, to choose); then the
- * one thing to do next, alone and whole-width — merging a split button, closing the branch or keeping it open. Its
+ * one thing to do next, alone and whole-width — merging a split button, closing the branch or keeping it open. In conflict
+ * with the draft, that is updating it, whatever its review said: none covers what a conflict is settled with. Its
  * preview in a tab, a link for a client and removing it are in its menu.
  */
 const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardProps) => {
@@ -82,7 +83,15 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // review, nor to merge — the server refuses both all the same.
   const alreadyInDraft = changes !== 0 && comparison?.alreadyInDraft === true;
   const lastMerge = mergedAsItIs(branch);
-  const step = lastMerge ? 'merged' : changes === 0 || alreadyInDraft ? 'empty' : branchStepOf(branch.seq, review);
+  const conflicted = (comparison?.conflicts.length ?? 0) > 0;
+  const reviewed = branchStepOf(branch.seq, review);
+  const step = lastMerge
+    ? 'merged'
+    : changes === 0 || alreadyInDraft
+      ? 'empty'
+      : conflicted && reviewed === 'approved'
+        ? 'changes'
+        : reviewed;
   const sentBack = sentBackBy(review);
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
@@ -134,18 +143,17 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // Merged and closed, or merged and kept open — to go on, and merge again what it changes next, as in git.
   const merge = useCallback(
     async (close: boolean) => {
-      const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices, close }, true);
+      const answer = await mutate('SpaceBranchMerge', { name: branch.name, close }, true);
       setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
       if (!answer.error) {
         if (close) {
           branchClosed(branch.name, branch.createdAt);
         }
 
-        setChoices({});
         onChanged();
       }
     },
-    [branch.name, branch.createdAt, choices, mutate, onChanged]
+    [branch.name, branch.createdAt, mutate, onChanged]
   );
 
   const handleMergeClose = useCallback(() => void merge(true), [merge]);
@@ -200,7 +208,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           ? '1 change'
           : `${String(changes)} changes`;
   // What is done next, the one button that stands out: to change it, have it reviewed, wait on that, or merge it.
-  const opensNext = !current && (step === 'empty' || step === 'merged' || sentBack !== undefined);
+  const opensNext = !current && !conflicted && (step === 'empty' || step === 'merged' || sentBack !== undefined);
   const menu: HeaderMenuSection[] = [
     {
       items: [
@@ -256,13 +264,13 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       ]
     }
   ];
-  const mergeable = chosen && comparison?.approved === true;
+  const mergeable = comparison?.approved === true;
   // What stands in the way of the next step, or is worth knowing first — each a line of the card's status.
   const statusRows = [
     lastMerge !== undefined,
     step === 'empty' && branch.seq > 0,
     behind > 0,
-    (comparison?.conflicts.length ?? 0) > 0,
+    conflicted,
     comparison !== undefined && !alreadyInDraft && comparison.inDraft.length > 0,
     (comparison?.breaks.length ?? 0) > 0,
     (comparison?.overlaps.length ?? 0) > 0
@@ -402,13 +410,12 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               <span className="min-w-0 grow">
                 The draft has moved on: {behind === 1 ? '1 change' : `${String(behind)} changes`} to bring in.
               </span>
-              {step !== 'review' && (
+              {step !== 'review' && !conflicted && (
                 <Button
                   size="xs"
                   intent="custom"
                   className={ON_CAUTION}
-                  disabled={!chosen}
-                  title={chosen ? 'Update the branch from the draft' : 'First choose what to keep, below'}
+                  title="Update the branch from the draft"
                   onClick={handleUpdate}
                 >
                   Update
@@ -463,6 +470,13 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           )}
         </ul>
       )}
+      {conflicted && (
+        <Notice tone="caution">
+          {reviewed === 'review' || reviewed === 'approved'
+            ? 'It cannot be approved or merged until you choose what to keep. Updating it withdraws its review: ask for a new one afterwards.'
+            : 'Choose what to keep and update the branch, then ask for its review.'}
+        </Notice>
+      )}
       {refused && <Notice tone="caution">{refused}</Notice>}
       {/* The next step, alone and whole-width: what to do now. */}
       {opensNext && (
@@ -470,12 +484,23 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           Open it to make changes
         </Button>
       )}
-      {!opensNext && step === 'changes' && (
+      {conflicted && (
+        <Button
+          size="sm"
+          className="w-full justify-center"
+          disabled={!chosen}
+          title={chosen ? 'Bring the draft’s changes in, with what you chose' : 'First choose what to keep, above'}
+          onClick={handleUpdate}
+        >
+          Update the branch
+        </Button>
+      )}
+      {!opensNext && !conflicted && step === 'changes' && (
         <Button size="sm" className="w-full justify-center" onClick={handleReview}>
           Ask for review
         </Button>
       )}
-      {step === 'review' && (
+      {!conflicted && step === 'review' && (
         <Button size="sm" intent="secondary" className="w-full justify-center" onClick={handleSeeReview}>
           Under review: open it
         </Button>

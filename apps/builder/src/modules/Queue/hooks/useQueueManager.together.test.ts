@@ -124,7 +124,7 @@ describe('useQueueManager, with a connection that fails', () => {
   });
 
   it('asks a server in trouble a few times only, and says the edit was lost', async () => {
-    const mutate = failing(inTrouble(503), 20);
+    const mutate = failing(inTrouble(500), 20);
     const { dispatch, onLost, shown } = builder(mutate, { maxRetries: 2 });
 
     act(() => dispatch(update({ title: 'Mine' })));
@@ -132,6 +132,18 @@ describe('useQueueManager, with a connection that fails', () => {
     await waitFor(() => expect(onLost).toHaveBeenCalledTimes(1));
     expect(mutate).toHaveBeenCalledTimes(3);
     expect(shown().flat.hero.attributes.title).toBe('Before');
+  });
+
+  // A database restarting, or an update going out: nothing was refused, so nothing is given up.
+  it('waits for a server that says it cannot answer now for as long as it takes', async () => {
+    const mutate = failing(inTrouble(503), 6);
+    const { dispatch, onLost, shown } = builder(mutate, { maxRetries: 2 });
+
+    act(() => dispatch(update({ title: 'Mine' })));
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(7));
+    expect(onLost).not.toHaveBeenCalled();
+    expect(shown().flat.hero.attributes.title).toBe('Mine');
   });
 
   it('never asks again what it was told it may not', async () => {

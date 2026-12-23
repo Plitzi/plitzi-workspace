@@ -22,19 +22,29 @@ export const writeFailed = (outcome: QueueOutcome): boolean => outcome !== null 
 const statusOf = (error: string | Error | undefined): number | undefined =>
   isRecord(error) && typeof error.statusCode === 'number' ? error.statusCode : undefined;
 
+/** The server saying it cannot answer now — a store of its own away, an update going out: it refused nothing. */
+const notAnsweringNow = (error: string | Error | undefined): boolean =>
+  statusOf(error) === 503 ||
+  (CombinedGraphQLErrors.is(error) && error.errors.some(({ extensions }) => extensions?.code === 'UNAVAILABLE'));
+
 /**
  * Whether sending the same write again could change the answer, and how many times it is worth it.
  *
  * A refusal the server did answer — the change would break the space, the element is not there — is its reading of that
  * very change, and it reads it the same way every time. A server in trouble is asked a few times; with nothing
- * answering at all, the connection is down, and it is asked until it is back: what was made meanwhile is only here.
+ * answering at all — the connection down, or the server's stores — it is asked until they are back: what was made
+ * meanwhile is only here.
  */
 export const triesWorth = (outcome: QueueOutcome, inTrouble: number): number => {
-  if (!writeFailed(outcome) || CombinedGraphQLErrors.is(outcome?.error)) {
+  const error = outcome?.error;
+  if (notAnsweringNow(error)) {
+    return Infinity;
+  }
+
+  if (!writeFailed(outcome) || CombinedGraphQLErrors.is(error)) {
     return 0;
   }
 
-  const error = outcome?.error;
   const status = statusOf(error);
   if (status !== undefined) {
     return status >= 500 || status === 408 || status === 429 ? inTrouble : 0;

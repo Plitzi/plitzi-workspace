@@ -360,7 +360,10 @@ describe('social auth route handlers', () => {
     expect(await go(1)).toBe('https://app.test/welcome?redirect=https%3A%2F%2Fapp.test%2Fspaces');
     expect(await go(2)).toBe('https://app.test/');
     expect(await go(3)).toBe('https://app.test/spaces');
-    expect(onError).toHaveBeenCalledWith(expect.any(Error), { method: 'GET', path: '/continue' });
+    expect(onError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ method: 'GET', path: '/continue' })
+    );
     expect(await go(4)).toBe('https://app.test/spaces');
   });
 

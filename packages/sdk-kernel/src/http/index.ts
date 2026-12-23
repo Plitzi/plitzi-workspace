@@ -15,6 +15,7 @@ export {
 export { startHub, fleetStore, channelName, broadcast, onBroadcast } from './fleet/link';
 export { resolveWorkers, fleetWorkerEnv, isFleetWorker, fleetRole, runsFleetJobs } from './fleet/role';
 export { portAnswers, portBindable, freePort, reservePort } from './freePort';
+export { failureOf } from './failure';
 export { fileVersion } from './fileVersion';
 export { buildHealthPayload, registerHealthCheck } from './health';
 export { authMiddleware } from './middlewares/auth';
@@ -79,6 +80,7 @@ export type {
 } from './fleet/channel';
 export type { FleetStoreName, FleetStores } from './fleet/link';
 export type { WorkersOption, WorkersPlan, FleetRole } from './fleet/role';
+export type { Failure } from './failure';
 export type { HealthCheckApp, HealthIdentity } from './health';
 export type { BasicAuthOptions } from './middlewares/basicAuth';
 export type { StaticCachePolicy } from './mimeTypes';
