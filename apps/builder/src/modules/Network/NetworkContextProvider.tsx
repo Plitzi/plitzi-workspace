@@ -234,7 +234,14 @@ const NetworkContextProvider = ({
       try {
         const response = await query('Init', {}, 'network-only', true);
         if (!response.success) {
-          return { kind: 'refused', error: refusalOf(response.error) };
+          const error = refusalOf(response.error);
+
+          // Opened with a key that names no space — the page asked for one and was refused: signing in again, which a
+          // refused key reads as, would end here for ever.
+          return {
+            kind: 'refused',
+            error: error.kind === 'signedOut' && !webId ? refusalOf('Space not found') : error
+          };
         }
 
         const space = response.result?.Space;

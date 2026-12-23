@@ -285,3 +285,5 @@
 - Labels are in sentence case throughout ("Set as home page", "Line height"), and no words are smaller than 11 px.
 - **Whoever edits only the content is offered only that**: no _Upgrade_, no keys that change the design, and the empty
   tools say what a selection is for. Opening the builder no longer asks the server what their role may not read.
+- **A space deleted or taken offline says so** when its builder is opened. It said the session had ended, and signing in
+  again ended in the same place.

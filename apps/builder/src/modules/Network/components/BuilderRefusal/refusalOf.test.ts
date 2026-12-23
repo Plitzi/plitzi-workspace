@@ -1,3 +1,4 @@
+import { CombinedGraphQLErrors } from '@apollo/client/core';
 import { describe, expect, it } from 'vitest';
 
 import { refusalOf } from './refusalOf';
@@ -20,6 +21,17 @@ describe('why the builder could not open its space', () => {
 
   it('reads a space out of reach as not one the person can open', () => {
     expect(refusalOf('Space not found').kind).toBe('notFound');
+  });
+
+  it('says why the server refused a space, in its words', () => {
+    const offline = 'Plitzi took this space offline: nobody can open it or visit it.';
+
+    expect(
+      refusalOf(new CombinedGraphQLErrors({ errors: [{ message: offline, extensions: { code: 'SPACE_NOT_SERVED' } }] }))
+    ).toMatchObject({
+      kind: 'notFound',
+      description: offline
+    });
   });
 
   it('reads no answer at all as the platform being unreachable, and anything else with what the server said', () => {

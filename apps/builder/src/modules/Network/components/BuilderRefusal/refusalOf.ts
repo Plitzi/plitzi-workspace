@@ -1,7 +1,14 @@
+import { CombinedGraphQLErrors } from '@apollo/client/core';
+
 /** Why the builder could not open its space, as the person reads it: what happened, what to do, and the way out. */
 export type BuilderRefusalKind = 'signedOut' | 'notFound' | 'unreachable' | 'outdated' | 'other';
 
 export type BuilderRefusal = { kind: BuilderRefusalKind; title: string; description: string };
+
+/** Whether the server refused with a reason for the person: a space deleted, or taken offline, or not their role's. */
+const saysWhy = (error: unknown): boolean =>
+  CombinedGraphQLErrors.is(error) &&
+  error.errors.some(({ extensions }) => extensions?.code === 'SPACE_NOT_SERVED' || extensions?.code === 'FORBIDDEN');
 
 /**
  * The refusal a failed load reads as. A credential the server no longer takes and a session that ended are the same thing
@@ -32,6 +39,10 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
     };
   }
 
+  if (saysWhy(error) && message) {
+    return { kind: 'notFound', title: 'You cannot open this space', description: message };
+  }
+
   if (status === 401 || /authenticat|not authorized|session|credential|token/i.test(message)) {
     return {
       kind: 'signedOut',
@@ -44,7 +55,7 @@ export const refusalOf = (error: unknown): BuilderRefusal => {
     return {
       kind: 'notFound',
       title: 'You cannot open this space',
-      description: 'It was deleted or moved to another workspace, or your access was removed.'
+      description: 'It was deleted, moved to another workspace or taken offline by Plitzi, or your access was removed.'
     };
   }
 

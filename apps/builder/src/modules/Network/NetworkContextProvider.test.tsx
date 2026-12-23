@@ -93,6 +93,19 @@ describe('NetworkContextProvider', () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
+  // Deleted or taken offline, a space gives no key: the builder said the session had ended, and signing in ended there.
+  it('says the space cannot be opened when its key names none, and the session ended when it names one', async () => {
+    query.mockRejectedValue(new Error('Authentication required'));
+
+    (await open(<Builder webId={0} />)).unmount();
+    const refused = await open(<Builder webId={0} />);
+    expect(await screen.findByText('You cannot open this space')).toBeTruthy();
+    refused.unmount();
+
+    await open(<Builder webId={1} />);
+    expect(await screen.findByText('Your session has ended')).toBeTruthy();
+  });
+
   it('reads a space opened again as it is now', async () => {
     query.mockResolvedValueOnce(documentsOf('Cafe')).mockResolvedValueOnce(documentsOf('Cafe, renamed'));
 
