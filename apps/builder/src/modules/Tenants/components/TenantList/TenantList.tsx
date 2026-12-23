@@ -1,17 +1,14 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
-import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
-import { messageOf } from '@pmodules/Network/helpers/messageOf';
-import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import { ENVIRONMENTS, isEnvironment, PAGE, STATUSES } from './helpers';
+import NewTenant from '../NewTenant';
 import TenantRow from '../TenantRow';
 
 import type { StatusFilter } from './helpers';
@@ -29,7 +26,6 @@ export type TenantListProps = {
  * it, and the space's own people review it there too.
  */
 const TenantList = ({ contract }: TenantListProps) => {
-  const { mutate: mutateNetwork } = useBuilderNetwork();
   const [after, setAfter] = useState<string | undefined>();
   const [environment, setEnvironment] = useState<Environment>('main');
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -40,31 +36,11 @@ const TenantList = ({ contract }: TenantListProps) => {
     ...(after ? { after } : {})
   });
   const [adding, setAdding] = useState(false);
-  const [slug, setSlug] = useState('');
-  const [name, setName] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
-  const [problem, setProblem] = useState('');
 
-  const handleCreate = useCallback(async () => {
-    const response = await mutateNetwork('SpaceCreateTenant', {
-      environment,
-      slug: slug.trim(),
-      name: name.trim(),
-      ownerEmail: ownerEmail.trim() || null
-    });
-    if (!response.success) {
-      setProblem(messageOf(response.error, 'The tenant could not be created.'));
-
-      return;
-    }
-
-    setProblem('');
-    setSlug('');
-    setName('');
-    setOwnerEmail('');
+  const handleAdded = useCallback(() => {
     setAdding(false);
-    await mutate();
-  }, [environment, mutate, mutateNetwork, name, ownerEmail, slug]);
+    void mutate();
+  }, [mutate]);
 
   const handleEnvironment = useCallback((value: string) => {
     if (isEnvironment(value)) {
@@ -81,6 +57,12 @@ const TenantList = ({ contract }: TenantListProps) => {
   const handleAdding = useCallback(() => setAdding(state => !state), []);
   const handleNext = useCallback(() => setAfter(data?.next ?? undefined), [data?.next]);
   const handleFirst = useCallback(() => setAfter(undefined), []);
+  // Marked only while somebody waits: always marked, it asked for an answer nobody was waiting for.
+  const waiting = data?.tenants.some(tenant => tenant.status === 'pending') ?? false;
+  const filters = useMemo(
+    () => STATUSES.map(option => (option.value === 'pending' ? { ...option, attention: waiting } : option)),
+    [waiting]
+  );
   const none = !isLoading && data?.tenants.length === 0 && !after;
 
   return (
@@ -111,31 +93,12 @@ const TenantList = ({ contract }: TenantListProps) => {
         </>
       }
     >
-      {adding && (
-        <div className="bg-ui-raised flex flex-col gap-3 px-5 py-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <Input size="sm" name="tenantName" value={name} onChange={setName} label="Name" placeholder="Acme" />
-            <Input size="sm" name="tenantSlug" value={slug} onChange={setSlug} label="Address" placeholder="acme" />
-            <Input
-              size="sm"
-              className="grow"
-              name="tenantOwner"
-              type="email"
-              value={ownerEmail}
-              onChange={setOwnerEmail}
-              label="Its owner’s email (optional)"
-              placeholder="owner@acme.com"
-            />
-            <Button size="sm" onClick={handleCreate} disabled={slug.trim() === '' || name.trim() === ''}>
-              Add tenant
-            </Button>
-          </div>
-          {problem && <Notice tone="danger">{problem}</Notice>}
+      {adding && <NewTenant contract={contract} environment={environment} onAdded={handleAdded} />}
+      {!(none && status === 'all') && (
+        <div className="px-5 py-3">
+          <FilterChips label="Showing" options={filters} value={status} onChange={handleStatus} />
         </div>
       )}
-      <div className="px-5 py-3">
-        <FilterChips label="Showing" options={STATUSES} value={status} onChange={handleStatus} />
-      </div>
       {isLoading && <div className="text-ui-fg-subtle px-5 py-4 text-sm">Loading…</div>}
       {none && status !== 'all' && <div className="text-ui-fg-subtle px-5 py-4 text-sm">None here.</div>}
       {none && status === 'all' && (

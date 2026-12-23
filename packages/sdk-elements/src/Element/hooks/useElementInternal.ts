@@ -42,14 +42,20 @@ type TwigValues = Record<string, unknown>;
  * props (one the instance left out), and the maintenance and the outage the server drew the page for (a message, an
  * end, providers it did not say). `{{ maintenance.message }}` was otherwise shown as written to every visitor a
  * maintenance with no message held, and in the copy a CDN keeps for when the server is gone.
+ *
+ * So is a page's tenant: a logo a tenant has not set drew an `<img src="{{ tenant.brand.logo }}">`. Being edited, the
+ * canvas may be drawn for none, and a template says there what it will read.
  */
 const SETTLED_GLOBAL_SOURCES: readonly ShapedGlobalSource[] = ['maintenance', 'unavailable'];
-const KEEP_EMPTY_TOKENS: KeepEmptyTokens = { settled: new Set([COMPONENT_PROPS_SOURCE, ...SETTLED_GLOBAL_SOURCES]) };
+const SETTLED_EDITING = [COMPONENT_PROPS_SOURCE, ...SETTLED_GLOBAL_SOURCES];
+const KEPT_EDITING: KeepEmptyTokens = { settled: new Set(SETTLED_EDITING) };
+const KEPT_ON_A_PAGE: KeepEmptyTokens = { settled: new Set([...SETTLED_EDITING, 'tenant']) };
 
 const interpolateAttributes = (
   attributes: Element['attributes'],
   templated: string[],
-  dataSource: Record<string, unknown>
+  dataSource: Record<string, unknown>,
+  previewMode: boolean
 ): Element['attributes'] => {
   const {
     queryParams = {},
@@ -74,7 +80,7 @@ const interpolateAttributes = (
   };
   const interpolated: Element['attributes'] = { ...attributes };
   for (const key of templated) {
-    interpolated[key] = processTwig(attributes[key] as string, data, KEEP_EMPTY_TOKENS);
+    interpolated[key] = processTwig(attributes[key] as string, data, previewMode ? KEPT_ON_A_PAGE : KEPT_EDITING);
   }
 
   return interpolated;
@@ -146,7 +152,8 @@ export const getProps = (
   element: Element,
   internalProps: InternalPropsSTG1,
   dataSource = {} as Record<string, unknown>,
-  state = {} as Record<string, unknown>
+  state = {} as Record<string, unknown>,
+  previewMode = false
 ) => {
   let style: Record<string, string> | undefined = undefined;
   let { attributes, definition } = element;
@@ -179,7 +186,7 @@ export const getProps = (
   // a value a binding put in place of a template is data.
   const templated = templatedKeysOf(authored, definition.type).filter(key => attributes[key] === authored[key]);
   if (templated.length > 0) {
-    attributes = interpolateAttributes(attributes, templated, dataSource);
+    attributes = interpolateAttributes(attributes, templated, dataSource, previewMode);
   }
 
   // State: most elements hold none, and a copy of their attributes for nothing was one more for each of them.
@@ -367,7 +374,13 @@ const useElementInternal = ({
    * own fields — the same keys of `internalProps`, read off it rather than off a copy made to add the setter.
    */
   const { internalPropsParsed, customProps } = useDrawnMemo(() => {
-    const parsed = getProps(element, internalProps, { ...dataSource, routeParams, queryParams, origin }, state);
+    const parsed = getProps(
+      element,
+      internalProps,
+      { ...dataSource, routeParams, queryParams, origin },
+      state,
+      previewMode
+    );
 
     return {
       // `getProps` hands back an object of its own: the setter joins it rather than copying it again.
@@ -383,7 +396,7 @@ const useElementInternal = ({
         'setElementState'
       ])
     };
-  }, [element, internalProps, dataSource, routeParams, queryParams, origin, state, setElementState]);
+  }, [element, internalProps, dataSource, routeParams, queryParams, origin, state, previewMode, setElementState]);
 
   return {
     internalProps: internalPropsParsed,

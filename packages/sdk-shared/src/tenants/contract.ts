@@ -183,6 +183,11 @@ export const textLengthOf = (field: TenantTextField): number => field.maxLength 
 const EXAMPLE =
   "`tenants: { brand: { primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true } } }`";
 
+const TENANT_ROLES = {
+  setting: 'settings.tenants.roles',
+  example: '`roles: { owner: ["tenantManage", "tenantBrand"], staff: ["bookingEdit"] }`'
+};
+
 const FIELD_TYPES = new Set(['color', 'image', 'text', 'font', 'phone', 'email', 'url', 'choice']);
 
 /** The types whose value may drive a token: a colour, a typeface, a picture as `url()`, an option's CSS. */
@@ -401,9 +406,9 @@ export const checkTenantsContract = (
   }
 
   if (value.roles !== undefined) {
-    const roles = checkVisitorRoles(value.roles);
+    const roles = checkVisitorRoles(value.roles, TENANT_ROLES);
     if (!roles.ok) {
-      return { ok: false, problem: roles.problem.replaceAll('settings.visitorRoles', 'settings.tenants.roles') };
+      return { ok: false, problem: roles.problem };
     }
   }
 

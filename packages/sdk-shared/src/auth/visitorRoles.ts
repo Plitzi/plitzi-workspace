@@ -21,16 +21,23 @@ export const visitorNameFrom = (words: string): string =>
     .slice(0, 64)
     .replace(/-+$/, '');
 
-const EXAMPLE = '`visitorRoles: { author: ["postPublish"], editor: ["postPublish", "postEdit"] }`';
+/** Where a map of roles is declared, and one written right there, for what is said of a wrong one. */
+type RolesPlace = { setting: string; example: string };
+
+const SPACE_ROLES: RolesPlace = {
+  setting: 'settings.visitorRoles',
+  example: '`visitorRoles: { author: ["postPublish"], editor: ["postPublish", "postEdit"] }`'
+};
 
 /** The roles as declared, or what is wrong with them — said so it can be fixed from the message alone. */
 export const checkVisitorRoles = (
-  value: unknown
+  value: unknown,
+  { setting, example }: RolesPlace = SPACE_ROLES
 ): { ok: true; roles: VisitorRoles } | { ok: false; problem: string } => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {
       ok: false,
-      problem: `\`settings.visitorRoles\` is ${JSON.stringify(value)}. Write each role with its permissions: ${EXAMPLE}.`
+      problem: `\`${setting}\` is ${JSON.stringify(value)}. Write each role with its permissions: ${example}.`
     };
   }
 
@@ -39,14 +46,14 @@ export const checkVisitorRoles = (
     if (!VISITOR_NAME.test(role)) {
       return {
         ok: false,
-        problem: `\`settings.visitorRoles\` has the role "${role}". A role is a name — a letter, then letters, digits, \`-\` or \`_\` — like "author".`
+        problem: `\`${setting}\` has the role "${role}". A role is a name — a letter, then letters, digits, \`-\` or \`_\` — like "author".`
       };
     }
 
     if (!Array.isArray(permissions) || permissions.length === 0) {
       return {
         ok: false,
-        problem: `\`settings.visitorRoles.${role}\` is ${JSON.stringify(permissions)}. A role is the permissions it gives, as a list of names: ${EXAMPLE}.`
+        problem: `\`${setting}.${role}\` is ${JSON.stringify(permissions)}. A role is the permissions it gives, as a list of names: ${example}.`
       };
     }
 
@@ -55,12 +62,12 @@ export const checkVisitorRoles = (
       if (typeof permission !== 'string' || !VISITOR_NAME.test(permission)) {
         return {
           ok: false,
-          problem: `\`settings.visitorRoles.${role}\` has ${JSON.stringify(permission)}, which is not a permission name. Name it the way an action's \`access: 'role'\` asks for it, like "postPublish".`
+          problem: `\`${setting}.${role}\` has ${JSON.stringify(permission)}, which is not a permission name. Name it the way an action's \`access: 'role'\` asks for it, like "postPublish".`
         };
       }
 
       if (seen.has(permission)) {
-        return { ok: false, problem: `\`settings.visitorRoles.${role}\` names "${permission}" twice.` };
+        return { ok: false, problem: `\`${setting}.${role}\` names "${permission}" twice.` };
       }
 
       seen.add(permission);

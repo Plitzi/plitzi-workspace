@@ -13,9 +13,9 @@ export const ENVIRONMENTS: { value: Environment; label: string }[] = [
 
 export type StatusFilter = TenantStatus | 'all';
 
-export const STATUSES: { value: StatusFilter; label: string; attention?: boolean }[] = [
+export const STATUSES: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'pending', label: 'Waiting for you', attention: true },
+  { value: 'pending', label: 'Waiting for you' },
   { value: 'active', label: 'Served' },
   { value: 'suspended', label: 'Suspended' },
   { value: 'rejected', label: 'Declined' }

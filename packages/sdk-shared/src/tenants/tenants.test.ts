@@ -68,6 +68,8 @@ describe('the contract', () => {
       })
     ).toContain('both drive the token "primary"');
     expect(problem({ brand: {}, roles: { owner: [] } })).toContain('settings.tenants.roles.owner');
+    // An example of `visitorRoles` there sent its reader to another setting.
+    expect(problem({ brand: {}, roles: { owner: { label: 'Owner' } } })).toContain('`roles: { owner: ["tenantManage"');
   });
 });
 

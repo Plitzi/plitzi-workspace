@@ -24,19 +24,21 @@ const select = (container: HTMLElement, name: string): HTMLSelectElement => {
   return found;
 };
 
+const answer = (tenants: { id: string }[]) =>
+  ({ data: { tenants, next: null }, isLoading: false, mutate: reread }) as unknown as ReturnType<typeof useGraphQL>;
+
+const serveOne = () => vi.mocked(useGraphQL).mockReturnValue(answer([{ id: 't1' }]));
+
 beforeEach(() => {
   vi.mocked(useGraphQL).mockReset();
-  vi.mocked(useGraphQL).mockReturnValue({
-    data: { tenants: [], next: null },
-    isLoading: false,
-    mutate: reread
-  } as unknown as ReturnType<typeof useGraphQL>);
+  vi.mocked(useGraphQL).mockReturnValue(answer([]));
   mutateNetwork.mockReset();
   mutateNetwork.mockResolvedValue({ success: true, result: {} });
 });
 
 describe('TenantList — one environment’s tenants at a time', () => {
   it('reads the draft’s first, and another environment’s or those waiting when asked', () => {
+    serveOne();
     const { container } = render(<TenantList contract={{ brand: {} }} />);
 
     expect(asked()).toEqual({ environment: 'main', limit: 50 });
@@ -62,15 +64,25 @@ describe('TenantList — one environment’s tenants at a time', () => {
       environment: 'staging',
       slug: 'acme',
       name: 'Acme',
-      ownerEmail: null
+      ownerEmail: null,
+      ownerRole: null
     });
   });
 
-  it('says when an environment has none yet, and when none is in the status asked', () => {
+  it('says when an environment has none yet, with nothing to narrow', () => {
     render(<TenantList contract={{ brand: {} }} />);
 
     expect(screen.getByText(/No tenants in this environment yet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Waiting for you' })).toBeNull();
+  });
+
+  it('says when none is in the status asked, the others a click away', () => {
+    serveOne();
+    render(<TenantList contract={{ brand: {} }} />);
+    vi.mocked(useGraphQL).mockReturnValue(answer([]));
     fireEvent.click(screen.getByRole('button', { name: 'Waiting for you' }));
+
     expect(screen.getByText('None here.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
   });
 });

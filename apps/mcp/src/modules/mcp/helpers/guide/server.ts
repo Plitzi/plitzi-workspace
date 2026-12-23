@@ -244,12 +244,13 @@ read of its own and no copy in \`state\`. \`data: null\` forgets a type; a topic
 A space may serve many tenants — salons on a booking product — each on the same pages with its own look, address,
 people and data. What each may change is the space's contract:
 \`patchSettings { tenants: { brand, plans?, secrets?, roles, signup } }\`. A \`brand\` field is \`{ type:
-"color"|"image"|"text"|"font"|"phone"|"email"|"url"|"choice", label, default?, token?, scale?, head?, pii?, feature? }\`
+"color"|"image"|"text"|"font"|"phone"|"email"|"url"|"choice", label, default? (a color's is required), token?, scale?, head?, pii?, feature? }\`
 — \`token: "brand"\` makes it \`--brand\` on the tenant's pages (declare the space's own \`brand\` variable too; an image
 is a \`url()\`, a choice its option's \`css\`: \`options: [{ value, label, css }]\`); \`pii: true\` keeps it sealed and
 hidden from visitors; \`feature\` holds it back to the \`plans\` (\`{ free: { label, features: [], default: true } }\`)
 that include it. \`secrets\` (\`{ stripeKey: { label, feature? } }\`) are a tenant's own keys, sealed, read only by a step
-with \`credential: "tenant"\`. \`roles\` are held in one tenant only.
+with \`credential: "tenant"\`. \`roles\` (\`{ owner: ["tenantManage", "tenantBrand"] }\`: a role, its permissions) are held in
+one tenant only. \`signup\`: true, or "review".
 Which tenants exist and how they are reached is the deployment's (Settings → Tenants), never a document's.
 
 - **Two sites, apart**: the space's own pages (\`upsertPage { tenant: "none" }\`) and a tenant's (\`"required"\`),

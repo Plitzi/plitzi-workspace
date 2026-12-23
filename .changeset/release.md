@@ -19,6 +19,8 @@
 
 ## SDK
 
+- **What a tenant has not set is empty on its pages**: `{{ tenant.brand.logo }}` in an image drew an address with the
+  braces in it. In the builder, with no tenant tried, a template still says what it will read.
 - **A link to a section of the page on screen lands at once**, however it says to scroll (smooth, centred): with view
   transitions on it waited a second for a transition nothing ended, with server data it asked for the page again, and
   under maintenance or in a widget it went nowhere.
@@ -117,6 +119,8 @@
 
 ## Agents (MCP guide, skills)
 
+- **The guide shows a tenant's roles and sign-up as they are written**, and a wrong role is answered with an example of
+  that setting, not of `visitorRoles`.
 - **`plitzi_search` finds an element by its name**, and a page by its own: the one of exactly that name first. It looked
   in labels, types and attributes only, so the name an element is written by found nothing.
 - **An agent reads the server tasks it needs** — `plitzi://actions/{env}/tasks/kv` a namespace's, `/kv.set` one — rather
@@ -197,6 +201,8 @@
 
 ## Builder
 
+- **A tenant is added with the roles your space has**: its owner was always invited as `owner`, and refused where the
+  space calls that role something else. The address is written from the name, and the filters come with the first tenant.
 - **A list with no rows on the canvas still shows the one they are all drawn from**, each text named by the field that
   fills it (`{title}`): a list the page server fills was an empty box in the builder, with nothing in it to pick or style.
 - **A new page starts as a copy of one you have**: _New page_ asks what to start from — a blank page, or a copy of any

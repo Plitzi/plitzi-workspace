@@ -175,4 +175,13 @@ describe('getProps (element resolution)', () => {
     expect(result.definition.styleSelectors.hover).toContain('hovered');
     expect(result.attributes.styleSelectors).toBeUndefined();
   });
+
+  it('prints nothing on a page for what its tenant has not set, and says while editing what will be read', () => {
+    const logo = makeElement(undefined, { src: '{{ tenant.brand.logo }}', alt: '{{ tenant.name }}' });
+    const dataSource = { tenant: { name: 'Luna', brand: {} } };
+
+    expect(getProps(logo, internal, dataSource, {}, true).attributes).toMatchObject({ src: '', alt: 'Luna' });
+    expect(getProps(logo, internal, {}, {}, true).attributes).toMatchObject({ src: '', alt: '' });
+    expect(getProps(logo, internal, {}, {}, false).attributes).toMatchObject({ src: '{{ tenant.brand.logo }}' });
+  });
 });
