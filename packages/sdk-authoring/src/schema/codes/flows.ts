@@ -13,6 +13,11 @@ export const FLOW_CODES = {
     means: 'a flow with no steps',
     fix: '`[onClick(), setState({ … })]`'
   },
+  'flow-shape': {
+    kind: 'refused',
+    means: '`flows` that is not a list of flows, each a list of steps',
+    fix: '`flows: [[onClick(), setState({ … })]]`'
+  },
   'flow-without-trigger': {
     kind: 'refused',
     means: 'a flow whose first step is not the event that runs it',
@@ -137,6 +142,17 @@ export const FLOW_CODES = {
     means:
       "a `when` rule with a template in its field or value — `value: '{{ list_genres.item.id }}'` — compared as that text, so it never holds",
     fix: "a path: `field: 'state.picks'`; another path as the value, `value: 'list_genres.item.id', isBinding: true`; an expression, a computed value"
+  },
+  'action-outcome-unread': {
+    kind: 'warned',
+    means:
+      'a flow that notifies or navigates after `runServerAction` whether or not it worked: a flow goes on after a step that failed',
+    fix: "`whenSucceeded('sent', …)` for what follows, and `whenFailed('sent', addNotification({ content: '{{ sent.error }}' }))`"
+  },
+  'template-step-unnamed': {
+    kind: 'refused',
+    means: "a step reading what an earlier one leaves without its name: `{{ values.email }}`, a form's submit",
+    fix: "the step's name first: `named('sent', onSubmit())`, then `{{ sent.values.email }}`"
   },
   'condition-field-unpublished': {
     kind: 'refused',

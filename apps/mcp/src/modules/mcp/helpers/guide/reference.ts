@@ -89,7 +89,7 @@ and go on with the tools you have meanwhile.
 - \`plitzi://actions/{env}\` — the **server actions this space has**: what starts each one, who may run it, and the
   input/output contract a caller is held to. \`/{ref}\` opens one flow in full. See \`plitzi://guide/actions\`.
 - \`plitzi://actions/{env}/tasks\` — the **server tasks this deployment can run**, each with its params: the steps an
-  action may be built from.
+  action may be built from. \`/kv\` answers one namespace's, \`/kv.set\` one task.
 - \`plitzi://issues/{env}\` — the builder's **Space check**, whole: what the space would render wrong (\`errors\` —
   publishing is refused while there is one — and \`warnings\`) and its \`suggestions\`, each with its \`fix\`. Read it
   before you start: a batch's answer says only what that batch brought.

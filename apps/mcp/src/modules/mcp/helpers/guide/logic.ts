@@ -68,7 +68,10 @@ you — never wire them by hand. Each step also has an \`enabled\` flag (see dis
 value, and one after a \`delay\` sees what changed meanwhile. To act on the value from BEFORE a write, put the reading
 step first. A step's \`when\` asks an earlier step only for what it publishes (\`plitzi://explain/<action>\` lists it):
 a run's \`<step>.status\` (\`runServerAction\` only), a sign-in's \`<step>.ok\` — any other key is refused
-(\`condition-field-unpublished\`). **A trigger fired again while its flow runs is ignored** (no double submit); set
+(\`condition-field-unpublished\`). What an earlier step leaves is read under its id: a submit's fields are
+\`{{ <trigger id>.values.email }}\`, never \`{{ values.email }}\`. **A flow goes on after a step that failed**: what says it
+worked, or moves on, runs \`when\` \`<step>.status\` is \`completed\`, beside one that says what went wrong.
+**A trigger fired again while its flow runs is ignored** (no double submit); set
 \`"whileRunning": "queue"\` on the trigger node for a stream of events that must each run in order (\`"parallel"\` runs
 them at once, \`"latest"\` stops the running flow — its server action or request too — for a search as you type).
 **Keyboard shortcuts** are a trigger every element has: \`onKey\` with param \`keys\` — \`"f"\`, \`"shift+f"\`,

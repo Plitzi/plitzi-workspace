@@ -484,7 +484,7 @@ const writeElement = (
       ...(spec.quiet === undefined ? {} : { quiet: [...spec.quiet] }),
       ...(spec.flag === undefined ? {} : { flag: flagGateOf(spec.flag, where) }),
       ...(bindings?.length ? { bindings: groupBindings(identity, bindings, sourceIndex, where, tree.globals) } : {}),
-      ...(spec.flows ? { interactions: authorFlows(spec.flows, id) } : {})
+      ...(spec.flows ? { interactions: authorFlows(spec.flows, id, author.options.vocabulary) } : {})
     }
   };
 

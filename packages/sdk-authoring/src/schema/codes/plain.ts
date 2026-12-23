@@ -339,6 +339,14 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'An interaction does nothing',
     text: 'It has no steps. Add one, or delete the interaction.'
   },
+  'action-outcome-unread': {
+    title: 'It says it worked, even when it did not',
+    text: 'After the server action, the next step always runs. Run it only if the action completed, and show a message if it failed.'
+  },
+  'template-step-unnamed': {
+    title: 'A step reads a value that is always empty',
+    text: 'The value comes from an earlier step. Choose it again from that step’s values.'
+  },
   'flow-without-trigger': {
     title: 'An interaction never starts',
     text: 'It does not say what starts it. Add a trigger, such as a click, as its first step.'

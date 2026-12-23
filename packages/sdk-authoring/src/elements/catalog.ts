@@ -150,6 +150,14 @@ export const typeTriggerDefinitions: Record<string, InteractionCallback> = Objec
   Object.values(declarations).flatMap(declaration => Object.entries(declaration.triggers ?? {}))
 );
 
+/** What each trigger hands the steps after it, by action name: a submit's `values`. */
+export const elementTriggerReads: Record<string, string[]> = Object.fromEntries(
+  Object.entries({ ...interactionBasicTriggers, ...typeTriggerDefinitions }).map(([name, { preview }]) => [
+    name,
+    Object.keys(preview ?? {})
+  ])
+);
+
 /** The callbacks only some types answer to, by action name — with their params, for whatever explains or checks one. */
 export const typeCallbackDefinitions: Record<string, InteractionCallback> = Object.fromEntries(
   Object.values(declarations).flatMap(declaration => Object.entries(declaration.callbacks ?? {}))

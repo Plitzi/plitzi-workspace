@@ -10,6 +10,7 @@ import {
   elementPartTypes,
   elementSlots,
   elementSourceTypes,
+  elementTriggerReads,
   elementTriggers,
   withPluginCatalogs
 } from './elements';
@@ -197,6 +198,7 @@ const STEP_VOCABULARY: StepVocabulary = {
   globalCallbacks: BUILTIN_GLOBAL_CALLBACKS,
   utilities: BUILTIN_UTILITIES,
   triggers: elementTriggers,
+  triggerReads: elementTriggerReads,
   callbacks: elementCallbacks,
   sharedCallbacks: BUILTIN_ELEMENT_CALLBACKS
 };

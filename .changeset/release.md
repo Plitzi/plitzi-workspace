@@ -83,6 +83,10 @@
 
 ## Authoring
 
+- **A step reading an earlier one without its name is refused** (`template-step-unnamed`): `{{ values.email }}` after a
+  submit is empty, so the form posted blanks. The refusal says the name to write: `{{ sent.values.email }}`.
+- **A flow that says it worked without asking is warned of** (`action-outcome-unread`): a flow goes on after a step that
+  failed, so a notice or a redirect after `runServerAction` told visitors "Booked" over a refused booking.
 - **A link's `href: '#plans'` is held to a section of its page**, as `hash` already was (`anchor-missing`,
   `anchor-invalid`): such a link went nowhere and nothing said so. A space with one says it in its problems and is not
   published until the section has that `anchor`; what a page draws out of sight (a plugin, raw markup, data) is never
@@ -105,6 +109,13 @@
 
 - **`plitzi_search` finds an element by its name**, and a page by its own: the one of exactly that name first. It looked
   in labels, types and attributes only, so the name an element is written by found nothing.
+- **An agent reads the server tasks it needs** — `plitzi://actions/{env}/tasks/kv` a namespace's, `/kv.set` one — rather
+  than all of them (30 KB), and `flows` of the wrong shape are refused with the right one, where the answer was
+  `steps is not iterable` (`flow-shape`).
+- **A warning an agent's batch brings is no longer called pre-existing**, nor said twice: every warning about a space's
+  structure — a form the browser would submit itself — read as somebody else's.
+- **A step written by hand need not name its module**: `{ type: 'globalCallback', action: 'addNotification' }` runs on
+  the one that registers it, as the step builders write it.
 - **`plitzi_apply`'s `look` shows the page the batch changes** (the first of several, a new one included) when no
   `pageRef` says which. It showed the home, whatever the batch wrote.
 - **An agent reads what its task needs, not everything at once.** The first read (`plitzi://primer/{env}`) names the

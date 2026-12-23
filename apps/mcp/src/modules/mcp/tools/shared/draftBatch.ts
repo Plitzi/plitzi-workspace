@@ -23,6 +23,17 @@ export type DraftResult =
       suggestions: string[];
     };
 
+/** A warning as its words alone: an op's names no page, since what it holds is on none until it is written. */
+const wordsOf = (line: string): string =>
+  line.replace(/^operations\[\d+\][^:]*: /, '').replaceAll(/ on page "[^"]*"/g, '');
+
+/** Whether what an op warned of (`operations[2].spec: …`) is said of the element it made too, with its code and its fix. */
+const saidAgain = (line: string, readings: readonly string[]): boolean => {
+  const words = wordsOf(line);
+
+  return readings.some(reading => wordsOf(reading).includes(words));
+};
+
 /**
  * A batch run on a copy of the space and read back — the one way every tool that takes operations handles them, so
  * a `dryRun` answers exactly what `plitzi_apply` would save, and `plitzi_render` holds a widget to the same rules.
@@ -58,7 +69,12 @@ export const draftBatch = (
   }
 
   const reading = lintDraft(draft, ops, prepared.space);
-  const warnings = [...notes, ...prepared.fixed, ...validation.warnings, ...reading.warnings];
+  const warnings = [
+    ...notes,
+    ...prepared.fixed,
+    ...validation.warnings.filter(line => !saidAgain(line, reading.warnings)),
+    ...reading.warnings
+  ];
   if (reading.errors.length > 0) {
     return { ok: false, errors: reading.errors, warnings };
   }

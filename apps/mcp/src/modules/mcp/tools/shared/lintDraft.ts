@@ -107,7 +107,11 @@ const readingOf = (space: Space) => {
   const structure = validateSchema(space.schema, { sourceTypes: elementSourceTypes });
   const meaning = lintSpace({ schema: space.schema, style: space.style }, catalogsOf(space));
 
-  return { structure, meaning, all: [...structure.errors, ...meaning.errors, ...meaning.warnings] };
+  return {
+    structure,
+    meaning,
+    all: [...structure.errors, ...structure.warnings, ...meaning.errors, ...meaning.warnings]
+  };
 };
 
 /**

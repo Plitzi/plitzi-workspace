@@ -28,12 +28,22 @@ import type { SpaceAuthor } from './author';
 import type { SourceIndex } from '../bindings';
 import type { ElementSpec, StepSpec } from '../types';
 
+/** Read of a space somebody may have written as JSON: a flow given as an object failed as `steps is not iterable`. */
+const isListOfLists = (flows: unknown): flows is unknown[][] => Array.isArray(flows) && flows.every(Array.isArray);
+
 /**
  * The flows' own shape, before they are written: a flow that has steps, and steps that are step specs. What the
  * steps MEAN — the module a callback runs on, the params it takes, the trigger that starts it — is read from the
  * written document by `lintSpace`, the gate every space goes through.
  */
 export const assertFlowShapes = (flows: StepSpec[][] | undefined, where: string): void => {
+  if (flows !== undefined && !isListOfLists(flows)) {
+    throw new AuthoringError(
+      'flow-shape',
+      `${where}: \`flows\` is a list of flows, and each flow a list of steps, the first saying WHEN it runs: \`flows: [[onClick(), setState({ … })]]\` — as JSON, \`[[{ "type": "trigger", "action": "onClick" }, { "type": "globalCallback", "action": "setState", "params": { … } }]]\`.`
+    );
+  }
+
   for (const steps of flows ?? []) {
     // An empty flow is written as nothing at all: the declaration would vanish from the document without a word.
     if (steps.length === 0) {

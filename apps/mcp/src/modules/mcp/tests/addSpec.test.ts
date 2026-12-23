@@ -43,6 +43,15 @@ const card: Operation = {
 };
 
 describe('an element written as authoring writes one', () => {
+  // JSON an agent guessed at — a flow as `{ on, steps }` — answered `steps is not iterable`.
+  it('says the shape of its flows when they are another', async () => {
+    const flows = [{ on: 'onSubmit', steps: [] }];
+    const operation: Operation = { type: 'addSpec', pageRef: 'home', spec: { type: 'form', id: 'booking', flows } };
+    const res = await apply({ operations: [operation] }, buildSpace(), capturing(buildSpace()).persisters);
+
+    expect(res.errors?.[0].message).toContain('"type": "trigger", "action": "onClick"');
+  });
+
   it('is added where it is asked, its children and its class with it', async () => {
     const cap = capturing(buildSpace());
     const result = await apply({ operations: [card] }, buildSpace(), cap.persisters);
@@ -127,6 +136,30 @@ describe('an element written as authoring writes one', () => {
     });
   });
 
+  // Told by the op and again by the reading of the whole draft, once with a page in it and once without.
+  it('says a warning once, with its code', async () => {
+    const booking = {
+      type: 'form',
+      id: 'booking',
+      flows: [
+        [
+          { type: 'trigger', action: 'onSubmit', id: 'sent' },
+          { type: 'globalCallback', action: 'runServerAction', id: 'saved', params: { actionId: 'book' } },
+          { type: 'globalCallback', action: 'addNotification', params: { content: 'Booked' } }
+        ]
+      ]
+    };
+    const result = await apply(
+      { operations: [{ type: 'addSpec', pageRef: 'home', spec: booking }] },
+      buildSpace(),
+      capturing(buildSpace()).persisters
+    );
+
+    const about = (words: string) => (result.warnings ?? []).filter(line => line.includes(words));
+    expect(about('managedByInteractions')).toEqual([expect.stringContaining('[FORM_SUBMIT_UNMANAGED]')]);
+    expect(about('whether or not')).toEqual([expect.stringContaining('[action-outcome-unread]')]);
+  });
+
   it('says what authoring warns of, with the batch', async () => {
     const cap = capturing(buildSpace());
     const result = await apply(
@@ -149,7 +182,7 @@ describe('an element written as authoring writes one', () => {
     );
 
     expect(result.applied).toBe(true);
-    expect(result.warnings?.some(warning => warning.startsWith('operations[0].spec:'))).toBe(true);
+    expect(result.warnings).toEqual([expect.stringMatching(/^\[[a-z-]+\].*"go"|^\[[a-z-]+\].*\(go\)/)]);
   });
 
   describe('in the place of an element (`replaces`)', () => {

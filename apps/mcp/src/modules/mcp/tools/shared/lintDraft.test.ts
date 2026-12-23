@@ -74,6 +74,38 @@ describe('lintDraft', () => {
     expect(error.hint).toMatch(/^Write instead: one it lists/);
   });
 
+  // Every warning of the structure read as "Pre-existing issue", on an element the batch had just made.
+  it('never says of a warning the batch brought that it was already there', () => {
+    const before = space();
+    const draft = drafted(before, next => {
+      const { label } = next.schema.flat;
+      label.definition.type = 'form';
+      label.attributes = {};
+      label.definition.interactions = {
+        sent: {
+          id: 'sent',
+          title: 'onSubmit',
+          type: 'trigger',
+          action: 'onSubmit',
+          params: {},
+          preview: {},
+          elementId: 'label',
+          beforeNode: '',
+          afterNode: '',
+          flowId: 'sent',
+          enabled: true
+        }
+      };
+    });
+
+    const unmanaged = lintDraft(draft, [patch('label')], before).warnings.filter(line => line.includes('managedBy'));
+    expect(unmanaged).toHaveLength(1);
+    expect(unmanaged[0]).toMatch(/^\[FORM_SUBMIT_UNMANAGED\]/);
+    expect(lintDraft(draft, [patch('label')], draft).warnings.join()).toContain(
+      'Pre-existing issue in element "label"'
+    );
+  });
+
   // The agent never takes it for its own change, and cannot save over it without fixing it.
   it('blocks what was already wrong in an element it touched, and says it was already there', () => {
     const broken = drafted(space(), next => {

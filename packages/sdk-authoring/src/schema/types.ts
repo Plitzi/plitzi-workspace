@@ -675,6 +675,8 @@ export interface StepVocabulary {
    * plugin's, whose triggers nobody here can know, and its flows are left alone.
    */
   triggers?: Record<string, readonly string[]>;
+  /** Trigger → what it hands the steps after it, read under its step's name (`{{ sent.values.email }}`). */
+  triggerReads?: Record<string, readonly string[]>;
   /** Element type → every element callback it answers to, the shared `setState`/`toggleState` included. */
   callbacks?: Record<string, readonly string[]>;
   /**

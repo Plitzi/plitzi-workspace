@@ -30,7 +30,8 @@ export const addSpecOp = z
       .record(z.string(), z.unknown())
       .describe(
         'An element as authoring writes one, as JSON (what `container({ … })` returns): `type`, `id`, `attributes`, ' +
-          '`class`, `css`, `bind`, `flows`, `visible`, `children`'
+          '`class`, `css`, `bind`, `visible`, `children`, `flows` — a list of flows, each a list of steps ' +
+          '`{ type, action, id?, params? }`, its trigger first'
       ),
     classes: z
       .record(z.string(), z.record(z.string(), z.unknown()))

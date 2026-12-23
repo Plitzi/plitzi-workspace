@@ -40,6 +40,14 @@ const summarize = (entry: ActionEntry) => {
 
 export const actionSummaries = (space: Space) => ({ actions: space.actions.map(summarize) });
 
+/** The tasks of one namespace (`kv`), or the one of that name (`kv.set`) — or, for neither, the namespaces there are. */
+const tasksOf = (space: Space, wanted: string) => {
+  const all = space.actionTasks ?? [];
+  const tasks = all.filter(({ name, namespace }) => name === wanted || namespace === wanted);
+
+  return tasks.length > 0 ? { tasks } : { tasks, namespaces: [...new Set(all.map(({ namespace }) => namespace))] };
+};
+
 /**
  * Action reads: the space's action listing and one document in full.
  *
@@ -59,6 +67,11 @@ export const readActionResource = (
   // Before the ref branch, so the vocabulary is never mistaken for an action called "tasks".
   if (uri === actionTasksUri(env)) {
     return envelope({ tasks: space.actionTasks ?? [] });
+  }
+
+  const wanted = afterPrefix(uri, `${actionTasksUri(env)}/`);
+  if (wanted !== undefined) {
+    return envelope(tasksOf(space, wanted));
   }
 
   const ref = afterPrefix(uri, actionUri(env, ''));

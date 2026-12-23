@@ -130,11 +130,13 @@ describe('the step vocabulary', () => {
     ).toThrow(/registered on "auth"/);
   });
 
-  /** No module at all is written into the document as `elementId: null`, which resolves to nothing. */
-  it('refuses a global callback with no module', () => {
-    expect(() =>
-      authoring.authorSpace(spaceWith([authoring.onClick(), { type: 'globalCallback', action: 'login' }]))
-    ).toThrow(/on no module/);
+  /** As JSON an agent sends says it: the step builders name the module, and no module at all resolves to nothing. */
+  it('runs a global callback that names no module on the one that registers it', () => {
+    const { schema } = authoring.authorSpace(
+      spaceWith([authoring.onClick(), { type: 'globalCallback', action: 'logout', id: 'left' }])
+    );
+
+    expect(schema.flat.go.definition.interactions?.left.elementId).toBe('auth');
   });
 
   it('refuses a utility given a module, which is resolved by action alone', () => {

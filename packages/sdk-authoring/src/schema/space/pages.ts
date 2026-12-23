@@ -449,7 +449,7 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
           selector: page.selector
         })
       },
-      ...(page.flows ? { interactions: authorFlows(page.flows, id) } : {}),
+      ...(page.flows ? { interactions: authorFlows(page.flows, id, author.options.vocabulary) } : {}),
       ...(page.flag === undefined ? {} : { flag: flagGateOf(page.flag, `Page "${page.name}"`) }),
       ...(page.quiet === undefined ? {} : { quiet: [...page.quiet] })
     }
@@ -564,7 +564,7 @@ export const addLayout = (author: SpaceAuthor, layout: LayoutSpec): void => {
       styleSelectors: { base: baseSelectorFor(author, path, layout.id, { type: 'layoutContainer', ...layout }) },
       initialState: { visibility: true },
       ...(bindings?.length ? { bindings: groupBindings(path, bindings, sourceIndex, where) } : {}),
-      ...(layout.flows ? { interactions: authorFlows(layout.flows, layout.id) } : {})
+      ...(layout.flows ? { interactions: authorFlows(layout.flows, layout.id, author.options.vocabulary) } : {})
     }
   };
 

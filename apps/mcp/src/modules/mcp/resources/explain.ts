@@ -40,7 +40,7 @@ export const nothingToExplain = (uri: string): string =>
 
 export const EXPLAIN_LISTS = `List what there is: ${Object.values(EXPLAIN_KINDS)
   .map(plural => `${PREFIX}${plural}`)
-  .join(', ')}.`;
+  .join(', ')}. A server action's task (\`kv.set\`) is in plitzi://actions/{env}/tasks/{name}.`;
 
 /** The same read through the router, hence `plitzi_read`: the primer sends an agent here for what a name takes. */
 export const readExplainResource = (uri: string): ResourceEnvelope<ExplainRead> | undefined => {

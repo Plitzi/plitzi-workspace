@@ -7,6 +7,7 @@ import { STEP_TYPES, paramIssue } from '../guard';
 import { didYouMean } from '../suggest';
 import { conditionRules, refuseUnknownOperator } from './conditions';
 import { stringsIn } from './context';
+import { checkStepsNamed, publishedBy, warnOutcomeUnread } from './flowScope';
 import { checkGlobalRead } from './globalReads';
 import { checkPageTarget } from './pages';
 import { checkTemplate } from './templates';
@@ -459,28 +460,6 @@ const conditionFields = (group: unknown): string[] => {
 const STEP_FIELD = /^([A-Za-z_][\w-]*)\.([^.[\]]+)/;
 
 /**
- * The keys a step puts in the flow scope, as its catalogue declares them — or nothing when it declares none: a plugin's
- * step, a callback this process does not know, or a global callback sent to a module other than the one that declares
- * it (`global-callback-module` already says so).
- */
-const publishedBy = (ctx: LintContext, step: ElementInteraction): readonly string[] | undefined => {
-  const vocabulary = ctx.catalogs.vocabulary;
-  if (step.type === 'globalCallback' && vocabulary && Object.hasOwn(vocabulary.globalCallbacks, step.action)) {
-    const declared = vocabulary.globalCallbacks[step.action];
-
-    return declared.source === step.elementId && declared.preview ? Object.keys(declared.preview) : undefined;
-  }
-
-  if (step.type === 'utility' && vocabulary && Object.hasOwn(vocabulary.utilities, step.action)) {
-    const { preview } = vocabulary.utilities[step.action];
-
-    return preview ? Object.keys(preview) : undefined;
-  }
-
-  return undefined;
-};
-
-/**
  * A condition asking a step of its own flow for a key that step never publishes. The field is never there, so the rule
  * never holds — and nothing says so: `whenSucceeded('signedIn', …)` after a sign-in never runs, and `whenFailed` always
  * does, whatever the answer was. `status` is a server action's alone; every other step is asked what it publishes.
@@ -735,6 +714,7 @@ export const lintFlows = (ctx: LintContext): void => {
 
       warnToggleInBranches(ctx, flow, where, host.id);
       warnStepsAfterLogin(ctx, flow, where, host.id);
+      warnOutcomeUnread(ctx, flow, where, host.id);
       const stepIds = new Set(flow.map(node => node.id));
       const steps = new Map(flow.map(node => [node.id, node]));
       for (const node of flow) {
@@ -765,6 +745,7 @@ export const lintFlows = (ctx: LintContext): void => {
         }
 
         checkStepTemplates(ctx, node, stepIds, where, host.id);
+        checkStepsNamed(ctx, node, flow, where, host.id);
         checkAction(ctx, node, where, host.id);
         if (node.type === 'callback') {
           checkCallbackTarget(ctx, node, where, host.id);

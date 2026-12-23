@@ -3,7 +3,7 @@ import { WHILE_RUNNING_MODES } from '@plitzi/sdk-shared/types';
 
 import { AuthoringError } from './codes';
 
-import type { StepSpec } from './types';
+import type { StepSpec, StepVocabulary } from './types';
 import type { Rule, RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { ElementInteraction, WhileRunning } from '@plitzi/sdk-shared';
 
@@ -27,10 +27,18 @@ const ruleOf = (rule: WhenRule): Rule => ('value' in rule ? rule : { ...rule, va
  *
  * A trigger fires on the element the flow is declared on, and an element callback with no target changes that same
  * element — in both cases the answer is the host, and writing it out is repetition that can be got wrong. A global
- * callback names its source module, which its builder fills in; a utility names nothing, and null is the answer.
+ * callback runs on the module that registered it: its builder fills it in, and one written by hand — JSON an agent
+ * sends — takes it from the vocabulary. A utility names nothing, and null is the answer.
  */
-const hostFor = (step: StepSpec, host?: string): string | null =>
-  step.type === 'trigger' || step.type === 'callback' ? (host ?? null) : null;
+const hostFor = (step: StepSpec, host?: string, vocabulary?: StepVocabulary): string | null => {
+  if (step.type === 'globalCallback') {
+    const known = vocabulary?.globalCallbacks ?? {};
+
+    return Object.hasOwn(known, step.action) ? known[step.action].source : null;
+  }
+
+  return step.type === 'trigger' || step.type === 'callback' ? (host ?? null) : null;
+};
 
 /**
  * What a step may be called, and that no two are called the same.
@@ -113,7 +121,8 @@ export const authorFlow = (
   host?: string,
   // Given by `authorFlows`, which names the steps of every flow on the element together: they all land in one
   // `interactions` record.
-  ids: string[] = stepIds(steps, new Map())
+  ids: string[] = stepIds(steps, new Map()),
+  vocabulary?: StepVocabulary
 ): Record<string, ElementInteraction> => {
   assertStepIds(ids, host ? `the flow on "${host}"` : 'this flow');
   const flowId = ids[0] ?? '';
@@ -126,7 +135,7 @@ export const authorFlow = (
       action: step.action,
       params: step.params ?? {},
       preview: step.preview ?? {},
-      elementId: step.on ?? hostFor(step, host),
+      elementId: step.on ?? hostFor(step, host, vocabulary),
       beforeNode: index === 0 ? '' : ids[index - 1],
       afterNode: index === steps.length - 1 ? '' : ids[index + 1],
       flowId,
@@ -231,11 +240,15 @@ export const whenFailed = (stepId: string, step: StepSpec): StepSpec =>
   when({ field: `${stepId}.status`, operator: '!=', value: 'completed' }, step);
 
 /** An element's flows — each a trigger and its steps — as the document's interactions, every node given its id. */
-export const authorFlows = (flows: StepSpec[][], host?: string): Record<string, ElementInteraction> => {
+export const authorFlows = (
+  flows: StepSpec[][],
+  host?: string,
+  vocabulary?: StepVocabulary
+): Record<string, ElementInteraction> => {
   const ids = flowStepIds(flows);
 
   return flows.reduce<Record<string, ElementInteraction>>((all, steps, index) => {
-    const flow = authorFlow(steps, host, ids[index]);
+    const flow = authorFlow(steps, host, ids[index], vocabulary);
     const taken = Object.keys(flow).find(id => Object.hasOwn(all, id));
     // One record for every flow of the element: a name two flows give their steps would keep the later step alone.
     if (taken !== undefined) {
