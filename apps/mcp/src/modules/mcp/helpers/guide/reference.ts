@@ -280,7 +280,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', id?, kind,
   parentId?, box?, place?, text?, placeholder?, src?, alt?, shape?, component?: { id, props }, classes?, look?,
   linkTo?, name?, anchor?, intents? }\` or a layer \`{ type: 'layer', id?, parentId?, name?, box?, place?, arrangement?, look?,
-  members?, anchor? }\` — \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height
+  members?, anchor? }\` — \`arrangement: { mode: free|column|row|grid, columns (a grid's), gap, padding, align: start|center|end|stretch }\`,
+  whole in an \`update\` · \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height
   take the height they come out at; \`id\` (yours to choose, unique on the page) lets what a layer holds name it as
   its \`parentId\` in the same write; \`members\` makes a layer of objects already there · \`update { pageId, id, version,
   box?, look?, fields?, arrangement?, anchor?, intents? }\` (\`null\` takes a look or a field away, or the anchor). One page

@@ -87,6 +87,8 @@
 
 ## Authoring
 
+- **A sketch's page converts as a page of the space should be**: its largest heading is its `h1`, a row or a grid that
+  does not fit a phone stacks there, the empty board under it is no padding, and no id is one the space already has.
 - **A page fed by a connector says when it reads what its provider does not publish** (`connector-answer-path`): a
   connector gives `records` — each `{ id, values }` — or `record`, never the service's own shape. Bound to that, the page
   was drawn empty and nothing said why.
@@ -119,6 +121,11 @@
 
 ## Agents (MCP guide, skills)
 
+- **`addSpec` keeps each element's own `css`**: only the classes it declared were saved, and every rule written on an
+  element was dropped with nothing said. A page an agent wrote that way was drawn unstyled; written again with
+  `replaces`, it is styled.
+- **`plitzi_sketch` answers the id of the sketch it makes**, and a new layer may say only how it places what it holds
+  (`arrangement: { mode: 'row', gap: 24 }`). The guide gives its shape.
 - **The guide shows a tenant's roles and sign-up as they are written**, and a wrong role is answered with an example of
   that setting, not of `visitorRoles`.
 - **`plitzi_search` finds an element by its name**, and a page by its own: the one of exactly that name first. It looked

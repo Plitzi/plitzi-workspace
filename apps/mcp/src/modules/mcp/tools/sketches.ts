@@ -68,6 +68,8 @@ const CONVERT_STEPS = (pageId: string): string =>
   '`layouts` for what `positioned` lists that should adapt; say the images to set, and each token of `tries` only ' +
   'if the person takes it.';
 
+const counted = (amount: number, one: string): string => `${String(amount)} ${one}${amount === 1 ? '' : 's'}`;
+
 const problemLines = (problems: readonly SketchIssue[]): string[] =>
   problems.map(problem => `${problem.nodeId ?? problem.pageId ?? 'sketch'}: ${describeSketchProblem(problem)}`);
 
@@ -103,7 +105,7 @@ export const sketchesTool = defineTool({
       return {
         sketches: sketches.map(
           sketch =>
-            `${sketch.id} "${sketch.title}" — ${String(sketch.pages)} pages, ${String(sketch.flows)} flows, by ${sketch.updatedBy.name || 'someone'}`
+            `${sketch.id} "${sketch.title}" — ${counted(sketch.pages, 'page')}, ${counted(sketch.flows, 'flow')}, by ${sketch.updatedBy.name || 'someone'}`
         ),
         usage: `${String(usage.sketches)} of ${usage.allowance.sketches === null ? 'any number of' : String(usage.allowance.sketches)} sketches`,
         note: APART
@@ -142,6 +144,7 @@ export const sketchesTool = defineTool({
         ...(convert.layouts ? { layouts: convert.layouts } : {}),
         spaceClasses: sketchSpaceClassesOf(ctx.space.style.platform),
         spaceVariables: ctx.space.style.variables,
+        takenIds: new Set(Object.keys(ctx.space.schema.flat)),
         linkTargets: sketchLinkTargetsOf(read.pages, new Set(ctx.space.schema.pages))
       });
 
@@ -238,8 +241,12 @@ export const sketchTool = defineTool({
     }
 
     switch (input.action) {
-      case 'create':
-        return answered(await ctx.sketches.create(input.title ?? 'Sketch', input.pages ?? ['Page 1']));
+      case 'create': {
+        const made = await ctx.sketches.create(input.title ?? 'Sketch', input.pages ?? ['Page 1']);
+
+        // Its id is what every write to it names, and the answer to `write` says it already: the agent sent it.
+        return made.done ? { sketchId: made.sketch.id, ...answered(made) } : answered(made);
+      }
       case 'write':
         if (!input.sketchId || !input.operations) {
           return { done: false, reason: 'write needs sketchId and operations: plitzi_sketches lists the sketches.' };
@@ -268,7 +275,7 @@ export const sketchTool = defineTool({
         return removed.done
           ? {
               done: true,
-              deleted: `${input.sketchId}: ${String(removed.pages)} pages, ${String(removed.pictures)} pictures`
+              deleted: `${input.sketchId}: ${counted(removed.pages, 'page')}, ${counted(removed.pictures, 'picture')}`
             }
           : { done: false, reason: removed.reason, problems: problemLines(removed.problems) };
       }

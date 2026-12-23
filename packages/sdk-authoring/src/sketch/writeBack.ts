@@ -193,6 +193,7 @@ export const sketchWriteBack = ({
         name: member.name ?? member.id,
         parts: ['structure', 'style', 'content', 'images', 'links'],
         layouts: { [page.id]: 'column' },
+        titled: true,
         ...convert
       });
       const spec = snippet.root.children?.at(0);

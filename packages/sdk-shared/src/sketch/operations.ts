@@ -90,6 +90,19 @@ const arrangement = z.discriminatedUnion('mode', [
     .strict()
 ]);
 
+/**
+ * A new layer's arrangement may leave out how it spaces what it holds: nothing between nor around it, each at its own size.
+ * One written over a layer's own (`update`) is whole: a field left out there would be reset in silence.
+ */
+const NEW_ARRANGEMENT_FIELDS = { gap: 0, padding: 0, align: 'start' };
+const newArrangement = z.preprocess(
+  value =>
+    typeof value === 'object' && value !== null && 'mode' in value && value.mode !== 'free'
+      ? { ...NEW_ARRANGEMENT_FIELDS, ...value }
+      : value,
+  arrangement
+);
+
 const picture = z
   .object({ id, width: size, height: size, preview: z.string().max(2000) })
   .strict()
@@ -158,7 +171,7 @@ const newLayer = z
     name: z.string().max(120).optional(),
     box: box.optional(),
     place: placement.optional(),
-    arrangement: arrangement.optional(),
+    arrangement: newArrangement.optional(),
     look: look.optional(),
     members: z.array(id).max(500).optional().describe('Layers and objects of the same parent moved into it'),
     anchor: anchor.optional(),

@@ -83,6 +83,25 @@ const adapter = () => ({
 });
 
 describe('the sketch tools', () => {
+  // Said by its pages alone, the next write asked for an id only a list of the space's sketches gave.
+  it('say the id of the sketch they make, which every write to it names', async () => {
+    const sketches = adapter();
+    sketches.create.mockResolvedValue({
+      done: true,
+      sketch,
+      pages: [page],
+      deletedPages: [],
+      answers: [],
+      problems: []
+    });
+
+    expect(await sketchTool.execute({ action: 'create', title: 'Ideas' }, context(sketches))).toMatchObject({
+      done: true,
+      sketchId: 's1',
+      pages: ['home "Home"']
+    });
+  });
+
   it('read a sketch’s page as lines, every id and version with it', async () => {
     const result = await sketchesTool.execute({ sketchId: 's1', pageId: 'home' }, context(adapter()));
 

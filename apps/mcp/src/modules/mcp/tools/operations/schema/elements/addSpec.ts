@@ -209,15 +209,17 @@ export const addSpec = (space: Space, env: Env, op: AddSpec): OpResult => {
     }
   }
 
-  // The classes the spec declared, written as an upsert of each: a class of the same name is replaced.
-  const declared = Object.keys(op.classes ?? {});
+  // Every rule authoring wrote for the tree: the classes it declared, and each element's own (its `css`, and what it
+  // lays over its classes). What it wears of the space's is not among them. One of the same name is replaced whole — a
+  // width it says nothing for any more keeps none of its old rules.
+  const written = new Set(MODES.flatMap(mode => Object.keys(authored.snippet.style.platform[mode])));
   for (const mode of MODES) {
     const rules = authored.snippet.style.platform[mode];
-    for (const name of declared) {
-      if (Object.hasOwn(rules, name)) {
-        space.style.platform[mode][name] = rules[name];
-      }
-    }
+    // Where it was, when it was: a shared class moved after the elements' own rules would win over them.
+    const kept = Object.entries(space.style.platform[mode]).filter(
+      ([name]) => !written.has(name) || Object.hasOwn(rules, name)
+    );
+    space.style.platform[mode] = { ...Object.fromEntries(kept), ...rules };
   }
 
   return {
@@ -225,6 +227,6 @@ export const addSpec = (space: Space, env: Env, op: AddSpec): OpResult => {
     created: Object.keys(fragment).length,
     ...(target.replaced.length > 0 ? { deleted: 1 } : {}),
     elementRefs: Object.keys(fragment),
-    staleResources: [pageUri(env, op.pageRef), ...(declared.length > 0 ? [defsUri(env)] : [])]
+    staleResources: [pageUri(env, op.pageRef), ...(written.size > 0 ? [defsUri(env)] : [])]
   };
 };

@@ -1,5 +1,13 @@
-import { childrenOf, isPaintValue, isSketchDraft, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
+import {
+  childrenOf,
+  descendantsOf,
+  isPaintValue,
+  isSketchDraft,
+  placeNodes,
+  sketchWordsCss
+} from '@plitzi/sdk-shared/sketch';
 
+import { pageTitleOf, phoneArrangement } from './adapting';
 import { sketchFieldLabelsOf } from './labels';
 import { onClick } from '../elements/steps';
 import { navigate } from '../interactions/steps';
@@ -63,6 +71,10 @@ export type SketchConvertOptions = {
   spaceVariables?: Partial<StyleVariables>;
   /** The space's page a linked sketch page became, by the sketch page's id: a link goes there, a button navigates. */
   linkTargets?: Readonly<Record<string, string>>;
+  /** The ids what it is written into already has: none of them is given again. */
+  takenIds?: ReadonlySet<string>;
+  /** What converts goes into a page that has its own title: no heading is made its `h1`. */
+  titled?: boolean;
 };
 
 /** What of a page a draft (a wireframe, hand-drawn) never converts: how it is drawn, never looks for the space. */
@@ -266,7 +278,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   const imagesToSet: string[] = [];
   const positioned: string[] = [];
   const droppedLinks: string[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>(options.takenIds);
   const tokens = new Set<string>();
   const fontTokens = sketchFontTokensOf(options.spaceVariables);
   // The words drawn above a field are its label, never an element beside it (`sketchFieldLabelsOf`).
@@ -352,7 +364,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
       case 'button':
         attributes.content = object.text ?? '';
         if (object.kind === 'heading') {
-          attributes.subType = 'h2';
+          attributes.subType = object.id === title ? 'h1' : 'h2';
         }
 
         break;
@@ -424,7 +436,14 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     const members = drawn.filter(member => !labelTexts.has(member.id));
     let children: ElementSpec[];
     if (typeof layout === 'object') {
-      Object.assign(css, sketchArrangementCss(layout.arranged));
+      Object.assign(
+        css,
+        sketchArrangementCss(layout.arranged),
+        phoneArrangement(
+          layout.arranged,
+          members.map(member => placed[member.id])
+        )
+      );
 
       children = members.map(member => nodeElement(member, sizeCss(member, placed[member.id])));
     } else if (layout === 'positioned') {
@@ -499,7 +518,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
 
     return {
       type: 'container',
-      id: holder.id === page.id ? unique(slug(options.name)) : (elements[holder.id] ?? unique(holder.id)),
+      id: holder.id === page.id ? unique(`${slug(options.name)}-content`) : (elements[holder.id] ?? unique(holder.id)),
       ...(holder.label ? { meta: { label: holder.label } } : {}),
       ...styled(lookClass ? [lookClass] : [], css),
       children
@@ -512,7 +531,8 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
 
   /**
    * Where what a free holder holds starts inside it, as drawn: its top, left and bottom inset kept at desktop width, a
-   * phone's own small margin there — so the page reads as drawn and does not keep a desktop's margins on a phone.
+   * phone's own small margin there — so the page reads as drawn and does not keep a desktop's margins on a phone. A
+   * page's own foot is no more than what it keeps between its sections: below them is the board it was drawn on.
    */
   const insetOf = (holder: { id: string; height: number }, boxes: readonly PlacedBox[]): CssInput[string] => {
     if (boxes.length === 0) {
@@ -522,7 +542,8 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     const origin = holder.id === page.id ? { x: 0, y: 0 } : placed[holder.id];
     const top = Math.max(0, Math.min(...boxes.map(box => box.y)) - origin.y);
     const left = Math.max(0, Math.min(...boxes.map(box => box.x)) - origin.x);
-    const bottom = Math.max(0, holder.height - (Math.max(...boxes.map(box => box.y + box.height)) - origin.y));
+    const foot = Math.max(0, holder.height - (Math.max(...boxes.map(box => box.y + box.height)) - origin.y));
+    const bottom = holder.id === page.id ? Math.min(foot, gapOf(boxes, 'y')) : foot;
 
     return { desktop: `${px(top)} 0 ${px(bottom)} ${px(left)}`, mobile: '16px' };
   };
@@ -573,6 +594,12 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
 
   const chosen = new Set(options.layers ?? []);
   const top = childrenOf(page, page.id).filter(node => written(node) && (chosen.size === 0 || chosen.has(node.id)));
+  const title = options.titled
+    ? undefined
+    : pageTitleOf(
+        top.flatMap(node => [node, ...descendantsOf(page, node.id)]),
+        placed
+      );
   const root = containerOf(
     { id: page.id, label: options.name, width: page.width, height: page.height, look: {} },
     top,

@@ -249,12 +249,10 @@ export const applyOperations = (space: Space, env: Env, ops: Operation[]): Mutat
         }
 
         break;
-      // Elements and the classes they declare: both stores.
+      // Elements, the classes they declare and the rules of their own: both stores.
       case 'addSpec':
         outcome.changedSchema = true;
-        if (Object.keys(op.classes ?? {}).length > 0) {
-          outcome.changedStyle = true;
-        }
+        outcome.changedStyle = true;
 
         break;
       default:

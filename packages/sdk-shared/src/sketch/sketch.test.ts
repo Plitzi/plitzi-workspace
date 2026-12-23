@@ -169,4 +169,17 @@ describe('operations read off a request', () => {
     });
     expect(readSketchOperations([])).toMatchObject({ ok: false });
   });
+
+  it('takes a new layer that says only how it places what it holds, and an arrangement written over whole', async () => {
+    const { readSketchOperations } = await import('.');
+    const read = (operation: object) => readSketchOperations([operation]);
+
+    expect(
+      read({ op: 'add', pageId: 'home', node: { type: 'layer', arrangement: { mode: 'column', gap: 16 } } })
+    ).toMatchObject({
+      ok: true,
+      operations: [{ node: { arrangement: { mode: 'column', gap: 16, padding: 0, align: 'start' } } }]
+    });
+    expect(read({ op: 'update', pageId: 'home', id: 'l', arrangement: { mode: 'column', gap: 16 } }).ok).toBe(false);
+  });
 });

@@ -5,6 +5,7 @@ import { sketchLinkTargetsOf, sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from
 import { sketchSpaceClassesOf } from './space';
 import { author, layer, object, page } from './tests/fixtures';
 
+import type { SketchConvertOptions } from './convert';
 import type { ElementSpec } from '../schema/types';
 import type { Style } from '@plitzi/sdk-shared';
 
@@ -89,8 +90,8 @@ describe('a sketch page made a snippet', () => {
       display: 'flex',
       'flex-direction': { desktop: 'row', mobile: 'column' },
       gap: '40px',
-      // Where the band was drawn, kept at desktop width; a phone's own margin.
-      padding: { desktop: '100px 0 600px 100px', mobile: '16px' }
+      // Where the band was drawn, kept at desktop width, less the board left empty under it; a phone's own margin.
+      padding: { desktop: '100px 0 0px 100px', mobile: '16px' }
     });
   });
 
@@ -126,6 +127,70 @@ describe('a sketch page made a snippet', () => {
     expect(snippet.root.css).toMatchObject({ display: 'flex', 'flex-direction': 'column' });
   });
 
+  // Three plans side by side were squeezed into a phone's width; an icon and its word are not a row to stack.
+  it('stacks on a phone an arranged row that does not fit there, and only that one', () => {
+    const wide = layer('plans', {
+      arrangement: { mode: 'row', gap: 24, padding: 0, align: 'stretch' },
+      box: { x: 0, y: 0, width: 700, height: 100, rotation: 0 }
+    });
+    const small = layer('note', {
+      arrangement: { mode: 'row', gap: 8, padding: 0, align: 'center' },
+      box: { x: 0, y: 200, width: 200, height: 40, rotation: 0 }
+    });
+    const sized = (id: string, parentId: string, width: number) =>
+      object(id, { parentId, box: { x: 0, y: 0, width, height: 40, rotation: 0 } });
+    const drawn = page([
+      wide,
+      sized('one', 'plans', 300),
+      sized('two', 'plans', 300),
+      small,
+      sized('dot', 'note', 24),
+      sized('word', 'note', 120)
+    ]);
+
+    const [plans, note] = childrenOf(sketchPageToSnippet(drawn, everything).snippet.root);
+
+    expect(plans.css).toMatchObject({ 'flex-direction': { desktop: 'row', mobile: 'column' } });
+    expect(note.css).toMatchObject({ 'flex-direction': 'row' });
+  });
+
+  it('titles the page by its largest heading, unless the page it goes into has a title', () => {
+    const headings = [
+      object('kicker', {
+        kind: 'heading',
+        text: 'Weddings',
+        look: { fontSize: 18 },
+        box: { x: 0, y: 0, width: 300, height: 30, rotation: 0 }
+      }),
+      object('hero', {
+        kind: 'heading',
+        text: 'Your day here',
+        look: { fontSize: 48 },
+        box: { x: 0, y: 40, width: 900, height: 60, rotation: 0 }
+      })
+    ];
+    const levels = (options: Partial<SketchConvertOptions>) =>
+      childrenOf(sketchPageToSnippet(page(headings), { ...everything, ...options }).snippet.root).map(
+        child => child.attributes?.subType
+      );
+
+    expect(levels({})).toEqual(['h2', 'h1']);
+    expect(levels({ titled: true })).toEqual(['h2', 'h2']);
+  });
+
+  // The page was made at the name its own root had, and what the space already held was refused whole.
+  it('gives no id the page nor the space may have already', () => {
+    const drawn = page([object('hero', { kind: 'heading', text: 'Hi' })]);
+    const { snippet, elements } = sketchPageToSnippet(drawn, {
+      ...everything,
+      name: 'Weddings',
+      takenIds: new Set(['hero'])
+    });
+
+    expect(snippet.root.id).toBe('weddings-content');
+    expect(elements.hero).toBe('hero-2');
+  });
+
   it('converts an arranged layer as it is', () => {
     const grid = layer('plans', { arrangement: { mode: 'grid', columns: 3, gap: 24, padding: 16, align: 'start' } });
     const drawn = page([grid, object('one', { parentId: 'plans' }), object('two', { parentId: 'plans' })]);
@@ -135,7 +200,7 @@ describe('a sketch page made a snippet', () => {
 
     expect(plans.css).toMatchObject({
       display: 'grid',
-      'grid-template-columns': 'repeat(3, minmax(0, 1fr))',
+      'grid-template-columns': { desktop: 'repeat(3, minmax(0, 1fr))', mobile: 'repeat(1, minmax(0, 1fr))' },
       gap: '24px'
     });
     expect(childrenOf(plans)).toHaveLength(2);

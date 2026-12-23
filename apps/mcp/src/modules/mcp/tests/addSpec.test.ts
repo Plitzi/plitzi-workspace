@@ -66,6 +66,48 @@ describe('an element written as authoring writes one', () => {
     expect(cap.saved().style.platform.desktop['promo-card']).toBeDefined();
   });
 
+  // Only the classes were kept: every rule in `css` was dropped with nothing said, and the page was drawn unstyled.
+  it('keeps each element’s own rules — its css, and what it lays over its classes — at every width', async () => {
+    const styled = (css: Record<string, unknown>): Operation => ({
+      type: 'addSpec',
+      pageRef: 'home',
+      ...(css.first ? {} : { replaces: 'band' }),
+      spec: {
+        type: 'container',
+        id: 'band',
+        css: css.first ?? css,
+        children: [{ type: 'text', id: 'band-word', attributes: { content: 'Hi' }, class: ['loud', { color: 'red' }] }]
+      },
+      classes: { loud: { fontWeight: 700 } }
+    });
+    const rulesOf = (space: ReturnType<typeof buildSpace>, mode: 'desktop' | 'mobile') => {
+      const worn = space.schema.flat.band.definition.styleSelectors.base;
+
+      return Object.entries(space.style.platform[mode]).find(([name]) => name === worn)?.[1].attributes.base.default;
+    };
+
+    const cap = capturing(buildSpace());
+    const first = styled({ first: { display: 'flex', width: { desktop: '50%', mobile: '100%' } } });
+    await apply({ operations: [first] }, buildSpace(), cap.persisters);
+    expect(rulesOf(cap.saved(), 'desktop')).toEqual({ display: 'flex', width: '50%' });
+    expect(rulesOf(cap.saved(), 'mobile')).toEqual({ width: '100%' });
+    expect(cap.saved().style.platform.desktop['band-word--own'].attributes.base.default).toEqual({ color: 'red' });
+
+    // Written again with no word for a phone, it keeps none of what it said for one.
+    const again = capturing(cap.saved());
+    await apply({ operations: [styled({ display: 'grid' })] }, cap.saved(), again.persisters);
+    expect(rulesOf(again.saved(), 'desktop')).toEqual({ display: 'grid' });
+    expect(rulesOf(again.saved(), 'mobile')).toBeUndefined();
+  });
+
+  it('saves the rules of a tree that declares no class', async () => {
+    const cap = capturing(buildSpace());
+    const spec = { type: 'container', id: 'band', css: { display: 'grid' } };
+    await apply({ operations: [{ type: 'addSpec', pageRef: 'home', spec }] }, buildSpace(), cap.persisters);
+
+    expect(cap.saved().style.cache).toContain('display:grid');
+  });
+
   it('wears a class the space declares as it is, without declaring it again', async () => {
     const space = buildSpace();
     const withCard = capturing(space);
