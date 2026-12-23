@@ -8,6 +8,22 @@ import { closest } from '@plitzi/sdk-authoring';
  * Refused instead, with the field meant and where every field is listed.
  */
 
+/** Words written for a field of another name, too far from it to be read as a typo — tried in order. */
+const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
+  name: ['label', 'ref'],
+  title: ['label'],
+  id: ['ref'],
+  page: ['pageRef', 'ref'],
+  element: ['ref'],
+  parent: ['parentRef'],
+  attributes: ['props'],
+  bindings: ['bind']
+};
+
+const meantBy = (key: string, fields: readonly string[]): string | undefined =>
+  (Object.hasOwn(OTHER_WORDS, key) ? OTHER_WORDS[key] : []).find(field => fields.includes(field)) ??
+  closest(key, fields);
+
 /** What a field `owner` does not have is answered with: the nearest one it does, and where every one is listed. */
 const unknownFields = (
   owner: string,
@@ -16,7 +32,7 @@ const unknownFields = (
   listed: string
 ): string => {
   const named = written.map(key => {
-    const nearest = closest(key, fields);
+    const nearest = meantBy(key, fields);
 
     return nearest ? `"${key}" (did you mean "${nearest}"?)` : `"${key}"`;
   });

@@ -119,10 +119,10 @@ export class SpaceAuthor {
   readonly ownSelectors = new Set<string>();
 
   /** Every element in this space that publishes a data source, by id, and the name it publishes it under. */
-  readonly sources: SourceIndex = new Map();
+  readonly sources: SourceIndex;
 
   /** The pages' tree — layouts included — which is where everything not inside a component is written. */
-  readonly pagesTree: AuthorTree = { map: this.flatMap, sources: this.sources, globals: GLOBAL_SOURCES };
+  readonly pagesTree: AuthorTree;
 
   /** Each component's tree, by component id. */
   readonly componentTrees = new Map<string, AuthorTree>();
@@ -142,10 +142,28 @@ export class SpaceAuthor {
   constructor(
     readonly spec: SpaceSpec,
     readonly options: AuthorSpaceOptions = {}
-  ) {}
+  ) {
+    this.sources = new Map(Object.entries(options.declaredSources ?? {}));
+    this.pagesTree = { map: this.flatMap, sources: this.sources, globals: GLOBAL_SOURCES };
+  }
 
   author(): AuthoredSpace {
     const { schema, style } = this.write();
+    if (this.options.readInPlace) {
+      if (this.refusals.length > 0) {
+        throw new SpaceRefusedError(this.spec.permanentUrl, this.refusals, { linted: false });
+      }
+
+      markConditionalByChildren(this, schema);
+
+      return {
+        schema,
+        style,
+        handles: buildHandles(this.handles, this.layoutHandles),
+        warnings: this.specWarnings,
+        suggestions: []
+      };
+    }
 
     // The gate, and the same one anybody else's documents go through. An authored space that cannot pass it is a
     // bug in the declaration, and finding out at seed time beats finding out at render time.

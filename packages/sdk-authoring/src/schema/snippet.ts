@@ -290,6 +290,10 @@ export const authorSnippet = (spec: SnippetSpec, options: AuthorSpaceOptions = {
     style
   };
 
+  if (options.readInPlace) {
+    return { snippet, warnings };
+  }
+
   // The space it was authored as and the fragment that ships are two readings of the same document, so a structural
   // warning is raised by both; the step warnings only the space pass can produce.
   // A class the space it goes into declares is carried by that space, never by the snippet.

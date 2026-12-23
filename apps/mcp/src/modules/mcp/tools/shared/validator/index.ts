@@ -36,7 +36,7 @@ import {
   routeParamNames
 } from '../../../helpers';
 import { MAX_OPS } from '../../operations';
-import { authorSpec, declaredClassesOf } from '../../operations/schema/elements/addSpec';
+import { authorSpec } from '../../operations/schema/elements/addSpec';
 
 import type { TypeMeta, ValidationCtx, ValidationMode } from './context';
 import type { Space } from '../../../helpers';
@@ -331,7 +331,7 @@ export const validateOperations = (
       }
       case 'addSpec': {
         // Authored once here too, so what authoring warns of reaches the agent with the batch's answer.
-        const authoring = authorSpec(op, declaredClassesOf({ style: ctx.style }));
+        const authoring = authorSpec(op, { schema: space.schema, style: ctx.style });
         if ('authored' in authoring) {
           for (const warning of authoring.authored.warnings) {
             warnOnce(ctx, `${base}.spec: ${warning.message}`);

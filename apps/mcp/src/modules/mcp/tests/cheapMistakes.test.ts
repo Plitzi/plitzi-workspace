@@ -39,6 +39,12 @@ describe('a mistake costs one line', () => {
 
 // A value of the wrong kind was answered "Invalid input": the agent had to guess what to write instead.
 describe('a value of the wrong kind says what to write', () => {
+  it('names the field meant by a word of another name', () => {
+    const page = { type: 'upsertPage', ref: 'bar', name: 'Bar', slug: 'bar' };
+
+    expect(refusal([page])).toContain('upsertPage has no field "name" (did you mean "label"?)');
+  });
+
   it('answers a number for a style variable with the shapes it takes', () => {
     expect(refusal([{ type: 'upsertStyleVariable', category: 'spacing', name: 'gap', value: 8 }])).toBe(
       'A style variable is a CSS value as text ("8px", never 8), or { default, light?, dark? }, each side text at operations.0.value'

@@ -63,6 +63,10 @@ export const resolveControls = (author: SpaceAuthor): void => {
         continue;
       }
 
+      if (author.options.readInPlace) {
+        continue;
+      }
+
       throw new AuthoringError(
         'controls-unknown',
         `Button "${element.id}" controls "${controls}", which is no element of the space${didYouMean(controls, Object.keys(flat)) || '.'} Name the element it shows and hides by its id: \`controls: 'faq-answer'\`.`

@@ -119,8 +119,17 @@
 {{ input.name }}' }`, each value that is one token with its type and none able to break the JSON. An action read back
   into code (`plitzi create --from`) comes out that way when it means exactly the same, and as its template when not.
 
+- **`authorSnippet` for a space already there**: `readInPlace` leaves what the snippet names to the reading of the space
+  it goes into, and `declaredSources` are that space's elements its bindings may name.
+
 ## Agents (MCP guide, skills)
 
+- **`addSpec` writes what leans on the space**: its tree was read apart from it, so a `channel` of a topic the space
+  declares, an element behind one of its flags, a binding to data it is put inside of and a step run against an element
+  already there were all refused as unknown. They are held to the space with the tree in it, and refused only when it
+  has none.
+- **The guide and the skill say who a channel counts**: only pages that announce themselves (`presence`) are `members`.
+- **An operation given a field by another name is told which one it has**: `name` on a page is its `label`.
 - **`addSpec` keeps each element's own `css`**: only the classes it declared were saved, and every rule written on an
   element was dropped with nothing said. A page an agent wrote that way was drawn unstyled; written again with
   `replaces`, it is styled.

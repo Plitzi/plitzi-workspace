@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { authorSnippet } from '@plitzi/sdk-authoring';
+import { authorSnippet, elementSourceTypes } from '@plitzi/sdk-authoring';
 import { descendants, documentIds, FlatMap } from '@plitzi/sdk-schema';
 
 import { empty, fail, findRootByRef, indexAddElement, indexRemoveElements, resolveRef } from '../../../../helpers';
@@ -48,7 +48,7 @@ const AUTHORING_HINT =
   'Write it as the authoring skill does (its CHEATSHEET); plitzi_describe_operation { type: "addSpec" } gives the fields';
 
 /** The classes a space declares, by name: what a tree put into it may wear without declaring them again. */
-export const declaredClassesOf = (space: Pick<Space, 'style'>): string[] => [
+const declaredClassesOf = (space: Pick<Space, 'style'>): string[] => [
   ...new Set(
     Object.values(space.style.platform).flatMap(items =>
       Object.values(items)
@@ -58,6 +58,14 @@ export const declaredClassesOf = (space: Pick<Space, 'style'>): string[] => [
   )
 ];
 
+/** The elements of a space that publish data, by id, with the source each publishes under: what a binding may name. */
+const declaredSourcesOf = (space: Pick<Space, 'schema'>): Record<string, string> =>
+  Object.fromEntries(
+    Object.values(space.schema.flat).flatMap(({ id, definition: { type } }) =>
+      Object.hasOwn(elementSourceTypes, type) ? [[id, elementSourceTypes[type]]] : []
+    )
+  );
+
 /**
  * The spec authored as a snippet: authoring reads every field it is handed and refuses what it cannot, in its words —
  * the shapes are its own, checked there, never here. A key of its own per call: an element the spec does not name is
@@ -65,8 +73,8 @@ export const declaredClassesOf = (space: Pick<Space, 'style'>): string[] => [
  */
 export const authorSpec = (
   op: Pick<AddSpec, 'spec' | 'classes'>,
-  /** The classes the space declares: named by the tree as they are, never written again. */
-  declaredClasses: readonly string[] = []
+  /** The space it goes into: its classes are worn as they are, never written again, and its data may be read. */
+  space: Pick<Space, 'schema' | 'style'>
 ): { authored: ReturnType<typeof authorSnippet> } | { error: string } => {
   try {
     const spec: SnippetSpec = {
@@ -78,7 +86,15 @@ export const authorSpec = (
       ...(op.classes ? { classes: op.classes } : {})
     };
 
-    return { authored: authorSnippet(spec, { declaredClasses }) };
+    // What it names — a flag, a channel, the data around it, an element a step runs against — is the space's to answer:
+    // the batch's own reading of the draft holds every element made to that (`lintDraft`).
+    return {
+      authored: authorSnippet(spec, {
+        declaredClasses: declaredClassesOf(space),
+        declaredSources: declaredSourcesOf(space),
+        readInPlace: true
+      })
+    };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -161,7 +177,7 @@ export const addSpec = (space: Space, env: Env, op: AddSpec): OpResult => {
     return target.error;
   }
 
-  const authoring = authorSpec(op, declaredClassesOf(space));
+  const authoring = authorSpec(op, space);
   if ('error' in authoring) {
     return fail('bad-value', 'spec', authoring.error, AUTHORING_HINT);
   }

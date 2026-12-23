@@ -758,6 +758,17 @@ export interface AuthorSpaceOptions {
    */
   declaredPages?: readonly string[];
   /**
+   * What is authored is a part of a space, which is read whole with it in place: held here to what it is written with —
+   * its fields, its attributes, its CSS — and nothing it names is refused or warned of. A flag, a channel, a provider
+   * around it, an element a step runs against are the space's, and only that reading knows them.
+   */
+  readInPlace?: boolean;
+  /**
+   * The elements of that space that publish data, each id with the source it publishes under (`{ room: 'channel' }`): a
+   * binding of what is authored may name them, as it names its own.
+   */
+  declaredSources?: Readonly<Record<string, string>>;
+  /**
    * The step vocabulary to hold this space's flows to. Left out, flows are written as declared and only their
    * structure is checked.
    */

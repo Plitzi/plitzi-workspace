@@ -156,8 +156,46 @@ describe('an element written as authoring writes one', () => {
       cap.persisters
     );
 
-    expect(result).toMatchObject({ applied: false, errors: [{ code: 'bad-value', path: 'operations[0].spec' }] });
+    expect(result).toMatchObject({ applied: false, errors: [{ code: 'bad-value', path: 'element "bad"' }] });
     expect(result.errors?.[0]?.message).toMatch(/holds none/);
+  });
+
+  // Read apart from the space, a tree could name nothing of it: no flag, no channel, no data around it, no element there.
+  it('may lean on what the space declares and holds, and is refused what it does not', async () => {
+    const space = buildSpace();
+    space.schema.flags = { promo: { value: true, rules: [] } };
+    space.schema.settings.channels = { bar: { access: { mode: 'public' } } };
+    const room = (flag: string, topic: string): Operation => ({
+      type: 'addSpec',
+      pageRef: 'home',
+      spec: { type: 'channel', id: 'room', flag, attributes: { topic } }
+    });
+    const said: Operation = {
+      type: 'addSpec',
+      pageRef: 'home',
+      parentRef: 'room',
+      spec: {
+        type: 'button',
+        id: 'say',
+        attributes: { content: 'Say' },
+        bind: [{ to: 'disabled', source: 'channel_room.connected', transformers: [] }],
+        flows: [
+          [
+            { type: 'trigger', action: 'onClick', params: {} },
+            { type: 'callback', action: 'publish', on: 'room', params: { type: 'hi', data: {} } }
+          ]
+        ]
+      }
+    };
+    const run = (operations: Operation[]) => apply({ operations }, space, capturing(space).persisters);
+
+    const fine = await run([room('promo', 'bar'), said]);
+    expect(fine.applied, JSON.stringify(fine.errors)).toBe(true);
+
+    const messages = async (operations: Operation[]) =>
+      (await run(operations)).errors?.map(error => error.message).join('\n');
+    expect(await messages([room('nope', 'bar')])).toContain('[flag-undeclared]');
+    expect(await messages([room('promo', 'kitchen')])).toContain('[channel-topic]');
   });
 
   it('refuses a name the space already has, naming it', async () => {

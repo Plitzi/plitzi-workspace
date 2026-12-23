@@ -380,4 +380,26 @@ describe('a snippet, dropped into a space', () => {
       authorSnippet({ name: 'Go', description: '', root }, { declaredPages: ['home', 'pricing'] })
     ).not.toThrow();
   });
+
+  it('leaves what it names to the space it is read in, and binds to what that space publishes', () => {
+    const root: ElementSpec = {
+      type: 'channel',
+      id: 'room',
+      flag: 'live',
+      attributes: { topic: 'kitchen' },
+      children: [text('', { id: 'who', bind: { content: 'orders.data' } })]
+    };
+    const spec: SnippetSpec = { name: 'Room', description: '', root };
+    const declared = { sourceTypes: elementSourceTypes, declaredSources: { orders: 'apiContainer' } };
+
+    expect(() => authorSnippet(spec, declared)).toThrow('was not written');
+    expect(() => authorSnippet(spec, { sourceTypes: elementSourceTypes, readInPlace: true })).toThrow(
+      'binding-source-unknown'
+    );
+
+    const { snippet } = authorSnippet(spec, { ...declared, readInPlace: true });
+    expect(snippet.schema.flat.who.definition.bindings?.attributes).toMatchObject([
+      { to: 'content', source: 'apiContainer_orders.data' }
+    ]);
+  });
 });
