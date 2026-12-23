@@ -26,6 +26,7 @@ const SpaceVersionChangesQuery = /* GraphQL */ `
       styles
       fonts
       settings
+      variables
       plugins {
         added
         removed
@@ -33,6 +34,7 @@ const SpaceVersionChangesQuery = /* GraphQL */ `
       }
       actions
       connectors
+      data
       functions
       runtime
       total

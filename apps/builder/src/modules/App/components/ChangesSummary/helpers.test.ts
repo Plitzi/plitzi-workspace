@@ -11,9 +11,11 @@ const none: SpaceVersionChanges = {
   styles: false,
   fonts: false,
   settings: false,
+  variables: false,
   plugins: { added: [], removed: [], changed: [] },
   actions: 0,
   connectors: 0,
+  data: false,
   functions: false,
   runtime: false,
   total: 0

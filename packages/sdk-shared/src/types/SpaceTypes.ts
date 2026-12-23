@@ -591,9 +591,11 @@ export type SpaceVersionChanges = {
   styles: boolean;
   fonts: boolean;
   settings: boolean;
+  variables: boolean;
   plugins: { added: string[]; removed: string[]; changed: string[] };
   actions: number;
   connectors: number;
+  data: boolean;
   functions: boolean;
   runtime: boolean;
   /** How many of these differ: 0 is the same version twice. */

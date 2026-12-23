@@ -260,6 +260,8 @@
   asked again is asked of the same people.
 - **People & roles speaks to people**: a role and its permission are written from your own words (`Socio VIP` is
   `Socio-VIP`), and it says so when nobody can sign in to the site yet, which leaves a role with nothing to do.
+- **What changed since a version is all said**: the space's settings, its variables and its data count as changes of the
+  draft — a new way to sign in read “Nothing changes”.
 - **The inbox closes as every menu of the header does**: with Escape, or a press anywhere else, the canvas included.
 - **A branch is named in your own words**: `Spring menu` is written `spring-menu` for you, where it was refused.
 - **A list of the Style panel shows the value the property holds** when it is none of its own: a font given by a token read

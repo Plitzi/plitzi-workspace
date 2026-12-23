@@ -21,11 +21,13 @@ export const changeLines = (changes: SpaceVersionChanges): { summary: string; de
     changes.styles ? 'styles' : '',
     changes.fonts ? 'fonts' : '',
     changes.settings ? 'settings' : '',
+    changes.variables ? 'variables' : '',
     plugins.added.length + plugins.removed.length + plugins.changed.length > 0
       ? plural(plugins.added.length + plugins.removed.length + plugins.changed.length, 'plugin')
       : '',
     changes.actions > 0 ? plural(changes.actions, 'action') : '',
     changes.connectors > 0 ? plural(changes.connectors, 'connector') : '',
+    changes.data ? 'data' : '',
     changes.functions ? 'functions' : '',
     changes.runtime ? 'runtime' : ''
   ].filter(Boolean);
