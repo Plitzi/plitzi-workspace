@@ -80,7 +80,9 @@ const BuilderProvider = ({
     [eventBridge, onHandler]
   );
 
-  const designs = useSpaceAccess().may('spaceUpdate');
+  const { may } = useSpaceAccess();
+  const designs = may('spaceUpdate');
+  const readOnly = !designs && !may('spaceContent');
 
   const builderElementPermissions = useCallback(
     (element: Element, path?: string, defaultValue: boolean = true) => {
@@ -500,6 +502,7 @@ const BuilderProvider = ({
       baseElementIdOriginal: baseElementIdProp,
       builderSetBaseContext,
       builderElementPermissions,
+      readOnly,
       builderHandler,
       updateElement,
       elementAsSnippet,
@@ -516,6 +519,7 @@ const BuilderProvider = ({
       baseElementIdProp,
       builderSetBaseContext,
       builderElementPermissions,
+      readOnly,
       builderHandler,
       updateElement,
       elementAsSnippet,

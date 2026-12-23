@@ -25,6 +25,8 @@ export type BuilderContextValue = {
     (element: Element, path?: undefined, defaultValue?: boolean): PluginBuilder;
     (element: Element, path?: string, defaultValue?: boolean): boolean | PluginBuilder;
   };
+  /** The person may write nothing here — their role, or a review holding the branch: words are drawn, never typed over. */
+  readOnly: boolean;
   builderHandler: (event: EventBridgeEvent, ...data: unknown[]) => void;
   updateElement: (
     elementId: string,

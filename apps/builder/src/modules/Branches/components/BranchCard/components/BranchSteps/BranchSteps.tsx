@@ -43,7 +43,7 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
                 'fa-solid fa-circle-dot': state === 'current',
                 'fa-solid fa-rotate-left': state === 'asked',
                 'fa-solid fa-xmark': state === 'rejected',
-                'fa-regular fa-circle @max-[280px]/steps:hidden': state === 'todo'
+                'fa-regular fa-circle @max-[320px]/steps:hidden': state === 'todo'
               })}
               aria-hidden
             />

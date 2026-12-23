@@ -253,6 +253,14 @@
 - **What you have just done stays on the canvas while somebody else's change arrives**: an agent's edit could take the
   last words you typed off your screen, though they were saved.
 - **Save version offers the environment of the last version**, rather than Development whatever the space had.
+- **What you may not change is not typed over**: on a branch under review, or with a role that only reads, a text opened
+  for typing and each word came back refused. It is only read there. A change the server refuses leaves the undo history
+  too, and the notice is the reason alone, not the name of the call that failed.
+- **The inbox closes as every menu of the header does**: with Escape, or a press anywhere else, the canvas included.
+- **A branch is named in your own words**: `Spring menu` is written `spring-menu` for you, where it was refused.
+- **A list of the Style panel shows the value the property holds** when it is none of its own: a font given by a token read
+  “Arial”, the first of the list, on every page of a template. It names the token and the family it gives, and Weight
+  offers that family's.
 - **The branch and the environment stay in the address** from page to page: a reload or Back opened the draft, and
   edits meant for a branch were made there. Back between two pages no longer reads the space again.
 - **A second space opened without a reload shows its own documents**, not the first's.

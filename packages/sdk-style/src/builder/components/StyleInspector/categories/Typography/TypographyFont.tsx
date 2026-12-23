@@ -1,10 +1,12 @@
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 
 import { fontFamilyStack, primaryFamily } from '@plitzi/sdk-shared/style';
 
 import useSpaceFonts from '../../../../hooks/useSpaceFonts';
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
+import { resolveTokens, tokenIn } from '../../cssValues';
+import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -15,6 +17,8 @@ export type TypographyFontProps = {
 
 const TypographyFont = ({ partialValue, onChange }: TypographyFontProps) => {
   const fonts = useSpaceFonts();
+  const { tokens, variables } = use(StyleInspectorContext);
+  const token = tokenIn(partialValue);
   const selected = typeof partialValue === 'string' ? primaryFamily(partialValue) : '';
 
   /**
@@ -35,6 +39,11 @@ const TypographyFont = ({ partialValue, onChange }: TypographyFontProps) => {
   return (
     <CategorySection label="Font" keys={['font-family']}>
       <CategoryOption value={selected} onChange={handleChange} type="select">
+        {token && typeof partialValue === 'string' && (
+          <option value={selected}>
+            {`${primaryFamily(resolveTokens(partialValue, { tokens, variables }))} — ${token}`}
+          </option>
+        )}
         {fonts.map(font => (
           <option key={font.family} style={{ fontFamily: fontFamilyStack(font) }} value={font.family}>
             {font.family}

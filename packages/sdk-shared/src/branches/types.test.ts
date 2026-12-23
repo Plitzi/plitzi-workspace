@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  branchNameFrom,
+  isBranchName,
   documentsOf,
   isEnvironmentOfASpace,
   placeOfDocuments,
   readWorkingPlace,
-  variablesAt,
   samePlace,
+  variablesAt,
   workingPlaceFromHeaders,
   workingPlaceHeaders,
   workingPlaceOf
@@ -100,5 +102,18 @@ describe('a request’s variables at a place', () => {
       environment: 'main'
     });
     expect(variablesAt({ environment: 'main', branch: 'menu' }, { environment: null })).toEqual({ environment: null });
+  });
+});
+
+describe('a branch named in a person’s words', () => {
+  it.each([
+    ['Menú de Navidad', 'menu-de-navidad'],
+    [' spring-menu ', 'spring-menu'],
+    ['¡50% -- off!', '50-off'],
+    [`${'a'.repeat(39)} words`, 'a'.repeat(39)],
+    ['🎄', '']
+  ])('%s is %s', (words, name) => {
+    expect(branchNameFrom(words)).toBe(name);
+    expect(name === '' || isBranchName(name)).toBe(true);
   });
 });

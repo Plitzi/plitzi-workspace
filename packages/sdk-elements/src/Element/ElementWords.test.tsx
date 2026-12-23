@@ -12,13 +12,13 @@ import type { Element } from '@plitzi/sdk-shared';
 import type { BuilderContextValue } from '@plitzi/sdk-shared/builder/contexts';
 import type { PlitziContextValue } from '@plitzi/sdk-shared/hooks';
 
-const words = (previewMode: boolean, bindings?: Element['definition']['bindings']) => {
+const words = (previewMode: boolean, bindings?: Element['definition']['bindings'], readOnly = false) => {
   const updateElement = vi.fn();
   const entry = elementEntry('cta');
   render(
     // The words read only whether they are edited, and write only through `updateElement`.
     <PlitziProvider value={{ settings: { previewMode } } as PlitziContextValue}>
-      <BuilderContext value={{ updateElement } as unknown as BuilderContextValue}>
+      <BuilderContext value={{ updateElement, readOnly } as unknown as BuilderContextValue}>
         <ElementContext value={{ ...entry, definition: { ...entry.definition, bindings } }}>
           <ElementWords content="See the menu" icon="fa-solid fa-arrow-right" />
         </ElementContext>
@@ -40,6 +40,14 @@ describe('the words of a button or a link', () => {
     fireEvent.blur(said);
 
     expect(updateElement).toHaveBeenCalledWith('cta', 'content', 'See what we bake');
+  });
+
+  it('are only drawn for who may not write them: typed over, the server refused every word', () => {
+    const { said } = words(false, undefined, true);
+
+    fireEvent.doubleClick(said);
+
+    expect(said.getAttribute('contenteditable')).toBeNull();
   });
 
   it('are only drawn when a binding gives them: what was typed is never what is shown', () => {

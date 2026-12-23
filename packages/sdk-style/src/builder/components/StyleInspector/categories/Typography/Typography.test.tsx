@@ -11,7 +11,14 @@ import type { StyleObject } from '@plitzi/sdk-shared';
 const typography = (rules: StyleObject, props: { isCollapsed?: boolean; onCollapse?: () => void } = {}) => {
   const onChange = vi.fn();
   render(
-    <StoreProvider value={{ style: { fonts: [{ family: 'Inter', source: 'google', weights: [400, 700] }] } }}>
+    <StoreProvider
+      value={{
+        style: {
+          fonts: [{ family: 'Inter', source: 'google', weights: [400, 700] }],
+          variables: { font: { 'font-sans': 'Inter, sans-serif' } }
+        }
+      }}
+    >
       <StyleInspectorProvider
         displayMode="desktop"
         selector={{ name: 'card', type: 'class', attributes: { base: { default: rules } }, cache: '' }}
@@ -61,6 +68,15 @@ describe('Typography', () => {
 
     expect(selectOf('Font').value).toBe('Inter');
     expect(screen.getByDisplayValue('18')).not.toBeNull();
+  });
+
+  // The list's first family was drawn as the one chosen: every page whose font is a token read “Arial”.
+  it('names the family a token gives, and offers that one’s weights', () => {
+    typography({ 'font-family': 'var(--font-sans)', 'font-weight': '650' });
+
+    expect(selectOf('Font').selectedOptions[0].textContent).toBe('Inter — var(--font-sans)');
+    expect(weights(selectOf('Weight')).slice(-2)).toEqual(['400', '700']);
+    expect(selectOf('Weight').value).toBe('650');
   });
 
   it('writes each property it is given', () => {

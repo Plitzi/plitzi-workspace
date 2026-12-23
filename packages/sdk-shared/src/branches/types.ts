@@ -28,6 +28,16 @@ export const BRANCH_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** The longest a branch's name is. */
 export const BRANCH_NAME_MOST = 40;
 
+/** The name a person's words make: `Menú de Navidad` is `menu-de-navidad` — empty when they hold no letter or digit. */
+export const branchNameFrom = (words: string): string =>
+  words
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, BRANCH_NAME_MOST)
+    .replace(/^-+|-+$/g, '');
+
 export const isBranchName = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= BRANCH_NAME_MOST && BRANCH_NAME.test(value);
 

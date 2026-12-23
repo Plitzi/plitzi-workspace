@@ -4,6 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
+import { branchNameFrom } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
@@ -50,6 +51,7 @@ const Branches = () => {
   const { mutate, place, subscriptionManager } = useBuilderNetwork();
   const { data, mutate: refresh } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
   const [name, setName] = useState('');
+  const called = branchNameFrom(name);
   const [making, setMaking] = useState(false);
   const [refused, setRefused] = useState<string | undefined>();
   const here = place.branch;
@@ -113,24 +115,24 @@ const Branches = () => {
   const handleName = useCallback((value: string) => setName(value), []);
 
   const create = useCallback(async () => {
-    const answer = await mutate('SpaceBranchCreate', { name: name.trim() }, true);
+    const answer = await mutate('SpaceBranchCreate', { name: called }, true);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be created.') : undefined);
     if (!answer.error) {
       setName('');
       setMaking(false);
-      setPicked(name.trim());
+      setPicked(called);
       await refresh();
     }
-  }, [mutate, name, refresh]);
+  }, [called, mutate, refresh]);
 
   const handleSubmit = useCallback(
     (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (name.trim()) {
+      if (called) {
         void create();
       }
     },
-    [create, name]
+    [called, create]
   );
 
   const handleMaking = useCallback(() => setMaking(true), []);
@@ -230,16 +232,21 @@ const Branches = () => {
           className="border-ui-line flex shrink-0 flex-col gap-2 border-b p-3"
           onSubmit={handleSubmit}
         >
-          <Input size="xs" label="Name of the branch" placeholder="spring-menu" value={name} onChange={handleName} />
+          <Input size="xs" label="Name of the branch" placeholder="Spring menu" value={name} onChange={handleName} />
           <p className="text-ui-fg-subtle text-[11px]">
-            Lowercase words separated by hyphens. It starts as a copy of the current draft.
+            {called && called !== name && (
+              <>
+                It will be called <b className="text-ui-fg">{called}</b>.{' '}
+              </>
+            )}
+            It starts as a copy of the current draft.
           </p>
           {refused && <Notice tone="caution">{refused}</Notice>}
           <span className="flex justify-end gap-1">
             <Button type="button" size="xs" intent="secondary" onClick={handleCancel}>
               Cancel
             </Button>
-            <Button size="xs" type="submit" disabled={!name.trim()}>
+            <Button size="xs" type="submit" disabled={!called}>
               Create branch
             </Button>
           </span>

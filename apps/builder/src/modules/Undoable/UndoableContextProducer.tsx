@@ -4,7 +4,7 @@ import { useCallback, useMemo, useReducer, useRef } from 'react';
 import { isUserEdit } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 
-import { changedSince, clashNotice, stepOf } from './helpers';
+import { changedSince, clashNotice, hasEffect, stepOf } from './helpers';
 import UndoableContext from './UndoableContext';
 import UndoableReducer, { initialState } from './UndoableReducer';
 
@@ -79,10 +79,24 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
   /**
    * What the history remembers: this session's own edits. It hears every action — another person's, an agent's, the
    * queue putting back what a refused write left — and keeps none of those: they are not this person's to undo. Nor a
-   * step through the history itself, which is where the history already is.
+   * step through the history itself, which is where the history already is. A write refused is forgotten: it is off the
+   * document, and taking it back was a press that did nothing.
    */
   const remember = useCallback(
     (change: UndoableChange) => {
+      if (change.action.queryFailed) {
+        const { past, future } = undoableRef.current;
+        const held = (step: 'undo' | 'redo') => (each: UndoableChange) =>
+          each.kind !== change.kind || hasEffect(each, step, change.nextState);
+        dispatchUndoable({
+          type: 'undoableForget',
+          past: past.filter(held('undo')),
+          future: future.filter(held('redo'))
+        });
+
+        return;
+      }
+
       const isStep = 'step' in change.action && change.action.step !== undefined;
       if (isUserEdit(change.action) && !isStep) {
         undoableAddUndo(change);

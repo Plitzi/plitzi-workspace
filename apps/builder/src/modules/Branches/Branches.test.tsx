@@ -26,7 +26,7 @@ describe('Branches', () => {
   it('makes the branch its form names, the way Enter sends it', async () => {
     render(<Branches />);
     fireEvent.click(screen.getByRole('button', { name: 'Try a change separately' }));
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' spring-menu ' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Spring menu ' } });
     fireEvent.submit(screen.getByRole('form', { name: 'New branch' }));
 
     await waitFor(() => expect(screen.queryByRole('form', { name: 'New branch' })).toBeNull());

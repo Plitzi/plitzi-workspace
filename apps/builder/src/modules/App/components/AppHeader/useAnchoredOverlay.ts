@@ -52,12 +52,18 @@ const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
   }, [focusSelector, open]);
 
   // Drawn, it is measured: one that would run off the bottom of the window opens above its button when there is more
-  // room there, and either way never runs past the window — what does not fit scrolls.
+  // room there, and either way never runs past the window — what does not fit scrolls. Nor past its sides.
   useLayoutEffect(() => {
     const rect = anchor.current;
-    const height = panelRef.current?.offsetHeight ?? 0;
+    const { offsetHeight: height = 0, offsetWidth: width = 0 } = panelRef.current ?? {};
     if (!open || !rect || height === 0) {
       return;
+    }
+
+    if (align === 'end' && rect.right - width < MARGIN) {
+      setPlace(({ right: _right, ...rest }) => ({ ...rest, left: MARGIN }));
+    } else if (align === 'start' && rect.left + width > window.innerWidth - MARGIN) {
+      setPlace(({ left: _left, ...rest }) => ({ ...rest, right: MARGIN }));
     }
 
     const below = window.innerHeight - rect.bottom - GAP - MARGIN;
@@ -71,7 +77,7 @@ const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
         ? { ...across, bottom: window.innerHeight - rect.top + GAP, maxHeight: above, overflowY: 'auto' }
         : { ...across, top: rect.bottom + GAP, maxHeight: below, overflowY: 'auto' }
     );
-  }, [open, panelRef]);
+  }, [align, open, panelRef]);
 
   const toggle = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();

@@ -2,6 +2,7 @@ import type { UndoableChange } from './UndoableContext';
 
 export type UndoableReducerActions =
   | { type: 'undoableAddUndo'; change: UndoableChange }
+  | { type: 'undoableForget'; past: UndoableChange[]; future: UndoableChange[] }
   | { type: 'undoableUndo'; past: UndoableChange[]; future: UndoableChange[] }
   | { type: 'undoableRedo'; past: UndoableChange[]; future: UndoableChange[] };
 
@@ -33,6 +34,7 @@ const UndoableReducer = (state: UndoableState = initialState, action: UndoableRe
       };
     }
 
+    case 'undoableForget':
     case 'undoableUndo':
     case 'undoableRedo': {
       return {

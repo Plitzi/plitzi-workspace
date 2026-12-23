@@ -185,20 +185,13 @@ const NetworkContextProvider = ({
           }
         });
       } catch (e: unknown) {
-        if (!silentError && (e instanceof Error || e instanceof Error)) {
-          addToast(`Mutation ${mutationKey} failed (${e.message})`, {
-            appeareance: 'error',
-            autoDismiss: true,
-            placement: 'top-right'
-          });
-        }
-
-        if (e instanceof Error && 'networkError' in e) {
-          addToast('The network is not available. Please try again', {
-            appeareance: 'error',
-            autoDismiss: true,
-            placement: 'top-right'
-          });
+        if (!silentError) {
+          // The server's own words name what is refused and what to do; the call's name is for whoever debugs it.
+          console.warn(`${mutationKey} failed`, e);
+          const said = CombinedGraphQLErrors.is(e)
+            ? e.message
+            : 'It was not saved: Plitzi did not answer. Try it again.';
+          addToast(said, { appeareance: 'error', autoDismiss: true, placement: 'top-right' });
         }
 
         return { success: false, result: undefined, error: e as Error };

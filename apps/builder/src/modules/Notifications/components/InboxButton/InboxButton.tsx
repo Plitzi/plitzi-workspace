@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { use, useCallback, useRef, useState } from 'react';
+import { use, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import useAnchoredOverlay from '@pmodules/App/components/AppHeader/useAnchoredOverlay';
 import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
@@ -15,7 +16,7 @@ import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 import ForYou from './components/ForYou';
 import InboxRow from './components/InboxRow';
 import NotificationSettings from './components/NotificationSettings';
-import { elsewhereUrl, inboxPlace, otherSpaceUrl } from '../../helpers';
+import { elsewhereUrl, otherSpaceUrl } from '../../helpers';
 import InboxContext from '../../InboxContext';
 import useTimeZoneSync from '../../useTimeZoneSync';
 
@@ -38,17 +39,13 @@ const InboxButton = () => {
   // counts notices unread alone: those read as their thread or review is opened, so reading clears it.
   const waiting = commentsWaiting + reviewsWaiting;
   const counted = unread;
-  const [place, setPlace] = useState<{ top: number; left: number } | undefined>();
-  const anchor = useRef<HTMLSpanElement>(null);
-  const open = place !== undefined;
+  const { open, close, toggle, place, buttonRef, rootRef, panelRef } = useAnchoredOverlay('end', 'button');
   const [view, setView] = useState<'inbox' | 'forYou' | 'settings'>('inbox');
 
-  // Drawn over the builder, under the bell: the header scrolls its own row and would cut it.
   const handleToggle = useCallback(() => {
-    const rect = anchor.current?.getBoundingClientRect();
-    setPlace(was => (was || !rect ? undefined : inboxPlace(rect, window.innerWidth)));
+    toggle();
     void refresh();
-  }, [refresh]);
+  }, [refresh, toggle]);
 
   const handleInbox = useCallback(() => setView('inbox'), []);
 
@@ -58,20 +55,20 @@ const InboxButton = () => {
 
   const handleOpenThread = useCallback(
     (threadId: string) => {
-      setPlace(undefined);
+      close();
       openPanel(COMMENTS_PANEL_ID);
       focusOn({ threadId });
     },
-    [focusOn, openPanel]
+    [close, focusOn, openPanel]
   );
 
   const handleOpenReview = useCallback(
     (reviewId: string) => {
-      setPlace(undefined);
+      close();
       openPanel(REVIEWS_PANEL_ID);
       focusReview(reviewId);
     },
-    [focusReview, openPanel]
+    [close, focusReview, openPanel]
   );
 
   const handleLoadMore = useCallback(() => void loadMore(), [loadMore]);
@@ -93,7 +90,7 @@ const InboxButton = () => {
         return;
       }
 
-      setPlace(undefined);
+      close();
       // A thread of a branch is on that branch: the builder goes there, in place, and opens it — never looked for here.
       const elsewhere = elsewhereUrl(window.location.href, item, workingBranch);
       if (elsewhere) {
@@ -122,17 +119,19 @@ const InboxButton = () => {
 
       openPanel(item.link.panel === 'branches' ? BRANCHES_PANEL_ID : ACTIVITY_PANEL_ID);
     },
-    [focusOn, focusReview, go, markRead, openPanel, webId, workingBranch]
+    [close, focusOn, focusReview, go, markRead, openPanel, webId, workingBranch]
   );
 
   return (
-    <span ref={anchor} className="relative">
+    <div ref={rootRef} className="relative">
       <ToolGroup label="Notices">
         <ToolButton
           title={[
             counted > 0 ? `Inbox · ${String(counted)} unread` : 'Inbox',
             ...(waiting > 0 ? [`${String(waiting)} waiting for you`] : [])
           ].join(' · ')}
+          ref={buttonRef}
+          expanded={open}
           onClick={handleToggle}
         >
           <span className="relative flex size-4 items-center justify-center leading-none">
@@ -148,9 +147,10 @@ const InboxButton = () => {
       {open &&
         createPortal(
           <section
+            ref={panelRef}
             aria-label="Inbox"
             className="bg-ui-overlay border-ui-line text-ui-fg fixed z-[1000] flex max-h-[70vh] w-96 max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border text-xs shadow-xl"
-            style={{ top: `${String(place.top)}px`, left: `${String(place.left)}px` }}
+            style={place}
           >
             <header className="border-ui-line flex items-center gap-2 border-b px-3 py-2">
               <button
@@ -215,7 +215,7 @@ const InboxButton = () => {
           </section>,
           document.body
         )}
-    </span>
+    </div>
   );
 };
 

@@ -42,11 +42,18 @@ const platform = () => {
   const listeners = new Map<string, Map<string, Listener>>();
   const writes: Write[] = [];
   let stored = schema;
+  let refusing = false;
   const tell = (from: string, event: string, data: unknown) =>
     [...listeners].filter(([builder]) => builder !== from).forEach(([, heard]) => heard.get(event)?.(data));
 
   const mutate = (by: string) => (mutation: string, variables: { name?: string; slug?: string } | Element) => {
     writes.push({ by, mutation });
+    if (refusing) {
+      refusing = false;
+
+      return Promise.resolve({ success: false, error: 'Refused' });
+    }
+
     const id = `added-${String(writes.length)}`;
     if (mutation === 'SpaceAddPageFolder' && 'slug' in variables) {
       const pageFolder: PageFolder = { id, name: variables.name ?? '', slug: variables.slug ?? '' };
@@ -78,7 +85,7 @@ const platform = () => {
     return Promise.resolve({ success: true });
   };
 
-  return { listeners, writes, mutate, stored: () => stored, tell };
+  return { listeners, writes, mutate, stored: () => stored, tell, refuseNext: () => (refusing = true) };
 };
 
 const pageOf = (id: string): Element => ({
@@ -244,6 +251,22 @@ describe('undoing while somebody else works on the space', () => {
     });
 
     expect(ana.schema().flat.home.attributes).toEqual({ name: 'Ana', slug: 'start' });
+  });
+});
+
+describe('an edit the platform refuses', () => {
+  it('goes off the canvas and out of the history, and the ones before it stay', async () => {
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaUpdateElement', { ...pageOf('home'), attributes: { name: 'Menu', slug: 'home' } });
+    await waitFor(() => expect(space.stored().flat.home.attributes.name).toBe('Menu'));
+
+    space.refuseNext();
+    await ana.emit('schemaUpdateElement', { ...pageOf('home'), attributes: { name: 'No', slug: 'home' } });
+    await waitFor(() => expect(ana.schema().flat.home.attributes.name).toBe('Menu'));
+
+    act(() => ana.history().undoableUndo());
+    expect(ana.schema().flat.home.attributes.name).toBe('home');
+    expect(ana.history().canUndo).toBe(false);
   });
 });
 

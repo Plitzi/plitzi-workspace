@@ -1,6 +1,6 @@
 import { SchemaActions } from '@plitzi/sdk-schema';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { diffSchema, diffStyle, schemaClashes } from '@plitzi/sdk-shared/history';
+import { diffSchema, diffStyle, sameValue, schemaClashes, settleEntries } from '@plitzi/sdk-shared/history';
 import { StyleActions, styleClashes } from '@plitzi/sdk-style';
 
 import type { UndoableChange } from './UndoableContext';
@@ -30,6 +30,15 @@ export const changedSince = (
   entries: readonly ChangeEntry[],
   now: { schema: Schema; style: Style }
 ): ChangeEntry[] => (kind === 'schema' ? schemaClashes(now.schema, entries) : styleClashes(now.style, entries));
+
+/** Whether a step would change anything of the document: nothing, once what it takes back or forth is no longer there. */
+export const hasEffect = (change: UndoableChange, step: Step, now: Schema | Style): boolean => {
+  const { entries } = stepOf(change, step);
+  // `change.kind` says which of the two documents `now` is.
+  const held = change.kind === 'schema' ? diffSchema({}, now as Schema) : diffStyle({}, now as Style);
+
+  return settleEntries(held, entries).entries.some(({ before, after }) => !sameValue(before, after));
+};
 
 /** An entity as the panels call it: an element by its label, a class, a token or a font by its name. */
 const nameOf = ({ kind, id, before, after }: ChangeEntry): string => {

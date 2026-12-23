@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 export type ToolButtonProps = {
   /** What a press does: its name to a reader, and on hover. */
@@ -13,6 +13,9 @@ export type ToolButtonProps = {
   children?: ReactNode;
   /** For a button that is on or off, or one of several: says which, to the eye and to a reader. */
   active?: boolean;
+  /** For a button that opens a panel: whether it is open. */
+  expanded?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   onClick?: () => void;
 };
@@ -21,12 +24,24 @@ export type ToolButtonProps = {
  * An icon that acts, 28 px square: the whole square is pressed and lights up under the pointer. An icon with a click on
  * it was 16 px to aim at, and one drawn as an SVG was no button to a keyboard.
  */
-const ToolButton = ({ title, hint, icon, children, active, disabled = false, onClick }: ToolButtonProps) => (
+const ToolButton = ({
+  title,
+  hint,
+  icon,
+  children,
+  active,
+  expanded,
+  disabled = false,
+  ref,
+  onClick
+}: ToolButtonProps) => (
   <button
+    ref={ref}
     type="button"
     title={hint ? `${title} — ${hint}` : title}
     aria-label={title}
     aria-pressed={active}
+    aria-expanded={expanded}
     disabled={disabled}
     className={clsx(
       'focus-visible:ring-primary-500 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2',

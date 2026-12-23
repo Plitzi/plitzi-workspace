@@ -99,20 +99,6 @@ export const durationWords = (hours: number): string => {
   return `${String(Math.round((hours / 24) * 10) / 10)} d`;
 };
 
-/** The inbox's width, and how far it stands from the bell and the window's edges. */
-const INBOX_WIDTH = 384;
-
-const GAP = 8;
-
-/** Where the inbox opens: under the bell, its right edge on the bell's, kept inside the window. */
-export const inboxPlace = (
-  bell: Pick<DOMRect, 'bottom' | 'right'>,
-  windowWidth: number
-): { top: number; left: number } => ({
-  top: bell.bottom + GAP,
-  left: Math.max(GAP, Math.min(bell.right - INBOX_WIDTH, windowWidth - INBOX_WIDTH - GAP))
-});
-
 /** The unread notices of this space about what was opened: a thread among `threadIds`, or the review `reviewId`. */
 export const unreadAbout = (
   items: readonly InboxItem[],

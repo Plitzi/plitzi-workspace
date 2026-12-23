@@ -17,6 +17,7 @@ import { TYPOGRAPHY_KEYS } from '../../categoryKeys';
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
+import { resolveTokens } from '../../cssValues';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import usePropertyChange from '../../hooks/usePropertyChange';
 import StyleInspectorContext from '../../StyleInspectorContext';
@@ -44,7 +45,7 @@ export type TypographyProps = {
 
 const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: TypographyProps) => {
   const fonts = useSpaceFonts();
-  const { setValue } = use(StyleInspectorContext);
+  const { setValue, tokens, variables } = use(StyleInspectorContext);
   const {
     'font-family': fontFamily,
     'font-weight': fontWeight,
@@ -82,7 +83,9 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
    *  family the space does not declare selects nothing, and every weight below reads as unavailable — which is
    *  true: nothing is loading it. */
   const fontSelected = fonts.find(
-    font => font.family === primaryFamily(typeof fontFamily === 'string' ? fontFamily : '')
+    font =>
+      font.family ===
+      primaryFamily(typeof fontFamily === 'string' ? resolveTokens(fontFamily, { tokens, variables }) : '')
   );
 
   const handleChange = usePropertyChange();

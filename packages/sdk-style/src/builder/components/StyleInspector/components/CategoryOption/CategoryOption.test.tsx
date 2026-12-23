@@ -76,3 +76,29 @@ describe('a control showing a token’s value', () => {
     expect(screen.getByRole<HTMLInputElement>('textbox').disabled).toBe(true);
   });
 });
+
+// The browser draws the first of a list as the one chosen when the value is none of them.
+describe('a list shows the value the property holds', () => {
+  const chosen = (value?: string) => {
+    render(
+      <StyleInspectorContext value={inspecting({})}>
+        <CategoryOption type="select" label="Display" value={value}>
+          <option value="block">Block</option>
+          <optgroup label="Others">
+            <option value="flex">Flex</option>
+          </optgroup>
+        </CategoryOption>
+      </StyleInspectorContext>
+    );
+
+    return screen.getByRole<HTMLSelectElement>('combobox').selectedOptions[0].textContent;
+  };
+
+  it.each([
+    ['flex', 'Flex'],
+    ['var(--layout)', 'var(--layout)'],
+    [undefined, 'Not set']
+  ])('%s reads %s', (value, shown) => {
+    expect(chosen(value)).toBe(shown);
+  });
+});
