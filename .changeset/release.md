@@ -187,6 +187,10 @@
 - **Every side panel keeps the same margins**: what it holds starts where its title does, as far from one side as from
   the other, with the same room between its controls, and its lines and rows run from edge to edge. Each panel had an
   inset of its own, which showed as soon as several were open one on the next.
+- **Dragging the line between two open panels resizes those two**, and no third one. A panel opened beside others gets
+  room to be read, and closing the last one leaves no gap under the rest.
+- **A colour or a size is never lost by passing through its field**: leaving a colour untouched wrote white over a
+  `light-dark()`, `currentColor` or `auto`, and a size made with `calc()` or `clamp()` showed empty.
 - **A page's _Search & sharing_ shows the title it will have while none is written**, in the field, the section's header
   and the previews. A new page came with “Title” and “Description” written in, and published them the moment SEO was
   turned on.
@@ -256,7 +260,6 @@
   keyboard did not reach. Its cog says "Page settings", what it opens, not "Domain settings"; the house is drawn on the
   home page alone, where it stood on every page.
 - **A toast follows the theme and covers no control**: under the header and beside the right rail, where it hid Publish.
-  Needs the plitzi-ui release that draws it with the UI's tokens.
 - **The element's tabs show their whole names** (Style, Settings, Bindings, Motion, Interactions): half a pixel short,
   every one was cut.
 - **Unchecked boxes are seen**: the map's legend, Publish, a branch's comparison and sharing a comment drew none.
