@@ -208,6 +208,10 @@
 
 ## Builder
 
+- **Adding a sketch's page to the space asks one thing first**: what it becomes — a new page, a component, or the page it
+  came from, updated — with one button, always in sight. What to include is folded under how it is set.
+- **A sketch opens with its page clear of the tools**: it was centred under the toolbar and the rail, which covered its
+  first words. The inspector's tabs are no longer squashed when what it shows is taller than it.
 - **A tenant is added with the roles your space has**: its owner was always invited as `owner`, and refused where the
   space calls that role something else. The address is written from the name, and the filters come with the first tenant.
 - **A list with no rows on the canvas still shows the one they are all drawn from**, each text named by the field that

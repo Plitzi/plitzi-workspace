@@ -254,7 +254,7 @@ describeTarget('builder', subject => {
       .getByRole('toolbar', { name: 'Page Landing' })
       .getByRole('button', { name: 'Add to the space, as a page or a component' })
       .click();
-    const dialog = page.getByRole('region', { name: 'Make “Landing” a page of the space' });
+    const dialog = page.getByRole('region', { name: 'Add “Landing” to the space' });
     await dialog.getByRole('button', { name: 'Create page' }).click();
 
     await expect(dialog.getByRole('button', { name: 'Open the page' })).toBeVisible({ timeout: 30_000 });

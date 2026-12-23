@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { flowPlanOf, freeHoldersOf, insertionOf, pageNamesFor, takenBy, withPart } from './convert';
+import { convertTargetsOf, flowPlanOf, freeHoldersOf, insertionOf, pageNamesFor, takenBy, withPart } from './convert';
 
 import type { Element, Snippet } from '@plitzi/sdk-shared';
 import type { SketchLayer, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -98,5 +98,16 @@ describe('making a sketch page a page of the space', () => {
     expect(inserted?.baseElement.definition).toMatchObject({ parentId: 'pricing-2', rootId: 'pricing-2' });
     expect(inserted?.elements.child.definition.rootId).toBe('pricing-2');
     expect(snippet.schema.flat.child.definition.rootId).toBe('child');
+  });
+});
+
+describe('convertTargetsOf', () => {
+  it('offers first the place the page was taken from, never one it has not', () => {
+    const taken = { at: 1, elements: {}, looks: {} };
+    const idsOf = (source: Parameters<typeof convertTargetsOf>[0]) => convertTargetsOf(source).map(({ id }) => id);
+
+    expect(idsOf({ kind: 'empty' })).toEqual(['page', 'component']);
+    expect(idsOf({ kind: 'space-page', pageId: 'home', taken })).toEqual(['source', 'page', 'component']);
+    expect(idsOf({ kind: 'space-component', componentId: 'card', taken })).toEqual(['component', 'page']);
   });
 });

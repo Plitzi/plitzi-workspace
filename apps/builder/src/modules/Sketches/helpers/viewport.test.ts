@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { wheelZoomFactor, zoomAround } from './viewport';
+import { fitViewport, wheelZoomFactor, zoomAround } from './viewport';
 
 describe('wheelZoomFactor', () => {
   it('follows a pinch closely: small deltas zoom a little, in and out alike', () => {
@@ -27,5 +27,18 @@ describe('zoomAround', () => {
 
     expect(under(after).x).toBeCloseTo(under(before).x);
     expect(under(after).y).toBeCloseTo(under(before).y);
+  });
+});
+
+describe('fitViewport', () => {
+  // Centred on the bare surface, a page of its size opened with its first words under the toolbar and the rail.
+  it('shows the whole page clear of the toolbar, the rail of tools and the tray', () => {
+    const page = { x: 200, y: 100, width: 1440, height: 1200 };
+    const { x, y, zoom } = fitViewport(page, { width: 988, height: 852 });
+
+    expect(page.x * zoom + x).toBeGreaterThanOrEqual(64);
+    expect(page.y * zoom + y).toBeGreaterThanOrEqual(90);
+    expect((page.x + page.width) * zoom + x).toBeLessThanOrEqual(988 - 24);
+    expect((page.y + page.height) * zoom + y).toBeLessThanOrEqual(852 - 64);
   });
 });

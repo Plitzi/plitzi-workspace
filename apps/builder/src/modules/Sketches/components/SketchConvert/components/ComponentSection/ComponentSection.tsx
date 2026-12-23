@@ -85,8 +85,7 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
   }, [chosen, conversion, fromPage, page, places, showDialog]);
 
   return (
-    <div className="border-ui-line flex flex-col gap-2 rounded border p-2">
-      <h3 className="text-ui-fg text-xs font-semibold">As a component</h3>
+    <div className="flex flex-col gap-2">
       <Select size="xs" label="Into" value={choice} onChange={handleChoice}>
         <option value={NEW}>A new component</option>
         {Object.values(components).map(component => (

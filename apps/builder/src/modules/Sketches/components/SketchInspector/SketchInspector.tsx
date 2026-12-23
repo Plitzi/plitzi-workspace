@@ -140,7 +140,7 @@ const SketchInspector = ({
   return (
     <aside
       aria-label="Selected"
-      className="border-ui-line bg-ui-panel relative z-10 flex max-h-full min-h-0 w-80 flex-col gap-2.5 overflow-y-auto rounded-lg border p-2.5 shadow-md"
+      className="border-ui-line bg-ui-panel relative z-10 flex max-h-full min-h-0 w-80 flex-col gap-2.5 overflow-y-auto rounded-lg border p-2.5 shadow-md *:shrink-0"
     >
       {inspected && <ViewTabs tabs={tabs} selected={tab} onSelect={onTab} label="What to show" />}
       {inspected && tab === 'issues' && (

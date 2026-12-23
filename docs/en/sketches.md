@@ -228,7 +228,8 @@ just above it** (`sketchFieldLabelsOf`: a text in the same layer, at most 24 px 
 What converts is chosen: which top layers, and which parts — structure (always), style, content, design tries,
 components, images, links, comments — with the presets "Structure and style" and "Everything". It is seen first, drawn
 at the page's width, a tablet's and a phone's, with the classes it writes, the images to set and the links it cannot
-write. Then:
+write. The view asks first **what it becomes** (`convertTargetsOf`: the page it was taken from, a new page, a component),
+one button for each, and folds the choices above under how they are set — most take everything as found:
 
 - **Make it a page** — a new page holding the conversion as one snippet; the tokens taken changed; the sketch's page
   marked `converted` (the activity's `page-converted`); its open comment threads moved onto the elements they were on.

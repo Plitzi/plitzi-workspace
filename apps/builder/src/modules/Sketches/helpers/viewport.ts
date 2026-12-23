@@ -41,20 +41,22 @@ export const zoomAround = (viewport: Viewport, factor: number, origin: { x: numb
   return { zoom, x: origin.x - (origin.x - viewport.x) * ratio, y: origin.y - (origin.y - viewport.y) * ratio };
 };
 
-/** The viewport that shows `content` whole, centred in a surface of `size`, with `padding` around it on screen. */
-export const fitViewport = (content: Box, size: { width: number; height: number }, padding = 48): Viewport => {
-  const zoom = clampZoom(
-    Math.min(
-      (size.width - padding * 2) / Math.max(content.width, 1),
-      (size.height - padding * 2) / Math.max(content.height, 1),
-      1
-    )
-  );
+/**
+ * What stands over the surface's edges, and the air a page keeps from it: the toolbar with the page's own title bar under
+ * it, the rail of tools and the tray. Fitted to the bare surface, a sketch opened with its first words under them.
+ */
+const FIT_EDGES = { top: 100, right: 32, bottom: 76, left: 76 };
+
+/** The viewport that shows `content` whole, centred in what a surface of `size` leaves in sight. */
+export const fitViewport = (content: Box, size: { width: number; height: number }): Viewport => {
+  const width = size.width - FIT_EDGES.left - FIT_EDGES.right;
+  const height = size.height - FIT_EDGES.top - FIT_EDGES.bottom;
+  const zoom = clampZoom(Math.min(width / Math.max(content.width, 1), height / Math.max(content.height, 1), 1));
 
   return {
     zoom,
-    x: (size.width - content.width * zoom) / 2 - content.x * zoom,
-    y: (size.height - content.height * zoom) / 2 - content.y * zoom
+    x: FIT_EDGES.left + (width - content.width * zoom) / 2 - content.x * zoom,
+    y: FIT_EDGES.top + (height - content.height * zoom) / 2 - content.y * zoom
   };
 };
 

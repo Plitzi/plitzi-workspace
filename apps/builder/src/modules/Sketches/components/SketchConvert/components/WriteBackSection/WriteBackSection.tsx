@@ -63,7 +63,7 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
   const where = takenFromWords(source, rootId);
 
   return (
-    <div className="border-ui-line flex flex-col gap-2 rounded border p-2">
+    <div className="flex flex-col gap-2">
       <h3 className="text-ui-fg text-xs font-semibold">Update {where}</h3>
       {!there && <Notice tone="caution">It is no longer in the space. Create a page instead.</Notice>}
       {plan && (

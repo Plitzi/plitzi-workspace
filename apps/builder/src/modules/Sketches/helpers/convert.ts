@@ -155,6 +155,30 @@ export const nodeNameOf = (page: SketchPage, id: string): string => {
   return node?.name ?? (node?.type === 'object' ? (node.text ?? node.kind) : id);
 };
 
+/** What a sketch's page becomes in the space: a new page, a component, or the page it was taken from, updated. */
+export type ConvertTarget = 'source' | 'page' | 'component';
+
+/** What a page may become, the likeliest first: where it was taken from, or a new page. */
+export const convertTargetsOf = ({
+  kind
+}: SketchPage['source']): readonly [
+  { id: ConvertTarget; label: string },
+  ...{ id: ConvertTarget; label: string }[]
+] => {
+  const page = { id: 'page', label: 'A new page' } as const;
+  const component = { id: 'component', label: 'A component' } as const;
+
+  switch (kind) {
+    case 'space-page':
+    case 'space-part':
+      return [{ id: 'source', label: 'Its page' }, page, component];
+    case 'space-component':
+      return [component, page];
+    default:
+      return [page, component];
+  }
+};
+
 /** The widths a converted page is drawn at, as tabs. */
 export const WIDTH_TABS: readonly { id: ConvertWidth; label: string }[] = [
   { id: 'desktop', label: 'The page’s width' },
