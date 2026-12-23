@@ -32,7 +32,7 @@ const ElementChip = ({ elementId, onDismiss }: ElementChipProps) => {
   return (
     <button
       type="button"
-      className="bg-ui-raised dark:hover:bg-ui-hover self-start rounded px-1.5 py-0.5 font-mono text-[11px] text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300"
+      className="bg-ui-raised text-primary-text hover:bg-ui-hover self-start rounded px-1.5 py-0.5 font-mono text-[11px]"
       title="Select this element"
       onClick={handleReveal}
     >

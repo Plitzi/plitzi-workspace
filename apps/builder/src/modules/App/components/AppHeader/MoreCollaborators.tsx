@@ -28,7 +28,7 @@ const MoreCollaborators = ({ hidden, className }: MoreCollaboratorsProps) => {
         id={`header-more-collaborators-${id}`}
         label={`${String(more)} more people on this space now`}
         align="end"
-        triggerClassName="bg-ui-raised text-ui-fg-muted ring-ui-panel hover:text-ui-fg focus-visible:ring-primary-500 flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ring-2 outline-none"
+        triggerClassName="bg-ui-raised text-ui-fg-muted ring-ui-panel hover:text-ui-fg flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ring-2"
         trigger={`+${String(more)}`}
       >
         {() => (

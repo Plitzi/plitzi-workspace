@@ -1,5 +1,7 @@
+import clsx from 'clsx';
 import { use, useCallback, useMemo } from 'react';
 
+import { FLOW_CAPTION } from '../helpers/flowCaption';
 import WorkflowContext from '../WorkflowContext';
 import AddStep from './components/AddStep';
 import StepRow from './components/StepRow';
@@ -43,13 +45,9 @@ const WorkflowSteps = ({
 
   return (
     <div className="flex flex-col">
-      <span className="text-ui-fg-subtle px-1 pb-1.5 text-[11px] font-semibold tracking-wider uppercase">
-        {triggerTitle}
-      </span>
+      <span className={FLOW_CAPTION}>{triggerTitle}</span>
       <StepRow node={trigger} selected={trigger.id === selectedId} issue={issues[trigger.id]} onSelect={onSelect} />
-      <span className="text-ui-fg-subtle px-1 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider uppercase">
-        {callbackTitle}
-      </span>
+      <span className={clsx(FLOW_CAPTION, 'pt-4')}>{callbackTitle}</span>
       <ol className="flex flex-col">
         {steps.map((step, index) => (
           <li key={step.id} className="flex flex-col">

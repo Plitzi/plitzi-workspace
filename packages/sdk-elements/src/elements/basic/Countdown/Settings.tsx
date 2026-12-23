@@ -64,7 +64,7 @@ const Settings = ({
       </Select>
       <Input label="Language" size="xs" placeholder="The space’s" value={locale} onChange={update.text('locale')} />
       <span className="text-ui-fg-subtle text-xs">
-        While editing it counts at the date chosen in the State Manager’s Visitor tab, when one is.
+        While editing it counts at the date chosen in the State panel’s Visitor tab, when one is.
       </span>
     </div>
   );

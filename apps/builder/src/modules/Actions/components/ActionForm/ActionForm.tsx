@@ -323,7 +323,7 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
           ))}
           {report.warnings.map(issue => (
             <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
-              <i className="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600 dark:text-amber-400" />
+              <i className="fa-solid fa-triangle-exclamation mt-0.5 text-amber-700 dark:text-amber-400" />
               <span className="text-ui-fg-muted">
                 {issueWhere(issue.path, document.nodes) && (
                   <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>

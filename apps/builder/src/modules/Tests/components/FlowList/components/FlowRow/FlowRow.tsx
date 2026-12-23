@@ -64,8 +64,9 @@ const FlowRow = ({
 
   return (
     <li
+      role="presentation"
       className={clsx('group border-ui-line relative flex gap-2.5 border-b py-2 pr-2.5 pl-3 last:border-b-0', {
-        'bg-primary-50 before:bg-primary-500 dark:bg-primary-400/10 before:absolute before:inset-y-0 before:left-0 before:w-0.5':
+        'bg-primary-50 before:bg-primary-500 dark:bg-primary-400/15 before:absolute before:inset-y-0 before:left-0 before:w-0.5':
           chosen,
         'hover:bg-ui-hover cursor-pointer': !chosen && selectable
       })}
@@ -84,12 +85,17 @@ const FlowRow = ({
         {letter}
       </span>
       <div className="flex min-w-0 grow flex-col gap-0.5">
-        <span className="text-ui-fg flex min-w-0 items-start gap-1.5 text-[13px] leading-snug font-medium">
+        <span className="text-ui-fg flex min-w-0 items-start gap-1.5 text-xs leading-snug font-medium">
           <NeedsLook problems={problems} />
-          <span className="line-clamp-2 min-w-0">
+          <button
+            type="button"
+            aria-current={chosen}
+            disabled={!chosen && !selectable}
+            className="line-clamp-2 min-w-0 rounded-sm text-left"
+          >
             {journey.title || 'A new journey'}
             {unsaved && <span className="text-primary-text font-normal"> · not saved</span>}
-          </span>
+          </button>
         </span>
         <span className="text-ui-fg-subtle flex min-w-0 items-center gap-1.5 text-[11px]">
           <i className={clsx(device.icon, 'w-3 shrink-0 text-center text-[10px]')} title={device.label} />
@@ -130,15 +136,15 @@ const FlowRow = ({
           {removable && (
             <button
               type="button"
-              title="Remove this journey"
-              aria-label={`Remove ${journey.title || journey.id}`}
-              className="text-ui-fg-subtle invisible col-start-1 row-start-1 flex h-5 cursor-pointer items-center gap-1 rounded px-1.5 text-[11px] group-focus-within:visible group-hover:visible hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+              title="Delete this journey"
+              aria-label={`Delete ${journey.title || journey.id}`}
+              className="text-ui-fg-subtle col-start-1 row-start-1 flex h-5 cursor-pointer items-center gap-1 rounded px-1.5 text-[11px] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
               onClick={event => {
                 event.stopPropagation();
                 onRemove(journey.id);
               }}
             >
-              <i className="fa-solid fa-trash text-[10px]" />
+              <i className="fa-regular fa-trash-can text-[10px]" />
               Remove
             </button>
           )}
@@ -149,7 +155,7 @@ const FlowRow = ({
             title={onServer.ok ? 'Passed on the server: view the run' : 'Failed on the server: view the run'}
             className={clsx(
               'hover:bg-ui-hover flex h-5 cursor-pointer items-center gap-1 rounded px-1 text-[11px] font-medium',
-              onServer.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+              onServer.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
             )}
             onClick={event => {
               event.stopPropagation();

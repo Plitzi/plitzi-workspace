@@ -58,6 +58,7 @@ const Reviews = () => {
       REVIEWS_VIEWS.map(option => ({
         id: option.id,
         label: option.label,
+        icon: option.icon,
         ...(option.id === 'reviews' && deciding > 0
           ? {
               mark: (

@@ -92,7 +92,7 @@ const openTools = (opened = 'title') => {
   const store = {
     elementSelected: opened,
     displayMode: 'desktop',
-    style: { platform: { desktop: {} } },
+    style: { platform: { desktop: {}, tablet: {}, mobile: {} } },
     schema: { flat: { title, price } }
   };
   const tools = render(

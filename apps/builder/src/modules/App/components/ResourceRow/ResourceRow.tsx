@@ -26,7 +26,7 @@ const ResourceRow = ({
   title,
   subtitle,
   badge,
-  removeTitle = 'Remove',
+  removeTitle = 'Delete',
   onSelect,
   onRemove
 }: ResourceRowProps) => {
@@ -37,7 +37,7 @@ const ResourceRow = ({
     <div className="group hover:border-primary-300 dark:hover:border-primary-400/40 border-ui-line bg-ui-panel flex items-center gap-1 rounded-lg border pr-2 transition-colors duration-150">
       <button
         type="button"
-        className="focus-visible:ring-primary-500/40 flex min-w-0 grow cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:ring-2 focus-visible:outline-none"
+        className="flex min-w-0 grow cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-left"
         onClick={handleSelect}
       >
         {icon && (

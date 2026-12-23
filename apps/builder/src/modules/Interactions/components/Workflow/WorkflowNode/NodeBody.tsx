@@ -38,7 +38,7 @@ const NodeBody = ({ id = '', params, paramDefinitions, fields, onChange }: NodeB
   );
 
   return (
-    <div className="flex w-full items-center p-2">
+    <div className="flex w-full items-center p-3">
       <div className="flex w-full flex-col">
         {(Object.keys(definitionsParsed) as (keyof ElementInteraction)[]).map(param => {
           const paramDefinition = definitionsParsed[param];
@@ -73,7 +73,7 @@ const NodeBody = ({ id = '', params, paramDefinitions, fields, onChange }: NodeB
           );
         })}
         {Object.keys(paramDefinitions).length === 0 && (
-          <div className="flex items-center justify-center">No parameters</div>
+          <div className="text-ui-fg-subtle flex items-center justify-center text-xs">Nothing to set</div>
         )}
       </div>
     </div>

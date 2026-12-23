@@ -8,7 +8,7 @@ import { changedSince, clashNotice, hasEffect, stepOf } from './helpers';
 import UndoableContext from './UndoableContext';
 import UndoableReducer, { initialState } from './UndoableReducer';
 
-import type { UndoableChange, UndoableContextValue } from './UndoableContext';
+import type { UndoableChange, UndoableContextValue, UndoableGesture } from './UndoableContext';
 import type { ReactNode } from 'react';
 
 export type UndoableContextProducerProps = {
@@ -29,24 +29,44 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
    * did since stays. Where they changed the very same part, the step would take their work: it is not taken, and said.
    */
   const takeStep = useCallback(
-    (change: UndoableChange, step: 'undo' | 'redo'): boolean => {
-      const { entries, dispatch } = stepOf(change, step);
-      const clashes = changedSince(change.kind, entries, { schema: getSchema(), style: getStyle() });
+    (gesture: UndoableGesture, step: 'undo' | 'redo'): boolean => {
+      const steps = (step === 'undo' ? gesture.toReversed() : gesture).map(change => ({
+        kind: change.kind,
+        ...stepOf(change, step)
+      }));
+      const now = { schema: getSchema(), style: getStyle() };
+      // What the gesture itself changed twice is not somebody else's: only its last change is what is there now.
+      const checked = new Set<string>();
+      const clashes = steps.flatMap(({ kind, entries }) => {
+        const fresh = entries.filter(entry => !checked.has(`${entry.kind} ${entry.id}`));
+        fresh.forEach(entry => checked.add(`${entry.kind} ${entry.id}`));
+
+        return changedSince(kind, fresh, now);
+      });
       if (clashes.length > 0) {
         addToast(clashNotice(clashes, step), { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
 
         return false;
       }
 
-      dispatch();
+      steps.forEach(({ dispatch }) => dispatch());
 
       return true;
     },
     [addToast, getSchema, getStyle]
   );
 
+  // Whatever is dispatched before the act that dispatched it is over is one gesture: a handler runs to its end before
+  // any microtask does.
+  const inGestureRef = useRef(false);
   const undoableAddUndo = useCallback(
-    (change: UndoableChange) => dispatchUndoable({ type: 'undoableAddUndo', change }),
+    (change: UndoableChange) => {
+      dispatchUndoable({ type: 'undoableAddUndo', change, sameGesture: inGestureRef.current });
+      if (!inGestureRef.current) {
+        inGestureRef.current = true;
+        queueMicrotask(() => (inGestureRef.current = false));
+      }
+    },
     [dispatchUndoable]
   );
 
@@ -86,13 +106,13 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
     (change: UndoableChange) => {
       if (change.action.queryFailed) {
         const { past, future } = undoableRef.current;
-        const held = (step: 'undo' | 'redo') => (each: UndoableChange) =>
-          each.kind !== change.kind || hasEffect(each, step, change.nextState);
-        dispatchUndoable({
-          type: 'undoableForget',
-          past: past.filter(held('undo')),
-          future: future.filter(held('redo'))
-        });
+        const held = (gestures: UndoableGesture[], step: 'undo' | 'redo') =>
+          gestures
+            .map(gesture =>
+              gesture.filter(each => each.kind !== change.kind || hasEffect(each, step, change.nextState))
+            )
+            .filter(gesture => gesture.length > 0);
+        dispatchUndoable({ type: 'undoableForget', past: held(past, 'undo'), future: held(future, 'redo') });
 
         return;
       }

@@ -327,6 +327,7 @@ export const KIND_LABEL: Record<ChangeKind, string> = {
   variable: 'Variable',
   flag: 'Feature flag',
   setting: 'Setting',
+  test: 'Test',
   selector: 'Class',
   globalStyle: 'Global style',
   idStyle: 'Id style',

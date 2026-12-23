@@ -317,7 +317,7 @@ const Settings = ({
           .join(' · ')}
         defaultOpen
       >
-        <Checkbox label=" Page enabled" checked={enabled} onChange={handleChangeEnabled} size="xs" />
+        <Checkbox label="Page enabled" checked={enabled} onChange={handleChangeEnabled} size="xs" />
         {!enabled && (
           <Alert intent="info" size="xs" solid={false}>
             <span className="text-xs">While disabled, this page is not served to anybody</span>
@@ -358,9 +358,9 @@ const Settings = ({
         )}
         {type === 'page' && (
           <div className="flex flex-col gap-1">
-            <Input value={slug} onChange={handleChangeSlug} label="Slug / path" size="xs" />
+            <Input value={slug} onChange={handleChangeSlug} label="Address" size="xs" />
             <span className="text-ui-fg-subtle truncate text-xs" title={fullpath}>
-              Full path: <span className="text-ui-fg font-semibold">{fullpath}</span>
+              Full address: <span className="text-ui-fg font-semibold">{fullpath}</span>
             </span>
             <span className="text-ui-fg-subtle text-xs">Letters, numbers and _ - : / *</span>
           </div>
@@ -487,18 +487,18 @@ const Settings = ({
         summary={seoSummary(seoEnabled, shownTitle)}
         highlight={seoEnabled}
       >
-        <Checkbox label=" SEO Enabled" checked={seoEnabled} onChange={handleChangeSeoEnabled} size="xs" />
+        <Checkbox label="SEO enabled" checked={seoEnabled} onChange={handleChangeSeoEnabled} size="xs" />
         {seoEnabled && (
           <>
             <Input
               value={seoPageTitle}
-              label="SEO Title"
+              label="SEO title"
               placeholder={shownTitle}
               onChange={update.text('seoPageTitle')}
               size="xs"
             />
             <TextArea
-              label="SEO Description"
+              label="SEO description"
               placeholder="What somebody finds on this page"
               value={seoPageDescription}
               onChange={update.text('seoPageDescription')}

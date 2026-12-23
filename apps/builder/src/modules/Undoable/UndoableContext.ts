@@ -19,6 +19,12 @@ export type UndoableChange =
   | ({ kind: 'schema' } & UndoableItem<Schema, SchemaReducerActions>)
   | ({ kind: 'style' } & UndoableItem<Style, StyleReducerActions>);
 
+/**
+ * What one act of the person changed, in order: a first style makes a class, gives it the value and puts it on the
+ * element — three changes nobody made apart, taken back and brought again together.
+ */
+export type UndoableGesture = UndoableChange[];
+
 export type UndoableContextValue = {
   canUndo: boolean;
   canRedo: boolean;

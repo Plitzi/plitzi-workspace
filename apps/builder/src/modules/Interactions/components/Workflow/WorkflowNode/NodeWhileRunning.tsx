@@ -24,12 +24,13 @@ const NodeWhileRunning = ({ whileRunning = 'skip', onChange }: NodeWhileRunningP
   );
 
   return (
-    <div className="border-ui-line-strong flex w-full flex-col border-t-2 border-dotted px-4 py-2">
+    <div className="border-ui-line flex w-full flex-col border-t px-3 py-2">
       <Select2
         size="xs"
-        label="While running"
+        label="If it happens again while running"
         placeholder="What to do if it is triggered again while this flow is running"
         value={whileRunning}
+        clearable={false}
         onChange={handleChange}
         options={WHILE_RUNNING_OPTIONS}
       />

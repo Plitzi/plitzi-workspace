@@ -1,4 +1,4 @@
-import { get, set, omit, capitalize } from '@plitzi/plitzi-ui/helpers';
+import { get, set, omit } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -64,7 +64,7 @@ const WorkflowContextProvider = ({
 
           const newNode = {
             id,
-            title: preset ? preset.title : `New ${capitalize(nodeType)}`,
+            title: preset?.title ?? (nodeType === 'trigger' ? 'New flow' : 'New step'),
             type: nodeType,
             action: preset?.action ?? '',
             params: presetParams,
@@ -73,7 +73,8 @@ const WorkflowContextProvider = ({
             beforeNode: '',
             afterNode: '',
             flowId: nodeType === 'trigger' ? id : flowId,
-            enabled: !!preset
+            // On, as whoever adds a step means it: off, a flow finished step by step did nothing and nothing said why.
+            enabled: true
           };
 
           const siblingNodeBefore = draft[siblingNodeId];

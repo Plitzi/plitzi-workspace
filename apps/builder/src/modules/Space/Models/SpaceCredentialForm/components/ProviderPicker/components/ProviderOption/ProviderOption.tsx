@@ -20,7 +20,7 @@ const ProviderOption = ({ provider, onChoose }: ProviderOptionProps) => {
       type="button"
       title={purpose}
       onClick={handleClick}
-      className="group border-ui-line bg-ui-panel hover:border-primary-400 hover:bg-ui-hover focus-visible:ring-primary-500 flex items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2"
+      className="group border-ui-line bg-ui-panel hover:border-primary-400 hover:bg-ui-hover flex items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150"
     >
       <span className="bg-ui-raised text-ui-fg group-hover:text-primary-500 flex size-8 shrink-0 items-center justify-center rounded-md text-base">
         <i className={icon} aria-hidden />

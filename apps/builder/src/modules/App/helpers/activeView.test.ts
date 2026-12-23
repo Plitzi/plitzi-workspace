@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { useInSketch } from './activeView';
+import { useCanvasShown, useInSketch } from './activeView';
 
 const kept = (left: string[]) => JSON.stringify({ popupsActive: { left } });
 
@@ -38,5 +38,15 @@ describe('the view a tab shows', () => {
     });
 
     expect(result.current).toBe(false);
+  });
+
+  it('says whether there is a canvas to act on', () => {
+    expect(renderHook(() => useCanvasShown()).result.current).toBe(true);
+
+    sessionStorage.setItem('builder-tab', kept(['tests']));
+    expect(renderHook(() => useCanvasShown()).result.current).toBe(true);
+
+    sessionStorage.setItem('builder-tab', kept(['settings']));
+    expect(renderHook(() => useCanvasShown()).result.current).toBe(false);
   });
 });

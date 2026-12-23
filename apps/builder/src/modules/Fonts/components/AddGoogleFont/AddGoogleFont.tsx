@@ -73,8 +73,8 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
   if (unavailable === 'no-api-key') {
     return (
       <Notice tone="caution" className="self-start">
-        This server has no Google Fonts API key, so it cannot list the fonts. Add one with
-        <b> GOOGLE_FONTS_API_KEY</b>, or add a font by hand under <b>External</b>.
+        Google Fonts cannot be searched here. Add the font by its address under <b>External</b>, or its files under
+        <b> Upload</b>.
       </Notice>
     );
   }
@@ -82,8 +82,7 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
   if (unavailable === 'upstream-failed') {
     return (
       <Notice tone="caution" className="self-start">
-        Google Fonts did not respond, so the fonts cannot be listed. The server’s <b>GOOGLE_FONTS_API_KEY</b> may have
-        expired. Add a font by hand under <b>External</b>.
+        Google Fonts did not answer. Try again in a while, or add the font by its address under <b>External</b>.
       </Notice>
     );
   }

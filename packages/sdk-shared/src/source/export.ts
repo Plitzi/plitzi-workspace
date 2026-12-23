@@ -105,5 +105,7 @@ export type SpaceExport = {
     rangeConflicts: { name: string; kept: string; others: string[] }[];
     /** What the authoring export repaired on the way, in words. */
     corrections: string[];
+    /** The CDNs whose files could not be read, by their address: what they hold is not in the export. */
+    filesUnread?: string[];
   };
 };

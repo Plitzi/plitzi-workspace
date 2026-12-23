@@ -12,10 +12,10 @@ import {
   elementQuiet,
   elementDefer,
   elementRuntime,
-  initialStateInput,
+  initialStatePatch,
   styleRefs
 } from '../shared';
-import { guardNewRef, pageUri, writeInitialState } from '../write';
+import { guardNewRef, pageUri, patchInitialState } from '../write';
 
 import type { Space } from '../../../../helpers';
 import type { OpResult } from '../../../../helpers';
@@ -42,9 +42,11 @@ export const patchElementOp = z
       .optional()
       .describe('Merged onto existing props: listed keys change, null unsets a key, others are preserved'),
     style: styleRefs.optional().describe('Merged onto existing style: base replaces base, listed slots replace slots'),
-    initialState: initialStateInput
+    initialState: initialStatePatch
       .optional()
-      .describe('Merged onto existing initialState: styleVariant overlays per class/selector, visibility overrides'),
+      .describe(
+        'Merged onto existing initialState: styleVariant overlays per class/selector (null takes a class out), visibility overrides'
+      ),
     runtime: elementRuntime.optional(),
     defer: elementDefer.nullable().optional(),
     flag: elementFlag.nullable().optional(),
@@ -144,7 +146,7 @@ export const patchElement = (space: Space, env: Env, op: PatchElement): OpResult
   }
 
   if (op.initialState !== undefined) {
-    writeInitialState(el, op.initialState, true);
+    patchInitialState(el, op.initialState);
   }
 
   if (op.runtime !== undefined) {

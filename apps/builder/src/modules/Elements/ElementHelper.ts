@@ -222,8 +222,34 @@ const containersFirst = (
 };
 
 /**
- * The catalog as the elements panel lists it: every definition an author can drag in whose label or type matches
- * `filter`, grouped by category — the categories in the panel's order, the elements in each by their label, each part
+ * What people call an element that goes by another name here: a "section" searched for and not found reads as something
+ * Plitzi cannot make.
+ */
+const ALSO_CALLED: Readonly<Partial<Record<string, readonly string[]>>> = {
+  container: ['section', 'div', 'box', 'block', 'wrapper', 'row', 'column', 'grid', 'stack', 'group', 'card'],
+  text: ['label', 'span', 'copy'],
+  heading: ['title', 'h1', 'h2', 'headline'],
+  image: ['picture', 'photo', 'logo'],
+  link: ['anchor', 'url'],
+  button: ['cta'],
+  formControl: ['input', 'field', 'textarea', 'select', 'checkbox', 'radio'],
+  disclosure: ['accordion', 'faq', 'collapse'],
+  tabContainer: ['tabs'],
+  modalContainer: ['popup', 'lightbox'],
+  dialogContainer: ['popup'],
+  carousel: ['slider', 'slideshow', 'gallery'],
+  apiContainer: ['data', 'fetch', 'collection'],
+  embed: ['iframe', 'map', 'youtube'],
+  svg: ['icon']
+};
+
+/** Whether a searched word is how one would name this element: from its start, so a letter does not bring them all. */
+const calledSo = (type: string, needle: string): boolean =>
+  needle.length > 1 && (ALSO_CALLED[type] ?? []).some(name => name.startsWith(needle));
+
+/**
+ * The catalog as the elements panel lists it: every definition an author can drag in whose label, type or usual name
+ * matches `filter`, grouped by category — the categories in the panel's order, the elements in each by their label, each part
  * after its container.
  */
 export const definitionsByCategory = (
@@ -238,7 +264,8 @@ export const definitionsByCategory = (
       continue;
     }
 
-    if (needle && !label.toLowerCase().includes(needle) && !type.toLowerCase().includes(needle)) {
+    const named = label.toLowerCase().includes(needle) || type.toLowerCase().includes(needle);
+    if (needle && !named && !calledSo(type, needle)) {
       continue;
     }
 

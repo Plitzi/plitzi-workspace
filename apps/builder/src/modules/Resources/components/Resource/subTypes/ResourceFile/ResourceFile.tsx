@@ -3,9 +3,9 @@ import { use, useCallback, useState } from 'react';
 
 import { ResourcesListContext } from '@pmodules/Resources/components/ResourcesList/ResourcesListProvider';
 
+import ResourceActions from '../../ResourceActions';
 import ResourceLoading from '../../ResourceLoading';
 import ResourceName from '../../ResourceName';
-import ResourceRemoveButton from '../../ResourceRemoveButton';
 
 import type { ResourceType } from '@plitzi/sdk-shared';
 import type { DragEvent, MouseEvent } from 'react';
@@ -49,6 +49,7 @@ const ResourceFile = ({
 
   return (
     <div
+      role="presentation"
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       draggable={!isLoading}
@@ -61,7 +62,7 @@ const ResourceFile = ({
       <div className="flex aspect-video h-full w-full grow items-center justify-center">
         <i className="fa-solid fa-file fa-2x text-ui-fg-subtle" title="Unknown" />
       </div>
-      {!isDragging && <ResourceRemoveButton onRemove={onRemove} />}
+      {!isDragging && <ResourceActions onDetails={onClick} onRemove={onRemove} />}
       {(isLoading || removing) && <ResourceLoading />}
       {title && <ResourceName name={title} fullWidth />}
     </div>

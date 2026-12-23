@@ -29,7 +29,7 @@ export type StyleVariablesProps = {
 const NEW_VARIABLE: TStyleVariable = {
   name: '',
   category: StyleVariableCategory.COLOR,
-  value: { light: '', dark: '', default: '' }
+  value: { default: '' }
 };
 
 const StyleVariables = ({

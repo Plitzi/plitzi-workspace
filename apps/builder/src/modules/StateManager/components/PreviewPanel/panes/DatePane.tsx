@@ -59,7 +59,7 @@ const DatePane = () => {
               <span
                 className={clsx(
                   'shrink-0 text-[11px] font-semibold',
-                  open ? 'text-emerald-600 dark:text-emerald-400' : 'text-ui-fg-subtle'
+                  open ? 'text-emerald-700 dark:text-emerald-400' : 'text-ui-fg-subtle'
                 )}
               >
                 {open ? 'Shown' : 'Hidden'}

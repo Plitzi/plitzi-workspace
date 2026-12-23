@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import TreeCanvas from '@plitzi/plitzi-ui/TreeCanvas';
 import { useCallback, useMemo, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import MapActionNode from './components/MapActionNode';
 import MapGroupHeading from './components/MapGroupHeading';
@@ -132,14 +131,14 @@ const SpaceMap = ({
   onOpenResource
 }: SpaceMapProps) => {
   const { addToast } = useToast();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [selectedId, setSelectedId] = useState<string>();
   const [shownId, setShownId] = useState<string>();
   const [query, setQuery] = useState('');
   const [matchIndex, setMatchIndex] = useState(0);
   const [folded = NO_FOLDS, setFolded] = useStorage<string[]>('builder-state.sitemap.folded', NO_FOLDS);
   const [layerIds = ALL_LAYERS, setLayerIds] = useStorage<MapLayer[]>('builder-state.map.layers', ALL_LAYERS);
-  const [legendFolded = false, setLegendFolded] = useStorage<boolean>('builder-state.map.legendFolded', false);
+  const [legendFolded = true, setLegendFolded] = useStorage<boolean>('builder-state.map.legendFolded', true);
   const [hiddenArrowIds = NO_ARROWS, setHiddenArrowIds] = useStorage<MapArrow[]>(
     'builder-state.map.hiddenArrows',
     NO_ARROWS
@@ -317,25 +316,14 @@ const SpaceMap = ({
       }
 
       const kind = entry.type === 'folder' ? 'folder' : 'page';
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove {kind}</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <p className="px-3 py-2 text-sm">
-            Remove the {kind} <b>{entry.title}</b>?
-          </p>
-        </Modal.Body>,
-        confirmFooter('Remove', entry.id),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({ title: `Delete the ${kind} “${entry.title}”?`, action: 'Delete' });
 
       if (confirmed) {
         setSelectedId(undefined);
         onRemove?.(entry);
       }
     },
-    [addToast, onRemove, showDialog]
+    [addToast, onRemove, confirm]
   );
 
   const handleDelete = useCallback(

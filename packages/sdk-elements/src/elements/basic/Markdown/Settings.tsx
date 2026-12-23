@@ -26,7 +26,7 @@ const Settings = ({ content = 'Markdown', headingLinks = true, onUpdate }: Setti
         onChange={handleChangeHeadingLinks}
         size="xs"
       />
-      <TextArea value={content} label="Content" className="h-full" onChange={handleChangeContent} />
+      <TextArea size="xs" value={content} label="Content" className="h-full" onChange={handleChangeContent} />
     </div>
   );
 };

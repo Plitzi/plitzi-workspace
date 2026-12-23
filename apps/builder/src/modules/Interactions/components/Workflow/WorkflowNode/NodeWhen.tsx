@@ -21,9 +21,9 @@ const NodeWhen = ({ when, fields = emptyObject, onChange }: NodeWhenProps) => {
   );
 
   return (
-    <div className="border-ui-line-strong flex flex-col items-center border-t-2 border-dotted px-4 py-2">
+    <div className="border-ui-line flex flex-col items-center border-t px-3 py-2">
       <ContainerCollapsable className="flex w-full justify-center" collapsed={isCollapsed}>
-        <ContainerCollapsable.Header title="When" placement="right" />
+        <ContainerCollapsable.Header title="Only when" placement="right" />
         <ContainerCollapsable.Content>
           <QueryBuilder
             direction="vertical"

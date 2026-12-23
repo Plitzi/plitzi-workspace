@@ -100,7 +100,8 @@ const Inspector = ({
     styleVariant,
     styleAncestor,
     stylePseudo,
-    styleCondition
+    styleCondition,
+    displayMode
   });
 
   const target = { styleState, styleVariant, styleAncestor, stylePseudo, styleCondition };
@@ -154,17 +155,28 @@ const Inspector = ({
         return undefined;
       }
 
-      const customClass = makeSelector(componentType, styleSelector);
+      // One nothing dresses yet is still the one being edited: a class the element wears, or its type's own defaults.
+      const isTypeDefaults = selectorName === componentType;
+      const customClass = selectorName ? selectorName : makeSelector(componentType, styleSelector);
       keepFor(`${customClass} ${styleSelector}`);
-      builderHandler('styleAddSelector', displayMode, customClass, 'class', styleKey, values, {
-        styleSelector,
-        styleState,
-        styleVariant,
-        styleAncestor,
-        stylePseudo,
-        styleCondition
-      });
-      if (!element) {
+      builderHandler(
+        'styleAddSelector',
+        displayMode,
+        customClass,
+        isTypeDefaults ? 'element' : 'class',
+        styleKey,
+        values,
+        {
+          componentType: isTypeDefaults ? componentType : undefined,
+          styleSelector,
+          styleState,
+          styleVariant,
+          styleAncestor,
+          stylePseudo,
+          styleCondition
+        }
+      );
+      if (!element || selectorName) {
         return;
       }
 
@@ -187,6 +199,7 @@ const Inspector = ({
       element,
       keepFor,
       selector,
+      selectorName,
       styleSelector,
       styleState,
       styleVariant,

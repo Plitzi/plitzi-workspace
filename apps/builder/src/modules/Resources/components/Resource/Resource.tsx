@@ -6,7 +6,7 @@ import { useState, use, useCallback } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import CopyButton from '@pmodules/App/components/CopyButton';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -52,14 +52,11 @@ const Resource = ({
   const { plugins } = use(PluginsContext);
   // Read when a removal is asked for, not subscribed to: every card in the list would re-render on every edit.
   const getSchemaFlat = useBuilderStoreGetter('schema.flat');
-  const { showModal, showDialog } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const [removing, setRemoving] = useState(false);
 
   const handleClick = useCallback(() => {
-    if (type === 'plugin') {
-      return;
-    }
-
     void showModal(
       <Modal.Header size="sm" alignItems="center">
         <h4 className="font-bold">Resource details</h4>
@@ -76,7 +73,10 @@ const Resource = ({
                 <a
                   target="_blank"
                   href={src}
-                  className="invisible absolute top-2 right-2 cursor-pointer group-hover:visible"
+                  rel="noreferrer"
+                  title="Open in a new tab"
+                  aria-label="Open in a new tab"
+                  className="absolute top-2 right-2 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <Icon
                     icon="fa-solid fa-arrow-up-right-from-square"
@@ -97,7 +97,7 @@ const Resource = ({
               <Heading as="h6" className="w-12.5 text-end font-bold">
                 Title:
               </Heading>
-              <div className="font-sm truncate" title={title}>
+              <div className="truncate text-xs" title={title}>
                 {title}
               </div>
             </div>
@@ -105,7 +105,7 @@ const Resource = ({
               <Heading as="h6" className="w-12.5 text-end font-bold">
                 Type:
               </Heading>
-              <div className="font-sm">{type}</div>
+              <div className="text-xs">{type}</div>
             </div>
             <div className="flex items-center gap-2">
               <Heading as="h6" className="w-12.5 text-end font-bold">
@@ -127,17 +127,11 @@ const Resource = ({
       e.stopPropagation();
       const plugin = type === 'plugin' && metadata ? mainPluginOf(plugins, metadata.root) : undefined;
       const usage = plugin ? pluginUsage(getSchemaFlat(), plugin) : [];
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove file</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Remove this file?</h4>
-          <PluginInUse usage={usage} />
-        </Modal.Body>,
-        confirmFooter('Remove', id),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Delete “${title}”?`,
+        body: <PluginInUse usage={usage} />,
+        action: 'Delete'
+      });
 
       if (response) {
         setRemoving(true);
@@ -146,7 +140,7 @@ const Resource = ({
         onRemove?.(id);
       }
     },
-    [type, metadata, plugins, getSchemaFlat, showDialog, id, mutate, cdnIdentifier, bucketIdentifier, onRemove]
+    [title, type, metadata, plugins, getSchemaFlat, confirm, id, mutate, cdnIdentifier, bucketIdentifier, onRemove]
   );
 
   const sharedProps = {

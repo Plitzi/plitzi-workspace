@@ -72,8 +72,20 @@ describe('parseStyleSelectors', () => {
         styleVariant: { button: { base: 'primary' } }
       }
     };
-    const result = parseStyleSelectors(def);
-    expect(result.base).toContain('button button--primary');
+    expect(parseStyleSelectors(def).base.split(' ').sort()).toEqual(['button', 'button--primary', 'plitzi__button']);
+  });
+
+  // The class was replaced by its variant, and the button lost every rule of it: only its name was wrong.
+  it('keeps a class called as the element’s type beside its variant, on any part', () => {
+    const def: Element['definition'] = {
+      ...definitionBase,
+      styleSelectors: { base: 'button', header: 'button' },
+      initialState: { styleVariant: { button: { base: 'solid', header: 'big' } } }
+    };
+    const { base, header } = parseStyleSelectors(def);
+
+    expect(base.split(' ')).toEqual(['plitzi__button', 'button--solid', 'button']);
+    expect(header.split(' ')).toEqual(['plitzi__button-header', 'button-header--big', 'button', 'button--big']);
   });
 
   it('handles selectors with no variants gracefully', () => {

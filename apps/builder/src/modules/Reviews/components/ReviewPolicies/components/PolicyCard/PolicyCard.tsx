@@ -111,13 +111,10 @@ const PolicyCard = ({ environment, policy, editable, last, onChange }: PolicyCar
                     role="radio"
                     aria-checked={policy.approvals === count}
                     value={String(count)}
-                    className={clsx(
-                      'focus-visible:ring-primary-500 cursor-pointer rounded px-2 py-1 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2',
-                      {
-                        'bg-ui-panel text-ui-fg shadow-sm': policy.approvals === count,
-                        'text-ui-fg-subtle hover:text-ui-fg': policy.approvals !== count
-                      }
-                    )}
+                    className={clsx('cursor-pointer rounded px-2 py-1 text-[11px] font-medium transition-colors', {
+                      'bg-ui-panel text-ui-fg shadow-sm': policy.approvals === count,
+                      'text-ui-fg-subtle hover:text-ui-fg': policy.approvals !== count
+                    })}
                     onClick={handleApprovals}
                   >
                     {APPROVALS_SAID[count]}

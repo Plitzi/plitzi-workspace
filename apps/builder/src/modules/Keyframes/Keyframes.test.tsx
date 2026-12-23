@@ -102,10 +102,10 @@ describe('the keyframes panel', () => {
   it('counts the space’s CSS among what plays one', () => {
     panel({ ...stored, 'rl-glow': { to: { opacity: 1 } } }, '.hero { animation: rl-glow 2s ease infinite; }');
 
-    expect(screen.getByText('1 frame · Advanced style')).toBeTruthy();
+    expect(screen.getByText('1 frame · Custom CSS')).toBeTruthy();
     fireEvent.click(screen.getByText('rl-glow'));
 
-    expect(screen.getByText('Used by Advanced style.')).toBeTruthy();
+    expect(screen.getByText('Used by Custom CSS.')).toBeTruthy();
   });
 
   // That CSS is the draft's: moved in on a branch, the branch would play it twice and the draft lose it.

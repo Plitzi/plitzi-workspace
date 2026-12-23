@@ -7,6 +7,7 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { elementOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
+import { dropPositionAt, flowOf } from '../../helpers/dropPosition';
 import { holdsChildren } from '../../helpers/holdsChildren';
 
 import type { DropPosition, Element as PlitziElement } from '@plitzi/sdk-shared';
@@ -132,35 +133,12 @@ const BuilderOverlayDrag = ({ refIframe, sizeOffset = 2 }: BuilderOverlayDragPro
         definition: { type: elementType }
       } = element;
 
-      const { width, height } = clientRect;
-      let newDropPosition: DropPosition = 'inside';
-      if (holdsChildren(element, componentDefinitions.current)) {
-        if (x < clientRect.x + width * 0.1) {
-          // left
-          newDropPosition = 'left';
-        } else if (x > clientRect.x + width * 0.9) {
-          // right
-          newDropPosition = 'right';
-        } else if (y < clientRect.y + height * 0.1) {
-          // top
-          newDropPosition = 'top';
-        } else if (y > clientRect.y + height * 0.9) {
-          // bottom
-          newDropPosition = 'bottom';
-        }
-      } else if (x < clientRect.x + width * 0.25) {
-        // left
-        newDropPosition = 'left';
-      } else if (x > clientRect.x + width * 0.75) {
-        // right
-        newDropPosition = 'right';
-      } else if (y <= clientRect.y + height * 0.5) {
-        // top
-        newDropPosition = 'top';
-      } else if (y > clientRect.y + height * 0.5) {
-        // bottom
-        newDropPosition = 'bottom';
-      }
+      let newDropPosition: DropPosition = dropPositionAt(
+        { x, y },
+        clientRect,
+        flowOf(target),
+        holdsChildren(element, componentDefinitions.current)
+      );
 
       if (elementType === 'page' || !parentElement) {
         newDropPosition = 'inside';

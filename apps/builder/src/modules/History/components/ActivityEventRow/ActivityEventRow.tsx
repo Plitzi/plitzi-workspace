@@ -37,8 +37,8 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
           'text-red-600 dark:text-red-400': failed,
           'text-sky-600 dark:text-sky-400': event.kind === 'access',
           'text-primary-600 dark:text-primary-300': event.kind === 'comment',
-          'text-emerald-600 dark:text-emerald-400': event.kind === 'publish',
-          'text-amber-600 dark:text-amber-400': event.kind === 'branch',
+          'text-emerald-700 dark:text-emerald-400': event.kind === 'publish',
+          'text-amber-700 dark:text-amber-400': event.kind === 'branch',
           'text-violet-600 dark:text-violet-300': event.kind === 'review' && !failed,
           'text-ui-fg-muted': event.kind === 'sketch'
         })}

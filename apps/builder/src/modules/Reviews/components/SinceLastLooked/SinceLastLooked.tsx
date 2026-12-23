@@ -62,11 +62,7 @@ const SinceLastLooked = () => {
     >
       <i className="fa-solid fa-clock-rotate-left text-ui-fg-subtle" aria-hidden />
       <span className="min-w-0 grow">{lastLookedWords(since)}</span>
-      <button
-        type="button"
-        className="text-primary-600 dark:text-primary-400 cursor-pointer font-medium"
-        onClick={handleSee}
-      >
+      <button type="button" className="text-primary-text cursor-pointer font-medium" onClick={handleSee}>
         See changes
       </button>
       <button

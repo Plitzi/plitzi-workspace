@@ -278,11 +278,11 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
         builderHandler('schemaUpdateElements', elementsUpdated);
       }
 
-      builderHandler('styleRemoveSelectors', displayMode, selectorsToDelete);
+      builderHandler('styleRemoveSelectors', undefined, selectorsToDelete);
       setCheckedSelectors(prev => prev.filter(selector => !toDelete.has(selector)));
       onSelect?.(state => (state && toDelete.has(state.name) ? undefined : state));
     },
-    [builderHandler, displayMode, flatList, onSelect]
+    [builderHandler, flatList, onSelect]
   );
 
   const [idDeleteSelector, openDeleteSelector, onOpenDeleteSelector, onCloseDeleteSelector, , deleteState] =
@@ -312,6 +312,7 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
   );
 
   const deleteCount = Array.isArray(deleteState) ? deleteState.length : 0;
+  const deleteName = Array.isArray(deleteState) ? (deleteState[0] ?? '') : '';
 
   // Per selector: the ancestors it has rules under, and the ones no element it dresses sits inside
   const ancestorHealth = useMemo<Record<string, { count: number; unused: Set<string> }>>(
@@ -393,7 +394,7 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
             {label}
             <span
               className={clsx('tabular-nums', {
-                'text-amber-600 dark:text-amber-400': id === 'unused' && byFilter.unused.length > 0,
+                'text-amber-700 dark:text-amber-400': id === 'unused' && byFilter.unused.length > 0,
                 'opacity-60': !(id === 'unused' && byFilter.unused.length > 0)
               })}
             >
@@ -408,7 +409,7 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
             <i className="fas fa-sitemap mr-1.5 text-[10px]" />
             {unusedLabel}
           </span>
-          <Button size="xs" onClick={handleRemoveUnusedAncestors}>
+          <Button size="xs" intent="secondary" onClick={handleRemoveUnusedAncestors}>
             Clean up
           </Button>
         </div>
@@ -416,20 +417,20 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
       {filter === 'unused' && byFilter.unused.length > 0 && checkedSelectors.length === 0 && (
         <div className="text-ui-fg-subtle flex items-center justify-between gap-2 px-1 text-xs">
           <span>No element uses these classes.</span>
-          <Button size="xs" onClick={handleCheckUnused}>
+          <Button size="xs" intent="secondary" onClick={handleCheckUnused}>
             Select all
           </Button>
         </div>
       )}
       {checkedSelectors.length > 0 && (
-        <div className="bg-secondary-50 dark:bg-secondary-900/30 flex items-center justify-between gap-2 rounded-md px-2 py-1">
+        <div className="bg-primary-50 dark:bg-primary-400/15 flex items-center justify-between gap-2 rounded-md px-2 py-1">
           <span className="text-ui-fg-muted text-xs">{checkedSelectors.length} selected</span>
           <div className="flex gap-1">
-            <Button size="xs" onClick={handleClearChecked}>
+            <Button size="xs" intent="secondary" onClick={handleClearChecked}>
               Clear
             </Button>
             <Button intent="danger" size="xs" iconPlacement="before" onClick={handleDeleteChecked}>
-              <Button.Icon icon="fas fa-trash" />
+              <Button.Icon icon="fa-regular fa-trash-can" />
               Delete
             </Button>
           </div>
@@ -524,18 +525,20 @@ const ManagerSelector = ({ displayMode, flat, flatList, selectors, selected, onS
       </Modal>
       <Modal id={idDeleteSelector} open={openDeleteSelector} onClose={onCloseDeleteSelector}>
         <Modal.Header>
-          <h4>Remove selector</h4>
+          <h4>{deleteCount > 1 ? `Delete ${String(deleteCount)} classes?` : `Delete .${deleteName}?`}</h4>
         </Modal.Header>
         <Modal.Body>
-          {deleteCount > 1 && <h4>Remove these {deleteCount} selectors?</h4>}
-          {deleteCount <= 1 && <h4>Remove this selector?</h4>}
+          <p className="text-ui-fg-muted text-sm">
+            {deleteCount > 1 ? 'They are' : 'It is'} deleted from the space, and every element that uses{' '}
+            {deleteCount > 1 ? 'them' : 'it'} loses those styles.
+          </p>
         </Modal.Body>
         <Modal.Footer justify="end">
           <Button onClick={handleCloseModal} size="sm" intent="secondary">
             Cancel
           </Button>
           <Button onClick={handleSubmitModal} size="sm" intent="danger">
-            Remove
+            Delete
           </Button>
         </Modal.Footer>
       </Modal>

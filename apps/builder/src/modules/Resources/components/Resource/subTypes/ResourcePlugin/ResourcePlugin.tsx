@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 
 import ResourceContent from '../../../ResourceContent';
+import ResourceActions from '../../ResourceActions';
 import ResourceLoading from '../../ResourceLoading';
-import ResourceRemoveButton from '../../ResourceRemoveButton';
 
 import type { PluginManifest } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
@@ -14,7 +14,6 @@ export type ResourcePluginProps = {
   metadata?: PluginManifest;
   removing?: boolean;
   isLoading?: boolean;
-  onClick?: () => void;
   onRemove?: (e: MouseEvent) => void;
 };
 
@@ -23,18 +22,16 @@ const ResourcePlugin = ({
   metadata,
   removing = false,
   isLoading = false,
-  onClick,
   onRemove
 }: ResourcePluginProps) => (
   <div
     className={clsx(
-      'group border-ui-line-strong relative flex w-full cursor-pointer overflow-hidden rounded-md border select-none [column-span:all]',
+      'group border-ui-line-strong relative flex w-full overflow-hidden rounded-md border select-none [column-span:all]',
       className
     )}
-    onClick={onClick}
   >
     <ResourceContent className={className} type="plugin" metadata={metadata} isUploaded />
-    <ResourceRemoveButton onRemove={onRemove} />
+    <ResourceActions onRemove={onRemove} />
     {(isLoading || removing) && <ResourceLoading />}
   </div>
 );

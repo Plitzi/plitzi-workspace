@@ -20,6 +20,7 @@ import { withNotFoundPage } from './notFoundPage';
 import {
   authorSpace as authorSpaceUnchecked,
   authorSnippet as authorSnippetUnchecked,
+  FIXABLE_CODES,
   fixSpace as fixSpaceUnchecked,
   lintSpace as lintSpaceUnchecked,
   locateClasses as locateClassesUnchecked,
@@ -53,7 +54,7 @@ import type {
   WrittenClass,
   WrittenElement
 } from './schema';
-import type { SchemaValidationResult } from '@plitzi/sdk-schema';
+import type { SchemaValidationError, SchemaValidationResult } from '@plitzi/sdk-schema';
 
 /**
  * Authoring a space, or a snippet, in code — and the only place any of it lives.
@@ -304,6 +305,9 @@ export const suggestSpace = (
   options: Parameters<typeof suggestSpaceUnchecked>[1] = {}
 ): Suggestion[] => suggestSpaceUnchecked(documents, { ancestorTypes: elementAncestorTypes, ...options });
 
+const fixKey = ({ code, elementId }: { code: string; elementId: string | null }): string =>
+  `${code} ${elementId ?? ''}`;
+
 /**
  * What is wrong with a space's two documents, read as every surface lists it — the builder's Space check, the publish
  * gate, an agent over the MCP: its errors and warnings (`validateSpace`), and the shorter ways to the same page
@@ -329,9 +333,21 @@ export const spaceIssues = (
   // What holds the space from publishing is listed with its errors — what the publish gate reads — though written.
   const holding = warnings.filter(warning => PUBLISH_HOLDING_CODES.has(warning.code));
 
+  // A code that has a fix may be raised by a case the fix leaves to a person. Offered on the code alone, "Fix 1
+  // automatically" answered that there was nothing to fix: it is offered where fixing changes something.
+  const canFix = [...errors, ...warnings].some(problem => FIXABLE_CODES.has(problem.code));
+  const settled = new Set(
+    canFix ? fixSpace(space, { ...(pluginTypes ? { pluginTypes } : {}), connectorFields }).applied.map(fixKey) : []
+  );
+  const listed = (problem: SchemaValidationError) => {
+    const issue = toSpaceIssue(problem);
+
+    return { ...issue, fixable: issue.fixable && settled.has(fixKey(issue)) };
+  };
+
   return {
-    errors: [...errors, ...holding].map(toSpaceIssue),
-    warnings: warnings.filter(warning => !PUBLISH_HOLDING_CODES.has(warning.code)).map(toSpaceIssue),
+    errors: [...errors, ...holding].map(listed),
+    warnings: warnings.filter(warning => !PUBLISH_HOLDING_CODES.has(warning.code)).map(listed),
     suggestions: suggestions.map(toSpaceSuggestion)
   };
 };

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
-import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 
 export type BuilderContextMenuItemProps = {
   id?: string;
@@ -15,7 +15,7 @@ export type BuilderContextMenuItemProps = {
   children?: ReactNode;
   className?: string;
   onClick?: (e: MouseEvent, id: string) => void;
-} & Omit<HTMLAttributes<HTMLDivElement>, 'onClick'>;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'type'>;
 
 const BuilderContextMenuItem = ({
   id = '',
@@ -31,9 +31,11 @@ const BuilderContextMenuItem = ({
   const handleClick = useCallback((e: MouseEvent) => onClick?.(e, id), [id, onClick]);
 
   return (
-    <div
+    <button
+      type="button"
+      role="menuitem"
       className={clsx(
-        'group mx-1 flex h-8 cursor-pointer items-center justify-between gap-6 rounded-md px-2.5 text-[13px] transition-colors duration-100 select-none',
+        'group mx-1 flex h-8 items-center justify-between gap-6 rounded-md px-2.5 text-left text-xs transition-colors duration-100 select-none focus-visible:-outline-offset-2',
         {
           'hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-primary-400/15 dark:hover:text-primary-200 text-ui-fg':
             intent === 'default',
@@ -45,7 +47,7 @@ const BuilderContextMenuItem = ({
       onClick={handleClick}
       {...otherProps}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2.5">
         {children && (
           <span
             className={clsx('flex w-4 justify-center text-xs', {
@@ -56,9 +58,9 @@ const BuilderContextMenuItem = ({
           </span>
         )}
         <span className="truncate">{title}</span>
-      </div>
+      </span>
       {shortcut && <kbd className="text-ui-fg-subtle font-sans text-[11px]">{shortcut}</kbd>}
-    </div>
+    </button>
   );
 };
 

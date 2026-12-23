@@ -1,8 +1,7 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import ActivityRefreshContext from '../ActivityRefreshContext';
@@ -18,25 +17,17 @@ export type RollbackTo = { seq: number; label: string } | { environment: string;
 const useRollbackDraft = () => {
   const { mutate } = useBuilderNetwork();
   const { addToast } = useToast();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const refresh = use(ActivityRefreshContext);
 
   return useCallback(
     async (to: RollbackTo) => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Roll the draft back to {to.label}?</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <p>
-            Its pages, components and styles go back to how they were then, in one change. Nothing is lost: to undo it,
-            roll back to the change before it in the Activity. You will not be able to undo your earlier edits with the
-            Undo button.
-          </p>
-        </Modal.Body>,
-        confirmFooter('Roll back', true, 'primary'),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Roll the draft back to ${to.label}?`,
+        body: 'Its pages, components and styles go back to how they were then, in one change. Nothing is lost: to undo it, roll back to the change before it in the Activity. You will not be able to undo your earlier edits with the Undo button.',
+        action: 'Roll back',
+        tone: 'primary'
+      });
       if (!confirmed) {
         return;
       }
@@ -60,7 +51,7 @@ const useRollbackDraft = () => {
         placement: 'top-right'
       });
     },
-    [addToast, mutate, refresh, showDialog]
+    [addToast, mutate, refresh, confirm]
   );
 };
 

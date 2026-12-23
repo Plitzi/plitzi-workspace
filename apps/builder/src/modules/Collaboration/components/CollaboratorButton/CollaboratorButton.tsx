@@ -30,13 +30,10 @@ const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
   return (
     <button
       type="button"
-      className={clsx(
-        'focus-visible:ring-primary-500 flex cursor-pointer items-center rounded-full transition-opacity outline-none focus-visible:ring-2',
-        {
-          'bg-primary-500/20 gap-1.5 pr-2.5': followed,
-          'opacity-50 hover:opacity-100': following !== undefined && !followed
-        }
-      )}
+      className={clsx('flex cursor-pointer items-center rounded-full transition-opacity', {
+        'bg-primary-500/20 gap-1.5 pr-2.5': followed,
+        'opacity-50 hover:opacity-100': following !== undefined && !followed
+      })}
       aria-label={followed ? `Stop following ${title}` : `Follow ${title}`}
       aria-pressed={followed}
       onClick={handleClick}

@@ -261,6 +261,8 @@ export type SSRContext = {
    * space's state bridge, `window.__plitzi`, with no panel or badge.
    */
   inspectedDraft?: true;
+  /** This render is a one-shot look at a draft — a picture an agent asked for of a page it named. */
+  draftLook?: true;
   /**
    * What a refresh of server data asked for beside the page's own address (`/_rsc?location=…&q=…`): a provider's
    * `input`, a page window. What the provider asks for this time, so it wins over the `input` the element was saved

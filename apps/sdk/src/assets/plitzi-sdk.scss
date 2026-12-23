@@ -4,7 +4,9 @@
 @import 'react-toastify/dist/ReactToastify.css';
 
 // A plugin's stylesheet below the space's: what the space writes about an element wins over what its author shipped.
-@layer theme, base, plitzi-sdk-base, components, utilities, plitzi-sdk-plugin, plitzi-sdk-runtime;
+// The builder's two are named here though no page has them: the canvas loads the icon sheet first, which opens with this
+// very line, and a layer it left out landed after all of these — the builder's reset took every border off the canvas.
+@layer theme, base, plitzi-builder-base, plitzi-sdk-base, components, utilities, plitzi-builder-runtime, plitzi-sdk-plugin, plitzi-sdk-runtime;
 
 /* What a visitor who asked for less motion gets — written once, applied by the media query and by the QA class. */
 @mixin reduced-motion($root) {

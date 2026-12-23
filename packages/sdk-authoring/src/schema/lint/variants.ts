@@ -64,7 +64,7 @@ export const lintVariants = (ctx: LintContext): void => {
 
       ctx.warn(
         'unknown-variant',
-        `${where} is written with \`variant: '${name}'\`, which no class of it and no style of its type declares, so nothing applies.${hintOf(ctx, element)} Declare it — \`styles(name, { variants: { ${name}: { … } } })\` — or name one that is.`,
+        `${where} is written with \`variant: '${name}'\`, which \`${owner}\` does not declare, so nothing applies.${hintOf(ctx, element)} Declare it — \`styles(name, { variants: { ${name}: { … } } })\` — or name one that is.`,
         element.id
       );
     }

@@ -46,7 +46,7 @@ describe('a page’s settings', () => {
     });
 
     expect(screen.getByText('Page name')).toBeTruthy();
-    expect(screen.getByText('Slug / path')).toBeTruthy();
+    expect(screen.getByText('Address')).toBeTruthy();
     expect(screen.getByText('Folder')).toBeTruthy();
     expect(screen.getByText('Signed-in visitors · others to Sign in')).toBeTruthy();
     expect(screen.getByText('Locked')).toBeTruthy();
@@ -66,16 +66,16 @@ describe('a page’s settings', () => {
     for (const label of [
       'Page enabled',
       'Page name',
-      'Slug / path',
+      'Address',
       'Folder',
       'Who can open it',
       'Required permissions',
       'What everyone else sees',
       'Which page',
       'Document scroll',
-      'SEO Enabled',
-      'SEO Title',
-      'SEO Description',
+      'SEO enabled',
+      'SEO title',
+      'SEO description',
       'Robots',
       'Shared as',
       'Share image',
@@ -195,7 +195,7 @@ describe('a page’s settings and what the page is', () => {
 
     expect(screen.getAllByText('The 404 page').length).toBeGreaterThan(0);
     expect(screen.getByText(/Every address no other page answers lands here, sent with status 404/)).toBeTruthy();
-    expect(screen.queryByText('Slug / path')).toBeNull();
+    expect(screen.queryByText('Address')).toBeNull();
   });
 
   it('makes the 404 page a page again, at an address of its own', () => {

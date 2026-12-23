@@ -1,6 +1,7 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { useCallback } from 'react';
+
+import RowAction from '@pmodules/App/components/RowAction';
 
 import { FILE_INDENT_PX } from '../../helpers';
 
@@ -32,10 +33,11 @@ const FileItem = ({ path, name, depth, selected, modified, removable, onSelect, 
 
   return (
     <div
+      role="presentation"
       className={clsx(
-        'group flex cursor-pointer items-center justify-between gap-1 rounded-sm py-1 pr-1 font-mono text-xs',
+        'group flex cursor-pointer items-center justify-between gap-1 rounded-md py-0.5 pr-1 font-mono text-xs',
         {
-          'dark:bg-ui-active dark:text-ui-fg bg-blue-100 text-blue-900': selected,
+          'bg-primary-50 text-primary-700 dark:bg-primary-400/15 dark:text-primary-200': selected,
           'hover:bg-ui-hover': !selected
         }
       )}
@@ -45,23 +47,19 @@ const FileItem = ({ path, name, depth, selected, modified, removable, onSelect, 
     >
       <span className="flex min-w-0 items-center gap-1.5">
         <i className="fa-regular fa-file-code text-ui-fg-subtle shrink-0 text-[10px]" />
-        <span className="truncate">{name}</span>
+        <button type="button" aria-current={selected} className="min-w-0 truncate rounded-sm text-left">
+          {name}
+        </button>
         {modified && (
-          <span className="text-amber-600 dark:text-amber-400" title="Unsaved changes">
+          <span className="text-amber-700 dark:text-amber-400" title="Unsaved changes">
             ●
           </span>
         )}
       </span>
       {removable && (
-        <Button
-          size="xs"
-          intent="secondary"
-          className="invisible group-hover:visible"
-          title={`Remove ${path}`}
-          onClick={handleRemove}
-        >
-          <i className="fa-regular fa-trash-can" />
-        </Button>
+        <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+          <RowAction danger icon="fa-regular fa-trash-can" title={`Remove ${path}`} onClick={handleRemove} />
+        </span>
       )}
     </div>
   );

@@ -1,15 +1,15 @@
-import { ModalProvider, useModal } from '@plitzi/plitzi-ui/Modal';
+import { ModalProvider } from '@plitzi/plitzi-ui/Modal';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import confirmFooter from './confirmFooter';
+import useConfirm from './useConfirm';
 
 const answered = vi.fn();
 
 const Ask = () => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const handleClick = () =>
-    void showDialog('Remove hero?', 'It is not used.', confirmFooter('Remove', 'hero')).then(answered);
+    void confirm({ title: 'Remove “hero”?', body: 'It is not used.', action: 'Remove' }).then(answered);
 
   return <button onClick={handleClick}>Ask</button>;
 };
@@ -24,19 +24,20 @@ const ask = () => {
   fireEvent.click(screen.getByText('Ask'));
 };
 
-describe('confirmFooter', () => {
-  it('confirms by its verb, with the value asked about', async () => {
+describe('useConfirm', () => {
+  it('names what is asked about, and is confirmed by its verb', async () => {
     ask();
+    expect(screen.getByRole('dialog', { name: 'Remove “hero”?' })).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
-    await waitFor(() => expect(answered).toHaveBeenCalledWith('hero'));
+    await waitFor(() => expect(answered).toHaveBeenCalledWith(true));
   });
 
-  it('answers nothing when it is cancelled', async () => {
+  it('answers no when it is cancelled', async () => {
     ask();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(answered).toHaveBeenCalledWith(undefined));
+    await waitFor(() => expect(answered).toHaveBeenCalledWith(false));
   });
 });

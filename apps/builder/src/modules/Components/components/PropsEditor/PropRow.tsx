@@ -73,10 +73,10 @@ const PropRow = ({ index, entry, problem, onChange, onRemove }: PropRowProps) =>
           size="xs"
           className="mb-1.5"
         />
-        <RowAction danger icon="fas fa-trash-alt" title="Remove this prop" onClick={handleRemove} />
+        <RowAction danger icon="fa-regular fa-trash-can" title="Delete this prop" onClick={handleRemove} />
       </div>
       {name && !problem && <span className="text-ui-fg-subtle font-mono text-[11px]">{`{{ props.${name} }}`}</span>}
-      {problem && <span className="text-xs text-red-500">{problem}</span>}
+      {problem && <span className="text-xs text-red-600 dark:text-red-400">{problem}</span>}
       {/* Description, and — for a choice — its options beside it. */}
       <div className={prop.type === 'select' ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
         <Input

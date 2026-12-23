@@ -46,7 +46,7 @@ describe('BranchMark', () => {
   });
 
   it('reads each kind as the panel that holds it', () => {
-    // A class is edited in the style inspector (Tools): the Advanced style's custom CSS is a setting, the draft's.
+    // A class is edited in the style inspector (Tools): the Custom CSS's custom CSS is a setting, the draft's.
     expect([...panelsChanged(['selector', 'font', 'file', 'setting'])].sort()).toEqual([
       'assets',
       'element-tools',

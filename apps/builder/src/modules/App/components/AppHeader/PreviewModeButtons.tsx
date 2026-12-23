@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import { use, useCallback } from 'react';
+import { use, useCallback, useRef } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
 import useConnected from '@pmodules/Network/hooks/useConnected';
 import QueueHealthContext from '@pmodules/Queue/QueueHealthContext';
@@ -28,14 +29,30 @@ const SAVE_STATES: Record<'stalled' | 'cut' | 'saving' | 'saved', { icon: string
 const PreviewModeButtons = () => {
   const { eventBridge } = use(EventBridgeContext);
   const { previewMode, setPreviewMode } = use(AppContext);
+  const [getSelected, getPageId, getFlat] = useBuilderStoreGetter([
+    'elementSelected',
+    'navigation.currentPageId',
+    'schema.flat'
+  ]);
+  /** What was selected as the preview began, and where. */
+  const left = useRef<{ id?: string; pageId?: string }>({});
   const saving = use(QueueStatusContext);
   const { stalled } = use(QueueHealthContext);
   const connected = useConnected();
 
   const handleClickPreviewMode = useCallback(() => {
-    void eventBridge.emit('builder', 'builderSetSelected', null);
+    // A look, not a move: back from it, the person is where they were — unless the visit took them to another page.
+    const { id, pageId } = left.current;
+    if (previewMode) {
+      const back = id !== undefined && pageId === getPageId() && Object.hasOwn(getFlat(), id);
+      void eventBridge.emit('builder', 'builderSetSelected', back ? id : null);
+    } else {
+      left.current = { id: getSelected(), pageId: getPageId() };
+      void eventBridge.emit('builder', 'builderSetSelected', null);
+    }
+
     setPreviewMode(state => !state);
-  }, [eventBridge, setPreviewMode]);
+  }, [eventBridge, getFlat, getPageId, getSelected, previewMode, setPreviewMode]);
 
   const state = stalled
     ? SAVE_STATES.stalled
@@ -55,7 +72,7 @@ const PreviewModeButtons = () => {
         aria-label={state.title}
         className={clsx(
           'flex h-7 min-w-7 items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap',
-          state.words ? 'px-1.5 text-amber-700 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-400'
+          state.words ? 'px-1.5 text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'
         )}
       >
         <i className={state.icon} aria-hidden />

@@ -327,7 +327,7 @@ export const lintSketchPage = (
     }
 
     if (node.kind === 'image' && !node.alt?.trim()) {
-      say('sketch-no-words', `${at} has no words for who cannot see it`, node);
+      say('sketch-no-words', `${at} has no words for people who cannot see it`, node);
     }
 
     if (node.kind === 'image' && node.picture && (box.width > node.picture.width || box.height > node.picture.height)) {

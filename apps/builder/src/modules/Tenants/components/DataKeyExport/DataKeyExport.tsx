@@ -51,7 +51,7 @@ const DataKeyExport = () => {
       {exported ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <code className="border-ui-line bg-ui-bg-subtle min-w-0 grow truncate rounded border px-2 py-1 font-mono text-xs">
+            <code className="border-ui-line bg-ui-raised min-w-0 grow truncate rounded border px-2 py-1 font-mono text-xs">
               {exported.key}
             </code>
             <Button size="xs" onClick={handleCopy} title={copied === 'not' ? NOT_COPIED_REASON : undefined}>

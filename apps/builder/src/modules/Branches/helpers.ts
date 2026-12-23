@@ -719,7 +719,7 @@ export const branchTonesOf = (branches: readonly BranchSummary[]): Record<string
 /**
  * Which panels of the sidebar hold each kind of what a branch changes: what they are marked by while the builder works
  * on it. Elements and folders are the pages' and the layers'; tokens, schema variables and flags the Variables'; classes
- * and the global and id styles the Tools' (the style inspector; the Advanced style's custom CSS is a setting, the
+ * and the global and id styles the Tools' (the style inspector; the Custom CSS's custom CSS is a setting, the
  * draft's); fonts and keyframes the Assets'; a function's files the Server's; settings the
  * Settings'.
  */
@@ -730,6 +730,7 @@ export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
   variable: ['variables'],
   flag: ['variables'],
   setting: ['settings'],
+  test: ['tests'],
   selector: [ELEMENT_TOOLS_PANEL_ID],
   globalStyle: [ELEMENT_TOOLS_PANEL_ID],
   idStyle: [ELEMENT_TOOLS_PANEL_ID],

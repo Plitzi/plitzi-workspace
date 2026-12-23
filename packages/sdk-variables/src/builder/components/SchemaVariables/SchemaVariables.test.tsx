@@ -82,12 +82,12 @@ describe('SchemaVariables', () => {
   it('edits a variable in place, its name kept, and says the new value', async () => {
     const onUpdate = vi.fn();
     render(<SchemaVariables variables={VARIABLES} onUpdate={onUpdate} onRemove={vi.fn()} />);
-    fireEvent.click(screen.getAllByTitle('Update')[0]);
+    fireEvent.click(screen.getAllByTitle('Edit')[0]);
 
     expect(screen.getByLabelText<HTMLInputElement>('Name').disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Value'), { target: { value: 'https://api.plitzi.test' } });
     const submit = screen
-      .getAllByRole('button', { name: 'Update' })
+      .getAllByRole('button', { name: 'Save' })
       .find(button => button.getAttribute('type') === 'submit');
     expect(submit).toBeDefined();
     fireEvent.click(submit ?? document.body);

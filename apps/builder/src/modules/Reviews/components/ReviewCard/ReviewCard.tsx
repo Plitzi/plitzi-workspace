@@ -169,7 +169,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
             'mt-0.5 w-3.5 shrink-0 text-center text-[11px]',
             branch === undefined
               ? 'fa-solid fa-box-archive text-sky-600 dark:text-sky-400'
-              : 'fa-solid fa-code-branch text-amber-600 dark:text-amber-400'
+              : 'fa-solid fa-code-branch text-amber-700 dark:text-amber-400'
           )}
           title={
             branch === undefined

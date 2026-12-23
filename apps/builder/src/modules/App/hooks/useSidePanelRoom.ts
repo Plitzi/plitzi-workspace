@@ -7,18 +7,18 @@ export type SidePanelRoom = { minWidth: number; maxWidth: number };
 
 /**
  * The widths a side panel may take for a window `windowWidth` wide: as the person sets them (`min` to 800 px) on a wide
- * one; on a narrow one (a laptop at 1080 px) its `share` of it at most, from a smaller least — both open, half the
- * window is left to the canvas. The width the person kept is held again once the window is wide.
+ * one; on a narrow one (a laptop at 1080 px) its `share` of it at most — and never less than `min`, under which a panel
+ * is there and cannot be read. The width the person kept is held again once the window is wide.
  */
-export const sidePanelRoom = (windowWidth: number, min: number, narrowMin: number, share: number): SidePanelRoom =>
-  windowWidth >= NARROW_WINDOW
-    ? { minWidth: min, maxWidth: 800 }
-    : { minWidth: narrowMin, maxWidth: Math.max(narrowMin, Math.round(windowWidth * share)) };
+export const sidePanelRoom = (windowWidth: number, min: number, share: number): SidePanelRoom => ({
+  minWidth: min,
+  maxWidth: windowWidth >= NARROW_WINDOW ? 800 : Math.max(min, Math.round(windowWidth * share))
+});
 
 const currentWidth = () => (typeof window === 'undefined' ? NARROW_WINDOW : window.innerWidth);
 
 /** `sidePanelRoom` for this window, as it is resized. */
-const useSidePanelRoom = (min: number, narrowMin: number, share: number): SidePanelRoom => {
+const useSidePanelRoom = (min: number, share: number): SidePanelRoom => {
   const [windowWidth, setWindowWidth] = useState(currentWidth);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ const useSidePanelRoom = (min: number, narrowMin: number, share: number): SidePa
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  return sidePanelRoom(windowWidth, min, narrowMin, share);
+  return sidePanelRoom(windowWidth, min, share);
 };
 
 export default useSidePanelRoom;

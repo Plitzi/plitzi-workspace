@@ -13,6 +13,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
+import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';
 import { ToolButton } from '@pmodules/App/components/ToolGroup';
 import atPlace from '@pmodules/App/helpers/atPlace';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
@@ -89,7 +90,7 @@ const BuilderAreaHeader = ({
   const handleClickSettings = useCallback(() => {
     setSelected(baseElementId);
     setElementTool('settings');
-    popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
+    activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID);
   }, [baseElementId, popupManager, setElementTool, setSelected]);
 
   const fullpath = useMemo(() => {
@@ -146,6 +147,17 @@ const BuilderAreaHeader = ({
     return domain;
   }, [headerTitle, multiPagesMode, domain, title]);
 
+  // The host gives way first: which page this is, is what an address is looked at for.
+  const address = useMemo(() => {
+    if (pageTitle !== domain || !URL.canParse(domain)) {
+      return undefined;
+    }
+
+    const { host, pathname } = new URL(domain);
+
+    return { host, path: decodeURI(pathname) };
+  }, [domain, pageTitle]);
+
   return (
     // Its own width decides (a container): a canvas drawn as a phone is narrow whatever the window — under 640 px the
     // bar keeps what a phone's needs, tighter, the address taking what is left.
@@ -182,8 +194,14 @@ const BuilderAreaHeader = ({
           grow
           className="border-ui-line dark:text-ui-fg-subtle h-7 min-w-16 overflow-hidden rounded-lg border px-3 select-none @max-[640px]/canvasbar:px-2"
         >
-          <div className={clsx('mr-4 w-full truncate', { 'text-ui-fg font-medium': multiPagesMode && isActive })}>
-            {pageTitle}
+          <div
+            title={address ? domain : undefined}
+            className={clsx('flex w-full min-w-0 text-[13px]', {
+              'text-ui-fg font-medium': multiPagesMode && isActive
+            })}
+          >
+            <span className="min-w-0 truncate">{address?.host ?? pageTitle}</span>
+            {address && <span className="text-ui-fg max-w-[70%] shrink-0 truncate">{address.path}</span>}
           </div>
         </Flex>
         <PreviewVisitor />
@@ -213,7 +231,7 @@ const BuilderAreaHeader = ({
                   rel="noreferrer"
                   title="Go to your space"
                   aria-label="Open your site in a new tab"
-                  className="hover:bg-ui-active focus-visible:ring-primary-500 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+                  className="hover:bg-ui-active flex size-7 shrink-0 items-center justify-center rounded-md"
                 >
                   <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                 </a>

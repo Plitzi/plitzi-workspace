@@ -201,6 +201,24 @@ describe('MCP style variants + element state', () => {
     expect(el.initialState).toEqual({ styleVariant: { box: { base: 'lg' } }, visibility: false });
   });
 
+  // `null` unsets a key everywhere else in a patch; here it was refused, and the variant of a renamed class stayed.
+  it('takes a class’s variants away with null, and keeps the rest', async () => {
+    const space = buildSpace();
+    space.schema.flat.c1.definition.initialState = { styleVariant: { box: { base: 'lg' }, old: { base: 'x' } } };
+    const cap = capturing(space);
+    await apply(
+      {
+        operations: [
+          { type: 'patchElement', pageRef: 'home', ref: 'c1', initialState: { styleVariant: { old: null } } }
+        ]
+      },
+      space,
+      cap.persisters
+    );
+
+    expect(cap.saved().schema.flat.c1.definition.initialState).toEqual({ styleVariant: { box: { base: 'lg' } } });
+  });
+
   it('warns when an element applies a variant its class does not declare', () => {
     const res = checkBatch(
       {

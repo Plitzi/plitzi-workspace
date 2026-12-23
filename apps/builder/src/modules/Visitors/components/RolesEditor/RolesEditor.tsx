@@ -99,7 +99,7 @@ const RoleCard = ({ role, permissions, meaning, suggestionsId, onChange, onRemov
           const last = permissions.length === 1;
 
           return (
-            <li key={permission} className="bg-ui-bg-subtle flex items-center gap-2 rounded-sm px-2 py-1">
+            <li key={permission} className="bg-ui-raised flex items-center gap-2 rounded-sm px-2 py-1">
               <code className="text-xs">{permission}</code>
               <span className="text-ui-fg-subtle min-w-0 grow truncate text-xs" title={says}>
                 {says ?? 'Your actions or pages ask for this permission'}

@@ -82,12 +82,12 @@ describe('StyleVariables', () => {
     const onUpdate = vi.fn();
     render(<StyleVariables variables={VARIABLES} onUpdate={onUpdate} />);
     open('spacing');
-    fireEvent.click(screen.getAllByTitle('Update')[0]);
+    fireEvent.click(screen.getAllByTitle('Edit')[0]);
 
     expect(screen.getByPlaceholderText<HTMLInputElement>('Name').disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('Value'), { target: { value: '12px' } });
     const submit = screen
-      .getAllByRole('button', { name: 'Update' })
+      .getAllByRole('button', { name: 'Save' })
       .find(button => button.getAttribute('type') === 'submit');
     fireEvent.click(submit ?? document.body);
 

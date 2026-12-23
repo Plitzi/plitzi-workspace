@@ -293,7 +293,7 @@ describe('a snippet with a style of its own', () => {
 
   // Its classes were put on as another person's change, which ended the history: neither it nor anything before it
   // could be undone.
-  it('is undone, its elements first and then its classes, with what was before it kept', async () => {
+  it('is undone whole, its elements and its classes, with what was before it kept', async () => {
     const ana = openBuilder('ana', space);
     await ana.emit('schemaAddVariable', { name: 'tone', type: 'text', value: 'warm' });
 
@@ -303,9 +303,6 @@ describe('a snippet with a style of its own', () => {
 
     act(() => ana.history().undoableUndo());
     expect(ana.schema().flat).not.toHaveProperty('card');
-    expect(ana.style().platform.desktop).toHaveProperty('card');
-
-    act(() => ana.history().undoableUndo());
     expect(ana.style().platform.desktop).not.toHaveProperty('card');
 
     act(() => ana.history().undoableUndo());

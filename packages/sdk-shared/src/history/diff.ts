@@ -75,10 +75,16 @@ const byKey = <T>(items: T[] | undefined, key: (item: T) => string): Record<stri
 const settingsOf = (prefix: string, value: object | undefined): Record<string, unknown> =>
   Object.fromEntries(Object.entries(value ?? {}).map(([key, setting]) => [`${prefix}.${key}`, setting]));
 
+export const TEST_LISTS = ['unit', 'e2e', 'accounts'] as const;
+
+/** A space's tests and the accounts they play as, each by its list and its id: `e2e/book-a-table`. */
+const testsOf = (tests: Schema['tests']): Record<string, unknown> =>
+  Object.fromEntries(TEST_LISTS.flatMap(list => (tests?.[list] ?? []).map(test => [`${list}/${test.id}`, test])));
+
 /** The part of a schema a history reads: what is stored, never what the runtime derives from it. */
 export type HistorySchema = Pick<
   Schema,
-  'flat' | 'pages' | 'pageFolders' | 'variables' | 'flags' | 'settings' | 'definition' | 'components'
+  'flat' | 'pages' | 'pageFolders' | 'variables' | 'flags' | 'settings' | 'definition' | 'components' | 'tests'
 >;
 
 /**
@@ -120,6 +126,7 @@ export const diffSchema = (before: Partial<HistorySchema>, after: Partial<Histor
     byKey(after.variables, variable => variable.name)
   ),
   ...diffKeyed('flag', before.flags ?? {}, after.flags ?? {}),
+  ...diffKeyed('test', testsOf(before.tests), testsOf(after.tests)),
   ...diffKeyed(
     'setting',
     { ...settingsOf('settings', before.settings), ...settingsOf('definition', before.definition), pages: before.pages },

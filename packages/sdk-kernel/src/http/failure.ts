@@ -95,6 +95,12 @@ const AWAY = new Set([
 
 const TYPED = new Set(['PrismaClientValidationError', 'BSONError', 'BSONRuntimeError']);
 
+/**
+ * A query asking for what the client knows nothing of, or leaving out what it needs: ours, whatever was sent — a client
+ * older than the code that calls it, above all. Read as a bad value it answered 400 with nothing in the log.
+ */
+const MISWRITTEN = /Unknown (?:argument|field)|Argument `[^`]+` is missing/;
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 /** An error that says itself what it answers: a refusal of ours, or a parser's own — with a status under 500, or 503. */
@@ -138,7 +144,7 @@ const knownFailure = (error: unknown): Failure | undefined => {
     }
 
     if (TYPED.has(name)) {
-      return BAD_VALUE;
+      return MISWRITTEN.test(message) ? undefined : BAD_VALUE;
     }
 
     if (Object.hasOwn(BY_CODE, code)) {

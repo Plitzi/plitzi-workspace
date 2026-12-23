@@ -27,7 +27,7 @@ const JourneyVisitor = ({ children }: { children?: ReactNode }) => {
     setEditorToken(token);
   }
 
-  // Or the State Manager shows the page to a guest — while no journey is on the canvas to decide its own visitor.
+  // Or the State panel shows the page to a guest — while no journey is on the canvas to decide its own visitor.
   const guest =
     playsAsGuest(onCanvas, testAccount !== undefined, token, editorToken) ||
     (!onCanvas && canvasGuest && testAccount === undefined);

@@ -44,21 +44,17 @@ const WorkflowHeader = ({ flows, flowId = '', flowSummaries = {}, setFlowId }: W
   }, [flows, flowId, removeNode, setFlowId]);
 
   return (
-    <div
-      className={clsx('bg-ui-raised flex justify-between gap-1 px-2 py-1', {
-        'border-ui-line-strong w-full rounded-2xl border': flows.length > 0
-      })}
-    >
+    <div className={clsx('flex gap-2', flows.length > 0 ? 'w-full justify-between' : 'justify-center')}>
       {flows.length > 0 && (
         <div className="flex grow basis-0 items-center gap-2">
-          <Select size="xs" className={{ inputContainer: 'border-none' }} value={flowId} onChange={handleChangeFlow}>
+          <Select size="xs" aria-label="Flow" className="min-w-0 grow" value={flowId} onChange={handleChangeFlow}>
             {flows.map(({ id, title }, index) => {
-              const summary = flowSummaries[id];
-              const prefix = summary?.level === 'danger' ? '⛔ ' : summary?.level === 'warning' ? '⚠ ' : '';
+              const count = flowSummaries[id]?.count ?? 0;
 
               return (
                 <option key={index} value={id}>
-                  {summary && summary.count > 0 ? `${prefix}${title} (${summary.count})` : title}
+                  {/* The one open says it with its sign, beside: in a narrow panel the words cut its name. */}
+                  {count > 0 && id !== flowId ? `${title} · ${count} to look at` : title}
                 </option>
               );
             })}
@@ -66,13 +62,18 @@ const WorkflowHeader = ({ flows, flowId = '', flowSummaries = {}, setFlowId }: W
           {currentSummary?.level && (
             <i
               className={clsx(WARNING_ICON[currentSummary.level], 'shrink-0')}
-              title={`This flow has ${currentSummary.count} ${currentSummary.count === 1 ? 'step' : 'steps'} with problems. Open the marked steps to fix them.`}
+              title={`${currentSummary.count} ${currentSummary.count === 1 ? 'step needs' : 'steps need'} a look: ${currentSummary.count === 1 ? 'it is' : 'they are'} marked below.`}
             />
           )}
         </div>
       )}
       <div className="flex justify-center gap-2">
-        <Button intent="primary" size="xs" className="whitespace-nowrap" onClick={handleClickAddNode}>
+        <Button
+          intent={flows.length === 0 ? 'primary' : 'secondary'}
+          size="xs"
+          className="whitespace-nowrap"
+          onClick={handleClickAddNode}
+        >
           New flow
         </Button>
         {flowId && (
@@ -80,11 +81,11 @@ const WorkflowHeader = ({ flows, flowId = '', flowSummaries = {}, setFlowId }: W
             size="xs"
             intent="secondary"
             border="none"
-            className="text-ui-fg-subtle hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+            className="text-ui-fg-subtle hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/15 dark:hover:text-red-300"
             onClick={handleClickRemove}
-            title="Remove flow"
+            title="Delete flow"
           >
-            <i className="fas fa-trash-alt" />
+            <i className="fa-regular fa-trash-can" />
           </Button>
         )}
       </div>

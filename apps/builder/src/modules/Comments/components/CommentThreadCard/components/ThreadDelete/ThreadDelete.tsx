@@ -1,7 +1,6 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import CommentsContext from '../../../../CommentsContext';
 
@@ -10,23 +9,18 @@ export type ThreadDeleteProps = { threadId: string };
 /** Deletes a whole thread, once the person confirms it — for who may moderate the space's comments. */
 const ThreadDelete = ({ threadId }: ThreadDeleteProps) => {
   const { deleteThread } = use(CommentsContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
 
   const handleDelete = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Delete this thread?</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <p>All its messages are deleted for everyone, and this cannot be undone. To keep it, resolve it instead.</p>
-      </Modal.Body>,
-      confirmFooter('Delete', true),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Delete this thread?',
+      body: 'All its messages are deleted for everyone, and this cannot be undone. To keep it, resolve it instead.',
+      action: 'Delete'
+    });
     if (confirmed) {
       await deleteThread(threadId);
     }
-  }, [deleteThread, showDialog, threadId]);
+  }, [deleteThread, confirm, threadId]);
 
   const handleClick = useCallback(() => void handleDelete(), [handleDelete]);
 

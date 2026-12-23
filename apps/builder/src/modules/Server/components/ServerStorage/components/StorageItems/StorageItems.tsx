@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, useMemo, useState } from 'react';
 import { useSWRConfig } from 'swr';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import { formatBytes } from '@pmodules/App/helpers/bytes';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -38,7 +37,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
   const { items, files } = content;
   const { mutate } = useBuilderNetwork();
   const { mutate: readAgain } = useSWRConfig();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [isRemoving, setIsRemoving] = useState(false);
@@ -88,13 +87,11 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
       const versions = leaving.filter(({ group }) => group === 'version').length;
       const draft = leaving.filter(({ group }) => group === 'draft').map(({ label }) => label.toLowerCase());
       const single = leaving.length === 1 ? leaving[0] : undefined;
-      const title = single ? `Remove ${single.label}` : `Remove ${String(leaving.length)} items`;
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>{title}</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="flex flex-col gap-2 text-sm">
+      const title = single ? `Delete ${single.label}` : `Delete ${String(leaving.length)} items`;
+      const confirmed = await confirm({
+        title: title,
+        body: (
+          <>
             <p>{`This frees ${formatBytes(freedBy(ids, files), 1)} and cannot be undone.`}</p>
             {draft.length > 0 && (
               <p>
@@ -108,11 +105,10 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
                   : `${String(versions)} versions are gone whole, their pages and styles too: they can no longer be published, compared or restored.`}
               </p>
             )}
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', 'storage'),
-        { size: 'sm' }
-      );
+          </>
+        ),
+        action: 'Delete'
+      });
       if (!confirmed) {
         return;
       }
@@ -141,7 +137,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
         void readAgain(key => Array.isArray(key) && DRAFT_QUERIES.includes(key[0]));
       }
     },
-    [addToast, files, items, mutate, onRemoved, readAgain, showDialog]
+    [addToast, files, items, mutate, onRemoved, readAgain, confirm]
   );
 
   const handleRemove = useCallback(() => void remove(going), [going, remove]);
@@ -174,7 +170,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
               </Button>
             )}
             <Button size="sm" intent="danger" disabled={going.size === 0 || isRemoving} onClick={handleRemove}>
-              {isRemoving ? 'Removing…' : 'Remove selected'}
+              {isRemoving ? 'Deleting…' : 'Delete selected'}
             </Button>
           </>
         )

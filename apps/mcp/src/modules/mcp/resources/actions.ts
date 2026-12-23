@@ -40,6 +40,33 @@ const summarize = (entry: ActionEntry) => {
 
 export const actionSummaries = (space: Space) => ({ actions: space.actions.map(summarize) });
 
+/** What the plan leaves out by the namespace of its tasks: a step of one is refused, so an agent is not offered it. */
+const CAPABILITY_OF: Readonly<Record<string, string>> = { tenant: 'tenants' };
+
+/**
+ * Every task by name, with what it is for: which there are is what choosing one takes, and its params are one read
+ * away. Whole, the list was 30 KB, read before the first action of every space.
+ */
+const taskIndex = (space: Space, env: Env) => {
+  const tasks: Record<string, Record<string, string>> = {};
+  const notInPlan: Record<string, string> = {};
+  for (const { name, namespace, title } of space.actionTasks ?? []) {
+    const capability = space.entitlements?.capabilities[CAPABILITY_OF[namespace] ?? ''];
+    if (capability && !capability.included) {
+      notInPlan[namespace] = capability.requires ?? 'another plan';
+      continue;
+    }
+
+    (tasks[namespace] ??= {})[name] = title;
+  }
+
+  return {
+    tasks,
+    one: `${actionTasksUri(env)}/{name or namespace} — its params, before a step runs it`,
+    ...(Object.keys(notInPlan).length > 0 ? { notInPlan } : {})
+  };
+};
+
 /** The tasks of one namespace (`kv`), or the one of that name (`kv.set`) — or, for neither, the namespaces there are. */
 const tasksOf = (space: Space, wanted: string) => {
   const all = space.actionTasks ?? [];
@@ -66,7 +93,7 @@ export const readActionResource = (
 
   // Before the ref branch, so the vocabulary is never mistaken for an action called "tasks".
   if (uri === actionTasksUri(env)) {
-    return envelope({ tasks: space.actionTasks ?? [] });
+    return envelope(taskIndex(space, env));
   }
 
   const wanted = afterPrefix(uri, `${actionTasksUri(env)}/`);

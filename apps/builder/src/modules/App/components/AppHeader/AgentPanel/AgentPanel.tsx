@@ -22,10 +22,10 @@ const WayButton = ({ id, label, active, onChoose }: WayButtonProps) => {
     <button
       type="button"
       aria-pressed={active}
-      className={clsx(
-        'focus-visible:ring-primary-500 grow cursor-pointer rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap outline-none focus-visible:ring-2',
-        { 'bg-ui-panel text-ui-fg shadow-sm': active, 'text-ui-fg-subtle hover:text-ui-fg': !active }
-      )}
+      className={clsx('grow cursor-pointer rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap', {
+        'bg-ui-panel text-ui-fg shadow-sm': active,
+        'text-ui-fg-subtle hover:text-ui-fg': !active
+      })}
       onClick={handleClick}
     >
       {label}
@@ -103,14 +103,11 @@ const AgentPanel = (space: AgentSpace) => {
           aria-label="Settings"
           aria-pressed={settingsOpen}
           title={settingsOpen ? 'Back to the setup' : 'How its changes appear here'}
-          className={clsx(
-            'focus-visible:ring-primary-500 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border outline-none focus-visible:ring-2',
-            {
-              'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300':
-                settingsOpen,
-              'border-ui-line text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover': !settingsOpen
-            }
-          )}
+          className={clsx('flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border', {
+            'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300':
+              settingsOpen,
+            'border-ui-line text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover': !settingsOpen
+          })}
           onClick={handleSettings}
         >
           <i className={clsx('fa-solid text-xs', { 'fa-xmark': settingsOpen, 'fa-gear': !settingsOpen })} />

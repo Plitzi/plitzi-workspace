@@ -84,7 +84,6 @@ const EnvironmentSegments = ({ label, value, segments, onChange }: EnvironmentSe
               title={locked ? `${meta.label} is included in the ${segment.lockedBy ?? ''} plan` : undefined}
               className={clsx(
                 'flex min-w-0 flex-col items-start gap-0.5 rounded-md border px-2.5 py-1.5 text-left transition-colors',
-                'focus-visible:ring-primary-500 outline-none focus-visible:ring-2',
                 chosen && 'border-ui-line-strong bg-ui-panel text-ui-fg shadow-sm',
                 !chosen && !locked && 'text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg border-transparent',
                 locked && 'text-ui-fg-subtle border-ui-line cursor-not-allowed border-dashed opacity-60'

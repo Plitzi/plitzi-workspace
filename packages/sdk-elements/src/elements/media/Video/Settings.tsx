@@ -1,9 +1,9 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
-import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 
 import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
+import AssetField from '../../../components/AssetField';
 import useSettingsUpdate from '../../useSettingsUpdate';
 import ConsentSettings from '../ConsentSettings';
 
@@ -42,7 +42,7 @@ const Settings = ({
   return (
     <div className="flex h-full flex-col gap-4 py-2">
       <div className="flex flex-col">
-        <Input value={src} label="Url" onChange={update.text('src')} />
+        <AssetField value={src} label="URL" kind="video" onChange={update.text('src')} />
         {src && (
           <div className="border-ui-line-strong relative mt-2 flex items-center justify-center rounded-sm border p-2">
             <div className="border-ui-line-strong bg-ui-panel absolute top-2 left-2 rounded-tl rounded-br border p-1 text-xs">
@@ -54,13 +54,13 @@ const Settings = ({
           </div>
         )}
       </div>
-      <Input
+      <AssetField
         value={poster}
         label="Poster"
         placeholder="A picture shown until its first frame"
         onChange={update.text('poster')}
       />
-      <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Auto play" />
+      <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Autoplay" size="xs" />
       {autoPlay && (
         <Select
           label="For visitors who ask for less motion"
@@ -72,9 +72,9 @@ const Settings = ({
           <option value="play">Plays anyway — the video is the content</option>
         </Select>
       )}
-      <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" />
-      <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} />
-      <Checkbox checked={muted} onChange={update.checked('muted')} label="Muted" />
+      <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" size="xs" />
+      <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} size="xs" />
+      <Checkbox checked={muted} onChange={update.checked('muted')} label="Muted" size="xs" />
       <ConsentSettings
         consent={consent}
         consentMessage={consentMessage}

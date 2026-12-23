@@ -88,7 +88,7 @@ export const schemaClashes = (schema: Partial<HistorySchema>, entries: readonly 
 };
 
 const KINDS: Record<'schema' | 'style', readonly ChangeKind[]> = {
-  schema: ['element', 'component', 'folder', 'variable', 'flag', 'setting'],
+  schema: ['element', 'component', 'folder', 'variable', 'flag', 'setting', 'test'],
   style: ['selector', 'globalStyle', 'idStyle', 'token', 'font', 'keyframes', 'setting']
 };
 

@@ -61,6 +61,9 @@ const Elements = () => {
         {shown.map(([id, list]) => (
           <ElementCategory key={id} components={list} category={id} titled={everything} />
         ))}
+        {searching && shown.length === 0 && (
+          <p className="text-ui-fg-subtle px-1 text-xs">No element is called “{filter.trim()}”.</p>
+        )}
         {!searching && category === COMPONENTS && <LockNotice what="components" />}
         {withComponents && <Components filter={filter} />}
       </div>

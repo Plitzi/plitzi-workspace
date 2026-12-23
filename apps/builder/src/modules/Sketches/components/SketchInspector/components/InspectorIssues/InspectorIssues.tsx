@@ -46,7 +46,7 @@ const InspectorIssues = ({ page, sketch, pages, nodeId, problems, change }: Insp
       {overlapsShown && <OverlapNotice page={page} sketch={sketch} pages={pages} change={change} />}
       {problems.length === 0 && (
         <p className="text-ui-fg-subtle flex items-center gap-2 text-xs">
-          <i className="fa-solid fa-check text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <i className="fa-solid fa-check text-emerald-700 dark:text-emerald-400" aria-hidden />
           {nodeId === undefined ? 'No problems on this page.' : 'No problems here.'}
         </p>
       )}

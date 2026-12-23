@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
+import AssetField from '../../../components/AssetField';
 import useSettingsUpdate from '../../useSettingsUpdate';
 
 import type { ChangeEvent } from 'react';
@@ -54,7 +55,7 @@ const Settings = ({
   return (
     <div className="flex h-full flex-col gap-4 py-2">
       <div className="flex flex-col">
-        <Input value={src} label="Url" onChange={update.text('src')} size="xs" />
+        <AssetField value={src} label="URL" onChange={update.text('src')} />
         {urlPreview && (
           <div className="border-ui-line-strong relative mt-2 flex items-center justify-center rounded-sm border p-2">
             <div className="border-ui-line-strong bg-ui-panel absolute top-2 left-2 rounded-tl rounded-br border p-1 text-xs">
@@ -67,7 +68,7 @@ const Settings = ({
       <Input
         value={fallbackSrc}
         label="Fallback URL"
-        placeholder="Shown when the Url is empty or does not load"
+        placeholder="Shown when the URL is empty or does not load"
         onChange={update.text('fallbackSrc')}
         size="xs"
       />
@@ -75,7 +76,7 @@ const Settings = ({
         <Input
           value={alt}
           label="Alt text"
-          placeholder="What the picture shows, for who cannot see it"
+          placeholder="What the picture shows, for people who cannot see it"
           onChange={update.text('alt')}
           size="xs"
         />
@@ -88,7 +89,7 @@ const Settings = ({
       />
       <Select value={fetchPriority} label="Fetch priority" onChange={update.text('fetchPriority')} size="xs">
         <option value="auto">Auto</option>
-        <option value="high">Hight</option>
+        <option value="high">High</option>
         <option value="low">Low</option>
       </Select>
       <Select value={loadMode} label="Load mode" onChange={update.text('loadMode')} size="xs">

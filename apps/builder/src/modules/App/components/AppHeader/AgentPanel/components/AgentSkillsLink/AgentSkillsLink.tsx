@@ -18,7 +18,7 @@ const AgentSkillsLink = ({ onOpened }: AgentSkillsLinkProps) => {
   return (
     <button
       type="button"
-      className="border-ui-line hover:bg-ui-hover focus-visible:outline-primary-500 flex w-full cursor-pointer items-center gap-3 border-t px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2"
+      className="border-ui-line hover:bg-ui-hover flex w-full cursor-pointer items-center gap-3 border-t px-4 py-3 text-left focus-visible:-outline-offset-2"
       onClick={handleClick}
     >
       <i className="fa-solid fa-graduation-cap text-ui-fg-subtle text-xs" aria-hidden />

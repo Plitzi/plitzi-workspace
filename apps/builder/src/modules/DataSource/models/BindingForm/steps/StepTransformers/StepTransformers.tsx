@@ -1,6 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useFormContext, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import Heading from '@plitzi/plitzi-ui/Heading';
 import { get, set } from '@plitzi/plitzi-ui/helpers';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import Switch from '@plitzi/plitzi-ui/Switch';
@@ -103,14 +102,14 @@ const StepTransformers = ({ element, category, dataSourceFields }: StepTransform
       control={control}
       render={({ field: { ref, value } }) => (
         <div className="flex flex-col gap-4" ref={ref}>
-          <Heading as="h5">Transformers</Heading>
+          <span className="text-ui-fg text-[13px] font-semibold">Transformers</span>
           <div className="flex flex-col gap-4">
             {value.map((transformer, i: number) => {
               const { action, params, enabled = true } = transformer;
               const paramDefinitions = get(utility, `${action}.params`, {} as DataSourceUtilityParams);
 
               return (
-                <div key={i} className="border-ui-line-strong flex flex-col gap-4 rounded-sm border p-2">
+                <div key={i} className="border-ui-line-strong flex flex-col gap-3 rounded-lg border p-2">
                   <div className="flex items-center gap-4">
                     <Switch
                       checked={enabled}
@@ -125,8 +124,14 @@ const StepTransformers = ({ element, category, dataSourceFields }: StepTransform
                       onChange={handleChangeTransformerAction(i)}
                       options={transformerOptionsFor(category, watchTo, action)}
                     />
-                    <Button intent="danger" size="xs" onClick={handleClickRemove(i)} title="Remove">
-                      <Button.Icon icon="fas fa-trash-alt" />
+                    <Button
+                      intent="secondary"
+                      border="none"
+                      size="xs"
+                      onClick={handleClickRemove(i)}
+                      title="Delete transformer"
+                    >
+                      <Button.Icon icon="fa-regular fa-trash-can" />
                     </Button>
                   </div>
                   {Object.keys(paramDefinitions).map(paramKey => {
@@ -156,7 +161,7 @@ const StepTransformers = ({ element, category, dataSourceFields }: StepTransform
                 </div>
               );
             })}
-            <Button size="xs" onClick={handleClickAdd}>
+            <Button size="xs" intent="secondary" onClick={handleClickAdd}>
               Add transformer
             </Button>
           </div>

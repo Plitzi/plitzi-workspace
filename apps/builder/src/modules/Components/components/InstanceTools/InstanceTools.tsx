@@ -1,12 +1,11 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Flex from '@plitzi/plitzi-ui/Flex';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { componentNamed } from '@plitzi/sdk-schema';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import SlotRow from './SlotRow';
 import { componentLabel } from '../../helpers';
@@ -24,7 +23,7 @@ export type InstanceToolsProps = {
  */
 const InstanceTools = ({ instanceId, componentId }: InstanceToolsProps) => {
   const { eventBridge } = use(EventBridgeContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const setBuilderStore = useBuilderStoreSetter();
   const [[components, flat]] = useBuilderStore(['schema.components', 'schema.flat']);
   const component = componentNamed({ components }, componentId);
@@ -46,24 +45,17 @@ const InstanceTools = ({ instanceId, componentId }: InstanceToolsProps) => {
   const handleOpen = useCallback(() => setBuilderStore('componentOpen', componentId), [componentId, setBuilderStore]);
 
   const handleDetach = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Detach instance</h4>
-      </Modal.Header>,
-      <Modal.Body className="p-4">
-        <h4>
-          Replace this instance with a copy of its content? The copy belongs to this page: editing the component will no
-          longer change it.
-        </h4>
-      </Modal.Body>,
-      confirmFooter('Detach', true, 'primary'),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: component ? `Detach this instance of “${componentLabel(component)}”?` : 'Detach this instance?',
+      body: 'It becomes a copy of its content that belongs to this page: editing the component will no longer change it.',
+      action: 'Detach',
+      tone: 'primary'
+    });
 
     if (confirmed) {
       void eventBridge.emit('main', 'schemaDetachInstance', instanceId);
     }
-  }, [showDialog, eventBridge, instanceId]);
+  }, [component, confirm, eventBridge, instanceId]);
 
   if (!component) {
     return null;
@@ -72,14 +64,14 @@ const InstanceTools = ({ instanceId, componentId }: InstanceToolsProps) => {
   return (
     <Flex direction="column" gap={2} className="border-ui-line border-t py-3">
       <span className="text-sm">
-        Instance of <b>{componentLabel(component)}</b>
+        Placed from the component <b>{componentLabel(component)}</b>
       </span>
       <Flex gap={2}>
         <Button size="xs" onClick={handleOpen} iconPlacement="before">
           <Button.Icon icon="fa-solid fa-pen-ruler" />
           Edit component
         </Button>
-        <Button size="xs" onClick={handleDetach} iconPlacement="before">
+        <Button size="xs" intent="secondary" onClick={handleDetach} iconPlacement="before">
           <Button.Icon icon="fa-solid fa-link-slash" />
           Detach
         </Button>

@@ -18,8 +18,10 @@ import type { OfflineDataRaw } from '@plitzi/sdk-shared';
  * nobody can iterate against it.
  */
 
+const drawn: { status?: number } = {};
+
 vi.mock('./buildBody', () => ({
-  buildBody: () => Promise.resolve({ body: '<html>draft</html>', result: {}, nonce: '' })
+  buildBody: () => Promise.resolve({ body: '<html>draft</html>', result: { ...drawn }, nonce: '' })
 }));
 
 const draft = { schema: { flat: {} }, style: {} } as unknown as OfflineDataRaw;
@@ -65,7 +67,10 @@ const configWith = (store: ReturnType<typeof createMemoryDraftStore>): SSRPageSe
     preview: { enabled: true, sessionTtlMs: 900_000 }
   }) as unknown as SSRPageServerConfig;
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  delete drawn.status;
+});
 
 describe('the draft store', () => {
   it('spends a one-shot token on the render that uses it', async () => {
@@ -179,6 +184,25 @@ describe('rendering a draft', () => {
 
     expect(tested.ctx.inspectedDraft).toBe(true);
     expect(looked.ctx.inspectedDraft).toBeUndefined();
+  });
+
+  /** The space's 404 page could not be photographed: it answers 404, which is right, and the browser read a failure. */
+  it('answers 200 for a page looked at by name, the 404 page too — and 404 to somebody visiting a preview', async () => {
+    const store = createMemoryDraftStore();
+    await store.put('look', draft, { ttlMs: 60_000, spaceId: 42 });
+    await store.put('visit', draft, { ttlMs: 60_000, spaceId: 42, reusable: true });
+    drawn.status = 404;
+    const statuses: number[] = [];
+    for (const token of ['look', 'visit']) {
+      const { res } = response();
+      await render(
+        request({ __pt: token }),
+        { ...res, setStatus: (status: number) => void statuses.push(status) },
+        configWith(store)
+      );
+    }
+
+    expect(statuses).toEqual([200, 404]);
   });
 
   /** A one-shot token is spent by this very render, so a cookie holding it would send every later request looking

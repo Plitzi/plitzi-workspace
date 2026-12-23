@@ -65,7 +65,7 @@ const FollowingBar = ({ inline = false }: FollowingBarProps) => {
       )}
       <button
         type="button"
-        className="bg-ui-raised hover:bg-ui-hover focus-visible:ring-primary-500 cursor-pointer rounded-full px-2.5 py-1 font-medium whitespace-nowrap outline-none focus-visible:ring-2"
+        className="bg-ui-raised hover:bg-ui-hover cursor-pointer rounded-full px-2.5 py-1 font-medium whitespace-nowrap"
         title="Stop following (Esc)"
         onClick={unfollow}
       >

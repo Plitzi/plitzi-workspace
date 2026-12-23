@@ -52,7 +52,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
       <button
         type="button"
         className={clsx(
-          'focus-visible:ring-primary-500 hover:bg-ui-hover flex w-full cursor-pointer flex-col gap-1 px-3 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset',
+          'hover:bg-ui-hover flex w-full cursor-pointer flex-col gap-1 px-3 text-left focus-visible:-outline-offset-2',
           { 'py-2': !compact, 'py-1': compact }
         )}
         aria-expanded={open}

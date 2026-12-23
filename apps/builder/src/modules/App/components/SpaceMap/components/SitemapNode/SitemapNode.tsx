@@ -65,7 +65,7 @@ const SitemapNode = ({
   // The page of every address nothing else answers, marked as the Pages panel marks it.
   const notFound = entry.type === 'page' && entry.notInSitemap === 'notFound';
   const icon = isFolder ? 'fa-regular fa-folder' : notFound ? 'fa-solid fa-file-circle-question' : 'fa-regular fa-file';
-  const removeTitle = isFolder ? 'Remove folder' : 'Remove page';
+  const removeTitle = isFolder ? 'Delete folder' : 'Delete page';
   const count = entry.type === 'folder' ? entry.children.length : 0;
   const itemsLabel = count === 1 ? '1 item' : `${count} items`;
 

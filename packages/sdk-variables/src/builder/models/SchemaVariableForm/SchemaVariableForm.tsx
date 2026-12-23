@@ -8,6 +8,7 @@ import { isSchemaVariableType, SCHEMA_VARIABLE_TYPES, schemaVariableValueKind } 
 
 import VariableSubValue from './VariableSubValue';
 import VariableValue from './VariableValue';
+import useFormEscape from '../../hooks/useFormEscape';
 
 import type { Environment, QueryParams, RouteParams, SchemaVariable } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
@@ -135,6 +136,8 @@ const SchemaVariableForm = ({
     [onSubmit]
   );
 
+  const handleKeyDown = useFormEscape(onClose);
+
   const hasSubValues = watchSubValues && watchSubValues.length > 0;
 
   const handleClickFieldAppend = useCallback(
@@ -178,64 +181,67 @@ const SchemaVariableForm = ({
   );
 
   return (
-    <Form
-      form={form}
-      onSubmit={handleSubmitInternal}
-      className="border-ui-line-strong bg-ui-raised gap-4 rounded border p-2"
-    >
-      <Form.Body gap={2}>
-        <div className="flex gap-4">
-          <Form.Input name="name" label="Name" size="xs" disabled={!isNewRecord} className="w-full grow basis-0" />
-          <Form.Select name="type" label="Type" size="xs" onChange={handleChangeType} className="w-full grow basis-0">
-            <option value="text">Text</option>
-            <option value="number">Number</option>
-            <option value="email">Email</option>
-            <option value="password">Password</option>
-            <option value="select">Select</option>
-            <option value="select2">Select2</option>
-            <option value="checkbox">Checkbox</option>
-            <option value="switch">Switch</option>
-            <option value="textarea">Text Area</option>
-            <option value="color">Color</option>
-          </Form.Select>
-        </div>
-        <Form.Input name="category" label="Category" size="xs" className="w-full grow basis-0" />
-        <VariableValue valueType={watchType} hasSubValues={hasSubValues} name="value" />
-        {hasSubValues && (
-          <Alert intent="info" size="xs">
-            Based on the logic the variable will take one of these values from top to down
-          </Alert>
-        )}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-2">
-            {fields.map((field, index) => (
-              <div key={field.id} className="flex gap-2">
-                <VariableSubValue
-                  whenData={whenData}
-                  valueType={watchType}
-                  index={index}
-                  indexLimit={fields.length - 1}
-                  onClickRemove={handleClickFieldRemove(index)}
-                  onClickUp={handleClickFieldUp(index)}
-                  onClickDown={handleClickFieldDown(index)}
-                />
-              </div>
-            ))}
+    <div className="contents" onKeyDown={handleKeyDown}>
+      <Form
+        form={form}
+        onSubmit={handleSubmitInternal}
+        className="border-ui-line-strong bg-ui-raised gap-4 rounded border p-2"
+      >
+        <Form.Body gap={2}>
+          <div className="flex gap-4">
+            <Form.Input name="name" label="Name" size="xs" disabled={!isNewRecord} className="w-full grow basis-0" />
+            <Form.Select name="type" label="Type" size="xs" onChange={handleChangeType} className="w-full grow basis-0">
+              <option value="text">Text</option>
+              <option value="number">Number</option>
+              <option value="email">Email</option>
+              <option value="password">Password</option>
+              <option value="select">Select</option>
+              <option value="select2">Select2</option>
+              <option value="checkbox">Checkbox</option>
+              <option value="switch">Switch</option>
+              <option value="textarea">Text Area</option>
+              <option value="color">Color</option>
+            </Form.Select>
           </div>
-          <Button size="xs" title="Down" onClick={handleClickFieldAppend}>
-            + Conditional Value
+          <Form.Input name="category" label="Category" size="xs" className="w-full grow basis-0" />
+          <VariableValue valueType={watchType} hasSubValues={hasSubValues} name="value" />
+          {hasSubValues && (
+            <Alert intent="info" size="xs">
+              Based on the logic the variable will take one of these values from top to down
+            </Alert>
+          )}
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2">
+              {fields.map((field, index) => (
+                <div key={field.id} className="flex gap-2">
+                  <VariableSubValue
+                    whenData={whenData}
+                    valueType={watchType}
+                    index={index}
+                    indexLimit={fields.length - 1}
+                    onClickRemove={handleClickFieldRemove(index)}
+                    onClickUp={handleClickFieldUp(index)}
+                    onClickDown={handleClickFieldDown(index)}
+                  />
+                </div>
+              ))}
+            </div>
+            <Button size="xs" intent="secondary" onClick={handleClickFieldAppend}>
+              <Button.Icon icon="fa-solid fa-plus" />
+              Conditional value
+            </Button>
+          </div>
+        </Form.Body>
+        <Form.Footer justify="end">
+          <Button onClick={onClose} size="xs" intent="secondary">
+            Cancel
           </Button>
-        </div>
-      </Form.Body>
-      <Form.Footer justify="end">
-        <Button onClick={onClose} size="xs">
-          Cancel
-        </Button>
-        <Button type="submit" size="xs">
-          {isNewRecord ? 'Add' : 'Update'}
-        </Button>
-      </Form.Footer>
-    </Form>
+          <Button type="submit" size="xs">
+            {isNewRecord ? 'Add' : 'Save'}
+          </Button>
+        </Form.Footer>
+      </Form>
+    </div>
   );
 };
 

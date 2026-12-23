@@ -17,8 +17,8 @@ type SettingsProps = {
 };
 
 const TYPE_OPTIONS = [
-  { value: 'element', label: 'Element' },
-  { value: 'component', label: 'Component' }
+  { value: 'element', label: 'Another element' },
+  { value: 'component', label: 'A component' }
 ];
 
 type ComponentPropsProps = {
@@ -68,12 +68,13 @@ const Settings = ({ referenceType = 'element', referenceId = '', onUpdate, ...va
 
   return (
     <div className="flex h-full flex-col gap-2 py-2">
-      <Select2 value={referenceType} label="Reference type" onChange={handleChangeType} options={TYPE_OPTIONS} />
+      <Select2 value={referenceType} size="xs" label="Shows" onChange={handleChangeType} options={TYPE_OPTIONS} />
       <Select2
         value={referenceId}
+        size="xs"
         label={referenceType === 'component' ? 'Component' : 'Element'}
         onChange={handleChangeReference}
-        placeholder="Search..."
+        placeholder="Choose one"
         options={options}
       />
       {component && <ComponentProps component={component} values={values} onUpdate={onUpdate} />}

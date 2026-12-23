@@ -4,10 +4,10 @@ import { sidePanelRoom } from './useSidePanelRoom';
 
 describe('sidePanelRoom', () => {
   it('lets a side panel take what the person sets on a wide window, its share of a narrow one', () => {
-    expect(sidePanelRoom(1920, 320, 260, 0.28)).toEqual({ minWidth: 320, maxWidth: 800 });
-    expect(sidePanelRoom(1280, 320, 260, 0.28)).toEqual({ minWidth: 320, maxWidth: 800 });
-    // A laptop at 1080: the right (its tools, comments, branches) 302, the left (pages, layers) 240.
-    expect(sidePanelRoom(1080, 320, 260, 0.28)).toEqual({ minWidth: 260, maxWidth: 302 });
-    expect(sidePanelRoom(1080, 280, 240, 0.22)).toEqual({ minWidth: 240, maxWidth: 240 });
+    expect(sidePanelRoom(1920, 332, 0.28)).toEqual({ minWidth: 332, maxWidth: 800 });
+    expect(sidePanelRoom(1280, 332, 0.28)).toEqual({ minWidth: 332, maxWidth: 800 });
+    expect(sidePanelRoom(1200, 332, 0.28)).toEqual({ minWidth: 332, maxWidth: 336 });
+    // A laptop at 1080: its share is less than a panel can be read at.
+    expect(sidePanelRoom(1080, 332, 0.22)).toEqual({ minWidth: 332, maxWidth: 332 });
   });
 });

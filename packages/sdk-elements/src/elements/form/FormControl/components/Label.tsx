@@ -25,7 +25,7 @@ const Label = ({
   targetInput = '',
   type = 'text',
   previewMode = true,
-  required = true,
+  required = false,
   hidden = false,
   className = '',
   requiredClassName

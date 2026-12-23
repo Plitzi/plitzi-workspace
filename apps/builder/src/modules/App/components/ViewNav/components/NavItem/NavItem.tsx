@@ -23,7 +23,7 @@ const NavItem = ({ id, label, icon, mark, active, onSelect }: NavItemProps) => {
       type="button"
       aria-current={active ? 'page' : undefined}
       className={clsx(
-        'focus-visible:outline-primary-500 flex h-8 shrink-0 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors duration-150 focus-visible:outline-2',
+        'flex h-8 shrink-0 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors duration-150',
         active
           ? 'bg-primary-50 text-ui-fg dark:bg-primary-400/15 font-medium'
           : 'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg'

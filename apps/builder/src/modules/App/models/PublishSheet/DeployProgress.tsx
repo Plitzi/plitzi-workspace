@@ -156,7 +156,7 @@ const DeployProgress = ({ deployId, domain, said, onRollBack, onDone }: DeployPr
                 className={clsx(
                   'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]',
                   step.state === 'done' && 'bg-emerald-500 text-white',
-                  step.state === 'current' && 'bg-primary-500 animate-pulse text-white',
+                  step.state === 'current' && 'bg-primary-500 text-white motion-safe:animate-pulse',
                   step.state === 'failed' && 'bg-red-500 text-white',
                   step.state === 'todo' && 'bg-ui-raised text-ui-fg-subtle'
                 )}

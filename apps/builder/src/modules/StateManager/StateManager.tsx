@@ -36,12 +36,13 @@ const StateManager = ({ className = '' }: StateManagerProps) => {
       <Scenarios />
       <ViewTabs
         tabs={[
-          { id: 'state', label: 'State' },
-          { id: 'visitor', label: 'Visitor', mark: marked(visitor.kind !== 'editor') },
-          { id: 'address', label: 'URL', mark: marked(tested > 0) },
+          { id: 'state', label: 'State', icon: 'fa-solid fa-database' },
+          { id: 'visitor', label: 'Visitor', icon: 'fa-solid fa-user', mark: marked(visitor.kind !== 'editor') },
+          { id: 'address', label: 'URL', icon: 'fa-solid fa-link', mark: marked(tested > 0) },
           {
             id: 'computed',
             label: 'Computed',
+            icon: 'fa-solid fa-calculator',
             mark: <span className="text-ui-fg-subtle tabular-nums">{Object.keys(computed ?? {}).length}</span>
           }
         ]}

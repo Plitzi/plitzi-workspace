@@ -321,6 +321,22 @@ describe('Inspector', () => {
     expect(updated).toMatchObject({ definition: { styleSelectors: { base: `card ${String(name)}` } } });
   });
 
+  it('dresses the class an element already wears when nothing does yet, instead of making it another', () => {
+    inspector({ element: element('box', 'hero'), selectorName: 'hero' });
+    fireEvent.click(screen.getByText('edit display'));
+
+    expect(builder.handler).toHaveBeenCalledTimes(1);
+    expect(builder.handler).toHaveBeenCalledWith(
+      'styleAddSelector',
+      'desktop',
+      'hero',
+      'class',
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ styleSelector: 'base', componentType: undefined })
+    );
+  });
+
   it('writes nothing with neither a selector nor a component to make one for', () => {
     inspector({ componentType: undefined });
     fireEvent.click(screen.getByText('edit display'));

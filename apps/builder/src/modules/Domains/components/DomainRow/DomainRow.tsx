@@ -24,7 +24,7 @@ const DomainRow = ({ target, onOpen }: DomainRowProps) => {
     <li>
       <button
         type="button"
-        className="hover:bg-ui-hover focus-visible:outline-primary-500 flex w-full items-center gap-3 px-5 py-3.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2"
+        className="hover:bg-ui-hover flex w-full items-center gap-3 px-5 py-3.5 text-left focus-visible:-outline-offset-2"
         onClick={handleOpen}
       >
         <span className="flex min-w-0 grow flex-col gap-0.5">

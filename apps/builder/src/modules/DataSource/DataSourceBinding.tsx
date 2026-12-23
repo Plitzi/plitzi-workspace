@@ -1,14 +1,14 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import ContainerCollapsable from '@plitzi/plitzi-ui/ContainerCollapsable';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { produce } from 'immer';
-import { useCallback, useEffect, useMemo, useState, Fragment } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getSourcesByElementId } from '@plitzi/sdk-elements/dataSource';
 import { positionalElementId } from '@plitzi/sdk-schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { StyleBindingsAllowed } from '@plitzi/sdk-shared/style';
+import EmptyState from '@pmodules/App/components/EmptyState';
 
 import BindingSelected from './BindingSelected';
 import { CATEGORY_NAMES } from './helpers/categoryNames';
@@ -17,6 +17,8 @@ import BindingForm from './models/BindingForm';
 import type { Element, ElementBinding, BindingCategory } from '@plitzi/sdk-shared';
 
 const bindingCategories: BindingCategory[] = ['attributes', 'style', 'initialState'];
+
+const CHEVRON = 'text-ui-fg-subtle group-hover:text-ui-fg text-xs';
 
 export type DataSourceBindingProps = {
   id?: string;
@@ -184,84 +186,78 @@ const DataSourceBinding = ({ id = '', bindings, element, onChange }: DataSourceB
 
   if (Object.keys(sources).length === 0) {
     return (
-      <div className="border-ui-line-strong text-ui-fg-muted m-3 rounded-sm border-2 border-dashed p-3 text-center">
-        No sources found. Check that you have added a source.
-      </div>
+      <EmptyState
+        size="panel"
+        icon="fa-solid fa-plug"
+        title="No data reaches this element"
+        description="Put it inside an API container or a list, or add a variable: what they hold can then be bound here."
+      />
     );
   }
 
+  const isBound = bindingCategories.some(category => (bindings?.[category]?.length ?? 0) > 0);
+
   return (
-    <div className="flex flex-col gap-2">
-      {bindingCategories.map((fkey, i) => {
-        let binding = bindings?.[fkey];
-        if (!binding || !Array.isArray(binding)) {
-          binding = [];
-        }
+    <div className="flex flex-col">
+      {!isBound && (
+        <p className="border-ui-line text-ui-fg-muted border-b px-3 pt-1 pb-3 text-xs leading-relaxed">
+          Fill this element from data instead of typing it: a record, a variable, the visitor or the address.
+        </p>
+      )}
+      {bindingCategories.map(category => {
+        const all = bindings?.[category] ?? [];
+        const list = all.filter(({ id }) => id && id !== bindingFormValues[category]?.id);
 
         return (
-          <Fragment key={`${id}_${i}`}>
-            {i !== 0 && <div className="bg-ui-active h-0.5 w-full" />}
-            <ContainerCollapsable collapsed={!binding.length}>
-              <ContainerCollapsable.Header
-                title={CATEGORY_NAMES[fkey]}
-                className="w-full px-3"
-                placement="right"
-                iconCollapsed={<i className="fa-solid fa-chevron-right" />}
-                iconExpanded={<i className="fa-solid fa-chevron-down" />}
-              />
-              <ContainerCollapsable.Content gap={4} className="p-3">
-                <div className="flex flex-col gap-2 overflow-auto">
-                  {binding
-                    .filter(binding => binding.id && binding.id !== get(bindingFormValues, `${fkey}.id`, ''))
-                    .map((binding, j) => {
-                      const { id, source, to, transformers, when, enabled } = binding;
-
-                      return (
-                        <BindingSelected
-                          key={`${i}_${j}`}
-                          id={id}
-                          sources={sources}
-                          category={fkey}
-                          source={source}
-                          to={to}
-                          transformers={transformers}
-                          when={when}
-                          enabled={enabled}
-                          onEnable={handleClickEnableBinding}
-                          onUpdate={handleClickUpdateBinding}
-                          onRemove={handleClickRemoveBinding}
-                        />
-                      );
-                    })}
+          // The words of the element are what is bound first: with nothing bound, its section is the one open.
+          <ContainerCollapsable key={`${id}_${category}`} collapsed={isBound ? !all.length : category !== 'attributes'}>
+            <ContainerCollapsable.Header
+              className="group hover:bg-ui-raised border-ui-line h-9 border-b px-3 transition-colors duration-150"
+              title={<span className="text-ui-fg text-[13px] font-semibold">{CATEGORY_NAMES[category]}</span>}
+              placement="right"
+              iconCollapsed={<i className={clsx(CHEVRON, 'fa-solid fa-angle-down')} />}
+              iconExpanded={<i className={clsx(CHEVRON, 'fa-solid fa-angle-up')} />}
+            >
+              {all.length > 0 && <span className="text-ui-fg-subtle text-xs">{all.length}</span>}
+            </ContainerCollapsable.Header>
+            <ContainerCollapsable.Content className="border-ui-line flex flex-col gap-2 border-b px-3 py-3">
+              {list.map(({ id, source, to, transformers, when, enabled }) => (
+                <BindingSelected
+                  key={id}
+                  id={id}
+                  sources={sources}
+                  category={category}
+                  source={source}
+                  to={to}
+                  transformers={transformers}
+                  when={when}
+                  enabled={enabled}
+                  onEnable={handleClickEnableBinding}
+                  onUpdate={handleClickUpdateBinding}
+                  onRemove={handleClickRemoveBinding}
+                />
+              ))}
+              {bindingFormValues[category] ? (
+                <div className="border-ui-line-strong rounded-lg border p-3">
+                  <BindingForm
+                    // Another binding opened while this one is: a form of its own, never this one's values under it.
+                    key={bindingFormValues[category].id}
+                    element={element}
+                    value={bindingFormValues[category]}
+                    category={category}
+                    onClose={handleClickCloseForm(category)}
+                    attributes={bindingsAvailables[category]}
+                    sources={sources}
+                  />
                 </div>
-                {bindingFormValues[fkey] && (
-                  <div
-                    className={clsx('border-ui-line-strong border-t py-4', {
-                      'mt-4': !!binding.length,
-                      'border-b': i !== bindingCategories.length - 1
-                    })}
-                  >
-                    <BindingForm
-                      // Another binding opened while this one is: a form of its own, never this one's values under it.
-                      key={bindingFormValues[fkey].id}
-                      element={element}
-                      value={bindingFormValues[fkey]}
-                      category={fkey}
-                      onClose={handleClickCloseForm(fkey)}
-                      attributes={bindingsAvailables[fkey]}
-                      sources={sources}
-                    />
-                  </div>
-                )}
-                {!bindingFormValues[fkey] && (
-                  <Button onClick={handleClickAddBinding(fkey)} size="sm" className="w-full" iconPlacement="before">
-                    <Button.Icon icon="fas fa-link" />
-                    Add binding
-                  </Button>
-                )}
-              </ContainerCollapsable.Content>
-            </ContainerCollapsable>
-          </Fragment>
+              ) : (
+                <Button onClick={handleClickAddBinding(category)} size="xs" intent="secondary" iconPlacement="before">
+                  <Button.Icon icon="fa-solid fa-plus" />
+                  Add binding
+                </Button>
+              )}
+            </ContainerCollapsable.Content>
+          </ContainerCollapsable>
         );
       })}
     </div>

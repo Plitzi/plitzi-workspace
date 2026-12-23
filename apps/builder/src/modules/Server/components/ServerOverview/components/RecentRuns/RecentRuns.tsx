@@ -40,7 +40,7 @@ const RecentRuns = ({ events, names, onOpenActions }: RecentRunsProps) => (
               'text-center',
               failed
                 ? 'fa-solid fa-circle-xmark text-red-600 dark:text-red-400'
-                : 'fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400'
+                : 'fa-solid fa-circle-check text-emerald-700 dark:text-emerald-400'
             )}
           />
           <span className="min-w-0 truncate">

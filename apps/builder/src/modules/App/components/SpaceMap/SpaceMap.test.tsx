@@ -38,6 +38,8 @@ const pointer = (type: 'pointermove' | 'pointerup', x: number, y: number) =>
   });
 
 beforeEach(() => {
+  // The legend open, as whoever reads it leaves it: its counts and its switches are what is read here.
+  localStorage.setItem('builder-state', JSON.stringify({ map: { legendFolded: false } }));
   vi.clearAllMocks();
   dialog.answer = true;
 });

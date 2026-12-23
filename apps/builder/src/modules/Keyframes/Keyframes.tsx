@@ -1,8 +1,7 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter, useSpaceKeyframes } from '@plitzi/sdk-style/builder';
+import { useConfirm, useSpaceKeyframes } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
@@ -21,7 +20,7 @@ import type { KeyframesFrames } from '@plitzi/sdk-shared/style';
  * the draft, whose CSS it is.
  */
 const Keyframes = () => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const {
     keyframes,
     setKeyframes,
@@ -75,29 +74,28 @@ const Keyframes = () => {
   const handleDelete = useCallback(
     async (name: string) => {
       const playing = playedBy.get(name) ?? [];
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Delete {name}?</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          {playing.length > 0 && (
-            <p>
-              {playing.join(', ')} {playing.length === 1 ? 'still uses' : 'still use'} it, and will not animate once it
-              is deleted. Change their animation first: for a class, in Style → Effects → Animations; for the
-              space&apos;s CSS, in Advanced style.
-            </p>
-          )}
-          {playing.length === 0 && <p>Nothing uses it: no class, and not the space&apos;s CSS.</p>}
-        </Modal.Body>,
-        confirmFooter('Delete', name),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete “${name}”?`,
+        body: (
+          <>
+            {playing.length > 0 && (
+              <p>
+                {playing.join(', ')} {playing.length === 1 ? 'still uses' : 'still use'} it, and will not animate once
+                it is deleted. Change their animation first: for a class, in Style → Effects → Animations; for the
+                space&apos;s CSS, in Custom CSS.
+              </p>
+            )}
+            {playing.length === 0 && <p>Nothing uses it: no class, and not the space&apos;s CSS.</p>}
+          </>
+        ),
+        action: 'Delete'
+      });
       if (confirmed) {
         removeKeyframes(name);
         setOpen(undefined);
       }
     },
-    [playedBy, removeKeyframes, showDialog]
+    [playedBy, removeKeyframes, confirm]
   );
 
   return (
@@ -141,7 +139,7 @@ const Keyframes = () => {
           </h4>
           <p className="text-ui-fg-muted m-0 text-[11px]">
             They work like the others. Move them here to edit them frame by frame. Any that cannot be read stay in
-            Advanced style.{branch && ' That CSS belongs to the draft, so move them from the draft.'}
+            Custom CSS.{branch && ' That CSS belongs to the draft, so move them from the draft.'}
           </p>
           {handWritten.map(rule => (
             <HandWrittenRow

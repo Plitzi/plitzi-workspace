@@ -69,8 +69,7 @@ const StyleSelectorTag = ({
         'pl-7': nested,
         'pl-2': !nested,
         'hover:bg-ui-hover': !active,
-        'bg-primary-50 dark:bg-primary-400/15': active,
-        'bg-secondary-50 dark:bg-secondary-900/30': checked && !active
+        'bg-primary-50 dark:bg-primary-400/15': active || checked
       })}
       aria-current={active ? 'true' : undefined}
       onClick={handleClickSelect}
@@ -140,7 +139,7 @@ const StyleSelectorTag = ({
         aria-label={`Delete ${label}`}
         onClick={handleClickDelete}
       >
-        <i className="fas fa-trash" />
+        <i className="fa-regular fa-trash-can" />
       </button>
       {elementsCount > 0 && (
         <span

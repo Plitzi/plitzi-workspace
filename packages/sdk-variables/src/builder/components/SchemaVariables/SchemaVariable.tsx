@@ -82,8 +82,13 @@ const SchemaVariable = ({
 
   return (
     <div className="group border-ui-line-strong bg-ui-raised text-ui-fg flex flex-col gap-1 rounded-sm border px-2 py-1 text-xs">
-      <div className="flex w-full cursor-pointer items-center gap-2" onClick={handleClick}>
-        <div className="flex w-full overflow-hidden">
+      <div className="flex w-full items-center gap-2">
+        <button
+          type="button"
+          aria-expanded={selected}
+          className="flex w-full cursor-pointer items-center overflow-hidden text-left"
+          onClick={handleClick}
+        >
           {subValues && subValues.length > 0 && <i className="fa-solid fa-code-merge px-1" title="Has Variations" />}
           <div className="flex min-w-0 grow basis-0 justify-between gap-2">
             <div className="truncate font-medium" title={name}>
@@ -91,8 +96,8 @@ const SchemaVariable = ({
             </div>
             <VariableValue className="truncate" type={type} value={value} />
           </div>
-        </div>
-        <VariableActions selected={selected} onUpdate={handleClickUpdate} onRemove={handleClickRemove} />
+        </button>
+        <VariableActions name={name} selected={selected} onUpdate={handleClickUpdate} onRemove={handleClickRemove} />
       </div>
       {selected && <VariableDetails name={name} type={type} subValues={subValues} />}
     </div>

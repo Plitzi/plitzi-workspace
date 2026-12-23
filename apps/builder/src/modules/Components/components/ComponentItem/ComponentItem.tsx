@@ -8,7 +8,7 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import RowAction from '@pmodules/App/components/RowAction';
 import { REUSE } from '@pmodules/Builder/helpers/reuse';
 import useAddElement from '@pmodules/Builder/hooks/useAddElement';
@@ -38,7 +38,8 @@ export type ComponentItemProps = {
  * edit its tree — marked while it is — renamed, removed.
  */
 const ComponentItem = ({ component, instances, open, pageFolders }: ComponentItemProps) => {
-  const { showModal, showDialog } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
   const { eventBridge } = use(EventBridgeContext);
   const { componentDefinitions } = use(ComponentContext);
@@ -109,16 +110,11 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
         return;
       }
 
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove component</h4>
-        </Modal.Header>,
-        <Modal.Body className="p-4">
-          <h4>Remove {label}? It is not used anywhere.</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete the component “${label}”?`,
+        body: 'It is not used anywhere.',
+        action: 'Delete'
+      });
 
       if (confirmed) {
         if (open) {
@@ -128,7 +124,7 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
         void eventBridge.emit('main', 'schemaRemoveComponent', component.id);
       }
     },
-    [instances, addToast, label, showDialog, open, setBuilderStore, eventBridge, component.id]
+    [instances, addToast, label, confirm, open, setBuilderStore, eventBridge, component.id]
   );
 
   return (
@@ -159,8 +155,7 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
         <Icon icon={REUSE.component.icon} intent="primaryActive" />
         <div
           className={clsx('flex grow basis-0 flex-col overflow-hidden rounded', {
-            'focus-visible:outline-primary-500 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px]':
-              !open
+            'cursor-pointer focus-visible:-outline-offset-2': !open
           })}
           // The one open is edited, not placed in itself.
           {...(open
@@ -187,7 +182,7 @@ const ComponentItem = ({ component, instances, open, pageFolders }: ComponentIte
         <div className={clsx('gap-1', open ? 'flex' : 'hidden group-focus-within:flex group-hover:flex')}>
           {!open && <RowAction icon="fa-solid fa-pen-ruler" title="Edit in canvas" onClick={handleOpen} />}
           <RowAction icon="fas fa-pen" title="Props and slots" onClick={handleEdit} />
-          <RowAction danger icon="fas fa-trash-alt" title="Remove" onClick={handleRemove} />
+          <RowAction danger icon="fa-regular fa-trash-can" title="Delete" onClick={handleRemove} />
         </div>
       </Flex>
       {unfolded && <ComponentDetails component={component} />}

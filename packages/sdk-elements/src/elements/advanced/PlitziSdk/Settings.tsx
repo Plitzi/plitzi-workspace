@@ -16,8 +16,8 @@ const Settings = ({ spaceKey = '', environment = 'main', onUpdate }: SettingsPro
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Input value={spaceKey} label="Space key" onChange={update.text('spaceKey')} />
-      <Select value={environment} label="Environment" onChange={update.text('environment')}>
+      <Input size="xs" value={spaceKey} label="Space key" onChange={update.text('spaceKey')} />
+      <Select size="xs" value={environment} label="Environment" onChange={update.text('environment')}>
         <option value="main">Main</option>
         <option value="development">Development</option>
         <option value="staging">Staging</option>

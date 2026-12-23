@@ -5,6 +5,7 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import ManagerSelector from './ManagerSelector';
+import { selectorsAtWidth } from '../../../helpers/selectorsAtWidth';
 import StyleInspector from '../StyleInspector';
 
 import type { StyleItem } from '@plitzi/sdk-shared';
@@ -14,7 +15,8 @@ const StyleManager = () => {
   const [selector, setSelector] = useState<StyleItem | undefined>(undefined);
 
   const [[flat, displayMode]] = useBuilderStore(['schema.flat', 'displayMode']);
-  const [selectors] = useBuilderStore(`style.platform.${displayMode}`);
+  const [platform] = useBuilderStore('style.platform');
+  const selectors = useMemo(() => selectorsAtWidth(platform, displayMode), [platform, displayMode]);
 
   const flatList = useMemo(() => Object.values(flat), [flat]);
 

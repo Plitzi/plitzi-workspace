@@ -53,7 +53,7 @@ const EmptyPageStart = ({ pageId, frame }: EmptyPageStartProps) => {
           ))}
           <button
             type="button"
-            className="text-primary-text hover:bg-ui-hover focus-visible:outline-primary-500 h-8 cursor-pointer rounded-md px-2.5 text-xs font-medium focus-visible:outline-2"
+            className="text-primary-text hover:bg-ui-hover h-8 cursor-pointer rounded-md px-2.5 text-xs font-medium"
             onClick={handleBrowse}
           >
             All elements

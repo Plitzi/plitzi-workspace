@@ -383,7 +383,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           {lastMerge && (
             <li className={STATUS_ROW}>
               <i
-                className="fa-solid fa-code-merge mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                className="fa-solid fa-code-merge mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                 aria-hidden
               />
               <span className="min-w-0 grow">
@@ -425,7 +425,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           )}
           {comparison?.conflicts.map(conflict => (
             <li key={conflict.key} className={STATUS_ROW}>
-              <i className="fa-solid fa-code-compare mt-0.5 shrink-0 text-red-500" aria-hidden />
+              <i className="fa-solid fa-code-compare mt-0.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
               <span className="min-w-0 grow">
                 <ConflictChoice
                   conflict={conflict}

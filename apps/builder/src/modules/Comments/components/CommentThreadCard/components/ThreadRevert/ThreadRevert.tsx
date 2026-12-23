@@ -1,9 +1,8 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useState } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CommentsContext from '../../../../CommentsContext';
@@ -21,25 +20,18 @@ const ThreadRevert = ({ thread }: ThreadRevertProps) => {
   const { mutate } = useBuilderNetwork();
   const { eventBridge } = use(EventBridgeContext);
   const { addToast } = useToast();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { replaceThread } = use(CommentsContext);
   const [busy, setBusy] = useState(false);
   const count = thread.changesMade ?? 0;
 
   const handleRevert = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Undo what was done for this comment?</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <p>
-          The {count === 1 ? 'change' : `${String(count)} changes`} made for it are undone in one step. Each element
-          goes back to how it was, and anything added is removed. The thread is reopened.
-        </p>
-      </Modal.Body>,
-      confirmFooter('Undo the changes', true, 'primary'),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Undo what was done for this comment?',
+      body: `The ${count === 1 ? 'change' : `${String(count)} changes`} made for it are undone in one step. Each element goes back to how it was, and anything added is removed. The thread is reopened.`,
+      action: 'Undo the changes',
+      tone: 'primary'
+    });
     if (!confirmed) {
       return;
     }
@@ -60,7 +52,7 @@ const ThreadRevert = ({ thread }: ThreadRevertProps) => {
     await eventBridge.emit('main', 'schemaUpdate', answer.result.schema, true);
     replaceThread(answer.result.thread);
     addToast(revertedMessage(answer.result), { appeareance: 'success', autoDismiss: true, placement: 'top-right' });
-  }, [addToast, count, eventBridge, mutate, replaceThread, showDialog, thread.id]);
+  }, [addToast, count, eventBridge, mutate, replaceThread, confirm, thread.id]);
 
   const handleClick = useCallback(() => void handleRevert(), [handleRevert]);
 

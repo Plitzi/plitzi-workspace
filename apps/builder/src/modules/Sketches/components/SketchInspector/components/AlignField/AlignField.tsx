@@ -28,10 +28,10 @@ const AlignButton = ({ align, pressed, onPick }: AlignButtonProps) => {
       aria-label={SAID[align].label}
       title={SAID[align].label}
       aria-pressed={pressed}
-      className={clsx(
-        'focus-visible:ring-primary-500 flex h-6 grow cursor-pointer items-center justify-center rounded text-[11px] outline-none focus-visible:ring-2',
-        { 'bg-ui-panel text-ui-fg shadow-sm': pressed, 'text-ui-fg-subtle hover:text-ui-fg': !pressed }
-      )}
+      className={clsx('flex h-6 grow cursor-pointer items-center justify-center rounded text-[11px]', {
+        'bg-ui-panel text-ui-fg shadow-sm': pressed,
+        'text-ui-fg-subtle hover:text-ui-fg': !pressed
+      })}
       onClick={handleClick}
     >
       <i className={SAID[align].icon} aria-hidden />

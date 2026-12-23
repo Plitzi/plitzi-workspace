@@ -71,7 +71,7 @@ const Components = ({ filter }: ComponentsProps) => {
   }, [showModal, pageFolders, getSchema, componentDefinitions, eventBridge, setBuilderStore]);
 
   const emptyMessage = filter.trim()
-    ? 'No components match your search.'
+    ? 'None of your components match.'
     : 'No components yet. Press New, or right-click an element and choose Save as component.';
 
   return (

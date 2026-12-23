@@ -1,5 +1,4 @@
 import { useFormContext, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import Heading from '@plitzi/plitzi-ui/Heading';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo } from 'react';
 
@@ -31,9 +30,7 @@ const StepPreview = ({ category, fields, sources }: StepPreviewProps) => {
 
   return (
     <div className="flex flex-col">
-      <Heading as="h5" className="mb-4">
-        Preview
-      </Heading>
+      <span className="text-ui-fg mb-2 block text-[13px] font-semibold">Preview</span>
       <div className="border-ui-line-strong flex w-full flex-col truncate rounded-sm border">
         <div className="flex truncate px-1 py-0.5 text-xs" title={name}>
           <div className="font-bold">From:</div>

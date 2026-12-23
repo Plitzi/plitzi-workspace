@@ -13,7 +13,8 @@ export type RailProps = {
   placement: 'left' | 'right';
 };
 
-/** The panels of a side, each named — in its tooltip alone under 1440 px, where the canvas needs the room. A click opens one beside those open, or closes it. */
+/** The panels of a side, each named — in its tooltip alone under 1440 px, where the canvas needs the room. A click opens one in place of what
+ * was open — five side by side left none of them readable — or closes it; with Shift, beside it. */
 const Rail = ({ placement }: RailProps) => {
   const { popups, popupActiveIds, popupManager } = usePopup(placement);
   const attention = usePanelsAttention();
@@ -38,9 +39,13 @@ const Rail = ({ placement }: RailProps) => {
   );
 
   const handleToggle = useCallback(
-    (id: string) =>
+    (id: string, beside: boolean) =>
       popupManager.setActiveMany(
-        popupActiveIds.includes(id) ? popupActiveIds.filter(active => active !== id) : [...popupActiveIds, id],
+        popupActiveIds.includes(id)
+          ? popupActiveIds.filter(active => active !== id)
+          : beside
+            ? [...popupActiveIds, id]
+            : [id],
         placement
       ),
     [placement, popupActiveIds, popupManager]

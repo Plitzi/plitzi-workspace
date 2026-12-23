@@ -46,6 +46,11 @@ const standing = (schema: Schema) => {
   };
 };
 
+const whyNothingRan = (kept: readonly { id: string }[], tags: readonly string[]): string =>
+  kept.length === 0
+    ? "This space keeps no tests: write them with action 'set'."
+    : `None of its tests is ${tags.length > 0 ? 'a journey with that tag' : 'named so'}. It keeps: ${kept.map(({ id }) => id).join(', ')}.`;
+
 /**
  * The space's own tests, kept in its document: read, saved whole, or run — the unit tests here, the e2e ones
  * on the draft where the deployment plays them. What a snapshot and a publish hold the space to.
@@ -76,6 +81,8 @@ export const test = async (
   }
 
   const ids = input.ids ?? [];
+  const kept = [...(schema.tests?.unit ?? []), ...(schema.tests?.e2e ?? [])];
+  const unknown = ids.filter(id => !kept.some(each => each.id === id));
   const tags = input.tags ?? [];
   const named = (id: string) => ids.length === 0 || ids.includes(id);
   const chosen = tags.length > 0 ? [] : (schema.tests?.unit ?? []).filter(each => named(each.id));
@@ -90,7 +97,12 @@ export const test = async (
         ? await ctx.runE2eTests(e2e.map(each => each.id))
         : { notRun: 'this deployment plays no e2e tests' };
 
+  const none = chosen.length + e2e.length === 0;
+
   return {
+    // An empty run read as a pass: whoever asked for it is told nothing ran, and why.
+    ...(none ? { nothingRan: whyNothingRan(kept, tags) } : {}),
+    ...(unknown.length > 0 ? { unknown } : {}),
     unit: { passed: unit.passed, failed: unit.failed, failing: unit.results.filter(result => !result.ok) },
     e2e: played
   };

@@ -61,15 +61,44 @@ describe('StyleVariableForm', () => {
   });
 
   // Kept as its default alone, a colour asked for its light and dark before it could be saved: they are its own choice.
-  it('opens a colour kept as its default alone, its light and dark left to choose', () => {
+  it('opens a colour kept as its default alone as its light, its dark left to choose', () => {
     const { container } = render(
       <StyleVariableForm name="leaf" category={StyleVariableCategory.COLOR} value={{ default: '#3e6a39' }} />
     );
 
     expect(valuesOf(container)).toContain('#3e6a39');
-    expect([...container.querySelectorAll('input')].map(input => input.placeholder)).toEqual(
-      expect.arrayContaining(['Light (optional)', 'Dark (optional)'])
+    expect(screen.getByPlaceholderText<HTMLInputElement>('The same as light').value).toBe('');
+  });
+
+  // Three swatches with no name, of which the first was hidden by the other two: changing it changed nothing.
+  it('asks for a light and a dark, and saves what they say', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <StyleVariableForm
+        name="lift"
+        category={StyleVariableCategory.SHADOW}
+        value={{ default: 'none', light: '0 1px 2px #ccc', dark: '0 1px 2px #000' }}
+        onSubmit={onSubmit}
+      />
     );
+    fireEvent.change(screen.getByLabelText('Light'), { target: { value: '0 2px 4px #ccc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        name: 'lift',
+        category: StyleVariableCategory.SHADOW,
+        value: { default: '0 2px 4px #ccc', dark: '0 1px 2px #000' }
+      })
+    );
+  });
+
+  it('is let go with Escape', () => {
+    const onClose = vi.fn();
+    render(<StyleVariableForm name="gap" category={StyleVariableCategory.SPACING} value="4px" onClose={onClose} />);
+    fireEvent.keyDown(screen.getByPlaceholderText('Value'), { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   // Its name was checked by the rule of a new one, in a field that cannot be written in: Update did nothing.
@@ -77,7 +106,7 @@ describe('StyleVariableForm', () => {
     const onSubmit = vi.fn();
     render(<StyleVariableForm name="a.b" category={StyleVariableCategory.SPACING} value="4px" onSubmit={onSubmit} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({ name: 'a.b', category: StyleVariableCategory.SPACING, value: '4px' })

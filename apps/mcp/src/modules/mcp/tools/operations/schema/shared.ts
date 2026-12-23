@@ -167,6 +167,16 @@ export const initialStateInput = z.object({
   visibility: z.boolean().optional().describe('Initial visibility of the element')
 });
 
+/** The initial state a patch merges: as everywhere in a patch, `null` takes a key away — a class's variants. */
+export const initialStatePatch = initialStateInput.extend({
+  styleVariant: z
+    .record(z.string(), styleVariantInput.valueType.nullable())
+    .optional()
+    .describe('Merged per class; null takes a class’s variants away')
+});
+
+export type InitialStatePatch = z.infer<typeof initialStatePatch>;
+
 // Every field of an element EXCEPT `children`, which each schema below closes over its own recursion. Shared so the
 // repeat template (which adds a `repeat` node) cannot drift from the element it renders.
 export const elementShape = {

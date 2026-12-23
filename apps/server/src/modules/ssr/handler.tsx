@@ -9,7 +9,7 @@ import {
   UNAVAILABLE_RESPONSE_HEADER
 } from '@plitzi/sdk-shared/navigation';
 
-import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './applySSRResult';
+import { applySSRResult, isReusable, renderParamsOf, withKeptCopy, withLook } from './applySSRResult';
 import { buildBody, resumeKept } from './buildBody';
 import { sendContentSecurityPolicy } from './contentSecurityPolicy';
 import { pageHints, sayPageLinks } from './earlyHints';
@@ -103,6 +103,10 @@ const drawRequest = async (
 
   if (draft?.inspected) {
     req.ctx.inspectedDraft = true;
+  }
+
+  if (draft && !draft.reusable) {
+    req.ctx.draftLook = true;
   }
 
   if (draft) {
@@ -399,6 +403,7 @@ const drawRequest = async (
       res.setHeader('Set-Cookie', rendered.setCookies);
     }
 
+    withLook(rendered.result, req.ctx.draftLook === true);
     withKeptCopy(rendered.result, req.ctx.maintenanceCopy === true || (req.ctx.unavailableCopy !== undefined && !held));
     // The server's own copy, for when it cannot read the space, drawn now and then beside a page — never the one a worker
     // or a CDN asks for, which is the page's for when the server is gone.

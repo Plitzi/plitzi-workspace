@@ -40,7 +40,7 @@ const Settings = ({ startsAt = '', endsAt = '', onUpdate }: SettingsProps) => {
       {untilHint && <span className="text-ui-fg-subtle text-xs">{untilHint}</span>}
       <span className="text-ui-fg-subtle text-xs">
         Shown from the first instant up to the second; either left empty is no bound. Times in UTC (Z) or with their
-        offset. While editing the canvas always shows it; its preview shows it at the date chosen in the State Manager’s
+        offset. While editing the canvas always shows it; its preview shows it at the date chosen in the State panel’s
         Visitor tab.
       </span>
     </div>

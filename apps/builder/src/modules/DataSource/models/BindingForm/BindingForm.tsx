@@ -4,7 +4,7 @@ import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import { keptCondition } from './helpers';
+import { keptCondition, missingField } from './helpers';
 import StepPreview from './steps/StepPreview';
 import StepSettings from './steps/StepSettings';
 import StepSource from './steps/StepSource';
@@ -76,6 +76,14 @@ const BindingForm = ({ element, category, attributes, sources, value, onClose }:
 
   const handleSubmitInternal = useCallback(
     (values: z.infer<typeof bindingForm>) => {
+      // Each step asks for its own as it is left: the whole is one schema, and the last steps' fields are not on screen.
+      const missing = missingField(step, values);
+      if (missing) {
+        form.formMethods.setError(missing.name, { message: missing.message }, { shouldFocus: true });
+
+        return;
+      }
+
       if (step < totalSteps) {
         setStep(state => state + 1);
       } else {
@@ -85,7 +93,7 @@ const BindingForm = ({ element, category, attributes, sources, value, onClose }:
         onClose?.(true, { ...rest, source, ...(condition ? { when: condition } : {}) });
       }
     },
-    [onClose, step]
+    [form.formMethods, onClose, step]
   );
 
   const processFields = useCallback(async () => {

@@ -15,6 +15,7 @@ import { getInitialItems, makeIdMinter } from '@pmodules/Elements/ElementHelper'
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import { isInRoot } from './helpers/elementChain';
+import { formWithoutSubmit } from './helpers/formWithoutSubmit';
 import { holdsChildren } from './helpers/holdsChildren';
 import useUploadSnippet from './hooks/useUploadSnippet';
 
@@ -340,6 +341,10 @@ const BuilderProvider = ({
               id: mintId(type),
               definition: { ...dataParsed.element.definition, rootId }
             };
+            // The first button of a form is what sends it: `button`, its own default, did nothing in one.
+            if (type === 'button' && formWithoutSubmit(getSchema('flat'), toElementId)) {
+              element.attributes = { ...element.attributes, subType: 'submit' };
+            }
 
             const initialItems = get(componentDefinitions.current, `${type}.initialItems`, undefined);
             let itemsToAdd: ReturnType<typeof getInitialItems> = { directItems: {}, items: {} };

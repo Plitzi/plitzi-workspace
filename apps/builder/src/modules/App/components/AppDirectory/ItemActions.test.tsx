@@ -28,6 +28,7 @@ const page = (id: string, attributes: Record<string, unknown> = {}): Element => 
   definition: { type: 'page', label: id, rootId: id, items: [], styleSelectors: { base: '' } }
 });
 
+const onZoom = vi.fn();
 const emit = vi.fn(() => Promise.resolve());
 const bridge = { eventBridge: { emit } } as unknown as ContextType<typeof EventBridgeContext>;
 
@@ -47,10 +48,12 @@ const drawn = (id: string, flat: Record<string, Element>, props: Record<string, 
 
   return render(
     <EventBridgeContext value={bridge}>
-      <ItemActions id={id} type="page" zoom {...props} />
+      <ItemActions id={id} type="page" onZoom={onZoom} {...props} />
     </EventBridgeContext>
   );
 };
+
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /^More about/ }));
 
 describe('a page’s actions in the Pages panel', () => {
   beforeEach(() => {
@@ -61,8 +64,9 @@ describe('a page’s actions in the Pages panel', () => {
   it('makes a page the maintenance page, the one before it a page like any other first — never two', async () => {
     const flat = { closed: page('closed', { pageType: 'maintenance' }), paused: page('paused') };
     drawn('paused', flat);
+    openMenu();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use as maintenance page' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Use as maintenance page' }));
 
     await waitFor(() => {
       expect(emit).toHaveBeenCalledTimes(2);
@@ -82,8 +86,9 @@ describe('a page’s actions in the Pages panel', () => {
   it('makes a page the unavailable page, the one before it a page like any other first', async () => {
     const flat = { down: page('down', { pageType: 'unavailable' }), sorry: page('sorry') };
     drawn('sorry', flat);
+    openMenu();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use as unavailable page' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Use as unavailable page' }));
 
     await waitFor(() => {
       expect(emit).toHaveBeenCalledTimes(2);
@@ -108,8 +113,9 @@ describe('a page’s actions in the Pages panel', () => {
       ['closed', { maintenance: true }]
     ] as const) {
       const { unmount } = drawn(id, flat, props);
-      expect(screen.queryByRole('button', { name: 'Use as unavailable page' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Use as maintenance page' })).toBeNull();
+      openMenu();
+      expect(screen.queryByRole('menuitem', { name: 'Use as unavailable page' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Use as maintenance page' })).toBeNull();
       unmount();
     }
   });
@@ -122,8 +128,18 @@ describe('a page’s actions in the Pages panel', () => {
       ['closed', { maintenance: true }]
     ] as const) {
       const { unmount } = drawn(id, flat, props);
-      expect(screen.queryByRole('button', { name: 'Use as maintenance page' })).toBeNull();
+      openMenu();
+      expect(screen.queryByRole('menuitem', { name: 'Use as maintenance page' })).toBeNull();
       unmount();
     }
+  });
+
+  it('offers to look at a page, and to remove it, whatever it is', () => {
+    drawn('home', { home: page('home') }, { defaultPage: true });
+    openMenu();
+
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Show its preview', 'Delete page']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show its preview' }));
+    expect(onZoom).toHaveBeenCalledOnce();
   });
 });

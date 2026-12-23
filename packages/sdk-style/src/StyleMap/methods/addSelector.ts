@@ -54,7 +54,9 @@ const addSelector = (
     name: selector,
     type,
     attributes: styleSelector ? { [styleSelector]: { default: {} }, base: { default: {} } } : { base: { default: {} } },
-    componentType,
+    // Left out rather than written empty: GraphQL hands the server `null` where the builder has nothing, and the class
+    // each kept of one gesture was not the same — its author's undo was refused as somebody else's change.
+    ...(componentType ? { componentType } : {}),
     cache: ''
   };
 

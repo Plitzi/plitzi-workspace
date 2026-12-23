@@ -62,7 +62,7 @@ const KindRow = ({ index, count, row, kinds, elements, elementId, onChange, onRe
         <Button size="sm" intent="secondary" title="Move down" disabled={index === count - 1} onClick={handleDown}>
           <i className="fa-solid fa-arrow-down" />
         </Button>
-        <Button size="sm" intent="danger" title="Remove" onClick={handleRemove}>
+        <Button size="sm" intent="danger" title="Delete" onClick={handleRemove}>
           <i className="fa-solid fa-xmark" />
         </Button>
       </div>

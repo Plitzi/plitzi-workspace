@@ -1,5 +1,6 @@
 import Card from '@plitzi/plitzi-ui/Card';
 import { get } from '@plitzi/plitzi-ui/helpers';
+import useOverlayEscape from '@plitzi/plitzi-ui/hooks/useOverlayEscape';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { memo, useCallback, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { isInstance } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { elementOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 import { deleteKey, withModifier } from '@pmodules/Keyboard';
 import useExploreInSketch from '@pmodules/Sketches/hooks/useExploreInSketch';
@@ -21,6 +23,8 @@ import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
 import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { RefObject } from 'react';
+
+const MENU_ITEMS = '[role="menuitem"]';
 
 export type BuilderContextMenuProps = {
   width?: number;
@@ -79,6 +83,12 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
         return;
       }
 
+      // The menu is about what was pressed, selected or not.
+      const id = elementOf(e.target)?.closest<HTMLElement>('.plitzi-component')?.dataset.id;
+      if (id !== undefined && id !== elementSelected && getElement(id, undefined)) {
+        setSelected(id);
+      }
+
       setShowMenu(true);
       const iframeRect = frame.current?.getBoundingClientRect();
       if (!iframeRect) {
@@ -88,7 +98,7 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
       const scale = frameScaleOf(frame.current);
       setClickPosition({ x: iframeRect.left + e.clientX * scale, y: iframeRect.top + e.clientY * scale });
     },
-    [frame]
+    [elementSelected, frame, getElement, setSelected]
   );
 
   const handleClick = useCallback(() => {
@@ -129,6 +139,34 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
     }
   }, [calculatePosition, showMenu]);
 
+  const close = useCallback(() => setShowMenu(false), []);
+  useOverlayEscape(showMenu, close);
+
+  useEffect(() => {
+    if (showMenu) {
+      ref.current?.querySelector<HTMLElement>(MENU_ITEMS)?.focus();
+    }
+  }, [showMenu]);
+
+  // What takes the focus — a dialog a shortcut opened — is what the person is at now: it stood over its title.
+  const handleBlur = useCallback((event: React.FocusEvent) => {
+    if (event.relatedTarget instanceof Node && !ref.current?.contains(event.relatedTarget)) {
+      setShowMenu(false);
+    }
+  }, []);
+
+  const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) {
+      return;
+    }
+
+    event.preventDefault();
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? [])];
+    const at = items.findIndex(item => item === document.activeElement);
+    items[(at + step + items.length) % items.length]?.focus();
+  }, []);
+
   const getPath = useCallback(
     (id?: string, reverse = false, skip: number = 0): string[] => {
       if (!id) {
@@ -167,7 +205,7 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
   };
 
   const handleClickTools = () => {
-    popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
+    activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID);
     setShowMenu(false);
   };
 
@@ -254,30 +292,8 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
     [path, getElement, elementSelected]
   );
 
-  if (!showMenu) {
+  if (!showMenu || !elementSelected) {
     return undefined;
-  }
-
-  if (!elementSelected) {
-    return (
-      <Card
-        ref={ref}
-        className="builder__context-menu border-ui-line bg-ui-overlay z-99999999 flex flex-col rounded-lg border p-3 shadow-xl"
-        style={{
-          position: 'fixed',
-          top: yPos,
-          left: xPos,
-          width
-        }}
-        size="custom"
-      >
-        <Card.Body className="w-full">
-          <div className="text-ui-fg-subtle flex h-16 items-center justify-center text-center text-xs">
-            Select an element to see what you can do with it.
-          </div>
-        </Card.Body>
-      </Card>
-    );
   }
 
   const { canDelete = true, canSnippet = true } = componentConfig;
@@ -296,11 +312,17 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
       size="custom"
     >
       <Card.Body className="w-full">
-        <div className="flex w-full flex-col">
+        <div
+          role="menu"
+          aria-label="Element"
+          className="flex w-full flex-col"
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+        >
           <BuilderContextSubMenu onClick={handleClickParent} items={subMenuMemo} />
           <div className="bg-ui-active my-1 h-px" />
           <BuilderContextMenuItem title="Copy element" shortcut={withModifier('C')} onClick={handleClickCopy}>
-            <i className="fas fa-copy" />
+            <i className="fa-regular fa-copy" />
           </BuilderContextMenuItem>
           {canDuplicate(elementSelected) && (
             <BuilderContextMenuItem
@@ -308,7 +330,7 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
               shortcut={withModifier('D')}
               onClick={handleClickDuplicate}
             >
-              <i className="far fa-clone" />
+              <i className="fa-regular fa-clone" />
             </BuilderContextMenuItem>
           )}
           <BuilderContextMenuItem title="Open tools" onClick={handleClickTools}>
@@ -350,7 +372,7 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
                 shortcut={deleteKey}
                 onClick={handleClickDelete}
               >
-                <i className="fas fa-trash-alt" />
+                <i className="fa-regular fa-trash-can" />
               </BuilderContextMenuItem>
             </>
           )}

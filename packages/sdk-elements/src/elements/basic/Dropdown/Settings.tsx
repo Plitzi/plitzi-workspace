@@ -67,7 +67,7 @@ const Settings = ({
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Select value={popupPlacement} label="Popup placement" onChange={handleChangePopupPlacement} size="xs">
+      <Select value={popupPlacement} label="Opens on its" onChange={handleChangePopupPlacement} size="xs">
         <option value="top">Top</option>
         <option value="bottom">Bottom</option>
         <option value="left">Left</option>
@@ -75,35 +75,35 @@ const Settings = ({
       </Select>
       <Input
         type="number"
-        label="Container top offset"
+        label="Down from its trigger (px)"
         value={containerTopOffset}
         onChange={handleChangeTopOffset}
         size="xs"
       />
       <Input
         type="number"
-        label="Container left offset"
+        label="Right from its trigger (px)"
         value={containerLeftOffset}
         onChange={handleChangeLeftOffset}
         size="xs"
       />
-      <Checkbox label="Open popup" checked={openPopup} onChange={handleChangeOpenPopup} size="xs" />
+      <Checkbox label="Show it open here" checked={openPopup} onChange={handleChangeOpenPopup} size="xs" />
       <Checkbox
         checked={backgroundDisabled}
         onChange={handleChangeBackgroundDisabled}
-        label=" Disable background"
+        label="Block the page behind while open"
         size="xs"
       />
       <Checkbox
         checked={closeOnClickBackground}
         onChange={handleChangeCloseOnClickBackground}
-        label="Close on click background"
+        label="Close on a press outside"
         size="xs"
       />
       <Checkbox
         checked={closeOnClickPopup}
         onChange={handleChangeCloseOnClickPopup}
-        label="Close on click popup"
+        label="Close on a press inside"
         size="xs"
       />
       <Checkbox checked={disabled} label="Disabled" onChange={handleChangeDisabled} size="xs" />

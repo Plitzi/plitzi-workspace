@@ -3,6 +3,7 @@ import { memo, useCallback, use, useMemo } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 import { withModifier } from '@pmodules/Keyboard';
@@ -68,7 +69,7 @@ const OverlayButtonContainer = ({ id = '', element, onHoverRemove }: OverlayButt
     [builderHandler, id, elementSelected, setSelected]
   );
 
-  const handleClickProperties = useCallback(() => popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true), [popupManager]);
+  const handleClickProperties = useCallback(() => activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID), [popupManager]);
 
   const { canDuplicate, duplicate } = useDuplicate();
   const handleClickDuplicate = useCallback(
@@ -115,12 +116,12 @@ const OverlayButtonContainer = ({ id = '', element, onHoverRemove }: OverlayButt
       )}
       {canDelete && (
         <OverlayButton
-          title="Remove"
+          title="Delete"
           onMouseEnter={handleMouseRemoveEnter}
           onMouseLeave={handleMouseRemoveLeave}
           onClick={handleClickRemove}
         >
-          <i className="fas fa-trash-alt" />
+          <i className="fa-regular fa-trash-can" />
         </OverlayButton>
       )}
     </div>

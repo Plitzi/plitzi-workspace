@@ -33,7 +33,7 @@ const StatusMark = ({ index, play, check }: { index: number; play?: StepPlay; ch
   }
 
   if (play?.state === 'passed') {
-    return <i className="fa-solid fa-check text-xs text-emerald-600 dark:text-emerald-400" title="Passed" />;
+    return <i className="fa-solid fa-check text-xs text-emerald-700 dark:text-emerald-400" title="Passed" />;
   }
 
   if (play?.state === 'failed') {
@@ -43,7 +43,7 @@ const StatusMark = ({ index, play, check }: { index: number; play?: StepPlay; ch
   return (
     <span
       className={clsx('font-mono text-[11px]', {
-        'text-emerald-600 dark:text-emerald-400': check && play === undefined,
+        'text-emerald-700 dark:text-emerald-400': check && play === undefined,
         'text-ui-fg-subtle': !check || play !== undefined
       })}
     >
@@ -103,7 +103,7 @@ const StudioStep = ({
         </span>
         <i
           className={clsx(sentence.icon, 'mt-1 w-3.5 shrink-0 text-center text-[11px]', {
-            'text-emerald-600 dark:text-emerald-400': sentence.check,
+            'text-emerald-700 dark:text-emerald-400': sentence.check,
             'text-ui-fg-subtle': !sentence.check
           })}
         />
@@ -157,8 +157,8 @@ const StudioStep = ({
             >
               <i className="fa-solid fa-arrow-down" />
             </button>
-            <button type="button" className={ICON} title="Remove this step" onClick={handleRemove}>
-              <i className="fa-solid fa-trash" />
+            <button type="button" className={ICON} title="Delete this step" onClick={handleRemove}>
+              <i className="fa-regular fa-trash-can" />
             </button>
           </span>
         )}

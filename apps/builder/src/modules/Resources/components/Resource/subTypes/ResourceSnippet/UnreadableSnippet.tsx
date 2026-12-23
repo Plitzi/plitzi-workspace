@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 
+import ResourceActions from '../../ResourceActions';
 import ResourceName from '../../ResourceName';
-import ResourceRemoveButton from '../../ResourceRemoveButton';
 
 import type { MouseEvent } from 'react';
 
@@ -23,7 +23,7 @@ const UnreadableSnippet = ({ className, title, onRemove }: UnreadableSnippetProp
     )}
   >
     <span className="text-ui-fg-subtle text-xs">This snippet cannot be read</span>
-    <ResourceRemoveButton onRemove={onRemove} />
+    <ResourceActions onRemove={onRemove} />
     <ResourceName name={title} />
   </div>
 );

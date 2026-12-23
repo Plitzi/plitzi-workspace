@@ -27,7 +27,7 @@ const Message = ({ text }: MessageProps) => {
       {long && (
         <button
           type="button"
-          className="text-[11px] font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+          className="text-primary-text text-[11px] font-medium hover:underline"
           aria-expanded={open}
           onClick={handleToggle}
         >

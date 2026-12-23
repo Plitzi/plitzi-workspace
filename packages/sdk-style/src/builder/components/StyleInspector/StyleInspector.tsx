@@ -1,4 +1,4 @@
-import { get, set, pick } from '@plitzi/plitzi-ui/helpers';
+import { get, set } from '@plitzi/plitzi-ui/helpers';
 import useDidUpdateEffect from '@plitzi/plitzi-ui/hooks/useDidUpdateEffect';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Icon from '@plitzi/plitzi-ui/Icon';
@@ -6,7 +6,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import { clsx } from 'clsx';
 import { produce } from 'immer';
-import { use, useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
@@ -83,12 +83,16 @@ const StyleInspector = ({
   const [moreTargets, setMoreTargets] = useStorage('builder-state.styleInspector.moreTargets', false);
   const { builderHandler } = use(BuilderContext);
   const selectorName = useMemo(() => get(styleSelectors, styleSelector, ''), [styleSelectors, styleSelector]);
+  const elementType = element?.definition.type;
   const selectorsFiltered = useMemo(
     () =>
-      Object.values(
-        pick(selectors ?? {}, element ? [element.definition.type, ...selectorName.split(' ')] : selectorName.split(' '))
+      Object.values(selectors ?? {}).filter(item =>
+        // By type among the types' styles, by name among the classes: a class called `button` is not every button's.
+        item.type === 'element'
+          ? (item.componentType ?? item.name) === elementType
+          : selectorName.split(' ').includes(item.name)
       ),
-    [selectors, element, selectorName]
+    [selectors, elementType, selectorName]
   );
   const selector = useMemo<StyleItem | undefined>(
     () => (value ? get(selectors, value) : undefined),
@@ -144,6 +148,16 @@ const StyleInspector = ({
   const showMoreTargets = moreTargets || targetInUse;
   const parts = targetParts({ styleSelector, styleVariant, styleState, styleAncestor, stylePseudo, styleCondition });
 
+  const aimAtPlainRules = useCallback(() => {
+    setStyleState(undefined);
+    setStyleVariant(undefined);
+    setStyleAncestor(undefined);
+    setStylePseudo(undefined);
+    setStyleCondition(undefined);
+  }, []);
+
+  const pickLastClass = (part: string) => onChange?.(get(styleSelectors, part, '').split(' ').at(-1) ?? '');
+
   // Another element selected: the inspector starts again on its base selector, with nothing narrowed — read in the
   // mode it is in then, which changing the mode alone does not redo.
   const startOnSelector = useEffectEvent(() => {
@@ -152,17 +166,33 @@ const StyleInspector = ({
       return;
     }
 
-    const selectorNames = get(styleSelectors, 'base', '').split(' ');
-    const selector = selectorNames[selectorNames.length - 1];
-    onChange?.(selector ? selector : '');
-    setStyleState(undefined);
-    setStyleAncestor(undefined);
-    setStylePseudo(undefined);
-    setStyleCondition(undefined);
+    pickLastClass('base');
+    aimAtPlainRules();
     setComponentSubType(undefined);
   });
 
-  useEffect(() => startOnSelector(), [onChange, styleSelectors]);
+  const subject = mode === 'element' ? element?.id : value;
+  useEffect(() => startOnSelector(), [onChange, subject]);
+
+  // The same element with other classes: what the inspector is aimed at stays. The first value of a hover makes the
+  // element its class, and starting over there sent the next one to the plain rules.
+  const followClasses = useEffectEvent(() => {
+    if (mode !== 'element' || value === componentType) {
+      return;
+    }
+
+    if (!value || !get(styleSelectors, styleSelector, '').split(' ').includes(value)) {
+      pickLastClass(styleSelector);
+    }
+  });
+
+  const lastClassesRef = useRef(styleSelectors);
+  useEffect(() => {
+    if (lastClassesRef.current !== styleSelectors) {
+      lastClassesRef.current = styleSelectors;
+      followClasses();
+    }
+  }, [styleSelectors]);
 
   useDidUpdateEffect(() => {
     if (mode !== 'element') {
@@ -170,23 +200,23 @@ const StyleInspector = ({
     }
 
     if (value !== element?.definition.type) {
-      const selectorNames = get(styleSelectors, styleSelector, '').split(' ');
-      onChange?.(selectorNames[selectorNames.length - 1]);
+      pickLastClass(styleSelector);
     }
-    setStyleState(undefined);
-    setStyleVariant(undefined);
-    setStyleAncestor(undefined);
-    setStylePseudo(undefined);
-    setStyleCondition(undefined);
+
+    aimAtPlainRules();
     setComponentSubType(undefined);
   }, [styleSelector]);
 
+  // From one class to another. Between a class and none it is the same edit going on: its first value, or its undo.
+  const lastValueRef = useRef(value);
   useDidUpdateEffect(() => {
-    setStyleState(undefined);
-    setStyleVariant(undefined);
-    setStyleAncestor(undefined);
-    setStylePseudo(undefined);
-    setStyleCondition(undefined);
+    const lastValue = lastValueRef.current;
+    lastValueRef.current = value;
+    if (!lastValue || !value) {
+      return;
+    }
+
+    aimAtPlainRules();
     setComponentSubType(undefined);
   }, [value]);
 
@@ -254,21 +284,18 @@ const StyleInspector = ({
 
   const handleRemoveSelector = useCallback(
     (selectorRemoved: { name: string; type: TagType }) => {
-      builderHandler('styleRemoveSelector', displayMode, selectorRemoved.name);
+      // The class itself, so at every width it has rules at.
+      builderHandler('styleRemoveSelector', undefined, selectorRemoved.name);
     },
-    [builderHandler, displayMode]
+    [builderHandler]
   );
 
   const handleToggleMoreTargets = useCallback(() => setMoreTargets(state => !state), [setMoreTargets]);
 
   const handleResetTarget = useCallback(() => {
     setStyleSelector('base');
-    setStyleState(undefined);
-    setStyleVariant(undefined);
-    setStyleAncestor(undefined);
-    setStylePseudo(undefined);
-    setStyleCondition(undefined);
-  }, []);
+    aimAtPlainRules();
+  }, [aimAtPlainRules]);
 
   const handleChangeComponentSubType = useCallback((value: string) => setComponentSubType(value), []);
 
@@ -590,7 +617,14 @@ const StyleInspector = ({
             onRemoveUnused={handleRemoveUnused}
           />
         )}
-        {parts.length > 0 && <TargetSummary selectorName={value} parts={parts} onReset={handleResetTarget} />}
+        {(parts.length > 0 || displayMode !== 'desktop') && (
+          <TargetSummary
+            selectorName={value}
+            parts={parts}
+            displayMode={displayMode}
+            onReset={parts.length > 0 ? handleResetTarget : undefined}
+          />
+        )}
       </div>
       <div className="border-ui-line flex grow basis-0 flex-col overflow-auto border-t">
         <Inspector

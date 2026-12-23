@@ -11,7 +11,7 @@
     .plitzi-component__custom {
       // It renders a plugin component, never children, so there is no empty state to key on: in build mode the
       // element still needs a surface to select and drop onto.
-      @include placeholder.empty;
+      @include placeholder.surface;
     }
   }
 }

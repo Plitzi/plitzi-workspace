@@ -41,7 +41,7 @@ const AccountRow = ({ account, spaceRoles, locked, onEdit, onRemove }: AccountRo
               className="text-ui-fg-subtle cursor-pointer px-1 text-xs hover:text-red-600 dark:hover:text-red-400"
               onClick={handleRemove}
             >
-              <i className="fa-solid fa-trash" />
+              <i className="fa-regular fa-trash-can" />
             </button>
           </>
         )}

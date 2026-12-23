@@ -46,10 +46,10 @@ export const cssPlays = (css: string, name: string): boolean =>
   );
 
 /** Where the space's CSS is edited, as a player of a keyframes is named beside its classes. */
-export const ADVANCED_STYLE = 'Advanced style';
+export const ADVANCED_STYLE = 'Custom CSS';
 
 /**
- * What plays a keyframes by name — its classes (`.petal`) and the space's CSS (`Advanced style`) —: what stops
+ * What plays a keyframes by name — its classes (`.petal`) and the space's CSS (`Custom CSS`) —: what stops
  * animating once it is renamed or removed.
  */
 export const playersOf = (platform: Style['platform'], css: string, name: string): string[] => [
@@ -57,7 +57,7 @@ export const playersOf = (platform: Style['platform'], css: string, name: string
   ...(cssPlays(css, name) ? [ADVANCED_STYLE] : [])
 ];
 
-/** What plays it, in a row's few words: `unplayed`, `2 classes`, `Advanced style`, `1 class · Advanced style`. */
+/** What plays it, in a row's few words: `unplayed`, `2 classes`, `Custom CSS`, `1 class · Custom CSS`. */
 export const playedSummary = (players: readonly string[]): string => {
   const classes = players.filter(player => player !== ADVANCED_STYLE).length;
   const parts = [

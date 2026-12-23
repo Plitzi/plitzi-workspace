@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { useCallback, use, useMemo } from 'react';
 
 import { defaultElementsSettings } from '@plitzi/sdk-elements/builder';
-import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { AssetPickerContext, BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
@@ -14,6 +14,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 import InstanceTools from '@pmodules/Components/components/InstanceTools';
+import { useAssetPicker } from '@pmodules/Resources/components/AssetPicker';
 
 import BoundAttributes from './BoundAttributes';
 
@@ -55,6 +56,8 @@ const ElementSettings = ({
     baseContext: { baseElementId }
   } = use(BuilderContext);
   const { rootRef } = use(ContainerRootContext);
+
+  const pickAsset = useAssetPicker();
 
   const getWindow = useCallback(() => window, []);
 
@@ -109,14 +112,16 @@ const ElementSettings = ({
                 </span>
               </div>
               {type !== 'list' && <BoundAttributes attributes={boundAttributes} />}
-              <Settings
-                {...attributes}
-                id={id}
-                runtime={runtime}
-                variables={variables}
-                boundAttributes={boundAttributes}
-                onUpdate={handleChange}
-              />
+              <AssetPickerContext value={pickAsset}>
+                <Settings
+                  {...attributes}
+                  id={id}
+                  runtime={runtime}
+                  variables={variables}
+                  boundAttributes={boundAttributes}
+                  onUpdate={handleChange}
+                />
+              </AssetPickerContext>
               {componentId && <InstanceTools instanceId={id} componentId={componentId} />}
             </div>
           )}
@@ -126,6 +131,7 @@ const ElementSettings = ({
     ),
     [
       plitziContextValue,
+      pickAsset,
       Settings,
       resolvedTheme,
       elementName,

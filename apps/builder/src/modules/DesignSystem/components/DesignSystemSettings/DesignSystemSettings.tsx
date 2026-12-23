@@ -33,7 +33,7 @@ const DesignSystemSettings = () => {
 
   return (
     <ViewPage
-      title="Design system"
+      title="Design lock"
       description="Variables, classes, tokens, fonts and components: the building blocks of every page."
     >
       {refused && <Notice tone="caution">{refused}</Notice>}

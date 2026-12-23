@@ -9,6 +9,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import Workflow from './components/Workflow';
 import { toWorkflowElements } from './components/Workflow/helpers/elementOptions';
+import { pageFlowDefinitions } from './helpers/pageFlowDefinitions';
 
 import type { Element, InteractionCallback, Source } from '@plitzi/sdk-shared';
 
@@ -35,11 +36,12 @@ const Interactions = ({ className = '', id = '', interactions = emptyObject, onC
   );
 
   const nodeDefinitions = useMemo(() => {
-    const definitions = [...Object.values(utility)] as InteractionCallback[];
+    const utilities = [...Object.values(utility)] as InteractionCallback[];
     if (!subscriptor) {
-      return definitions;
+      return utilities;
     }
 
+    const definitions: InteractionCallback[] = [];
     const { triggers } = subscriptor;
     Object.keys(triggers).forEach(triggerKey => {
       const { title = `Trigger ${triggerKey}`, params = {}, preview = {} } = triggers[triggerKey];
@@ -62,7 +64,7 @@ const Interactions = ({ className = '', id = '', interactions = emptyObject, onC
       });
     });
 
-    return definitions;
+    return pageFlowDefinitions([...definitions, ...utilities], id);
   }, [id, subscriptor, interactionsManager]);
 
   useEffect(() => {

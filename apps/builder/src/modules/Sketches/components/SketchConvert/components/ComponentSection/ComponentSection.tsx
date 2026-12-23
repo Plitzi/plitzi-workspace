@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import { componentLabel, instanceCounts } from '@pmodules/Components/helpers';
 
@@ -35,7 +34,7 @@ const NEW = 'new';
  */
 const ComponentSection = ({ page, conversion, against, document, allowed }: ComponentSectionProps) => {
   const [[flat = {}, components = {}]] = useBuilderStore(['schema.flat', 'schema.components']);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const fromPage = useComponentFromPage(document);
   const from = page.source.kind === 'space-component' ? page.source : undefined;
   const [choice, setChoice] = useState(from && Object.hasOwn(components, from.componentId) ? from.componentId : NEW);
@@ -63,18 +62,11 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
       return;
     }
 
-    const answer: unknown = await showDialog(
-      <Modal.Header>
-        <h4 className="text-sm font-semibold">{`Replace the content of “${componentLabel(chosen)}”?`}</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <p className="text-sm">
-          {`It becomes “${page.title}” as converted${places > 0 ? `, in the ${String(places)} place${places === 1 ? '' : 's'} that show it` : ''}. Its props stay, and its current content is removed. You can undo this from the header.`}
-        </p>
-      </Modal.Body>,
-      confirmFooter('Replace', true),
-      { size: 'sm' }
-    );
+    const answer: unknown = await confirm({
+      title: `Replace the content of “${componentLabel(chosen)}”?`,
+      body: `It becomes “${page.title}” as converted${places > 0 ? `, in the ${String(places)} place${places === 1 ? '' : 's'} that show it` : ''}. Its props stay, and its current content is removed. You can undo this from the header.`,
+      action: 'Replace'
+    });
     if (answer !== true) {
       return;
     }
@@ -82,7 +74,7 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
     setBusy(true);
     setOutcome(await fromPage.replace(page, conversion, chosen.id));
     setBusy(false);
-  }, [chosen, conversion, fromPage, page, places, showDialog]);
+  }, [chosen, conversion, fromPage, page, places, confirm]);
 
   return (
     <div className="flex flex-col gap-2">

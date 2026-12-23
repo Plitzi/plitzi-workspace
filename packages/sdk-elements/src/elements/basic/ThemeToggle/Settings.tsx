@@ -26,13 +26,13 @@ const Settings = ({
         <option value="switch">Switch</option>
         <option value="segmented">Segmented</option>
       </Select>
-      <Input value={lightLabel} label="Light label" onChange={update.text('lightLabel')} />
-      <Input value={darkLabel} label="Dark label" onChange={update.text('darkLabel')} />
+      <Input size="xs" value={lightLabel} label="Light label" onChange={update.text('lightLabel')} />
+      <Input size="xs" value={darkLabel} label="Dark label" onChange={update.text('darkLabel')} />
       {subType === 'segmented' && (
-        <Checkbox checked={showSystem} onChange={update.checked('showSystem')} label="Offer system" />
+        <Checkbox size="xs" checked={showSystem} onChange={update.checked('showSystem')} label="Offer system" />
       )}
       {subType === 'segmented' && showSystem && (
-        <Input value={systemLabel} label="System label" onChange={update.text('systemLabel')} />
+        <Input size="xs" value={systemLabel} label="System label" onChange={update.text('systemLabel')} />
       )}
     </div>
   );

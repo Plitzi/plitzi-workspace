@@ -70,9 +70,9 @@ const NodePreview = ({ preview, defaultPreview, onChange }: NodePreviewProps) =>
   );
 
   return (
-    <div className="border-ui-line-strong flex flex-col items-center border-t-2 border-dotted px-4 py-2">
+    <div className="border-ui-line flex flex-col items-center border-t px-3 py-2">
       <ContainerCollapsable className="flex w-full justify-center" collapsed={isCollapsed}>
-        <ContainerCollapsable.Header title="Preview" placement="right" />
+        <ContainerCollapsable.Header title="Sample result" placement="right" />
         <ContainerCollapsable.Content>
           <CodeMirror
             size="xs"
@@ -83,7 +83,7 @@ const NodePreview = ({ preview, defaultPreview, onChange }: NodePreviewProps) =>
             lineWrapping
             onChange={handleChange}
           />
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         </ContainerCollapsable.Content>
       </ContainerCollapsable>
     </div>

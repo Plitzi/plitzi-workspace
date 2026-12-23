@@ -77,7 +77,7 @@ const LayerControls = ({ id, hovered, selected, page, onToggle, onDelete }: Laye
         onClick={handleLock}
       />
       {selected === true && (
-        <RowAction danger icon="fas fa-trash" title="Delete. ⌘Z brings it back" onClick={handleDelete} />
+        <RowAction danger icon="fa-regular fa-trash-can" title="Delete. ⌘Z brings it back" onClick={handleDelete} />
       )}
     </div>
   );

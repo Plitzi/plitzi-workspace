@@ -1,7 +1,6 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import type { SketchAuthor } from '@plitzi/sdk-shared/sketch';
 
@@ -24,7 +23,7 @@ export type DeletionAsked = {
  * it is when it is someone else's. A page itself comes back with ⌘Z; its threads do not.
  */
 const useConfirmDeletion = () => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
 
   return useCallback(
     async ({ kind, title, by, viewerId, pages, threads = 0 }: DeletionAsked): Promise<boolean> => {
@@ -37,20 +36,11 @@ const useConfirmDeletion = () => {
             ? `Its ${threadsGo} will be deleted too. ⌘Z brings back the page, but not its comments.`
             : `The ${threadsGo} on their pages will be deleted too. ⌘Z brings them back, but not the comments.`;
       const asked = kind === 'selection' ? `Delete ${title}?` : `Delete the ${kind} “${title}”?`;
-      const answer: unknown = await showDialog(
-        <Modal.Header>
-          <h4 className="text-sm font-semibold">{asked}</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <p className="text-sm">{`${whose}${withIt}`}</p>
-        </Modal.Body>,
-        confirmFooter('Delete', true),
-        { size: 'sm' }
-      );
+      const answer: unknown = await confirm({ title: asked, body: `${whose}${withIt}`, action: 'Delete' });
 
       return answer === true;
     },
-    [showDialog]
+    [confirm]
   );
 };
 

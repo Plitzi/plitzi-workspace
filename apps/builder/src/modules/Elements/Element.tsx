@@ -34,7 +34,7 @@ const Element = ({ component, partOf }: ElementProps) => {
 
   return (
     <div
-      className="group hover:border-ui-line hover:bg-ui-hover focus-visible:outline-primary-500 flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-transparent px-1 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] active:cursor-grabbing"
+      className="group hover:border-ui-line hover:bg-ui-hover flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-transparent px-1 py-2 text-center transition-colors focus-visible:-outline-offset-2 active:cursor-grabbing"
       // Not a <button>: one is not dragged in every browser.
       role="button"
       tabIndex={0}

@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 
 import type { InheritData } from '../../../helpers';
+import type { ColorSwatch } from '@plitzi/plitzi-ui/ColorPicker';
 import type {
   DisplayMode,
   StyleCategory,
@@ -29,6 +30,8 @@ export type StyleInspectorContextValue = {
   variables: Record<string, unknown>;
   /** The style tokens as the canvas shows them (`tokenValuesOf`): what `var(--x)` reads as in the inspector. */
   tokens: Record<string, string>;
+  /** The space's own colours, as a colour field offers them: each written as its token, drawn as the canvas shows it. */
+  swatches: ColorSwatch[];
   inheritData: InheritData['style'];
   bindingData: Partial<Record<StyleCategory, StyleValue>>;
   getValues: () => Partial<Record<StyleCategory, StyleValue>>;

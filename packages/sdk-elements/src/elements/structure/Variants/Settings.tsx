@@ -181,7 +181,7 @@ const VariantRow = ({
       className="text-ui-fg-subtle flex size-6 shrink-0 items-center justify-center rounded enabled:hover:text-red-600 disabled:opacity-40 dark:enabled:hover:text-red-400"
       onClick={onRemove}
     >
-      <i className="fa-solid fa-trash text-[10px]" />
+      <i className="fa-regular fa-trash-can text-[10px]" />
     </button>
   </li>
 );
@@ -359,8 +359,8 @@ const Settings = ({ id = '', chooseBy = 'chance', experiment = '', builderVarian
       </div>
       <span className="text-ui-fg-subtle text-xs">
         {chooseBy === 'chance'
-          ? 'Each share is a percent of the visitors, and together they add up to 100% — 50, 25, 20 and 5 split them so. 0 shows a variant to nobody. The eye picks the one the canvas shows while editing; its preview shows the visitor chosen in State Manager → Visitor.'
-          : 'Select a variant to write its rule: what the visitor’s device, language, first visit or address say. The eye picks the one the canvas shows while editing; its preview shows the visitor chosen in State Manager → Visitor.'}
+          ? 'Each share is a percent of the visitors, and together they add up to 100% — 50, 25, 20 and 5 split them so. 0 shows a variant to nobody. The eye picks the one the canvas shows while editing; its preview shows the visitor chosen in State → Visitor.'
+          : 'Select a variant to write its rule: what the visitor’s device, language, first visit or address say. The eye picks the one the canvas shows while editing; its preview shows the visitor chosen in State → Visitor.'}
       </span>
     </div>
   );

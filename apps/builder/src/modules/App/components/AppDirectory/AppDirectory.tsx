@@ -166,7 +166,7 @@ const AppDirectory = () => {
         ) : (
           <Directory
             id=""
-            name="Main Folder"
+            name="Main folder"
             slug=""
             parentId=""
             currentPageId={currentPageId}

@@ -1,10 +1,8 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { CATEGORY_NAMES } from './helpers/categoryNames';
 import getBindingWarnings, { WARNING_ICON, worstLevel } from './helpers/getBindingWarnings';
 import transformerString from './helpers/transformerString';
 import whenString from './helpers/whenString';
@@ -98,52 +96,60 @@ const BindingSelected = ({
 
   const handleChangeEnabled = useCallback(() => onEnable?.(category, id, !enabled), [enabled, category, id, onEnable]);
 
+  const from = loading ? 'Loading…' : fieldPath ? `${sourceDisplayName} · ${name}` : 'Nothing chosen yet';
+
   return (
     <div
-      className={clsx('flex rounded-sm border', {
-        'border-ui-line-strong': !warningLevel,
+      className={clsx('flex items-start gap-2 rounded-lg border p-2 transition-colors duration-150', {
+        'border-ui-line-strong hover:border-primary-400': !warningLevel,
         'border-orange-400 dark:border-orange-500': warningLevel === 'warning',
         'border-red-400 dark:border-red-500': warningLevel === 'danger'
       })}
     >
-      <div className="flex flex-col items-center gap-2 p-1">
-        {warningLevel && (
-          <i className={clsx(WARNING_ICON[warningLevel])} title={warningTitle} aria-label={warningTitle} />
+      <Switch
+        checked={enabled}
+        size="xs"
+        onChange={handleChangeEnabled}
+        aria-label={enabled ? `Turn off ${to}` : `Turn on ${to}`}
+      />
+      <button
+        type="button"
+        title={source}
+        aria-label={`Edit ${to}`}
+        className={clsx('flex min-w-0 grow cursor-pointer flex-col gap-0.5 text-left text-xs', {
+          'opacity-60': !enabled
+        })}
+        onClick={handleClickUpdateBinding}
+      >
+        <span className="text-ui-fg w-full truncate font-medium">{to}</span>
+        <span className="text-ui-fg-muted w-full truncate">{`from ${from}`}</span>
+        {transformers !== undefined && transformers.length > 0 && (
+          <span
+            className="text-ui-fg-subtle w-full truncate"
+            title={transformerName}
+          >{`through ${transformerName}`}</span>
         )}
-        <Switch checked={enabled} size="xs" onChange={handleChangeEnabled} />
-        <div className="flex grow flex-col items-center justify-end gap-1">
-          <Button size="xs" title="Update" onClick={handleClickUpdateBinding}>
-            <Button.Icon icon="fas fa-pencil" />
-          </Button>
-          <Button intent="danger" size="xs" title="Remove" onClick={handleClickRemoveBinding}>
-            <Button.Icon icon="fas fa-times" />
-          </Button>
-        </div>
-      </div>
-      <div className="border-ui-line-strong flex w-full flex-col truncate border-l">
-        <div className="flex truncate px-1 py-0.5 text-xs" title={name}>
-          <div className="font-bold">From:</div>
-          <div className="ml-1 truncate capitalize">
-            {!loading ? (fieldPath ? `${sourceDisplayName} [${name}]` : 'None') : 'Loading…'}
-          </div>
-        </div>
-        <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={source}>
-          <div className="font-bold">Path:</div>
-          <div className="ml-1 truncate">{source || ''}</div>
-        </div>
-        <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={to}>
-          <div className="font-bold">To:</div>
-          <div className="ml-1 truncate">{`${CATEGORY_NAMES[category]} · ${to}`}</div>
-        </div>
-        <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={transformerName}>
-          <div className="font-bold">Transformers:</div>
-          <div className="ml-1 truncate">{transformerName}</div>
-        </div>
-        <div className="border-ui-line-strong flex truncate border-t px-1 py-0.5 text-xs" title={whenStr}>
-          <div className="font-bold">When:</div>
-          <div className="ml-1 truncate">{whenStr}</div>
-        </div>
-      </div>
+        {when !== undefined && (
+          <span className="text-ui-fg-subtle w-full truncate" title={whenStr}>{`only when ${whenStr}`}</span>
+        )}
+      </button>
+      {warningLevel && (
+        <i
+          role="img"
+          className={clsx(WARNING_ICON[warningLevel], 'mt-0.5 shrink-0')}
+          title={warningTitle}
+          aria-label={warningTitle}
+        />
+      )}
+      <button
+        type="button"
+        title="Delete binding"
+        aria-label={`Delete the binding of ${to}`}
+        className="text-ui-fg-subtle flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-xs hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+        onClick={handleClickRemoveBinding}
+      >
+        <i className="fa-regular fa-trash-can" aria-hidden />
+      </button>
     </div>
   );
 };

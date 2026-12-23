@@ -114,6 +114,19 @@ describe('the elements panel’s catalog', () => {
     expect(definitionsByCategory(definitions, 'nothing like it')).toEqual([]);
   });
 
+  it('finds an element by what people call it', () => {
+    const catalog = {
+      container: definitionOf('container', { label: 'Container', category: 'structure' }),
+      text: definitionOf('text', { label: 'Text', category: 'basic' })
+    };
+    const typesFor = (filter: string) =>
+      definitionsByCategory(catalog, filter).flatMap(([, list]) => list.map(({ definition }) => definition.type));
+
+    expect(typesFor('section')).toEqual(['container']);
+    expect(typesFor('Sec')).toEqual(['container']);
+    expect(typesFor('s')).toEqual([]);
+  });
+
   it('lists each part right after the element it goes inside, saying which — the rest by their label', () => {
     const structure = {
       variant: definitionOf('variantItem', { label: 'Variant', category: 'structure', ancestorType: 'variants' }),

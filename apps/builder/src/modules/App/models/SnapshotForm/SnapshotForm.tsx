@@ -159,24 +159,25 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
         <Button onClick={onClose} size="sm" intent="custom" className={QUIET_BUTTON}>
           Cancel
         </Button>
+        {/* Not a submit: Enter does what the form was opened for, and publishing is asked for by its own button. */}
         <Button
-          type="submit"
           size="sm"
           intent="secondary"
-          onClick={() => {
-            thenPublish.current = false;
+          onClick={(e: MouseEvent<HTMLButtonElement>) => {
+            thenPublish.current = true;
+            e.currentTarget.form?.requestSubmit();
           }}
         >
-          Save version
+          Save and publish…
         </Button>
         <Button
           type="submit"
           size="sm"
           onClick={() => {
-            thenPublish.current = true;
+            thenPublish.current = false;
           }}
         >
-          Save and publish…
+          Save version
         </Button>
       </Form.Footer>
     </Form>

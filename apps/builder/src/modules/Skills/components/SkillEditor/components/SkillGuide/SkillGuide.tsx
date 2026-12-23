@@ -17,7 +17,7 @@ const GuideStep = ({ id, label, standing }: SkillGuideItem) => {
       <button
         type="button"
         aria-label={`${label}, ${standing}`}
-        className="border-ui-line bg-ui-panel text-ui-fg-muted hover:text-ui-fg focus-visible:ring-primary-500/40 flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+        className="border-ui-line bg-ui-panel text-ui-fg-muted hover:text-ui-fg flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150"
         onClick={handleClick}
       >
         <PartMark standing={standing} />

@@ -41,7 +41,7 @@ const DomainCard = ({ target, chosen, onChoose, onSettings }: DomainCardProps) =
         type="button"
         role="radio"
         aria-checked={chosen}
-        className="focus-visible:ring-primary-500 flex min-w-0 grow items-center gap-2.5 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="flex min-w-0 grow items-center gap-2.5 px-3 py-2.5 text-left focus-visible:-outline-offset-2"
         onClick={handleChoose}
       >
         <span

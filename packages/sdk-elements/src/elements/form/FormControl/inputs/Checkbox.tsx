@@ -31,7 +31,7 @@ const Checkbox = ({
   id = '',
   name = '',
   checked = false,
-  required = true,
+  required = false,
   disabled = false,
   onChange,
   onValidate,

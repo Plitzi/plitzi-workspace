@@ -15,7 +15,9 @@ export const ISSUE_KIND_LABELS: Record<IssueKind, string> = {
   suggestions: 'To improve'
 };
 
-/** Said above the list when it is shown instead of the publish someone asked for. */
+/** Said above the list when it is shown instead of what someone asked for: saving a version, or publishing. */
+export const VERSION_REFUSED = `This version cannot be saved yet: visitors would find something broken in it. Fix what is listed under “${ISSUE_KIND_LABELS.errors}”, then save it again.`;
+
 export const PUBLISH_REFUSED = `This space cannot be published yet. Fix what is listed under “${ISSUE_KIND_LABELS.errors}”, then publish again.`;
 
 export type IssuesLevel = 'clean' | 'warnings' | 'errors';

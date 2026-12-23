@@ -4,8 +4,8 @@ import { use, useCallback, useState } from 'react';
 import useDragElement from '@pmodules/Elements/hooks/useDragElement';
 import { ResourcesListContext } from '@pmodules/Resources/components/ResourcesList/ResourcesListProvider';
 
+import ResourceActions from '../../ResourceActions';
 import ResourceLoading from '../../ResourceLoading';
-import ResourceRemoveButton from '../../ResourceRemoveButton';
 
 import type { DragEvent, MouseEvent } from 'react';
 
@@ -51,11 +51,12 @@ const ResourceMedia = ({
 
   return (
     <div
+      role="presentation"
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       draggable={!isLoading}
       className={clsx(
-        'group border-ui-line-strong relative flex cursor-grabbing overflow-hidden rounded-md border select-none',
+        'group border-ui-line-strong relative flex cursor-grab overflow-hidden rounded-md border select-none',
         { 'w-full': type === 'image', 'min-h-20': type === 'video' },
         className
       )}
@@ -67,7 +68,7 @@ const ResourceMedia = ({
       {type === 'video' && (
         <video draggable={false} src={src} muted className="h-auto w-full object-cover" title={title} />
       )}
-      {!isDragging && <ResourceRemoveButton onRemove={onRemove} />}
+      {!isDragging && <ResourceActions onDetails={onClick} onRemove={onRemove} />}
       {(isLoading || removing) && <ResourceLoading />}
     </div>
   );

@@ -18,7 +18,7 @@ const VariableSubValueActions = ({
   return (
     <div className="flex gap-2">
       <Button intent="danger" size="xs" onClick={onClickRemove} title="Remove" className="aspect-square">
-        <i className="fas fa-trash-alt" />
+        <i className="fa-regular fa-trash-can" />
       </Button>
       {index > 0 && (
         <Button size="xs" className="aspect-square" title="Up" onClick={onClickUp}>

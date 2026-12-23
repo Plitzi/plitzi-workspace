@@ -377,7 +377,7 @@ const SketchPageView = ({
           {titleBar.problems && open.length > 0 && (
             <button
               type="button"
-              className="flex shrink-0 cursor-pointer items-center gap-1 text-amber-500 hover:underline"
+              className="flex shrink-0 cursor-pointer items-center gap-1 text-amber-700 hover:underline dark:text-amber-400"
               title="Problems on this page, and how to fix each one"
               aria-label={`${String(open.length)} to look at`}
               onClick={handleIssues}

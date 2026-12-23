@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import ContainerFloating, { useFloating } from '@plitzi/plitzi-ui/ContainerFloating';
-import { get, pick, omit } from '@plitzi/plitzi-ui/helpers';
+import { get, omit } from '@plitzi/plitzi-ui/helpers';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import clsx from 'clsx';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
@@ -14,6 +14,10 @@ import type { StyleItem } from '@plitzi/sdk-shared';
 import type { ChangeEvent, CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 
 export type SelectorValue = Pick<StyleItem, 'name' | 'type'>;
+
+const MANAGER_WIDTH = 720;
+/** Between the style manager and the class field it is opened from: the panel's own margin, and air. */
+const MANAGER_GAP = 24;
 
 const STACKING_RULE =
   'Classes apply from left to right, in the order of the stylesheet. If two set the same property, the one further right wins.';
@@ -58,9 +62,12 @@ const Selector = ({
       ),
     [componentType, selectors]
   );
-  const tags = useMemo<SelectorValue[]>(() => {
-    return Object.values(pick(selectors ?? {}, value.split(' '))).map(tag => pick(tag, ['name', 'type']));
-  }, [selectors, value]);
+  // Every class written on the element, one nothing dresses yet among them: left out, an edit of the others dropped it.
+  const tags = useMemo<SelectorValue[]>(
+    () =>
+      [...new Set(value.split(' '))].filter(Boolean).map(name => ({ name, type: selectors?.[name]?.type ?? 'class' })),
+    [selectors, value]
+  );
   // Shown in the order they win in — the stylesheet's — while every edit keeps addressing a class by where the element
   // writes it, so reading the order changes nothing that is stored.
   const orderedTags = useMemo(
@@ -290,13 +297,15 @@ const Selector = ({
           allowLeftSide: true,
           allowRightSide: true,
           placement: 'floating',
+          // Beside the panel it was opened from, whose classes it is used with.
+          x: Math.max(8, (triggerRef.current?.getBoundingClientRect().left ?? 0) - MANAGER_WIDTH - MANAGER_GAP),
           // Two columns — the selectors and the inspector — each wide enough to read without cutting a label.
-          width: 720,
+          width: MANAGER_WIDTH,
           height: 640
         });
       }
     },
-    [addPopup, existsPopup]
+    [addPopup, existsPopup, triggerRef]
   );
 
   const contentStyle = useMemo<CSSProperties>(() => ({ width: triggerRect?.width }), [triggerRect]);

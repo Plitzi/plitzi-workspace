@@ -32,27 +32,17 @@ const Settings = ({
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Input label="Header label" value={headerLabel} onChange={update.text('headerLabel')} size="xs" />
+      <Input label="Title" value={headerLabel} onChange={update.text('headerLabel')} size="xs" />
+      <Input label="Accept button" value={acceptButtonLabel} onChange={update.text('acceptButtonLabel')} size="xs" />
+      <Input label="Reject button" value={rejectButtonLabel} onChange={update.text('rejectButtonLabel')} size="xs" />
       <Input
-        label="Accept label button"
-        value={acceptButtonLabel}
-        onChange={update.text('acceptButtonLabel')}
-        size="xs"
-      />
-      <Input
-        label="Reject label button"
-        value={rejectButtonLabel}
-        onChange={update.text('rejectButtonLabel')}
-        size="xs"
-      />
-      <Input
-        label="Accept label button loading"
+        label="Accept button while it works"
         value={acceptButtonLabelLoading}
         onChange={update.text('acceptButtonLabelLoading')}
         size="xs"
       />
       <Checkbox
-        label="Hide after click background"
+        label="Close on a press outside"
         checked={autoHideAfterClick}
         onChange={handleChangeAutoHide}
         size="xs"

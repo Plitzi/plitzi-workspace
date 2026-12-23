@@ -1,7 +1,6 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
@@ -14,7 +13,7 @@ import type { ConnectorManifestDraft } from '@plitzi/sdk-shared';
 
 const Connectors = () => {
   const { connectors, isLoading, error, addConnector, updateConnector, removeConnector } = use(ConnectorsContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -49,24 +48,17 @@ const Connectors = () => {
     async (identifier: string) => {
       // Removing a connector breaks every provider element pointing at it, and those elements live on published
       // pages — this is the one destructive action in the panel.
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove connector</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>Any element that reads through this connector will stop showing data. Remove it?</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete “${identifier}”?`,
+        body: 'Any element that reads through this connector will stop showing data.',
+        action: 'Delete'
+      });
 
       if (confirmed) {
         await removeConnector(identifier);
       }
     },
-    [showDialog, removeConnector]
+    [confirm, removeConnector]
   );
 
   return (

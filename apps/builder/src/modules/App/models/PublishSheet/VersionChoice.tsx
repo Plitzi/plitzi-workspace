@@ -36,7 +36,7 @@ const Choice = ({ chosen, title, detail, onChoose, children }: ChoiceProps) => (
       type="button"
       role="radio"
       aria-checked={chosen}
-      className="focus-visible:ring-primary-500 flex items-start gap-2.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2"
+      className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-left"
       onClick={onChoose}
     >
       <span

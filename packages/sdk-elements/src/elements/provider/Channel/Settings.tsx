@@ -26,15 +26,16 @@ const Settings = ({ topic = '', grant = '', keep = 20, presence, onUpdate }: Set
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Input value={topic} label="Topic (e.g. board:{{ id }})" onChange={handleChangeTopic} size="sm" />
+      <Input value={topic} label="Topic" placeholder="board:{{ id }}" onChange={handleChangeTopic} size="xs" />
       <Input
         value={grant}
-        label="Grant (private channels: the grant the action returned)"
+        label="Grant"
+        placeholder="For a private channel: what the action returned"
         onChange={handleChangeGrant}
-        size="sm"
+        size="xs"
       />
-      <Input value={String(keep)} label="Messages kept" onChange={handleChangeKeep} size="sm" />
-      <TextArea value={presenceText(presence)} label="Presence (JSON)" onChange={handleChangePresence} />
+      <Input value={String(keep)} label="Messages kept" onChange={handleChangeKeep} size="xs" />
+      <TextArea size="xs" value={presenceText(presence)} label="Presence (JSON)" onChange={handleChangePresence} />
     </div>
   );
 };

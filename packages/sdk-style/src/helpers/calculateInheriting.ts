@@ -1,6 +1,6 @@
 import { get, pick } from '@plitzi/plitzi-ui/helpers';
 
-import { inheritableAttributesBase } from '@plitzi/sdk-shared/style';
+import { DISPLAY_MODE_MIN_WIDTH, DISPLAY_MODES, inheritableAttributesBase } from '@plitzi/sdk-shared/style';
 
 import type {
   ComponentDefinition,
@@ -26,6 +26,8 @@ export type InheritData = {
     isDefault?: boolean;
     isParent: boolean;
     isAncestor: boolean;
+    /** How far up the tree it is set: 0 on the element itself. */
+    depth?: number;
   }[];
   style: Record<string, { key: string; value: StyleValue; displayMode: DisplayMode }[]>;
   parentStyle: Record<string, string>;
@@ -140,6 +142,14 @@ const getDefaultStyle = (
     isDefault: true
   };
 };
+
+/** The widths whose rules apply at one, itself first; every width where none is told. */
+const modesReaching = (mode: DisplayMode | undefined, platform: Style['platform']): DisplayMode[] =>
+  mode
+    ? DISPLAY_MODES.filter(each => DISPLAY_MODE_MIN_WIDTH[each] >= DISPLAY_MODE_MIN_WIDTH[mode]).sort(
+        (a, b) => DISPLAY_MODE_MIN_WIDTH[a] - DISPLAY_MODE_MIN_WIDTH[b]
+      )
+    : (Object.keys(platform) as DisplayMode[]);
 
 /* -------------------- STYLE RESOLUTION -------------------- */
 
@@ -275,11 +285,10 @@ const resolveNodeStyle = (node: InheritData['tree'][number], styleSelector: stri
  *
  * 📱 DISPLAY MODES
  *
- *   Current order:
- *     desktop → tablet → mobile
- *
- *   (Can be extended to support:
- *     mobile-first or desktop-first)
+ *   A width's rules apply down from it: a phone shows its own, then the tablet's, then the desktop's.
+ *   Told the width being edited (`displayMode`), only what reaches it is counted, the nearest first; and what the
+ *   selector being edited says at a wider one is inherited too, for it is what the element shows here.
+ *   Not told, every width is listed.
  *
  *
  * 🚀 RESULT
@@ -310,6 +319,8 @@ const calculateInheriting = (
     styleAncestor?: string;
     stylePseudo?: StylePseudo;
     styleCondition?: string;
+    /** The width being edited. */
+    displayMode?: DisplayMode;
     includeSelf?: boolean;
     skipSelectors?: string[];
     addSelectors?: string[];
@@ -323,6 +334,7 @@ const calculateInheriting = (
     styleAncestor,
     stylePseudo,
     styleCondition,
+    displayMode: editedMode,
     includeSelf = false,
     skipSelectors = [],
     addSelectors = []
@@ -331,7 +343,9 @@ const calculateInheriting = (
   const metadata: InheritData = { tree: [], style: {}, parentStyle: {} };
   const hierarchy = element ? buildHierarchy(flat, element) : [];
   const seenDefaultTypes = new Set<string>();
-  for (const displayMode of Object.keys(platform) as DisplayMode[]) {
+  for (const displayMode of modesReaching(editedMode, platform)) {
+    // The selector being edited is not inherited at the width it is edited at; what it says at a wider one is.
+    const isEdited = !editedMode || displayMode === editedMode;
     const group = platform[displayMode];
     if (!(group as Record<string, StyleItem> | undefined)) {
       continue;
@@ -367,7 +381,7 @@ const calculateInheriting = (
 
       const sources = resolveSources(virtualNode, componentType, group, styleSelector, addSelectors);
       for (const source of sources) {
-        if (skipSelectors.includes(source.name)) {
+        if (isEdited && skipSelectors.includes(source.name)) {
           continue;
         }
 
@@ -389,22 +403,23 @@ const calculateInheriting = (
     }
 
     // Hierarchy
-    for (const node of hierarchy) {
+    for (const [depth, node] of hierarchy.entries()) {
       const isParent = element?.definition.parentId === node.id;
       const isAncestor = node.id !== element?.id;
       let sources = resolveSources(
         node,
-        node.definition.type === componentType ? componentType : undefined,
+        // An ancestor's type dresses it as its classes do, and what can be inherited comes down from both.
+        isAncestor || node.definition.type === componentType ? node.definition.type : undefined,
         group,
         styleSelector,
         addSelectors
       );
-      if (!includeSelf && !isAncestor && !styleState && !styleVariant && Object.keys(sources).length) {
+      if (isEdited && !includeSelf && !isAncestor && !styleState && !styleVariant && Object.keys(sources).length) {
         sources = sources.filter(source => source.type === 'element');
       }
 
       for (const source of sources) {
-        if (skipSelectors.includes(source.name) && !isAncestor) {
+        if (isEdited && skipSelectors.includes(source.name) && !isAncestor) {
           continue;
         }
 
@@ -415,7 +430,8 @@ const calculateInheriting = (
           componentType: source.componentType,
           isParent,
           isAncestor,
-          isDefault: false
+          isDefault: false,
+          depth
         });
       }
 
@@ -428,9 +444,17 @@ const calculateInheriting = (
 
       if (defaultStyle && !seenDefaultTypes.has(node.definition.type)) {
         seenDefaultTypes.add(node.definition.type);
-        metadata.tree.push({ ...defaultStyle, displayMode, isParent, isAncestor: false });
+        metadata.tree.push({ ...defaultStyle, displayMode, isParent, isAncestor: false, depth });
       }
     }
+  }
+
+  // Nearest first: the element, then up the tree; on each, what is set before its type's defaults, and the narrowest
+  // width that reaches here before a wider one. The sort is stable, so the widths keep the order they were read in.
+  if (editedMode) {
+    metadata.tree.sort(
+      (a, b) => (a.depth ?? 0) - (b.depth ?? 0) || Number(a.isDefault ?? false) - Number(b.isDefault ?? false)
+    );
   }
 
   /* -------------------------- FINAL STYLE BUILD --------------------------- */
@@ -463,7 +487,7 @@ const calculateInheriting = (
 
   const parentStyle = metadata.tree
     .filter(node => node.isParent)
-    .reduce((acc, node) => ({ ...acc, ...resolveNodeStyle(node, styleSelector, target) }), {});
+    .reduceRight((acc, node) => ({ ...acc, ...resolveNodeStyle(node, styleSelector, target) }), {});
 
   return { ...metadata, style: finalStyle, parentStyle };
 };

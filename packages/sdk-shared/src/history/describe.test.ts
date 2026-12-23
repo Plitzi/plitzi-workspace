@@ -92,7 +92,7 @@ describe('describeChange', () => {
     ];
 
     expect(texts(entries)).toEqual([
-      'Changed content, subType of heading “title”',
+      'Changed content, sub type of heading “title”',
       'Reordered the children of page “test”'
     ]);
   });

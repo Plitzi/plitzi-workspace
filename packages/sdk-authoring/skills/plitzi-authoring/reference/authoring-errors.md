@@ -324,7 +324,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `sketch-blurred` | a picture shown larger than it was kept: it blurs | smaller, or a larger picture |
 | `sketch-contrast` | words under 4.5:1 against what is behind them | a darker or lighter colour, or another ground |
 | `sketch-covered` | words covered by another object above them | move one, or send the cover back; an intent when it overlaps on purpose |
-| `sketch-no-words` | a button or link with no words, or an image without words for who cannot see it | its words, or the image's `alt` ("" for one that only decorates, said on purpose with an intent) |
+| `sketch-no-words` | a button or link with no words, or an image without words for people who cannot see it | its words, or the image's `alt` ("" for one that only decorates, said on purpose with an intent) |
 | `sketch-not-token` | a colour picked by hand that is all but one of the space's tokens | the token by its name, so the page follows the design and both schemes |
 | `sketch-outside` | an object outside its layer or its page, cut where it leaves it | inside, or a larger layer; an intent when it bleeds off the edge on purpose |
 | `sketch-positioned` | a free layer whose layers and objects overlap: it converts with each where it was drawn, and does not adapt at phone width | move them apart, so what shares a height reads as a row that stacks on a phone; an intent when they overlap on purpose |

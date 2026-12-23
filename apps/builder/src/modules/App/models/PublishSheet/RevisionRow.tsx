@@ -53,7 +53,7 @@ const RevisionRow = ({ snapshot, domain, onPublish }: RevisionRowProps) => {
         target="_blank"
         rel="noreferrer noopener"
         title={`Preview ${revisionName(environment, revision)} at its own address. Only people with the link can open it`}
-        className="text-ui-fg-subtle hover:text-ui-fg focus-visible:ring-primary-500 shrink-0 rounded-md px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2"
+        className="text-ui-fg-subtle hover:text-ui-fg shrink-0 rounded-md px-2 py-1 text-xs font-medium"
       >
         Preview
       </a>
@@ -61,7 +61,7 @@ const RevisionRow = ({ snapshot, domain, onPublish }: RevisionRowProps) => {
         <button
           type="button"
           title={`Publish ${revisionName(environment, revision)} on ${domain}`}
-          className="border-ui-line text-ui-fg hover:bg-ui-panel focus-visible:ring-primary-500 shrink-0 rounded-md border px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2"
+          className="border-ui-line text-ui-fg hover:bg-ui-panel shrink-0 rounded-md border px-2 py-1 text-xs font-medium"
           onClick={handlePublish}
         >
           Publish…

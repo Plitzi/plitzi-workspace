@@ -7,9 +7,9 @@ import useDragElement from '@pmodules/Elements/hooks/useDragElement';
 
 import SnippetContent from './SnippetContent';
 import UnreadableSnippet from './UnreadableSnippet';
+import ResourceActions from '../../ResourceActions';
 import ResourceLoading from '../../ResourceLoading';
 import ResourceName from '../../ResourceName';
-import ResourceRemoveButton from '../../ResourceRemoveButton';
 
 import type { Snippet } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
@@ -60,16 +60,17 @@ const ResourceSnippet = ({
 
   return (
     <div
+      role="presentation"
       onDragStart={onDragStart}
       draggable
       className={clsx(
-        'group border-ui-line-strong relative flex w-full cursor-grabbing flex-col overflow-hidden rounded-md border select-none [column-span:all]',
+        'group border-ui-line-strong relative flex w-full cursor-grab flex-col overflow-hidden rounded-md border select-none [column-span:all]',
         className
       )}
       onClick={onClick}
     >
       <SnippetContent baseElementId={definition.baseElementId} schema={schema} style={style} />
-      <ResourceRemoveButton onRemove={onRemove} />
+      <ResourceActions onDetails={onClick} onRemove={onRemove} />
       {(isLoading || removing) && <ResourceLoading />}
       <ResourceName name={definition.name ? definition.name : title} />
     </div>

@@ -23,4 +23,22 @@ describe("the builder's type", () => {
 
     expect(small).toEqual([]);
   });
+
+  it('writes words in colours that read on light and on dark', () => {
+    const faint = filesOf(join(import.meta.dirname, 'modules'))
+      .filter(file =>
+        /(?<![:\w-])text-(?:(?:emerald|amber)-[3-6]00|red-[3-5]00)\b/.test(wordsOf(readFileSync(file, 'utf8')))
+      )
+      .map(file => file.split('/modules/')[1]);
+
+    expect(faint).toEqual([]);
+  });
+
+  it('moves nothing for whoever asked for less motion', () => {
+    const moving = filesOf(join(import.meta.dirname, 'modules'))
+      .filter(file => /(?<![:\w-])animate-(?:pulse|spin|ping|bounce)\b/.test(readFileSync(file, 'utf8')))
+      .map(file => file.split('/modules/')[1]);
+
+    expect(moving).toEqual([]);
+  });
 });

@@ -5,7 +5,8 @@ import { useCallback, useMemo, useState } from 'react';
 
 import EmptyState from '@pmodules/App/components/EmptyState';
 
-import { summarizeFlow } from './helpers/nodeWarnings';
+import { findNodeDefinition, summarizeFlow } from './helpers/nodeWarnings';
+import { stepTitle } from './helpers/stepTitle';
 import WorkflowContextProvider from './WorkflowContextProvider';
 import WorkflowFlow from './WorkflowFlow';
 import WorkflowHeader from './WorkflowHeader';
@@ -68,7 +69,7 @@ const Workflow = ({
     return triggers.map(trigger => {
       const sequence = {
         id: trigger.id,
-        title: trigger.title,
+        title: stepTitle(trigger.title, trigger.action, findNodeDefinition(trigger, nodeDefinitions)?.title),
         trigger,
         nodes: {} as Record<string, ElementInteraction>
       };
@@ -84,7 +85,7 @@ const Workflow = ({
 
       return sequence;
     });
-  }, [nodes]);
+  }, [nodes, nodeDefinitions]);
 
   const [flowId, setFlowId] = useState<string | undefined>(get(flows, '0.id'));
 
@@ -149,13 +150,7 @@ const Workflow = ({
   }
 
   return (
-    <div
-      className={clsx(
-        'flex h-full flex-col items-center p-2',
-        'bg-[linear-gradient(90deg,#80808014_1px,transparent_0),linear-gradient(180deg,#80808014_1px,transparent_0)] bg-size-[16px_16px]',
-        { 'justify-center': flows.length === 0 }
-      )}
-    >
+    <div className={clsx('flex h-full flex-col items-center p-3', { 'justify-center': flows.length === 0 })}>
       <WorkflowContextProvider
         nodes={nodes}
         direction={direction}

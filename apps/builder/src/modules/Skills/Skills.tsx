@@ -1,10 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Icon from '@plitzi/plitzi-ui/Icon';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { skillsOf } from '@plitzi/sdk-shared/instructions';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
@@ -36,7 +35,7 @@ const kept = createKeptWork<Editing>();
  */
 const Skills = () => {
   const { draft, error, isLoading, save } = useSkills();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
   const key = useKeptKey('skill');
   // Another section opened for a moment, the skill being written is found as it was left.
@@ -81,18 +80,11 @@ const Skills = () => {
 
   const handleRemove = useCallback(
     async (name: string) => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove skill</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>{`Agents will no longer know how to do “${name}”. Remove it?`}</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete the skill “${name}”?`,
+        body: 'Agents will no longer know how to do it.',
+        action: 'Delete'
+      });
       if (!confirmed) {
         return;
       }
@@ -106,7 +98,7 @@ const Skills = () => {
         setProblem('problems' in result ? result.problems.map(saidOf).join(' ') : result.refusal.error);
       }
     },
-    [files, save, showDialog]
+    [files, save, confirm]
   );
 
   const handleImport = useCallback(() => fileInput.current?.click(), []);

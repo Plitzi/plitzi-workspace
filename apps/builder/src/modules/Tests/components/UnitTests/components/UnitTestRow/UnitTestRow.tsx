@@ -66,8 +66,8 @@ const UnitTestRow = ({ test, result, problems = [], readOnly = false, onEdit, on
             <Button size="sm" intent="secondary" onClick={handleEdit}>
               Edit
             </Button>
-            <Button size="sm" intent="danger" title="Remove" onClick={handleRemove}>
-              <i className="fa-solid fa-trash" />
+            <Button size="sm" intent="danger" title="Delete" onClick={handleRemove}>
+              <i className="fa-regular fa-trash-can" />
             </Button>
           </>
         )}

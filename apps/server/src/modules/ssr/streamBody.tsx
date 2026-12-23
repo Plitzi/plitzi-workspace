@@ -4,7 +4,15 @@ import { renderToPipeableStream } from 'react-dom/server';
 
 import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
 
-import { applySSRResult, isReusable, renderParamsOf, withKeptCopy, withNotFound, withRefusal } from './applySSRResult';
+import {
+  applySSRResult,
+  isReusable,
+  renderParamsOf,
+  withKeptCopy,
+  withLook,
+  withNotFound,
+  withRefusal
+} from './applySSRResult';
 import Component from './Component';
 import { sendContentSecurityPolicy } from './contentSecurityPolicy';
 import { renderedLinks, sayPageLinks } from './earlyHints';
@@ -136,6 +144,7 @@ export const streamBody = async (
         withNotFound(result, prep.notFound);
         withUnavailable(result, prep.unavailable);
         withRefusal(result, prep.refused);
+        withLook(result, req.ctx.draftLook === true);
         withKeptCopy(result, req.ctx.maintenanceCopy === true);
         if (applySSRResult(res, result, renderParamsOf(req.query))) {
           abort();

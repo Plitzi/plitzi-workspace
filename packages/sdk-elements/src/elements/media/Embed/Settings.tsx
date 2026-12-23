@@ -46,9 +46,9 @@ const Settings = ({
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Input value={src} label="Url" placeholder="https://…" onChange={update.text('src')} />
-      <Input value={title} label="Title" placeholder="What the frame shows" onChange={update.text('title')} />
-      <Select label="Loading" value={loading} onChange={update.text('loading')}>
+      <Input size="xs" value={src} label="URL" placeholder="https://…" onChange={update.text('src')} />
+      <Input size="xs" value={title} label="Title" placeholder="What the frame shows" onChange={update.text('title')} />
+      <Select size="xs" label="Loading" value={loading} onChange={update.text('loading')}>
         <option value="lazy">When it is about to be seen</option>
         <option value="eager">With the page</option>
       </Select>
@@ -65,6 +65,7 @@ const Settings = ({
         ))}
       </fieldset>
       <Input
+        size="xs"
         value={sandbox}
         label="Sandbox"
         placeholder="allow-scripts allow-same-origin"

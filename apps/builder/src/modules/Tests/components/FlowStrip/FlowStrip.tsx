@@ -41,7 +41,7 @@ const segmentClass = (step: E2eStep, play: StepPlay | undefined): string => {
   }
 
   if (play?.state === 'running' || play?.state === 'next') {
-    return clsx('animate-pulse', check ? 'bg-emerald-400' : 'bg-primary-400');
+    return clsx('motion-safe:animate-pulse', check ? 'bg-emerald-400' : 'bg-primary-400');
   }
 
   return check ? 'bg-emerald-500/25' : 'bg-primary-500/25';

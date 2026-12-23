@@ -39,11 +39,12 @@ const Settings = ({
         <option value="area">Area</option>
         <option value="donut">Donut</option>
       </Select>
-      <Input value={label} label="Name (read aloud)" onChange={update.text('label')} />
-      <Input value={labelField} label="Label field" onChange={update.text('labelField')} />
-      <Input value={valueField} label="Value field" onChange={update.text('valueField')} />
+      <Input size="xs" value={label} label="Name (read aloud)" onChange={update.text('label')} />
+      <Input size="xs" value={labelField} label="Label field" onChange={update.text('labelField')} />
+      <Input size="xs" value={valueField} label="Value field" onChange={update.text('valueField')} />
       {kind !== 'donut' && (
         <Input
+          size="xs"
           value={typeof series === 'string' ? series : ''}
           label="Series (field:label, …)"
           placeholder={Array.isArray(series) ? 'Bound' : 'One line per field: cpu:CPU, memory:Memory'}
@@ -56,10 +57,10 @@ const Settings = ({
         <option value="compact">1.3K</option>
       </Select>
       {kind !== 'donut' && (
-        <Checkbox checked={showValues} onChange={update.checked('showValues')} label="Show values" />
+        <Checkbox size="xs" checked={showValues} onChange={update.checked('showValues')} label="Show values" />
       )}
-      <Input value={String(height)} type="number" label="Height (px)" onChange={handleChangeHeight} />
-      <Input value={emptyText} label="When empty" onChange={update.text('emptyText')} />
+      <Input size="xs" value={String(height)} type="number" label="Height (px)" onChange={handleChangeHeight} />
+      <Input size="xs" value={emptyText} label="When empty" onChange={update.text('emptyText')} />
     </div>
   );
 };

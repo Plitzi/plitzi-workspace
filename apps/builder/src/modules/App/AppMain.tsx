@@ -18,7 +18,7 @@ import AppContainer from './AppContainer';
 import AppContext from './AppContext';
 import AppProvider from './AppProvider';
 
-import type { AppContextValue, VersionComparing } from './AppContext';
+import type { VersionComparing } from './AppContext';
 import type { DisplayMode, Environment, Server } from '@plitzi/sdk-shared';
 import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { CanvasZoom } from '@pmodules/Builder/helpers/canvasView';
@@ -95,10 +95,7 @@ const AppMain = ({
       setPreviewMode(true);
     }
   }, []);
-  const [displayBorderComponents, setDisplayBorderComponents] = useStorage<AppContextValue['displayBorderComponents']>(
-    'builder-state.app.displayBorderComponents',
-    'black'
-  );
+  const [displayBorderComponents, setDisplayBorderComponents] = useStorage<boolean>('builder-state.app.outlines', true);
   const [displayGrid, setDisplayGrid] = useStorage<boolean>('builder-state.app.displayGrid', false);
   // Kept across reloads: whoever is trying motion out reloads the page often, and Play was lost with each one.
   const [motionPlaying, setMotionPlaying] = useStorage<boolean>('builder-state.app.motionPlaying', false);

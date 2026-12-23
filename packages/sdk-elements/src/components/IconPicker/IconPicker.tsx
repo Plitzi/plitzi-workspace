@@ -77,14 +77,15 @@ const IconPicker = ({ value, onChange }: IconPickerProps) => {
   );
 
   return (
-    <div className="flex grow basis-0 flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <Select value={type} placeholder="All" label="Icon type" onChange={setType} size="xs">
         <option value="regular">Regular</option>
         <option value="solid">Solid</option>
         <option value="brands">Brands</option>
       </Select>
-      <Input value={filter} placeholder="Search Icon..." onChange={setFilter} size="xs" />
-      <div className="flex grow basis-0 flex-col overflow-auto py-2">
+      <Input value={filter} placeholder="Search icons" onChange={setFilter} size="xs" />
+      {/* A height of its own: the settings form it stands in is as tall as its fields, so it has none to share. */}
+      <div className="flex h-52 flex-col overflow-auto py-2">
         <div className="flex flex-wrap items-center justify-center gap-1">
           {loading && <i className="fa-solid fa-sync fa-spin fa-3x" />}
           {!loading &&

@@ -17,7 +17,7 @@ const AddStep = ({ afterId, variant, onAdd }: AddStepProps) => {
     return (
       <button
         type="button"
-        className="border-ui-line-strong text-ui-fg-muted hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300 focus-visible:outline-primary-500 mt-1 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors duration-150 focus-visible:outline-2"
+        className="border-ui-line-strong text-ui-fg-muted hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300 mt-1 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors duration-150"
         onClick={handleClick}
       >
         <i className="fa-solid fa-plus text-[10px]" />

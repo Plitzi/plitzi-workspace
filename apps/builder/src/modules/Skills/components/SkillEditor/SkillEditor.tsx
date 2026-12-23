@@ -1,10 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { skillFileOf, skillNameOf } from '@plitzi/sdk-shared/instructions';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import SaveBar from '@pmodules/App/components/SaveBar';
 import ViewPage from '@pmodules/App/components/ViewPage';
@@ -107,7 +106,7 @@ const SkillEditor = ({
   onSelect,
   onNew
 }: SkillEditorProps) => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [draft, setDraft] = useState<SkillDraft>(work?.draft ?? start);
   // What is typed is kept as typed, spaces and all: the text is made of the parts, never read back while writing.
   const [parts, setParts] = useState<SkillParts | undefined>(() => readParts((work?.draft ?? start).body));
@@ -180,19 +179,17 @@ const SkillEditor = ({
     }
 
     if (isNew && blanks.length > 0) {
-      const anyway = await showDialog(
-        <Modal.Header>
-          <h4>Some of it is still in brackets</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="flex flex-col gap-2 text-sm">
+      const anyway = await confirm({
+        title: 'Create it with parts still in brackets?',
+        body: (
+          <>
             <p>{`Agents read it as it is written: ${someOf(blanks)}.`}</p>
             <p>Change it to your own words, or empty the parts that you do not need.</p>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Create it anyway', true, 'primary'),
-        { size: 'sm' }
-      );
+          </>
+        ),
+        action: 'Create it anyway',
+        tone: 'primary'
+      });
       if (!anyway) {
         return;
       }
@@ -210,7 +207,7 @@ const SkillEditor = ({
     } finally {
       setSaving(false);
     }
-  }, [blanks, draft, files, from, isNew, name, onClose, onSave, showDialog, slug]);
+  }, [blanks, draft, files, from, isNew, name, onClose, onSave, confirm, slug]);
 
   const handleSave = useCallback(() => {
     void saveSkill();
@@ -221,23 +218,16 @@ const SkillEditor = ({
     async (go: () => void) => {
       const confirmed =
         !dirty ||
-        (await showDialog(
-          <Modal.Header>
-            <h4>Discard changes</h4>
-          </Modal.Header>,
-          <Modal.Body>
-            <div className="px-3 py-2">
-              <h4>This skill has changes that are not saved. Discard them?</h4>
-            </div>
-          </Modal.Body>,
-          confirmFooter('Discard', true),
-          { size: 'sm' }
-        ));
+        (await confirm({
+          title: 'Discard the changes?',
+          body: 'What you wrote in this skill since the last save will be lost.',
+          action: 'Discard'
+        }));
       if (confirmed) {
         go();
       }
     },
-    [dirty, showDialog]
+    [dirty, confirm]
   );
 
   const handleBack = useCallback(() => void leave(onClose), [leave, onClose]);

@@ -25,8 +25,7 @@ const RevisionOption = ({ snapshot, chosen, domain, onPick }: RevisionOptionProp
         role="radio"
         aria-checked={chosen}
         className={clsx(
-          'flex min-w-0 grow items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-left transition-colors outline-none',
-          'focus-visible:ring-primary-500 focus-visible:ring-2',
+          'flex min-w-0 grow items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-left transition-colors',
           chosen ? 'border-primary-500 bg-primary-500/10' : 'hover:bg-ui-hover border-transparent'
         )}
         onClick={handlePick}
@@ -52,7 +51,7 @@ const RevisionOption = ({ snapshot, chosen, domain, onPick }: RevisionOptionProp
         target="_blank"
         rel="noreferrer noopener"
         title={`Preview v${String(snapshot.revision)} at its own address. Only people with the link can open it`}
-        className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 flex shrink-0 items-center rounded-md px-2 text-xs font-medium outline-none focus-visible:ring-2"
+        className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex shrink-0 items-center rounded-md px-2 text-xs font-medium"
       >
         Preview
       </a>

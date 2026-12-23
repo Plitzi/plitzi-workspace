@@ -35,8 +35,8 @@ export type AppContextValue = {
   /** The element the preview's panel last asked the comparison to bring into view. */
   revealRequest?: RevealRequest;
   revealInComparison: (id: string) => void;
-  displayBorderComponents: 'black' | 'white' | 'none';
-  setDisplayBorderComponents: Dispatch<SetStateAction<'black' | 'white' | 'none'>>;
+  displayBorderComponents: boolean;
+  setDisplayBorderComponents: Dispatch<SetStateAction<boolean>>;
   /** The layout grid over the canvas: the columns a page is laid out on, to line an element up by eye. */
   displayGrid: boolean;
   setDisplayGrid: Dispatch<SetStateAction<boolean>>;

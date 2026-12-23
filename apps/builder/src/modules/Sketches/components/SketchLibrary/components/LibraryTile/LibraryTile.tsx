@@ -61,7 +61,7 @@ const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, actions,
           className={clsx(
             'bg-ui-panel absolute top-2.5 right-2.5 flex size-6 cursor-pointer items-center justify-center rounded-md text-xs shadow-sm',
             {
-              'text-amber-500': starred,
+              'text-amber-700 dark:text-amber-400': starred,
               'text-ui-fg-subtle opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100': !starred
             }
           )}

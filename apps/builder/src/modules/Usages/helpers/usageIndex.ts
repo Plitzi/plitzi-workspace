@@ -206,7 +206,7 @@ const readsOf = (element: Element): ElementReads => {
 
 /**
  * The source paths an element reads — in its bindings, its steps, its attributes, its `when`s — read as the usage index
- * reads them: what another view asks of one element (the State Manager's keys) without a second reading of the schema.
+ * reads them: what another view asks of one element (the State panel's keys) without a second reading of the schema.
  */
 export const elementPaths = (element: Element): ReadonlySet<string> => readsOf(element).paths;
 

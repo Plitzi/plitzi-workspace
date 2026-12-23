@@ -88,6 +88,14 @@ Joining a space, read \`plitzi://issues/{env}\` first: what it already has wrong
 batch — its classes with it — so each answer's warnings are that section's, and a person watching sees it grow.
 Before you say it is done, read \`plitzi://issues/{env}\` again: its \`errors\` are none of yours, or you are not done.
 
+**Who sees what you write:** the space's own address (\`plitzi_spaces\` says it) always shows the **draft** — what you
+save is there at once, with no publish. A domain shows the version last published. When people already visit the own
+address, tell the person before you change it, or work on a \`branch\`.
+
+**A form needs somewhere that lasts:** \`kv\` and its lists are working state, never where a booking or an order is
+kept. Its action sends it on — \`email.send\`, a connector, the space's database — and the person is told where to read
+it, and which credential only they can attach. Then press the form yourself, or write a journey (\`plitzi_test\`).
+
 **Names & wiring:** an element has ONE name and it is its id (letters, numbers, hyphens and underscores,
 **starting with a letter — no dots**). It is also the runtime wiring key: a provider's source is
 \`<type>_<name>\`, and interactions target by it. A dot would split that path; an **underscore is fine** — the first

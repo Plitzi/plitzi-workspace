@@ -19,7 +19,7 @@ const ServerPlayCard = ({ play, titleOf }: ServerPlayCardProps) => {
       className="border-ui-line bg-ui-panel flex flex-col gap-2 rounded-xl border px-4 py-3"
     >
       <span className="text-primary-700 dark:text-primary-200 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-        <span className="size-1.5 animate-pulse rounded-full bg-current" />
+        <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
         On the server · journey {now.at + 1} of {of}
       </span>
       <span className="text-ui-fg truncate text-sm font-medium">{titleOf(now.test)}</span>

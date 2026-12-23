@@ -1,8 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useMemo, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import { untouchedPagesOf } from '../../../../helpers/untouched';
 
@@ -19,7 +18,7 @@ export type UntouchedPagesProps = {
  * cleared on their own.
  */
 const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [now] = useState(() => Date.now());
   const untouched = useMemo(
     () =>
@@ -31,12 +30,10 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
   );
 
   const handleClear = useCallback(async () => {
-    const answer: unknown = await showDialog(
-      <Modal.Header>
-        <h4 className="text-sm font-semibold">{`Delete ${String(untouched.length)} untouched page${untouched.length === 1 ? '' : 's'}?`}</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="flex flex-col gap-2 text-sm">
+    const answer: unknown = await confirm({
+      title: `Delete ${String(untouched.length)} untouched page${untouched.length === 1 ? '' : 's'}?`,
+      body: (
+        <>
           <span>
             Nobody has changed these pages in three months. They will be deleted for ever, with their comments:
           </span>
@@ -46,15 +43,14 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
             ))}
           </ul>
           <span>This cannot be undone.</span>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Delete', true),
-      { size: 'sm' }
-    );
+        </>
+      ),
+      action: 'Delete'
+    });
     if (answer === true) {
       change(untouched.map(page => ({ op: 'deletePage', pageId: page.id })));
     }
-  }, [change, showDialog, untouched]);
+  }, [change, confirm, untouched]);
 
   const handleClick = useCallback(() => void handleClear(), [handleClear]);
 

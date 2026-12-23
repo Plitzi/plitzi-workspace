@@ -1,14 +1,15 @@
-import type { UndoableChange } from './UndoableContext';
+import type { UndoableChange, UndoableGesture } from './UndoableContext';
 
 export type UndoableReducerActions =
-  | { type: 'undoableAddUndo'; change: UndoableChange }
-  | { type: 'undoableForget'; past: UndoableChange[]; future: UndoableChange[] }
-  | { type: 'undoableUndo'; past: UndoableChange[]; future: UndoableChange[] }
-  | { type: 'undoableRedo'; past: UndoableChange[]; future: UndoableChange[] };
+  /** `sameGesture`: made by the same act as the last one, so it is undone and redone with it. */
+  | { type: 'undoableAddUndo'; change: UndoableChange; sameGesture?: boolean }
+  | { type: 'undoableForget'; past: UndoableGesture[]; future: UndoableGesture[] }
+  | { type: 'undoableUndo'; past: UndoableGesture[]; future: UndoableGesture[] }
+  | { type: 'undoableRedo'; past: UndoableGesture[]; future: UndoableGesture[] };
 
 export type UndoableState = {
-  past: UndoableChange[];
-  future: UndoableChange[];
+  past: UndoableGesture[];
+  future: UndoableGesture[];
   canUndo: boolean;
   canRedo: boolean;
 };
@@ -23,8 +24,8 @@ export const initialState: UndoableState = {
 const UndoableReducer = (state: UndoableState = initialState, action: UndoableReducerActions): UndoableState => {
   switch (action.type) {
     case 'undoableAddUndo': {
-      const present = action.change;
-      const newPast = [...state.past, present];
+      const last = action.sameGesture ? state.past.at(-1) : undefined;
+      const newPast = last ? [...state.past.slice(0, -1), [...last, action.change]] : [...state.past, [action.change]];
 
       return {
         past: newPast,

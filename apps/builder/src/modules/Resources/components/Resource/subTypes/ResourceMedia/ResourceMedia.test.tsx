@@ -45,16 +45,16 @@ describe('ResourceMedia', () => {
       throw new Error('ResourceMedia rendered nothing');
     }
 
-    expect(queryByTitle('Remove')).not.toBeNull();
+    expect(queryByTitle('Delete')).not.toBeNull();
 
     fireEvent.dragStart(card);
 
     expect(onDragStart).toHaveBeenCalled();
     expect(setDraggingFile).toHaveBeenCalledWith({ id: 'res-1', type, directoryName: 'media' });
-    expect(queryByTitle('Remove')).toBeNull();
+    expect(queryByTitle('Delete')).toBeNull();
 
     fireEvent.dragEnd(card);
 
-    expect(queryByTitle('Remove')).not.toBeNull();
+    expect(queryByTitle('Delete')).not.toBeNull();
   });
 });

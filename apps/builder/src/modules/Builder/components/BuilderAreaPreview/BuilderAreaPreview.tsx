@@ -153,10 +153,7 @@ const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: Bu
               <InteractionsSourcesProvider>
                 <div
                   className={clsx('builder-iframe', {
-                    'builder--display-component-border display-component-border--black':
-                      displayBorderComponents === 'black',
-                    'builder--display-component-border display-component-border--white':
-                      displayBorderComponents === 'white'
+                    'builder--display-component-border': displayBorderComponents
                   })}
                   style={{ width: '100%', display: 'flex', height: '100%' }}
                 >

@@ -91,7 +91,7 @@ const FlowList = ({
         </span>
         {live && (
           <span className="ml-auto flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-red-600 uppercase dark:text-red-400">
-            <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
+            <span className="size-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />
             Live
           </span>
         )}

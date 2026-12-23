@@ -27,7 +27,7 @@ const capitalized = (text: string): string => text.charAt(0).toUpperCase() + tex
 const TONE_DOT: Record<TargetAttention['tone'], string> = {
   danger: 'bg-red-500',
   warning: 'bg-amber-500',
-  progress: 'bg-primary-500 animate-pulse'
+  progress: 'bg-primary-500 motion-safe:animate-pulse'
 };
 
 /**
@@ -100,7 +100,7 @@ const DraftPanel = ({
             <button
               key={item.domain}
               type="button"
-              className="hover:bg-ui-hover focus-visible:bg-ui-hover flex items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none"
+              className="hover:bg-ui-hover flex items-start gap-2 rounded-md px-2 py-1.5 text-left"
               onClick={() => onPublish(item.domain)}
             >
               <span className={clsx('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', TONE_DOT[item.tone])} />

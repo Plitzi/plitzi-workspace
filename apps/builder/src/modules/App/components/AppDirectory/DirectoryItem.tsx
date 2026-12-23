@@ -44,11 +44,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
 
-  const handleClickZoom = useCallback((e: MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setZoom(state => !state);
-  }, []);
+  const handleClickZoom = useCallback(() => setZoom(state => !state), []);
 
   const {
     id,
@@ -102,7 +98,8 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
     // The page open is marked by its row, not only its colour: found at a glance in a long list.
     <Flex
       className={clsx(
-        'group min-h-7 items-center rounded-md px-1.5',
+        'group min-h-7 rounded-md px-1.5',
+        zoom ? 'items-start' : 'items-center',
         active ? 'bg-primary-500/10' : 'hover:bg-ui-hover'
       )}
     >
@@ -168,16 +165,6 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
               />
             )}
           </Flex>
-          <ItemActions
-            id={id}
-            type={type}
-            zoom={zoom}
-            defaultPage={defaultPage}
-            notFound={notFound}
-            maintenance={maintenance}
-            unavailable={unavailable}
-            onZoom={handleClickZoom}
-          />
         </Flex>
         {zoom && (
           <div className="border-ui-line-strong relative my-2 rounded-sm border">
@@ -187,6 +174,16 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
           </div>
         )}
       </Link>
+      <ItemActions
+        id={id}
+        type={type}
+        zoom={zoom}
+        defaultPage={defaultPage}
+        notFound={notFound}
+        maintenance={maintenance}
+        unavailable={unavailable}
+        onZoom={handleClickZoom}
+      />
     </Flex>
   );
 };

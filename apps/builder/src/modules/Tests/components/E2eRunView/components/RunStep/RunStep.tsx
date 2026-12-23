@@ -35,7 +35,7 @@ const RunStep = ({ index, step, shown, onShow }: RunStepProps) => {
         <span
           className={clsx(
             'text-xs',
-            step.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+            step.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
           )}
         >
           {step.ok ? '✓' : '✗'} {(step.ms / 1000).toFixed(1)} s

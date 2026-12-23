@@ -7,6 +7,9 @@ import type { ReactNode } from 'react';
  */
 export const RAIL_WIDTH = 72;
 
+/** The least a panel can be read at: under it columns print over each other and tabs lose their names. */
+export const PANEL_MIN_WIDTH = 260;
+
 /**
  * The panels a line is drawn before: each side in groups of what they are for — on the left what the space is built
  * from, how it looks, what it holds seen whole, and what proves and runs it; on the right the selected element's tools
@@ -19,8 +22,7 @@ export const RAIL_FOOT: ReadonlySet<string> = new Set(['settings']);
 
 /** The word under an icon where the panel's title is longer than a line of the rail: always a word of its name. */
 export const RAIL_LABELS: Readonly<Partial<Record<string, string>>> = {
-  advanceStyle: 'Advanced',
-  stateManager: 'State'
+  advanceStyle: 'CSS'
 };
 
 /** What a panel is called for a reader and in its tooltip, where its title does not say the whole of it. */

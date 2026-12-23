@@ -8,7 +8,7 @@ describe('VariableValue', () => {
   const swatches = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>('[style]')].map(each => each.style.backgroundColor);
 
-  it('draws one swatch per theme, the default first', () => {
+  it('draws a swatch for each scheme, the default being the one that has none', () => {
     const { container } = render(<VariableValue type="color" value={{ dark: '#000000', default: '#ffffff' }} />);
 
     expect(swatches(container)).toEqual(['rgb(255, 255, 255)', 'rgb(0, 0, 0)']);
@@ -23,11 +23,14 @@ describe('VariableValue', () => {
   });
 
   // A shadow or a custom value per scheme drew nothing: the list read a text variable as a string alone.
-  it('draws a text variable per theme, the default first', () => {
-    const { container } = render(
+  it('draws a text variable for each scheme, and once where both are the same', () => {
+    const { container, getByRole, rerender } = render(
       <VariableValue type="text" value={{ dark: '0 1px 2px #000', default: '0 1px 2px #ccc' }} />
     );
+    expect(getByRole('img', { name: 'Light' }).parentElement?.textContent).toBe('0 1px 2px #ccc');
+    expect(getByRole('img', { name: 'Dark' }).parentElement?.textContent).toBe('0 1px 2px #000');
 
-    expect(container.textContent).toBe('d:0 1px 2px #cccd:0 1px 2px #000');
+    rerender(<VariableValue type="text" value={{ dark: 'none', default: 'none' }} />);
+    expect(container.textContent).toBe('none');
   });
 });

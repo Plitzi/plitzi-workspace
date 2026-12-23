@@ -136,7 +136,7 @@ when the page opens past it.
 The canvas seeds `render.builder: true` (`apps/builder/src/App.tsx`), and nothing is drawn, read off the visitor's
 cookies or written there. **While editing**, each Variants element shows the variant its `builderVariant` names (by place from 0,
 picked with the eye in its settings), so every variant can be edited; an empty variant is marked in the canvas as an
-empty tab is. **In the preview**, the canvas shows the page to a simulated visitor, chosen in the State Manager's
+empty tab is. **In the preview**, the canvas shows the page to a simulated visitor, chosen in the State panel's
 **Visitor** tab: the variant of each Variants element by chance it forces (`experiments.qa`, each test's `builderVariant` until chosen) and
 the facts the audiences read (`visitorSimulation`, laid over the device the canvas is sized as, the editor's language
 and a first visit — `useSimulatedVisitor`, published as the page's `visitor`) and the date the time windows are read

@@ -1,11 +1,10 @@
 import Badge from '@plitzi/plitzi-ui/Badge';
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import { messageOf } from '@pmodules/Network/helpers/messageOf';
@@ -26,7 +25,7 @@ export type VisitorGrantsProps = {
 const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
   const { data = [], isLoading, mutate } = useGraphQL('SpaceVisitors', data => data?.SpaceVisitors);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('');
   const [problem, setProblem] = useState('');
@@ -47,20 +46,11 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
 
   const handleRemove = useCallback(
     (id: number, address: string, held: string) => async () => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove the role</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>
-              {address} will no longer be {held} here. Remove the role?
-            </h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Remove the role from ${address}?`,
+        body: `${address} will no longer be ${held} here.`,
+        action: 'Remove'
+      });
       if (!confirmed) {
         return;
       }
@@ -70,7 +60,7 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
         await mutate();
       }
     },
-    [mutate, mutateNetwork, showDialog]
+    [mutate, mutateNetwork, confirm]
   );
 
   return (

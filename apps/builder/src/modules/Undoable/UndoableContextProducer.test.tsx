@@ -23,7 +23,7 @@ const renderProducer = () => {
   };
 
   render(
-    <StoreProvider value={{}}>
+    <StoreProvider value={{ schema: snapshot, style: { platform: { desktop: {}, tablet: {}, mobile: {} } } }}>
       <UndoableContextProducer>
         <Probe />
       </UndoableContextProducer>
@@ -37,6 +37,8 @@ const renderProducer = () => {
 // the action itself.
 const dispatchThrough = (undoable: UndoableContextValue, action: Parameters<typeof undoable.undoableSchema>[3]) =>
   act(() => undoable.undoableSchema(snapshot, snapshot, vi.fn(), action));
+
+const undo = (undoable: () => UndoableContextValue) => act(() => undoable().undoableUndo());
 
 describe('what the undo history remembers', () => {
   it('records the edits this session makes', () => {
@@ -57,6 +59,23 @@ describe('what the undo history remembers', () => {
     dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE_ELEMENT', element: snapshot.flat.a });
     dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE', schema: snapshot, fromSubscriptions: true });
     expect(undoable().canUndo).toBe(true);
+  });
+
+  // The first style of an element makes its class and puts it on: undone by halves, the class stayed with nobody in it.
+  it('takes back what one act did in one step, and the act before it in another', async () => {
+    const undoable = renderProducer();
+    const edit = () => dispatchThrough(undoable(), { type: 'SCHEMA_UPDATE_ELEMENT', element: snapshot.flat.a });
+
+    edit();
+    await Promise.resolve();
+    edit();
+    edit();
+    await Promise.resolve();
+
+    undo(undoable);
+    expect(undoable()).toMatchObject({ canUndo: true, canRedo: true });
+    undo(undoable);
+    expect(undoable().canUndo).toBe(false);
   });
 
   it('does not record the queue putting back a rejected mutation', () => {

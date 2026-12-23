@@ -59,7 +59,7 @@ export const upsertElement = (space: Space, env: Env, op: UpsertElement): OpResu
     }
 
     if (op.element.initialState !== undefined) {
-      writeInitialState(existing, op.element.initialState, false);
+      writeInitialState(existing, op.element.initialState);
     }
 
     if (op.element.runtime !== undefined) {

@@ -441,13 +441,13 @@ export type BuilderState = CommonState & {
    */
   journeyOnCanvas?: boolean;
   /**
-   * The canvas shown to a guest — chosen in the State Manager's Visitor tab: the page as a visitor with no session sees
+   * The canvas shown to a guest — chosen in the State panel's Visitor tab: the page as a visitor with no session sees
    * it, where it otherwise shows the editor's own. A test account is laid over it as `runtime.testAccount` instead.
    * Editor-only and never published; a journey on the canvas decides its own visitor.
    */
   canvasGuest?: boolean;
   /**
-   * What the canvas's visitor is, for the space's audiences, as chosen in the State Manager's Visitor tab — over what
+   * What the canvas's visitor is, for the space's audiences, as chosen in the State panel's Visitor tab — over what
    * the builder says by itself: the device the canvas is sized as, the editor's language, a first visit. Editor-only and
    * never published; the canvas's preview shows the variants this visitor matches.
    */

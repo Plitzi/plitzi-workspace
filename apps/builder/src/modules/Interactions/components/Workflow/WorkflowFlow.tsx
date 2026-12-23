@@ -1,10 +1,12 @@
+import clsx from 'clsx';
 import { useCallback, use, useMemo, useState } from 'react';
 
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 
-import WorkflowAddNode from './WorkflowAddNode';
+import { FLOW_CAPTION } from './helpers/flowCaption';
 import WorkflowContext from './WorkflowContext';
 import WorkflowNode from './WorkflowNode';
+import AddStep from './WorkflowSteps/components/AddStep';
 
 import type { ElementInteraction } from '@plitzi/sdk-shared';
 
@@ -41,10 +43,8 @@ const WorkflowFlow = ({
   const handleClickRemoveCallback = useCallback((id: string) => removeNode(id), [removeNode]);
 
   return (
-    <div className="flex h-full w-full flex-col items-center py-4">
-      <div className="bg-ui-active text-ui-fg mb-4 flex items-center justify-center rounded-full px-4 py-2 text-xs font-medium">
-        {triggerTitle}
-      </div>
+    <div className="flex h-full w-full flex-col items-center py-3">
+      <span className={FLOW_CAPTION}>{triggerTitle}</span>
       <WorkflowNode
         type="trigger"
         id={trigger.id}
@@ -59,9 +59,7 @@ const WorkflowFlow = ({
         isOpened={nodesOpened[trigger.id]}
         onOpened={handleNodeOpened}
       />
-      <div className="bg-ui-active text-ui-fg my-4 flex items-center justify-center rounded-full px-4 py-2 text-xs font-medium">
-        {callbackTitle}
-      </div>
+      <span className={clsx(FLOW_CAPTION, 'pt-4')}>{callbackTitle}</span>
       <div className="flex w-full flex-col">
         {callbacks.map((callback, i) => {
           const { id, action, title, params, when, elementId, beforeNode, afterNode, enabled, type, preview } =
@@ -69,7 +67,7 @@ const WorkflowFlow = ({
           const nextCallback = callbacks[i + 1] as ElementInteraction | undefined;
 
           return (
-            <div key={id} className="flex flex-col items-center">
+            <div key={id} className="flex flex-col">
               <WorkflowNode
                 id={id}
                 type={type}
@@ -88,18 +86,11 @@ const WorkflowFlow = ({
                 onOpened={handleNodeOpened}
                 onRemove={handleClickRemoveCallback}
               />
-              <WorkflowAddNode
-                id={id}
-                onClick={handleClickAddCallback}
-                topOpened={nodesOpened[id]}
-                bottomOpened={nextCallback && nodesOpened[nextCallback.id]}
-                concatenateTop
-                concatenateBottom={callbacks.length - 1 !== i}
-              />
+              {nextCallback && <AddStep afterId={id} variant="between" onAdd={handleClickAddCallback} />}
             </div>
           );
         })}
-        {callbacks.length === 0 && <WorkflowAddNode onClick={handleClickAddCallback} id={trigger.id} />}
+        <AddStep afterId={callbacks.at(-1)?.id ?? trigger.id} variant="end" onAdd={handleClickAddCallback} />
       </div>
     </div>
   );

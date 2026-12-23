@@ -110,7 +110,7 @@ export const SKETCH_CODES = {
   },
   'sketch-no-words': {
     kind: 'warned',
-    means: 'a button or link with no words, or an image without words for who cannot see it',
+    means: 'a button or link with no words, or an image without words for people who cannot see it',
     fix: 'its words, or the image\'s `alt` ("" for one that only decorates, said on purpose with an intent)'
   },
   'sketch-contrast': {

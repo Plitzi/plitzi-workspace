@@ -30,7 +30,7 @@ const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
         <span
           className={clsx({
-            'text-emerald-600 dark:text-emerald-400': answer.unitFailed === 0,
+            'text-emerald-700 dark:text-emerald-400': answer.unitFailed === 0,
             'text-amber-700 dark:text-amber-300': answer.unitFailed > 0
           })}
         >

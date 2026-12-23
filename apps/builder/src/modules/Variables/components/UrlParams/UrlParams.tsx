@@ -127,7 +127,7 @@ const UrlParams = ({ className = '' }: UrlParamsProps) => {
             <Input size="xs" value={pair.key} placeholder="name" onChange={handleChangeQuery(index, 'key')} />
             <Input size="xs" value={pair.value} placeholder="value" onChange={handleChangeQuery(index, 'value')} />
             <Button size="xs" intent="danger" title="Remove" onClick={handleRemoveQuery(index)}>
-              <Button.Icon icon="fa-solid fa-trash" />
+              <Button.Icon icon="fa-regular fa-trash-can" />
             </Button>
           </Flex>
         ))}

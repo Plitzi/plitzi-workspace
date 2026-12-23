@@ -67,7 +67,7 @@ const FiltersInput = ({ value, operators, onChange }: FiltersInputProps) => {
             size="xs"
           />
           <Button size="xs" onClick={handleRemove(index)} title="Remove filter">
-            <Button.Icon icon="fa-solid fa-trash" />
+            <Button.Icon icon="fa-regular fa-trash-can" />
           </Button>
         </div>
       ))}

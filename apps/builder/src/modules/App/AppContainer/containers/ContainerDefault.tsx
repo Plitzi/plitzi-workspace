@@ -2,6 +2,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidePanel from '@pmodules/App/components/SidePanel';
+import { PANEL_MIN_WIDTH, RAIL_WIDTH } from '@pmodules/App/components/SidePanel/helpers';
 import useSidePanelRoom from '@pmodules/App/hooks/useSidePanelRoom';
 import Builder from '@pmodules/Builder';
 import { useOpenComponent } from '@pmodules/Components';
@@ -26,7 +27,7 @@ const ContainerDefault = ({ previewMode = false, externalStyle = '', canvas }: C
   const [width, setWidth] = useStorage('builder-state.popupSidePanel.width.right', RIGHT_PANEL_WIDTH);
   // Its share of a narrow window at most (below 1280 px) — the right's the larger, its tools need it — the canvas
   // between the two panels keeping half the window to work in.
-  const room = useSidePanelRoom(320, 260, 0.28);
+  const room = useSidePanelRoom(PANEL_MIN_WIDTH + RAIL_WIDTH, 0.28);
 
   return (
     <div className="flex w-full min-w-0 grow">

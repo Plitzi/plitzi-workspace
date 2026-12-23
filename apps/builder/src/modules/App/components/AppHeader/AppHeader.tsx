@@ -16,7 +16,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { InboxButton } from '@pmodules/Notifications';
 import QueueHealthContext, { NOT_SAVED_YET } from '@pmodules/Queue/QueueHealthContext';
 import { ShortcutsHelpContext } from '@pmodules/Shortcuts';
-import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
+import { issuesFromError, VERSION_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
@@ -45,6 +45,7 @@ import RuntimeIdleNotice from './RuntimeIdleNotice';
 import ViewButtons from './ViewButtons';
 import ZoomButtons from './ZoomButtons';
 import AppContext from '../../AppContext';
+import { useCanvasShown } from '../../helpers/activeView';
 import { PUBLISHED_ENVIRONMENTS, revisionName } from '../../helpers/environments';
 import { FORM_MODAL, SHEET_MODAL, WIDE_MODAL } from '../../helpers/modalSizes';
 import useOpenSettings from '../../hooks/useOpenSettings';
@@ -89,6 +90,8 @@ const AppHeader = () => {
   const attention = useMemo(() => targetAttention(targets?.targets ?? []), [targets]);
   const tone = attentionTone(attention);
   const draftAddress = targets?.targets.find(target => target.plitziOwned && target.environment === 'main')?.domain;
+
+  const canvasShown = useCanvasShown();
 
   /**
    * The publish sheet — on a snapshot just made, on a domain asked for, or on its history. It publishes, deploys and
@@ -149,7 +152,7 @@ const AppHeader = () => {
     // after filling in the form is finding it out one step too late.
     const issues = await refreshIssues();
     if (issues && issues.errors.length > 0) {
-      await showSpaceIssues(issues, PUBLISH_REFUSED);
+      await showSpaceIssues(issues, VERSION_REFUSED);
 
       return;
     }
@@ -177,7 +180,7 @@ const AppHeader = () => {
     const refused = issuesFromError(responseMutation.error);
     if (refused) {
       // Saved between the check above and the publish: the server's reading is the one that counts.
-      await showSpaceIssues({ errors: refused, warnings: [], suggestions: [] }, PUBLISH_REFUSED);
+      await showSpaceIssues({ errors: refused, warnings: [], suggestions: [] }, VERSION_REFUSED);
     } else if (responseMutation.result) {
       const { environment, revision } = responseMutation.result;
       await draft.refresh();
@@ -325,12 +328,14 @@ const AppHeader = () => {
         <BuilderSearchButton />
         <HistoryButtons />
         <InboxButton />
-        <ViewButtons />
+        {canvasShown && <ViewButtons />}
       </div>
-      <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-4">
-        <DisplayModeButtons />
-        <ZoomButtons />
-      </div>
+      {canvasShown && (
+        <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-4">
+          <DisplayModeButtons />
+          <ZoomButtons />
+        </div>
+      )}
       <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-3">
         {/*
           Whoever else is on the space, stacked: each a little over the one before, ringed in the header's colour so
@@ -376,7 +381,7 @@ const AppHeader = () => {
             title="Work with an AI agent (Claude Code, OpenCode, Gemini CLI or Codex), here or on your computer with the CLI"
             align="end"
             wide
-            triggerClassName="border-ui-line-strong text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 aria-expanded:bg-ui-hover flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+            triggerClassName="border-ui-line-strong text-ui-fg hover:bg-ui-hover aria-expanded:bg-ui-hover flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors"
             trigger={
               <>
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" />
@@ -421,8 +426,8 @@ const AppHeader = () => {
                 title={`${status.words}. See what changed and where it is live`}
                 align="end"
                 triggerClassName={clsx(
-                  'text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-l-[7px] px-2.5 text-xs whitespace-nowrap transition-colors outline-none',
-                  'focus-visible:ring-primary-500 focus-visible:ring-2 aria-expanded:bg-ui-hover aria-expanded:text-ui-fg'
+                  'text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg flex h-full shrink-0 cursor-pointer items-center gap-1.5 rounded-l-[7px] px-2.5 text-xs whitespace-nowrap transition-colors',
+                  'aria-expanded:bg-ui-hover aria-expanded:text-ui-fg'
                 )}
                 trigger={
                   <>
@@ -468,7 +473,7 @@ const AppHeader = () => {
                     ? `${snapshotsLocked.label} are included in the ${snapshotsLocked.requires ?? ''} plan. Click to see the plans.`
                     : 'Save version: keep the current draft as a version you can publish, compare or go back to.'
                 }
-                className="border-ui-line-strong text-ui-fg hover:bg-ui-hover focus-visible:ring-primary-500 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-[7px] border-l px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+                className="border-ui-line-strong text-ui-fg hover:bg-ui-hover flex shrink-0 cursor-pointer items-center gap-1.5 rounded-r-[7px] border-l px-3 text-sm font-medium transition-colors"
                 onClick={() => void handleClickSnapshot()}
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
@@ -494,7 +499,7 @@ const AppHeader = () => {
                 id="header-publish-more"
                 label={tone ? `More publishing — ${attention.at(0)?.domain ?? ''} needs attention` : 'More publishing'}
                 align="end"
-                triggerClassName="bg-primary-500 hover:bg-primary-600 dark:bg-primary-400 dark:hover:bg-primary-500 focus-visible:ring-primary-500 relative flex h-full cursor-pointer items-center rounded-r-md border-l border-white/25 px-2 text-white outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                triggerClassName="bg-primary-500 hover:bg-primary-600 dark:bg-primary-400 dark:hover:bg-primary-500 relative flex h-full cursor-pointer items-center rounded-r-md border-l border-white/25 px-2 text-white"
                 trigger={
                   <>
                     <i className="fa-solid fa-chevron-down text-[10px]" />
@@ -505,7 +510,7 @@ const AppHeader = () => {
                           tone === 'danger'
                             ? 'bg-red-500'
                             : tone === 'progress'
-                              ? 'animate-pulse bg-sky-400'
+                              ? 'bg-sky-400 motion-safe:animate-pulse'
                               : 'bg-amber-500'
                         )}
                       />

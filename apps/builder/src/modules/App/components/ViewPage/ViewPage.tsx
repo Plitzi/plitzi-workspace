@@ -50,9 +50,10 @@ const ViewPage = ({
     <div className={clsx('flex min-h-0 grow basis-0 flex-col', { 'overflow-y-auto': scroll })}>
       <div
         className={clsx(
-          'mx-auto flex w-full flex-col gap-6 px-6 pt-8 pb-12',
-          narrow ? 'max-w-3xl' : 'max-w-5xl 2xl:max-w-7xl',
-          { 'min-h-0 grow': !scroll },
+          'mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 pt-8 pb-12 2xl:max-w-7xl',
+          // Every page of a menu starts at one left edge: a narrow one centred on its own moved the title from one entry
+          // to the next.
+          { 'min-h-0 grow': !scroll, '*:w-full *:max-w-3xl': narrow },
           className
         )}
       >

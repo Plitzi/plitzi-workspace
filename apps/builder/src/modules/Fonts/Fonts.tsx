@@ -1,6 +1,4 @@
-import { ContainerTabs } from '@plitzi/plitzi-ui';
 import Flex from '@plitzi/plitzi-ui/Flex';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
@@ -8,8 +6,9 @@ import { workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import ViewTabs from '@pmodules/App/components/ViewTabs';
 import { NotOnBranch, useWorkingBranch } from '@pmodules/Branches';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -22,11 +21,19 @@ import AddSystemFont from './components/AddSystemFont';
 import FontRow from './components/FontRow';
 
 import type { SpaceFont } from '@plitzi/sdk-shared';
+import type { ViewTab } from '@pmodules/App/components/ViewTabs';
 
 /** Module-level, so a space that declares nothing keeps one reference across every render. */
 const NO_FONTS: SpaceFont[] = [];
 
-const tabs = [{ label: 'Google' }, { label: 'Upload' }, { label: 'External' }, { label: 'System' }];
+type FontSourceTab = 'google' | 'upload' | 'external' | 'system';
+
+const TABS: readonly ViewTab<FontSourceTab>[] = [
+  { id: 'google', label: 'Google', icon: 'fa-brands fa-google' },
+  { id: 'upload', label: 'Upload', icon: 'fa-solid fa-arrow-up-from-bracket' },
+  { id: 'external', label: 'External', icon: 'fa-solid fa-link' },
+  { id: 'system', label: 'System', icon: 'fa-solid fa-desktop' }
+];
 
 /**
  * What this space loads, and where each family comes from.
@@ -35,7 +42,8 @@ const tabs = [{ label: 'Google' }, { label: 'Upload' }, { label: 'External' }, {
  * a request, it belongs to the space, and the element inspector only ever picks from what is declared here.
  */
 const Fonts = () => {
-  const { showDialog } = useModal();
+  const [from, setFrom] = useState<FontSourceTab>('google');
+  const confirm = useConfirm();
   const { addToast } = useToast();
   const branch = useWorkingBranch();
   const { builderHandler } = use(BuilderContext);
@@ -161,29 +169,20 @@ const Fonts = () => {
   const handleRemove = useCallback(
     async (family: string) => {
       const used = uses[family] ?? 0;
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Stop loading {family}?</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          {used > 0 ? (
-            <p>
-              {used} rule{used === 1 ? '' : 's'} still use this font. They will show their fallback font instead,
-              because this one will no longer be loaded.
-            </p>
-          ) : (
-            <p>It is not used in this space.</p>
-          )}
-        </Modal.Body>,
-        confirmFooter('Stop loading it', family),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Stop loading ${family}?`,
+        body:
+          used > 0
+            ? `${String(used)} rule${used === 1 ? '' : 's'} still use this font. They will show their fallback font instead, because this one will no longer be loaded.`
+            : 'It is not used in this space.',
+        action: 'Stop loading it'
+      });
 
       if (response) {
         builderHandler('styleRemoveFont', family);
       }
     },
-    [builderHandler, showDialog, uses]
+    [builderHandler, confirm, uses]
   );
 
   return (
@@ -209,24 +208,18 @@ const Fonts = () => {
           />
         ))}
       </Flex>
-      <ContainerTabs className="min-h-0 grow basis-0 gap-4" size="xs">
-        <ContainerTabs.Tabs items={tabs} />
-        <ContainerTabs.TabContent className="min-h-0 grow basis-0">
-          <AddGoogleFont declared={declared} onAdd={handleAdd} />
-        </ContainerTabs.TabContent>
-        <ContainerTabs.TabContent>
-          {/* A font file uploaded is the space's, not the branch's: as an image, it is uploaded on the draft. */}
+      <ViewTabs label="Add a font from" size="xs" tabs={TABS} selected={from} onSelect={setFrom} />
+      <div className="flex min-h-0 grow basis-0 flex-col">
+        {from === 'google' && <AddGoogleFont declared={declared} onAdd={handleAdd} />}
+        {/* A font file uploaded is the space's, not the branch's: as an image, it is uploaded on the draft. */}
+        {from === 'upload' && (
           <NotOnBranch what="Uploading font files">
             <AddHostedFont fonts={fonts} onAdd={handleAdd} onUpdate={handleUpdate} />
           </NotOnBranch>
-        </ContainerTabs.TabContent>
-        <ContainerTabs.TabContent>
-          <AddRemoteFont onAdd={handleAdd} />
-        </ContainerTabs.TabContent>
-        <ContainerTabs.TabContent>
-          <AddSystemFont onAdd={handleAdd} />
-        </ContainerTabs.TabContent>
-      </ContainerTabs>
+        )}
+        {from === 'external' && <AddRemoteFont onAdd={handleAdd} />}
+        {from === 'system' && <AddSystemFont onAdd={handleAdd} />}
+      </div>
     </div>
   );
 };

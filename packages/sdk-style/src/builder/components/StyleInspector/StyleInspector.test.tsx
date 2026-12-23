@@ -151,6 +151,24 @@ beforeEach(() => {
 });
 
 describe('StyleInspector', () => {
+  // A class that shares the type's name was read as the type's style: its rules were shown on a button without it.
+  it('takes a class called as the type for a class, and shows it on what wears it alone', () => {
+    const element = { ...ELEMENT, definition: { ...ELEMENT.definition, styleSelectors: { base: 'primary' } } };
+    inspector({
+      element,
+      styleSelectors: element.definition.styleSelectors,
+      selectors: { ...SELECTORS, button: { ...SELECTORS.button, type: 'class' } }
+    });
+
+    expect(inspected.props?.selectors?.map(selector => selector.name)).toEqual(['primary']);
+  });
+
+  it('says how far the rules of a narrower width reach', () => {
+    const { getByText } = inspector({ value: 'primary', displayMode: 'mobile' });
+
+    expect(getByText(/only 768 px and narrower/)).not.toBeNull();
+  });
+
   it('starts on an element’s last class, the element’s own rules and its classes beneath', () => {
     const { onChange } = inspector({ value: 'primary' });
 
@@ -240,7 +258,7 @@ describe('StyleInspector', () => {
       selectorBar.props?.onRemove?.({ name: 'ghost', type: 'class' });
     });
 
-    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelector', 'desktop', 'ghost');
+    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelector', undefined, 'ghost');
   });
 
   it('aims the inspector at a variant and a state, says so, and goes back to the plain rules', () => {
@@ -250,7 +268,7 @@ describe('StyleInspector', () => {
 
     expect(target()).toMatchObject({ styleVariant: 'large', styleState: 'hover' });
 
-    fireEvent.click(screen.getByTitle("Back to the selector's own rules"));
+    fireEvent.click(screen.getByTitle("Back to the class's own rules"));
 
     expect(target()).toMatchObject({ styleVariant: undefined, styleState: undefined });
   });
@@ -315,6 +333,34 @@ describe('StyleInspector', () => {
 
     expect(screen.queryByLabelText('Variant')).toBeNull();
     expect(screen.queryByLabelText('State')).toBeNull();
+  });
+
+  it('stays aimed where it was as the first value makes the element its class, and starts over on another one', () => {
+    const bare: Element = { ...ELEMENT, definition: { ...ELEMENT.definition, styleSelectors: { base: '' } } };
+    const ui = (element: Element, value: string) => (
+      <StoreProvider value={{ schema: { flat: { [element.id]: element } }, style: { platform: {} } }}>
+        <StyleInspector
+          displayMode="desktop"
+          selectors={SELECTORS}
+          element={element}
+          styleSelectors={element.definition.styleSelectors}
+          value={value}
+          onChange={onChange}
+        />
+      </StoreProvider>
+    );
+    const onChange = vi.fn();
+    const { rerender } = render(ui(bare, ''));
+    fireEvent.click(screen.getByText('State: hover'));
+    expect(target()).toMatchObject({ styleState: 'hover' });
+
+    rerender(ui({ ...bare, definition: { ...bare.definition, styleSelectors: { base: 'primary' } } }, ''));
+    expect(onChange).toHaveBeenLastCalledWith('primary');
+    rerender(ui({ ...bare, definition: { ...bare.definition, styleSelectors: { base: 'primary' } } }, 'primary'));
+    expect(target()).toMatchObject({ styleState: 'hover' });
+
+    rerender(ui({ ...ELEMENT, id: 'el-2' }, 'primary'));
+    expect(target()).toMatchObject({ styleState: undefined });
   });
 
   it('starts over on the base selector when another selector is picked from the element’s list', () => {

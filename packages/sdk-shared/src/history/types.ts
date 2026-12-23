@@ -81,7 +81,8 @@ export const isChangeOrigin = (value: unknown): value is ChangeOrigin =>
 
 /**
  * What one entry is about. Schema: an element (pages and layouts are elements too), a page folder, a schema variable,
- * a setting (`settings.<key>`, `definition.<key>`, the page order `pages`). Style: a class selector, a global style
+ * a setting (`settings.<key>`, `definition.<key>`, the page order `pages`), one of the space's tests or the accounts they
+ * play as (`unit/<id>`, `e2e/<id>`, `accounts/<id>`). Style: a class selector, a global style
  * (a bare element selector), an id style, a design token (`<category>/<name>`), a font family, a style setting
  * (`theme`, `mode`). Functions: a file of their source, by its path (`index.ts`, `lib/feed.ts`).
  */
@@ -92,6 +93,7 @@ export type ChangeKind =
   | 'variable'
   | 'flag'
   | 'setting'
+  | 'test'
   | 'selector'
   | 'globalStyle'
   | 'idStyle'

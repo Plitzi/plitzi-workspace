@@ -60,7 +60,7 @@ describe('lintSpace', () => {
       const unknown = lintSpace(documents).warnings.filter(issue => issue.code === 'unknown-variant');
 
       expect(unknown).toHaveLength(1);
-      expect(unknown[0].message).toContain("is written with `variant: 'secondary'`, which no class of it");
+      expect(unknown[0].message).toContain("is written with `variant: 'secondary'`, which `card` does not declare");
 
       const declared = withChange(({ schema, style }) => {
         style.platform.desktop.card = {

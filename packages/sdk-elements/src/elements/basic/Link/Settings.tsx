@@ -103,32 +103,32 @@ const Settings = ({
         label="Content"
         placeholder="The link's words, without a text inside it"
         onChange={update.text('content')}
-        size="sm"
+        size="xs"
       />
-      <Select value={contentPlacement} label="Content placement" onChange={update.text('contentPlacement')} size="sm">
-        <option value="before">Before elements</option>
-        <option value="after">After elements</option>
+      <Select value={contentPlacement} label="Its words go" onChange={update.text('contentPlacement')} size="xs">
+        <option value="before">Before what is inside</option>
+        <option value="after">After what is inside</option>
       </Select>
-      <Select value={target} label="Target" onChange={update.text('target')} size="sm">
-        <option value="blank">Blank</option>
-        <option value="self">Self</option>
-        <option value="parent">Parent</option>
-        <option value="top">Top</option>
+      <Select value={target} label="Opens in" onChange={update.text('target')} size="xs">
+        <option value="blank">A new tab</option>
+        <option value="self">The same tab</option>
+        <option value="parent">The page that frames it</option>
+        <option value="top">The whole window</option>
       </Select>
-      <Select value={mode} label="Mode" onChange={handleChangeMode} size="sm">
-        <option value="page">Space page</option>
-        <option value="internal">Inside space</option>
-        <option value="external">Outside space</option>
+      <Select value={mode} label="Goes to" onChange={handleChangeMode} size="xs">
+        <option value="page">A page of this space</option>
+        <option value="internal">An address of this space</option>
+        <option value="external">Another site</option>
       </Select>
-      {mode !== 'page' && <Input value={href} label="Url" onChange={handleChangeHref} size="sm" />}
+      {mode !== 'page' && <Input value={href} label="Address" onChange={handleChangeHref} size="xs" />}
       {mode === 'page' && (
         <div className="flex flex-col">
           <Select
             value={href}
-            label="Url"
+            label="Page"
             onChange={handleChangeHref}
             className={{ inputContainer: 'rounded-t' }}
-            size="sm"
+            size="xs"
           >
             <option value="" disabled>
               Select a page
@@ -143,7 +143,7 @@ const Settings = ({
         </div>
       )}
       {mode !== 'external' && (
-        <Select value={current} label="Current on" onChange={update.text('current')} size="sm">
+        <Select value={current} label="Current on" onChange={update.text('current')} size="xs">
           <option value="page">Its page</option>
           <option value="section">Its page and the pages under it</option>
         </Select>
@@ -154,16 +154,16 @@ const Settings = ({
           label="Section"
           placeholder="An element's anchor, without the #"
           onChange={update.text('hash')}
-          size="sm"
+          size="xs"
         />
       )}
       {mode !== 'external' && (hash !== '' || href.startsWith('#')) && (
         <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-          <Select value={scrollBehavior} label="Scroll" onChange={update.text('scrollBehavior')} size="sm">
+          <Select value={scrollBehavior} label="Scroll" onChange={update.text('scrollBehavior')} size="xs">
             <option value="auto">At once</option>
             <option value="smooth">Smooth</option>
           </Select>
-          <Select value={scrollBlock} label="Lands at" onChange={update.text('scrollBlock')} size="sm">
+          <Select value={scrollBlock} label="Lands at" onChange={update.text('scrollBlock')} size="xs">
             <option value="start">Top</option>
             <option value="center">Middle</option>
             <option value="end">Bottom</option>
@@ -176,7 +176,7 @@ const Settings = ({
         label="Accessible name"
         placeholder="For a link that wraps a whole card"
         onChange={update.text('label')}
-        size="sm"
+        size="xs"
       />
       <IconField icon={icon} iconPlacement={iconPlacement} onUpdate={onUpdate} />
     </div>

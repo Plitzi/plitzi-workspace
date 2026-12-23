@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import Notice from '@pmodules/App/components/Notice';
 import StatusBadge, { TONE_TEXT_CLASS_NAME } from '@pmodules/App/components/StatusBadge';
@@ -40,7 +39,7 @@ const PANEL_TITLE: Record<Panel, string> = { brand: 'Its brand', domains: 'Its d
  */
 const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps) => {
   const { mutate } = useBuilderNetwork();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [open, setOpen] = useState<Panel | undefined>();
   const [email, setEmail] = useState('');
   const roles = Object.keys(contract.roles ?? {});
@@ -114,12 +113,10 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
   }, [email, environment, mutate, role, tenant.id, tenant.name]);
 
   const handleRemove = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Remove {tenant.name}</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="flex flex-col gap-2 px-3 py-2">
+    const confirmed = await confirm({
+      title: `Remove “${tenant.name}”?`,
+      body: (
+        <>
           <span>
             Its addresses will show the 404 page, and its people&apos;s roles, invitations and domains will be deleted.
             This cannot be undone.
@@ -127,11 +124,10 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
           <span className="text-ui-fg-subtle text-sm">
             The data your actions stored for it is not deleted. To stop it only for now, suspend it instead.
           </span>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Remove', true),
-      { size: 'sm' }
-    );
+        </>
+      ),
+      action: 'Remove'
+    });
     if (!confirmed) {
       return;
     }
@@ -144,7 +140,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
     }
 
     await onChanged();
-  }, [environment, mutate, onChanged, showDialog, tenant.id, tenant.name]);
+  }, [environment, mutate, onChanged, confirm, tenant.id, tenant.name]);
 
   const menu = useMemo(() => {
     const items: HeaderMenuItem[] = [];

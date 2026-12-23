@@ -20,5 +20,15 @@ export const useInSketch = (): boolean => {
   return left[0] === 'sketches';
 };
 
+/** The whole views that draw no page: a device, a zoom or outlines chosen over them changed nothing one could see. */
+const VIEWS_WITHOUT_CANVAS: ReadonlySet<string> = new Set(['map', 'server', 'handover', 'settings']);
+
+/** Whether this tab shows something the canvas's controls act on: the page, a sketch, a test being run. */
+export const useCanvasShown = (): boolean => {
+  const [left] = useStorage<string[]>(TAB_PANELS_LEFT_KEY, [], 'sessionStorage');
+
+  return !left[0] || !VIEWS_WITHOUT_CANVAS.has(left[0]);
+};
+
 /** Where the sketch the Sketches view shows is kept: what opens one from anywhere in the builder. */
 export const SKETCH_OPEN_KEY = 'builder-state.sketches.open';

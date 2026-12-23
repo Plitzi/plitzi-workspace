@@ -30,7 +30,7 @@ const Disclosure = ({ label, summary, defaultOpen = false, dense = false, classN
         aria-expanded={open}
         aria-controls={bodyId}
         className={clsx(
-          'hover:bg-ui-hover focus-visible:outline-primary-500 flex w-full cursor-pointer items-center text-left focus-visible:outline-2 focus-visible:-outline-offset-2',
+          'hover:bg-ui-hover flex w-full cursor-pointer items-center text-left focus-visible:-outline-offset-2',
           dense ? 'gap-2 px-3 py-2' : 'gap-3 px-5 py-3.5'
         )}
         onClick={handleToggle}

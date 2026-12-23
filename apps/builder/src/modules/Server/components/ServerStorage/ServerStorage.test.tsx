@@ -115,7 +115,7 @@ describe('ServerStorage', () => {
   });
 
   it('counts what a choice frees — shared code is not — and removes it once confirmed', async () => {
-    showDialog.mockResolvedValue('storage');
+    showDialog.mockResolvedValue(true);
     clean.mockResolvedValue({
       success: true,
       result: { removed: ['version:production:2', 'version:production:1'], freed: 5 * MB, kept: [] }
@@ -126,7 +126,7 @@ describe('ServerStorage', () => {
     expect(screen.getByText('1 item selected, 0 Bytes freed')).toBeDefined();
     fireEvent.click(screen.getByRole('checkbox', { name: /production v1/ }));
     expect(screen.getByText('2 items selected, 5 MB freed')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
 
     await waitFor(() => {
       expect(clean).toHaveBeenCalledWith('SpaceCleanStorage', {
@@ -143,7 +143,7 @@ describe('ServerStorage', () => {
     renderWith(STORAGE);
 
     fireEvent.click(screen.getByRole('button', { name: 'Select what is not used (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
 
     await waitFor(() => {
       expect(showDialog).toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('ServerStorage', () => {
   });
 
   it('empties all that may go at once, the draft’s code included, saying what stops working', async () => {
-    showDialog.mockResolvedValue('storage');
+    showDialog.mockResolvedValue(true);
     clean.mockResolvedValue({ success: true, result: { removed: ['draft:main:Data'], freed: MB, kept: [] } });
     renderWith(STORAGE, {
       items: [
@@ -191,7 +191,7 @@ describe('ServerStorage', () => {
   });
 
   it('removes one thing from its own row, and leads to what holds another', async () => {
-    showDialog.mockResolvedValue('storage');
+    showDialog.mockResolvedValue(true);
     clean.mockResolvedValue({ success: true, result: { removed: ['plugin:old'], freed: MB, kept: [] } });
     const openPanel = vi.fn();
     renderWith(STORAGE, CONTENT, openPanel);

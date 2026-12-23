@@ -10,7 +10,8 @@ export type SpaceContainerProps = {
 
 const SpaceContainer = ({ children }: SpaceContainerProps) => {
   return (
-    <ToastProvider>
+    // The page's own notifications, drawn by the page's own sheet: the canvas has none of the builder's colours.
+    <ToastProvider classNameContainer="plitzi-sdk-toasts">
       <SpaceContainerInternal>{children}</SpaceContainerInternal>
     </ToastProvider>
   );

@@ -25,7 +25,7 @@ const Settings = ({ marker = true, label = '', onUpdate }: SettingsProps) => {
         label="Accessible name"
         placeholder="For an icon alone: a menu’s burger"
         onChange={update.text('label')}
-        size="sm"
+        size="xs"
       />
     </div>
   );

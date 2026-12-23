@@ -133,7 +133,7 @@ const NodeBodyParam = ({
           <Select2
             size="xs"
             label={finalLabel}
-            placeholder={`Select a ${finalLabel}`}
+            placeholder="Choose one"
             value={value as string}
             onChange={handleChangeSelect}
             options={internalOptions}
@@ -195,9 +195,16 @@ const NodeBodyParam = ({
         )}
         {isBinding && <ParamBinding nodeId={nodeId} id={id} onChange={onChange} value={value as string} />}
         {canBind && (
-          <Button size="sm" className="ml-2 w-8 rounded-sm" onClick={handleClickBind}>
-            {!isBinding && <i className="fa-solid fa-plug" />}
-            {isBinding && <i className="fa-solid fa-plug-circle-xmark" />}
+          <Button
+            size="xs"
+            intent="secondary"
+            border="none"
+            className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg ml-1 h-6.5 w-7 shrink-0 self-end"
+            title={isBinding ? 'Write a value instead' : 'Take the value from data'}
+            aria-label={`${isBinding ? 'Write a value for' : 'Take from data'} ${finalLabel}`}
+            onClick={handleClickBind}
+          >
+            <Button.Icon icon={isBinding ? 'fa-solid fa-plug-circle-xmark' : 'fa-solid fa-plug'} />
           </Button>
         )}
       </div>

@@ -16,6 +16,8 @@ const HEADER_CLASS_NAME = {
 export type PanelSection = {
   id: string;
   label: string;
+  /** For a panel too narrow for every label (`ViewTabs`). */
+  icon?: string;
   content: ReactNode;
 };
 

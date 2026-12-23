@@ -44,7 +44,7 @@ const withFieldValue = <T extends object>(WrappedComponent: FC<T>) => {
       name = '',
       subType = 'text',
       defaultValue = '',
-      required = true,
+      required = false,
       requiredMessage = '',
       minLength = 0,
       minLengthMessage = '',

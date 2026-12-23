@@ -37,7 +37,7 @@ const ConnectorAdvancedEditor = ({ value, error, onChange }: ConnectorAdvancedEd
         autoComplete={autoComplete}
         onChange={onChange}
       />
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
       <span className="text-ui-fg-subtle text-xs">
         Refer to a credential by its key: <code>{'{{credential.token}}'}</code> is replaced on the server. Neither the
         secret nor this manifest ever leaves it.

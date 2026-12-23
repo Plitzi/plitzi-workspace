@@ -3,7 +3,7 @@ import type { WhileRunning } from '@plitzi/sdk-shared';
 
 /** The answers to "fired again while this flow runs", as the trigger's panel offers them. */
 export const WHILE_RUNNING_OPTIONS: (Exclude<Option, OptionGroup> & { value: WhileRunning })[] = [
-  { value: 'skip', label: 'Ignore the new one (prevents double submits)' },
+  { value: 'skip', label: 'Ignore the new one' },
   { value: 'queue', label: 'Queue it, and run it afterwards' },
   { value: 'parallel', label: 'Run it at the same time' },
   { value: 'latest', label: 'Stop the current one and run the new one' }

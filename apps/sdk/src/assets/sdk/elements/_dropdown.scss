@@ -17,7 +17,7 @@
   }
 
   .plitzi-component__dropdown-popup {
-    @include placeholder.empty;
+    @include placeholder.surface;
     padding-right: 4px;
     padding-bottom: 4px;
     padding-left: 4px;

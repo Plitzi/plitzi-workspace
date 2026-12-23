@@ -23,7 +23,7 @@ const SkillRow = ({ skill, onSelect, onRemove }: SkillRowProps) => {
     <li className="group border-ui-line bg-ui-panel hover:border-primary-300 dark:hover:border-primary-400/40 flex items-start gap-1 rounded-lg border pr-2 transition-colors duration-150">
       <button
         type="button"
-        className="focus-visible:ring-primary-500/40 flex min-w-0 grow cursor-pointer items-start gap-3 rounded-lg p-4 text-left focus-visible:ring-2 focus-visible:outline-none"
+        className="flex min-w-0 grow cursor-pointer items-start gap-3 rounded-lg p-4 text-left"
         onClick={handleSelect}
       >
         <i

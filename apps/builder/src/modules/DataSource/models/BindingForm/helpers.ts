@@ -16,3 +16,19 @@ export const keptCondition = (when: unknown): RuleGroup | undefined => {
 
   return group && group.rules.length > 0 ? group : undefined;
 };
+
+/** What a step of the form still needs before it is left, said beside its own field. */
+export const missingField = (
+  step: number,
+  { source, to }: { source: string; to: string }
+): { name: 'source' | 'to'; message: string } | undefined => {
+  if (step === 0 && !source) {
+    return { name: 'source', message: 'Choose where the value comes from.' };
+  }
+
+  if (step === 1 && !to) {
+    return { name: 'to', message: 'Choose what the value fills.' };
+  }
+
+  return undefined;
+};

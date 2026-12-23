@@ -55,8 +55,8 @@ const FlagItem = ({ name, flag, resolution, forced, fields, onUpdate, onRemove, 
         <Button size="xs" intent="secondary" title="Edit" onClick={handleEdit}>
           <Button.Icon icon="fa-solid fa-pen" />
         </Button>
-        <Button size="xs" intent="secondary" title="Remove" onClick={handleRemove}>
-          <Button.Icon icon="fa-solid fa-trash" />
+        <Button size="xs" intent="secondary" title="Delete" onClick={handleRemove}>
+          <Button.Icon icon="fa-regular fa-trash-can" />
         </Button>
       </div>
       {flag.description && <div className="text-ui-fg-subtle truncate text-xs">{flag.description}</div>}

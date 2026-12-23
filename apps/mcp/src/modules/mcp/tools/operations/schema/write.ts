@@ -4,7 +4,7 @@ import { isMotion } from '@plitzi/sdk-shared/schema';
 
 import { fail, findRootByRef, indexAddElement, pagesUri, resolveRef } from '../../../helpers';
 
-import type { ElementInput, InitialStateInput, Position } from './shared';
+import type { ElementInput, InitialStatePatch, Position } from './shared';
 import type { OpResult, Space } from '../../../helpers';
 import type { Env } from '../../../types';
 import type { DropPosition, Element, ElementDefinition } from '@plitzi/sdk-shared';
@@ -52,32 +52,33 @@ export { folderUri, foldersUri, layoutsUri, pageUri, pagesUri, schemaVarsUri, se
 /** Where an op's `position` puts an element, in the vocabulary of the tree operations every writer shares. */
 export const DROP_POSITION: Record<Position, DropPosition> = { inside: 'inside', before: 'top', after: 'bottom' };
 
-// Write the two initial-state fields agents control (which variant each class uses + initial visibility) onto an
-// element, always preserving any other initialState keys (styleSelectors overrides, plugin-specific). `merge`
-// overlays styleVariant per class/selector (patch); otherwise it replaces the whole styleVariant map (upsert).
-export const writeInitialState = (el: Element, input: InitialStateInput, merge: boolean): void => {
-  const current = el.definition.initialState ?? {};
-  const next: NonNullable<ElementDefinition['initialState']> = { ...current };
+type InitialState = NonNullable<ElementDefinition['initialState']>;
 
-  if (input.styleVariant !== undefined) {
-    if (merge) {
-      type StyleVariantMap = NonNullable<NonNullable<ElementDefinition['initialState']>['styleVariant']>;
-      const merged: StyleVariantMap = { ...current.styleVariant };
-      for (const [cls, selectors] of Object.entries(input.styleVariant)) {
-        merged[cls] = { ...merged[cls], ...selectors };
-      }
+/** The two initial-state fields agents control — which variant each class uses, the initial visibility — written whole:
+ *  any other key of it (styleSelectors overrides, a plugin's own) stays. */
+export const writeInitialState = (el: Element, input: Pick<InitialState, 'styleVariant' | 'visibility'>): void => {
+  el.definition.initialState = {
+    ...el.definition.initialState,
+    ...(input.styleVariant === undefined ? {} : { styleVariant: input.styleVariant }),
+    ...(input.visibility === undefined ? {} : { visibility: input.visibility })
+  };
+};
 
-      next.styleVariant = merged;
+/** The same, merged onto what the element holds: per class, `null` taking a class's variants away. */
+export const patchInitialState = (el: Element, input: InitialStatePatch): void => {
+  const styleVariant = { ...el.definition.initialState?.styleVariant };
+  for (const [cls, selectors] of Object.entries(input.styleVariant ?? {})) {
+    if (selectors === null) {
+      Reflect.deleteProperty(styleVariant, cls);
     } else {
-      next.styleVariant = input.styleVariant;
+      styleVariant[cls] = { ...styleVariant[cls], ...selectors };
     }
   }
 
-  if (input.visibility !== undefined) {
-    next.visibility = input.visibility;
-  }
-
-  el.definition.initialState = next;
+  writeInitialState(el, {
+    ...(input.visibility === undefined ? {} : { visibility: input.visibility }),
+    ...(input.styleVariant === undefined ? {} : { styleVariant })
+  });
 };
 
 /**
@@ -128,7 +129,7 @@ export const createElement = (
   // the next lookup — so a batch creating hundreds of elements stays linear.
   indexAddElement(space.schema, el, page.id);
   if (input.initialState) {
-    writeInitialState(el, input.initialState, false);
+    writeInitialState(el, input.initialState);
   }
 
   return (input.children ?? []).every(child => createElement(space, page, child, el.id, 'inside'));

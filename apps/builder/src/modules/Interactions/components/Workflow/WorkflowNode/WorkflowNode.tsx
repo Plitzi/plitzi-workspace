@@ -2,9 +2,9 @@ import clsx from 'clsx';
 import { useCallback, use, useMemo, memo } from 'react';
 
 import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
+import CopyButton from '@pmodules/App/components/CopyButton';
 
 import NodeBody from './NodeBody';
-import NodeFooter from './NodeFooter';
 import NodeHeader from './NodeHeader';
 import useNodePreview from '../useNodePreview';
 import WorkflowContext from '../WorkflowContext';
@@ -156,12 +156,12 @@ const WorkflowNode = ({
       className={clsx(
         'w-full',
         inspector && 'flex flex-col',
-        !inspector && 'bg-ui-raised rounded-xl border-2',
-        !inspector && (isOpened ? 'border-blue-500' : 'border-ui-line-strong')
+        !inspector && 'bg-ui-raised rounded-xl border transition-colors duration-150',
+        !inspector && (isOpened ? 'border-primary-ui' : 'border-ui-line-strong')
       )}
     >
       <NodeHeader
-        className={clsx({ 'border-ui-line-strong border-b-2 border-dotted': isOpened })}
+        className={clsx({ 'border-ui-line border-b': isOpened })}
         id={id}
         title={title}
         type={type}
@@ -175,7 +175,7 @@ const WorkflowNode = ({
         canUp={!!beforeNode && beforeNode !== triggerId}
         canDown={!!afterNode}
         onChange={handleChange}
-        onClickOpen={handleClickOpen}
+        onClickOpen={inspector ? undefined : handleClickOpen}
         onClickRemove={handleClickRemove}
       />
       {isOpened && (
@@ -186,7 +186,15 @@ const WorkflowNode = ({
       {isOpened && nodeDefinition && (
         <NodePreview preview={preview} defaultPreview={defaultPreview} onChange={handleChange} />
       )}
-      {isOpened && !inspector && <NodeFooter onClickOpen={handleClickOpen} />}
+      {isOpened && (
+        // A later step reads this one's result by its id where the value is written as text: `{{ id.value }}`.
+        <div className="border-ui-line flex items-center gap-2 border-t px-3 py-2">
+          <span className="text-ui-fg-subtle min-w-0 grow truncate text-[11px]">
+            Id: <code>{id}</code>
+          </span>
+          <CopyButton value={id} label="Copy ID" title={`Copy the id of ${title}`} />
+        </div>
+      )}
     </div>
   );
 };

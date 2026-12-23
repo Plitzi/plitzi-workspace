@@ -1,8 +1,7 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 
@@ -25,7 +24,7 @@ const Actions = () => {
     removeAction,
     runAction
   } = use(ActionsContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   // Kept, so the space's map can open one (`ContainerMap`); one that no longer exists opens nothing, and the list shows.
   const [editing, setEditingStored] = useStorage<string>('builder-state.actions.editing', '');
   const [isCreating, setIsCreating] = useState(false);
@@ -61,24 +60,17 @@ const Actions = () => {
 
   const handleRemove = useCallback(
     async (identifier: string) => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove action</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>Any step that runs this action will stop working. Remove it?</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete the action “${identifier}”?`,
+        body: 'Any step that runs it will stop working.',
+        action: 'Delete'
+      });
 
       if (confirmed) {
         await removeAction(identifier);
       }
     },
-    [showDialog, removeAction]
+    [confirm, removeAction]
   );
 
   return (

@@ -1,5 +1,4 @@
 import Form from '@plitzi/plitzi-ui/Form';
-import Heading from '@plitzi/plitzi-ui/Heading';
 import QueryBuilder from '@plitzi/plitzi-ui/QueryBuilder';
 import { useMemo } from 'react';
 
@@ -45,9 +44,7 @@ const StepWhen = ({ dataSourceFields }: StepWhenProps) => {
       name="when"
       render={({ field: { ref, value, onChange } }) => (
         <div className="flex flex-col gap-2" ref={ref}>
-          <Heading as="h5" className="mb-4">
-            When this happens
-          </Heading>
+          <span className="text-ui-fg mb-2 block text-[13px] font-semibold">When this happens</span>
           <div className="flex flex-col">
             <QueryBuilder
               direction="vertical"

@@ -425,7 +425,12 @@ class FlatMap {
         { includeSelf: true }
       );
       calculatedStyle.tree.forEach(item => {
-        const { displayMode, name } = item;
+        const { displayMode, name, isAncestor, componentType } = item;
+        // How the page it is taken from dresses a type of its own is not the piece's.
+        if (isAncestor && componentType) {
+          return;
+        }
+
         if (!(name in elementsStyle.platform[displayMode]) && name in style.platform[displayMode]) {
           elementsStyle.platform[displayMode][name] = style.platform[displayMode][name];
         }

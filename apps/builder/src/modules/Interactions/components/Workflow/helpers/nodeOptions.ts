@@ -9,8 +9,8 @@ export type NodeOptionGroup = { type: InteractionCallbackType; label: string; op
 
 const TYPE_LABELS: Record<InteractionCallbackType, string> = {
   trigger: 'Triggers',
-  callback: 'Callbacks',
-  globalCallback: 'Global callbacks',
+  callback: 'Elements',
+  globalCallback: 'Site and page',
   utility: 'Utilities',
   task: 'Tasks'
 };

@@ -151,8 +151,8 @@ export const policyWords = ({ approvals, client }: Pick<ReviewPolicy, 'approvals
  */
 export type ReviewsView = 'reviews' | 'publishing' | 'team';
 
-export const REVIEWS_VIEWS: readonly { id: ReviewsView; label: string }[] = [
-  { id: 'reviews', label: 'Reviews' },
-  { id: 'publishing', label: 'Rules' },
-  { id: 'team', label: 'Team' }
+export const REVIEWS_VIEWS: readonly { id: ReviewsView; label: string; icon: string }[] = [
+  { id: 'reviews', label: 'Reviews', icon: 'fa-solid fa-clipboard-check' },
+  { id: 'publishing', label: 'Rules', icon: 'fa-solid fa-scale-balanced' },
+  { id: 'team', label: 'Team', icon: 'fa-solid fa-user-group' }
 ];

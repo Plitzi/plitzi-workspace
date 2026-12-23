@@ -21,7 +21,7 @@ export type OptionColorProps = {
 const allowedWords = ['inherit', 'auto', 'none'];
 
 const OptionColor = ({ className, value, disabled, title, name, onChange }: OptionColorProps) => {
-  const { tokens, variables } = use(StyleInspectorContext);
+  const { tokens, variables, swatches } = use(StyleInspectorContext);
   // A token — `var(--cta)`, `{{accent}}` — is no colour the picker reads: its swatch shows what the token holds.
   const displayColor = useMemo(
     () => (typeof value === 'string' && tokenIn(value) ? resolveTokens(value, { tokens, variables }) : undefined),
@@ -38,6 +38,7 @@ const OptionColor = ({ className, value, disabled, title, name, onChange }: Opti
       allowedWords={allowedWords}
       disabled={disabled}
       displayColor={displayColor}
+      swatches={swatches}
       title={title}
       aria-label={name}
     />

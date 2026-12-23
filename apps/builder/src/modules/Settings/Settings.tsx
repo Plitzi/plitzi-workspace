@@ -44,7 +44,7 @@ const GROUPS: ViewNavGroup[] = [
     label: 'Team',
     sections: [
       { id: 'notifications', label: 'Webhooks & Slack', icon: 'fa-solid fa-paper-plane', content: <Integrations /> },
-      { id: 'design-system', label: 'Design system', icon: 'fa-solid fa-swatchbook', content: <DesignSystemSettings /> }
+      { id: 'design-system', label: 'Design lock', icon: 'fa-solid fa-swatchbook', content: <DesignSystemSettings /> }
     ]
   }
 ];

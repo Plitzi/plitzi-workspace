@@ -53,7 +53,7 @@ const openEditor = (attributes: ElementBinding[]) => {
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 30)));
 
 const edit = async (index: number) => {
-  fireEvent.click(screen.getAllByRole('button', { name: 'Update' })[index]);
+  fireEvent.click(screen.getAllByRole('button', { name: /^Edit / })[index]);
   await settle();
 };
 

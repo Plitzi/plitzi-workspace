@@ -53,7 +53,7 @@ const Settings = ({
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Select value={subType} label="Container tag" onChange={handleChangeSubType}>
+      <Select size="xs" value={subType} label="Tag" onChange={handleChangeSubType}>
         <option value="div">Div</option>
         <option value="header">Header</option>
         <option value="footer">Footer</option>
@@ -66,6 +66,7 @@ const Settings = ({
         <option value="figure">Figure</option>
       </Select>
       <Select2
+        size="xs"
         label="Folder"
         value={folder}
         options={pageFolderOptions}

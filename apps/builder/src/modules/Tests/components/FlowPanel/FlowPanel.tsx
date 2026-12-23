@@ -285,12 +285,14 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
         <span
           className={clsx('ml-auto flex shrink-0 items-center gap-1.5 text-xs font-medium', {
             'text-red-600 dark:text-red-400': status.tone === 'record',
-            'text-emerald-600 dark:text-emerald-400': status.tone === 'check',
+            'text-emerald-700 dark:text-emerald-400': status.tone === 'check',
             'text-primary-700 dark:text-primary-200': status.tone === 'play',
             'text-ui-fg-subtle': status.tone === 'idle'
           })}
         >
-          {(mode !== 'idle' || checking) && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
+          {(mode !== 'idle' || checking) && (
+            <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
+          )}
           {status.said}
         </span>
         {view === 'run' && playingAll && (
@@ -392,7 +394,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
           >
             <Button.Icon
               icon={mode === 'recording' ? 'fa-solid fa-square' : 'fa-solid fa-circle'}
-              className="text-red-500"
+              className="text-red-600 dark:text-red-400"
             />
             {mode === 'recording' ? 'Stop recording' : 'Record'}
           </Button>
@@ -462,7 +464,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
                 <span className="flex gap-2">
                   <span className="text-ui-fg-subtle w-10 shrink-0 text-right">{(line.at / 1000).toFixed(1)}</span>
                   <span
-                    className={line.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
+                    className={line.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
                   >
                     {line.ok ? '✓' : '✗'}
                   </span>

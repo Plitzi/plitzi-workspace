@@ -6,7 +6,7 @@ import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { baseDefaultValue, styleTargetRules } from '@plitzi/sdk-shared/style';
 import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 
-import { tokenValuesOf } from './cssValues';
+import { resolveTokens, tokenValuesOf } from './cssValues';
 import useStyleBinding from './hooks/useStyleBinding';
 import StyleInspectorContext from './StyleInspectorContext';
 
@@ -63,6 +63,17 @@ const StyleInspectorProvider = ({
   const tokens = useMemo(
     () => tokenValuesOf(resolvedTheme, styleVariables, selector?.variables),
     [resolvedTheme, styleVariables, selector?.variables]
+  );
+  // A style may name no colours at all: a document stored before `variables` held every category.
+  const colors: Readonly<Record<string, unknown>> = get(styleVariables, 'color', emptyObject);
+  const swatches = useMemo(
+    () =>
+      Object.keys(colors).map(name => ({
+        label: name,
+        value: `var(--${name})`,
+        color: resolveTokens(tokens[name] ?? '', { tokens, variables: schemaVariables })
+      })),
+    [colors, schemaVariables, tokens]
   );
 
   const getValues = useCallback(
@@ -150,6 +161,7 @@ const StyleInspectorProvider = ({
       displayMode,
       variables: schemaVariables,
       tokens,
+      swatches,
       inheritData: inheritData.style,
       bindingData: bindingData,
       getValues,
@@ -169,6 +181,7 @@ const StyleInspectorProvider = ({
       displayMode,
       schemaVariables,
       tokens,
+      swatches,
       inheritData.style,
       bindingData,
       getValues,

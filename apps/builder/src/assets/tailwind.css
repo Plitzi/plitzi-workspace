@@ -35,6 +35,14 @@
     cursor: pointer;
   }
 
+  /* Where the keyboard is, one mark for whatever acts: a component draws none of its own. `primary-ui` stands out of every
+     ground of either theme (3:1 at least), which `primary-500` did not on the dark ones. A row as wide as a box that cuts
+     what overflows draws it inwards: `focus-visible:-outline-offset-2`. */
+  :is(button, a, summary, [role='button'], [role='tab'], [role='radio'], [role='menuitem'], [role='option']):focus-visible {
+    outline: 2px solid var(--color-primary-ui);
+    outline-offset: 1px;
+  }
+
   .dark {
     color-scheme: dark;
     color: theme(--color-zinc-200);

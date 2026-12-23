@@ -16,8 +16,8 @@ export type NodeHandleProps = {
   /** How many comment threads on it still wait on someone. */
   comments: number;
   zoom: number;
-  /** The header's element outlines: drawn dark, light, or not at all. */
-  outlines: 'black' | 'white' | 'none';
+  /** The header's element outlines. */
+  outlines: boolean;
   /** On the loose page, whose ground the pointer passes through: it takes the pointer itself. */
   reachable?: boolean;
   /** A double click on words: they are written in place. */
@@ -89,11 +89,10 @@ const NodeHandle = ({
           'cursor-move': !node.locked,
           'cursor-default': node.locked,
           'outline-dashed': node.type === 'layer' && !selected,
-          // The header's element outlines: every layer dashed and every object dotted, dark or light — or none.
-          'outline outline-dotted': outlines !== 'none' && !selected && node.type === 'object',
-          outline: outlines !== 'none' && !selected && node.type === 'layer',
-          'outline-zinc-900/35': outlines === 'black' && !selected,
-          'outline-white/45': outlines === 'white' && !selected
+          // The header's element outlines: every layer dashed and every object dotted, in a grey seen on a dark page and a light one.
+          'outline outline-dotted': outlines && !selected && node.type === 'object',
+          outline: outlines && !selected && node.type === 'layer',
+          'outline-zinc-500/50': outlines && !selected
         }
       )}
       style={{

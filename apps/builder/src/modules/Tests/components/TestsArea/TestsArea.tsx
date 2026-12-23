@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import clsx from 'clsx';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import StatTiles from '@pmodules/App/components/StatTiles';
 
@@ -65,7 +64,7 @@ const TestsArea = ({
   const { mayTest, why } = useMayTest();
   const { tests, flow, dirty, mode, playingAll, paused, checking, plays, states, log, playedMs, outcome } = studio;
   const { select, create, remove, playAll, stop } = studio;
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [definition] = useBuilderStore('schema.definition');
   const [view, setView] = useState<'steps' | 'run'>('steps');
   const [problem, setProblem] = useState<string>();
@@ -100,19 +99,12 @@ const TestsArea = ({
   const leaveUnsaved = useCallback(
     async () =>
       !dirty ||
-      showDialog(
-        <Modal.Header>
-          <h4>Leave the journey without saving?</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>“{flow?.title || 'This journey'}” has unsaved changes. They will be lost if you leave.</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Leave', true),
-        { size: 'sm' }
-      ),
-    [dirty, flow?.title, showDialog]
+      confirm({
+        title: `Leave “${flow?.title || 'this journey'}” without saving?`,
+        body: 'Its unsaved changes will be lost.',
+        action: 'Leave'
+      }),
+    [dirty, flow?.title, confirm]
   );
   const handleSelect = useCallback(
     async (id: string) => {
@@ -132,23 +124,16 @@ const TestsArea = ({
   const handleRemove = useCallback(
     async (id: string) => {
       const title = flows.find(each => each.id === id)?.title || id;
-      const sure = await showDialog(
-        <Modal.Header>
-          <h4>Remove the journey</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>“{title}” will no longer be played from the next version on. Remove it?</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const sure = await confirm({
+        title: `Delete the journey “${title}”?`,
+        body: 'It will no longer be played from the next version on.',
+        action: 'Delete'
+      });
       if (sure) {
         setProblem(await remove(id));
       }
     },
-    [flows, remove, showDialog]
+    [flows, remove, confirm]
   );
   const handlePlayAll = useCallback(() => {
     setView('run');
@@ -185,7 +170,7 @@ const TestsArea = ({
             })}
           >
             {(mode !== 'idle' || checking) && (
-              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-current" />
+              <span className="size-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse" />
             )}
             <span className="truncate">{now}</span>
           </span>

@@ -55,7 +55,7 @@ const FontRow = ({ font, uses, canMirror = false, mirroring = false, onRemove, o
               title={uses > 0 ? `Used by ${uses} rule${uses === 1 ? '' : 's'}` : 'Remove'}
               onClick={() => onRemove?.(font.family)}
             >
-              <Button.Icon icon="fa-solid fa-trash" />
+              <Button.Icon icon="fa-regular fa-trash-can" />
             </Button>
           )}
         </Flex>

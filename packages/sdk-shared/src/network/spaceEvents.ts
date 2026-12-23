@@ -239,8 +239,9 @@ export const spaceEventSchemas = {
     style: styleAttributes.optional(),
     params: selectorUpdateParams
   }),
-  STYLE_REMOVE_SELECTOR: z.object({ displayMode, selector: z.string() }),
-  STYLE_REMOVE_SELECTORS: z.object({ displayMode, selectors: z.array(z.string()) }),
+  // With no display mode the selector went whole: its rules at every width.
+  STYLE_REMOVE_SELECTOR: z.object({ displayMode: displayMode.optional(), selector: z.string() }),
+  STYLE_REMOVE_SELECTORS: z.object({ displayMode: displayMode.optional(), selectors: z.array(z.string()) }),
   STYLE_ADD_SELECTOR_VARIABLE: selectorVariablePayload,
   STYLE_UPDATE_SELECTOR_VARIABLE: selectorVariablePayload,
   STYLE_REMOVE_SELECTOR_VARIABLE: removeSelectorVariablePayload,

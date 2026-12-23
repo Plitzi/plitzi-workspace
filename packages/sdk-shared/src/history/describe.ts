@@ -66,7 +66,7 @@ const fieldName = (path: string): string | undefined => {
   // A path of one segment is a field of its own at the top of the element.
   const key = parts.length > 1 ? parts[1] : root;
   if (root === 'attributes') {
-    return key;
+    return key.replace(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase();
   }
 
   const names: Record<string, string | undefined> = {
@@ -93,6 +93,7 @@ const KIND_NOUN: Record<Exclude<ChangeKind, 'element' | 'file'>, string> = {
   variable: 'variable',
   flag: 'feature flag',
   setting: 'setting',
+  test: 'test',
   selector: 'class',
   globalStyle: 'global style for',
   idStyle: 'id style',

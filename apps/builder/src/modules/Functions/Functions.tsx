@@ -1,10 +1,9 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
@@ -67,7 +66,7 @@ const NO_USERS: readonly TaskUser[] = [];
 const Functions = () => {
   const { functionsWorkerUrl } = use(AppContext);
   const { draft, failed, isLoading, refresh, save, install, remove, tryTask } = useFunctions();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { resolvedTheme } = useTheme();
   const saved = draft?.files ?? EMPTY_FILES;
   const manifest = draft?.manifest ?? null;
@@ -376,20 +375,11 @@ const Functions = () => {
   // Back to what was last saved, every file — or to nothing, for functions never saved.
   const handleDiscard = useCallback(async () => {
     const count = modified.length;
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Discard changes</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="px-3 py-2">
-          <h4>
-            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the code will go back to the last save. Discard them?`}
-          </h4>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Discard', true),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Discard the changes?',
+      body: `The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the code will go back to the last save.`,
+      action: 'Discard'
+    });
     if (confirmed) {
       discard();
       setSelectedFile(current => (Object.hasOwn(saved, current) ? current : 'index.ts'));
@@ -397,29 +387,19 @@ const Functions = () => {
       setAwaited('');
       showResult(undefined);
     }
-  }, [discard, modified.length, saved, showDialog, showResult]);
+  }, [discard, modified.length, saved, confirm, showResult]);
 
   const handleRemoveAll = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Remove the functions</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="px-3 py-2">
-          <h4>
-            Every step that runs one of these tasks will stop working in the builder. The live site keeps its own until
-            you publish again. Remove them?
-          </h4>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Remove', true),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Delete the functions?',
+      body: 'Every step that runs one of these tasks will stop working in the builder. The live site keeps its own until you publish again.',
+      action: 'Delete'
+    });
     if (confirmed) {
       await remove();
       showResult(undefined);
     }
-  }, [remove, showDialog, showResult]);
+  }, [remove, confirm, showResult]);
 
   return (
     <div className="flex min-h-0 grow basis-0 flex-col">

@@ -24,7 +24,7 @@ const Settings = ({ title = 'Modal Header', autoHideAfterClick = true, onUpdate 
     <div className="flex flex-col gap-4 py-2">
       <Input label="Title" value={title} onChange={update.text('title')} size="xs" />
       <Checkbox
-        label="Hide after click background"
+        label="Close on a press outside"
         checked={autoHideAfterClick}
         onChange={handleChangeAutoHide}
         size="xs"

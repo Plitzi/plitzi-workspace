@@ -8,7 +8,7 @@ import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
 
 /**
  * The visitor the canvas shows the page to, for the space's audiences: the device it is sized as, the editor's own
- * language and a first visit — each replaced by what the State Manager's Visitor tab chose. Published as the page's
+ * language and a first visit — each replaced by what the State panel's Visitor tab chose. Published as the page's
  * `visitor`, the facts a server would have read off a request, so the canvas's preview draws the variant it matches —
  * and the instant it is shown at (`clock`), when one is chosen.
  */

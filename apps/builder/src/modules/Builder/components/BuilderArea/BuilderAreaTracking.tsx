@@ -146,9 +146,11 @@ const BuilderAreaTracking = ({
             break;
           }
 
+          // Where the element is what is being looked at: the canvas, its breadcrumb, its row in Layers. In a list of
+          // pages or of styles, the key would take away something out of sight.
           if (
             iframeDOM?.contentWindow?.document.body.contains(nodeOf(e.target)) ||
-            elementOf(e.target)?.closest('.builder__breadcrumb')
+            elementOf(e.target)?.closest('.builder__breadcrumb, [role="tree"]')
           ) {
             builderHandler('schemaRemoveElement', elementSelected);
           }
@@ -196,38 +198,28 @@ const BuilderAreaTracking = ({
         }
 
         case 'Y':
-        case 'y': {
-          if (
-            (e.ctrlKey || e.metaKey) &&
-            iframeDOM?.contentWindow?.document.body.contains(nodeOf(e.target)) &&
-            canRedo
-          ) {
-            if (elementSelected) {
-              setSelected(undefined);
-            }
-
-            undoableRedo();
-
+        case 'y':
+        case 'Z':
+        case 'z': {
+          // Wherever the focus is, as the header's two buttons are — less a dialog, whose keys are its own.
+          if (!(e.ctrlKey || e.metaKey) || elementOf(e.target)?.closest('[role="dialog"]')) {
             break;
           }
 
-          break;
-        }
-
-        case 'Z':
-        case 'z': {
-          if (
-            (e.ctrlKey || e.metaKey) &&
-            iframeDOM?.contentWindow?.document.body.contains(nodeOf(e.target)) &&
-            canUndo
-          ) {
-            if (elementSelected) {
-              setSelected(undefined);
-            }
-
-            undoableUndo();
-
+          e.preventDefault();
+          const isRedo = e.shiftKey || e.key.toLowerCase() === 'y';
+          if (isRedo ? !canRedo : !canUndo) {
             break;
+          }
+
+          if (elementSelected) {
+            setSelected(undefined);
+          }
+
+          if (isRedo) {
+            undoableRedo();
+          } else {
+            undoableUndo();
           }
 
           break;
@@ -362,10 +354,7 @@ const BuilderAreaTracking = ({
   return (
     <div
       className={clsx(className, {
-        'builder--display-component-border display-component-border--black':
-          displayBorderComponents === 'black' && !previewMode,
-        'builder--display-component-border display-component-border--white':
-          displayBorderComponents === 'white' && !previewMode
+        'builder--display-component-border': displayBorderComponents && !previewMode
       })}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}

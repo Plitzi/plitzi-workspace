@@ -7,8 +7,10 @@ import { z } from 'zod';
 import { isStyleVariableCategory, StyleVariableCategory } from '@plitzi/sdk-shared';
 import { STYLE_VARIABLE_NAME } from '@plitzi/sdk-shared/style';
 
+import useFormEscape from '../../hooks/useFormEscape';
+
 import type { StyleThemeValue, StyleVariableValue } from '@plitzi/sdk-shared';
-import type { ChangeEvent, MouseEvent } from 'react';
+import type { ChangeEvent } from 'react';
 
 const nameSchema = z.string().regex(STYLE_VARIABLE_NAME, 'Letters, digits, - and _, without the --');
 
@@ -19,16 +21,8 @@ const isSpacing = (value: string): boolean =>
   /^-?\d*\.?\d+(px|rem|em|%|vh|vw|vmin|vmax|dvh|svh|lvh|ch|ex|cm|mm|in|pt|pc)$/i.test(value) ||
   /^(calc|min|max|clamp)\(.+\)$/i.test(value);
 
-/**
- * A value per scheme: `default` what a browser with no preference gets, `light` and `dark` only where they differ — a
- * side left empty is not written (`styleVariablesToCss` writes only the sides given).
- */
-const themed = (side: z.ZodType<string>) =>
-  z.object({
-    default: side,
-    light: z.union([z.literal(''), side]).optional(),
-    dark: z.union([z.literal(''), side]).optional()
-  });
+/** A value per scheme as a person says it: the light one, and the dark one where it differs. */
+const themed = (side: z.ZodType<string>) => z.object({ light: side, dark: z.union([z.literal(''), side]).optional() });
 
 const spacing = z.string().trim().refine(isSpacing, 'Invalid CSS value');
 const anyText = z.string().min(1);
@@ -51,13 +45,20 @@ export const styleVariableFormSchema = variableSchema(nameSchema);
 const keptVariableFormSchema = variableSchema(z.string());
 
 type FormValues = z.infer<typeof styleVariableFormSchema>;
-type ThemedField = { default: string; light: string; dark: string };
+type ThemedField = { light: string; dark: string };
 
-/** A stored value as the form edits it: a scheme each as text, or the one value — whatever the store holds. */
+/**
+ * A stored value as the form edits it. The store may hold a `default` as well, which a scheme's own value hides wherever
+ * that scheme is on — always, for a browser reports one or the other: asked for beside them, it was the first field and
+ * the one that changed nothing. So it is what each side is while it has none of its own.
+ */
 const themesOf = (value: StyleVariableValue | undefined): ThemedField => {
   const themes: StyleThemeValue = typeof value === 'object' ? value : value === undefined ? {} : { default: value };
 
-  return { default: themes.default ?? '', light: themes.light ?? '', dark: themes.dark ?? '' };
+  const light = themes.light ?? themes.default ?? '';
+  const dark = themes.dark ?? themes.default ?? '';
+
+  return { light, dark: dark === light ? '' : dark };
 };
 
 const normalizeValue = (category: StyleVariableCategory, name: string, value?: StyleVariableValue) => {
@@ -69,17 +70,13 @@ const normalizeValue = (category: StyleVariableCategory, name: string, value?: S
   return { name, category, value: value ?? '' };
 };
 
-/** What is saved: the sides given alone — an empty light or dark is no side of its own. */
+/** What is saved: the light as what holds everywhere, and the dark only where it is another. */
 const cleanValue = (value: FormValues['value']): StyleVariableValue => {
   if (typeof value === 'string') {
     return value;
   }
 
-  return {
-    default: value.default,
-    ...(value.light ? { light: value.light } : {}),
-    ...(value.dark ? { dark: value.dark } : {})
-  };
+  return { default: value.light, ...(value.dark && value.dark !== value.light ? { dark: value.dark } : {}) };
 };
 
 export type StyleVariableFormProps = {
@@ -87,7 +84,7 @@ export type StyleVariableFormProps = {
   category?: StyleVariableCategory;
   value?: StyleVariableValue;
   isNewRecord?: boolean;
-  onClose?: (e: MouseEvent) => void;
+  onClose?: () => void;
   onSubmit?: (values: { name: string; category: StyleVariableCategory; value: StyleVariableValue }) => void;
 };
 
@@ -112,10 +109,10 @@ const StyleVariableForm = ({
   const handlePerTheme = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const current = form.formMethods.getValues('value') as FormValues['value'];
-      // Turned on, the one value becomes the default; turned off, the default is the one value.
+      // Turned on, the one value becomes the light one; turned off, the light one is the one value.
       form.formMethods.setValue(
         'value',
-        event.target.checked ? themesOf(current) : typeof current === 'string' ? current : current.default
+        event.target.checked ? themesOf(current) : typeof current === 'string' ? current : current.light
       );
     },
     [form.formMethods]
@@ -128,14 +125,13 @@ const StyleVariableForm = ({
         return;
       }
 
-      form.formMethods.setValue(
-        'value',
-        next === StyleVariableCategory.COLOR ? { default: '', light: '', dark: '' } : ''
-      );
+      form.formMethods.setValue('value', next === StyleVariableCategory.COLOR ? { light: '', dark: '' } : '');
       setDefaultValues(normalizeValue(next, name, undefined));
     },
     [form.formMethods, name]
   );
+
+  const handleKeyDown = useFormEscape(onClose);
 
   const handleSubmitInternal = useCallback(
     (values: FormValues) =>
@@ -144,69 +140,51 @@ const StyleVariableForm = ({
   );
 
   return (
-    <Form
-      form={form}
-      onSubmit={handleSubmitInternal}
-      className="border-ui-line-strong bg-ui-raised text-ui-fg w-full gap-4 rounded border p-2"
-    >
-      <Form.Body gap={2}>
-        <Form.Input name="name" placeholder="Name" size="xs" disabled={!isNewRecord} />
-        {/* A variable is kept under its category: updated under another, there was none to update and nothing saved. */}
-        <Form.Select name="category" size="xs" disabled={!isNewRecord} onChange={handleChangeValue}>
-          <option value={StyleVariableCategory.COLOR}>Colors</option>
-          <option value={StyleVariableCategory.SPACING}>Spacing</option>
-          <option value={StyleVariableCategory.SHADOW}>Shadow</option>
-          <option value={StyleVariableCategory.CUSTOM}>Custom</option>
-        </Form.Select>
-        {watchCategory !== StyleVariableCategory.COLOR && (
-          <label className="text-ui-fg-muted flex items-center justify-between gap-2 text-xs">
-            Per theme
-            <Switch size="sm" checked={perTheme} onChange={handlePerTheme} aria-label="A value per theme" />
-          </label>
-        )}
-        {perTheme && watchCategory === StyleVariableCategory.COLOR && (
-          <div className="flex w-full gap-2">
-            <Form.Color
-              name="value.default"
-              placeholder="Default"
-              size="xs"
-              allowVariables
-              className="min-w-0 grow basis-0"
-            />
-            <Form.Color
-              name="value.light"
-              placeholder="Light (optional)"
-              size="xs"
-              allowVariables
-              className="min-w-0 grow basis-0"
-            />
-            <Form.Color
-              name="value.dark"
-              placeholder="Dark (optional)"
-              size="xs"
-              allowVariables
-              className="min-w-0 grow basis-0"
-            />
-          </div>
-        )}
-        {perTheme && watchCategory !== StyleVariableCategory.COLOR && (
-          <div className="flex w-full flex-col gap-2">
-            <Form.Input name="value.default" label="Default" placeholder="Every scheme" size="xs" />
-            <Form.Input name="value.light" label="Light" placeholder="Light (optional)" size="xs" />
-            <Form.Input name="value.dark" label="Dark" placeholder="Dark (optional)" size="xs" />
-          </div>
-        )}
-        {!perTheme && <Form.Input name="value" placeholder="Value" size="xs" className="grow basis-0" />}
-      </Form.Body>
-      <Form.Footer>
-        <Button onClick={onClose} size="xs" className="grow basis-0">
-          Cancel
-        </Button>
-        <Button type="submit" size="xs" className="grow basis-0">
-          {isNewRecord ? 'Add' : 'Update'}
-        </Button>
-      </Form.Footer>
-    </Form>
+    <div className="contents" onKeyDown={handleKeyDown}>
+      <Form
+        form={form}
+        onSubmit={handleSubmitInternal}
+        className="border-ui-line-strong bg-ui-raised text-ui-fg w-full gap-4 rounded border p-2"
+      >
+        <Form.Body gap={2}>
+          <Form.Input name="name" placeholder="Name" size="xs" disabled={!isNewRecord} />
+          {/* A variable is kept under its category: updated under another, there was none to update and nothing saved. */}
+          <Form.Select name="category" size="xs" disabled={!isNewRecord} onChange={handleChangeValue}>
+            <option value={StyleVariableCategory.COLOR}>Colors</option>
+            <option value={StyleVariableCategory.SPACING}>Spacing</option>
+            <option value={StyleVariableCategory.SHADOW}>Shadow</option>
+            <option value={StyleVariableCategory.CUSTOM}>Custom</option>
+          </Form.Select>
+          {watchCategory !== StyleVariableCategory.COLOR && (
+            <label className="text-ui-fg-muted flex items-center justify-between gap-2 text-xs">
+              Per theme
+              <Switch size="sm" checked={perTheme} onChange={handlePerTheme} aria-label="A value per theme" />
+            </label>
+          )}
+          {perTheme && watchCategory === StyleVariableCategory.COLOR && (
+            <div className="flex w-full flex-col gap-2">
+              <Form.Color name="value.light" label="Light" placeholder="#6e52f7" size="xs" allowVariables />
+              <Form.Color name="value.dark" label="Dark" placeholder="The same as light" size="xs" allowVariables />
+            </div>
+          )}
+          {perTheme && watchCategory !== StyleVariableCategory.COLOR && (
+            <div className="flex w-full flex-col gap-2">
+              <Form.Input name="value.light" label="Light" placeholder="Value" size="xs" />
+              <Form.Input name="value.dark" label="Dark" placeholder="The same as light" size="xs" />
+            </div>
+          )}
+          {!perTheme && <Form.Input name="value" placeholder="Value" size="xs" className="grow basis-0" />}
+        </Form.Body>
+        <Form.Footer justify="end">
+          <Button onClick={onClose} size="xs" intent="secondary">
+            Cancel
+          </Button>
+          <Button type="submit" size="xs">
+            {isNewRecord ? 'Add' : 'Save'}
+          </Button>
+        </Form.Footer>
+      </Form>
+    </div>
   );
 };
 

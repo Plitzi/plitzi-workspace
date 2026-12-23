@@ -3,7 +3,7 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import RowAction from '@pmodules/App/components/RowAction';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import SpaceCredentialSelectorModal from '@pmodules/Space/components/SpaceCredentialSelectorModal';
@@ -31,7 +31,8 @@ export type ResourcesCdnProps = {
  * holds the credential every bucket is opened with.
  */
 const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: ResourcesCdnProps) => {
-  const { showDialog, showModal } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const [removing, setRemoving] = useState(false);
   const { mutate: mutateNetwork } = useBuilderNetwork();
   const { identifier } = cdn;
@@ -112,16 +113,11 @@ const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: Reso
   const handleClickRemove = useCallback(
     async (e: MouseEvent) => {
       e.stopPropagation();
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove CDN</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Remove this CDN and its buckets? Their files stay in the provider’s buckets.</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', identifier),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Remove “${cdn.name}”?`,
+        body: 'This CDN and its buckets are taken off the space. Their files stay in the provider’s buckets.',
+        action: 'Remove'
+      });
 
       if (response) {
         setRemoving(true);
@@ -130,7 +126,7 @@ const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: Reso
         onRemove?.(identifier);
       }
     },
-    [identifier, mutateNetwork, onRemove, showDialog]
+    [cdn.name, identifier, mutateNetwork, onRemove, confirm]
   );
 
   return (
@@ -155,7 +151,7 @@ const ResourcesCdn = ({ cdn, isCollapsed, onCollapse, onChange, onRemove }: Reso
         >
           <RowAction icon="fa-solid fa-key" title="Credentials" />
         </SpaceCredentialSelectorModal>
-        <RowAction danger icon="fa-solid fa-trash" title="Remove" onClick={handleClickRemove} />
+        <RowAction danger icon="fa-regular fa-trash-can" title="Remove" onClick={handleClickRemove} />
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content className="flex flex-col gap-3 py-2">
         {!removing &&

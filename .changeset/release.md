@@ -36,6 +36,11 @@
 - **A cookie that does not decode is skipped**: one another site of the same domain wrote (`100%`) answered every page
   and sign-in with an error. `cookieFromHeader` reads one, the first of two with a name.
 - **A page whose address has accents, spaces or an emoji opens**: the browser asks for it encoded, and it matched no page.
+- **What a change did is said in words**: “Changed sub type of heading”, not the property's name in code.
+- **`AssetPickerContext`** (`@plitzi/sdk-shared/builder/contexts`): what an element's settings ask the space's files
+  through. A plugin's settings may use it for any address of an image or a video.
+- **An export says which files it could not read** (`filesUnread`) instead of leaving them out in silence, and `plitzi
+create --from` repeats it.
 
 ## SDK
 
@@ -75,6 +80,9 @@
 - **What is typed in a form a flow sends never goes in the address**: sent by the browser before the page's code was
   there, an email ended in the history and in the servers' logs.
 - **A tab named with what does not decode** (`#100%`) no longer breaks its page.
+- **Your classes always win over Plitzi's own styles for its elements**: a rule of the SDK's could beat a class of the
+  space's by being more specific.
+- **An element with nothing in it is drawn at a size one can see and press** while editing, and takes none on the page.
 
 ## Server
 
@@ -125,6 +133,8 @@
 - **A function that waits for what never comes is ended** by the clock of its own code, saying so, instead of holding its
   runner's place until the request's limit.
 - **`/_action` with an `actionId` that is no text is refused (422)**, where it answered 500.
+- **A picture of a space's 404 page is not read as a page that failed**: looked at by name, it answers 200. Its visitors
+  still get a 404.
 
 ## Authoring
 
@@ -171,6 +181,7 @@
 - **`authorSnippet` for a space already there**: `readInPlace` leaves what the snippet names to the reading of the space
   it goes into, and `declaredSources` are that space's elements its bindings may name.
 - **An anchor that is no text is an `anchor-invalid` error**, where the check of the whole space ended there.
+- **An issue says it can be fixed only when `fixSpace` settles it**: some were offered a fix that changed nothing.
 
 ## Agents (MCP guide, skills)
 
@@ -258,6 +269,12 @@
   document it wrote was saved over theirs.
 - **`plitzi_branches` says what each side of a conflict left**, who did on the draft, and what would need fixing once the
   branch is joined. A conflict's key goes with what it is about: it is asked again when either side changes.
+- **Less is read before the first change**: the tasks an action may use are a list of names, each one's params a read
+  away (30 KB before), without those the plan leaves out; an issue says how it is fixed once, not on every element.
+- **The guide says who sees what is written** (a space's own address shows the draft at once) and that a form has to
+  send what it takes somewhere that lasts.
+- **`plitzi_test` says when nothing ran, and why**: an empty run read as a pass.
+- **`patchElement` takes a class's variants away** with `null`.
 
 ## CLI
 
@@ -477,3 +494,31 @@
 - **Live edits come back after the server closes the connection**, whatever its reason; the canvas went on alone.
 - **A space that takes long to open says so and offers a reload**, where the window stayed blank; and a server's or a
   Wi-Fi's own error page no longer reads as "Your session has ended".
+- **Undo takes back a gesture whole, and what you select, open and undo is where you expect it**: a class made as you
+  style is part of the same step, a new element is scrolled to and selected, right-click selects what it opens the menu
+  of, and leaving the preview gives back what was selected.
+- **One question before something is lost, always the same**: what it is, what goes with it, and a button that says what
+  it does. What disappears is _deleted_ and what is only detached is _removed_, with one icon. Putting an environment
+  under maintenance asks first.
+- **A dialog starts on its first field, with what it holds ready to be written over**: a new page's name can be typed at
+  once. Tab stays inside, and closing it goes back to the button that opened it.
+- **What can be pressed can be reached with the keyboard, and shows it**: rows, folders, steps of a flow, menus, choices
+  and the tools of a page were only a mouse's.
+- **A picture is chosen from the space's assets** where an image, a video, its cover or an avatar asks for its address.
+- **The color picker follows the theme and starts with your space's colors**: choosing one keeps the variable, so the
+  color moves when it does. `transparent` opens on a color one can see.
+- **A flow reads as a sentence, _When this happens_ and _Do this_**: steps are added from one searchable menu, each says
+  what it is missing, and a new flow is on and takes its name from what starts it.
+- **Bindings say what they fill, from where, through what and only when**, each a row that opens to be changed.
+- **The Style tab says which value an element inherits and from which width**, and which width what you write is for.
+- **An element's settings speak plainly and in one size**: _Goes to_, _Opens in_, _Block the page behind while open_.
+- **A click in the rail opens a panel in place of the one on its side; Shift-click opens it beside.** Five could pile up
+  until none was usable.
+- **Elements are found by what people call them**: _section_, _row_ or _box_ is a Container, _accordion_ a Disclosure.
+- **The address over the canvas shows which page it is**: the host gives way first. The controls of the canvas are only
+  there while there is a canvas.
+- **Element outlines are one switch, in a grey seen on a dark page and on a light one.**
+- **The style manager opens beside the panel it is opened from**, and a selection has one color everywhere.
+- **Panels say what they are**: _Advanced style_ is _Custom CSS_, _State Manager_ is _State_, and the lock in Settings
+  is _Design lock_. Google Fonts says where else a font comes from when a server has no key for them.
+- **Words in a state's color read on light and on dark**, and nothing moves for whoever asked for less motion.

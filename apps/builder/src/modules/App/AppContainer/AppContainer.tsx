@@ -30,6 +30,7 @@ import CanvasControlsProvider from '../CanvasControlsProvider';
 import AppHeader from '../components/AppHeader';
 import SidebarPanelOpener from '../components/SidebarPanelOpener';
 import SidePanel from '../components/SidePanel';
+import { PANEL_MIN_WIDTH, RAIL_WIDTH } from '../components/SidePanel/helpers';
 import SidebarPanelProvider from '../SidebarPanelProvider';
 import ContainerDefault from './containers/ContainerDefault';
 import ContainerMap from './containers/ContainerMap';
@@ -120,7 +121,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   const [leftWidth, setLeftWidth] = useStorage('builder-state.popupSidePanel.width.left', LEFT_PANEL_WIDTH);
   // Its share of a narrow window at most (below 1280 px) — the right's the larger, its tools need it — the canvas
   // between the two panels keeping half the window to work in.
-  const leftRoom = useSidePanelRoom(280, 240, 0.22);
+  const leftRoom = useSidePanelRoom(PANEL_MIN_WIDTH + RAIL_WIDTH, 0.22);
   // What replaces the canvas: an entry of the sidebar that is a whole view. An id kept from an older builder names
   // nothing here, and the canvas is drawn.
   const activeView = popupsActiveLeft[0];

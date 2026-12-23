@@ -1,21 +1,17 @@
-import Flex from '@plitzi/plitzi-ui/Flex';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import clsx from 'clsx';
 import { useCallback, useMemo, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { attributesAsType, notFoundPageIn, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
-import RowAction from '@pmodules/App/components/RowAction';
+import { useConfirm } from '@plitzi/sdk-style/builder';
+import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 
 import { nameOf } from './sites';
 import { SOLE_PAGES } from './solePages';
 import { useSetSolePage } from './useSetSolePage';
 
 import type { Element } from '@plitzi/sdk-shared';
-import type { MouseEvent } from 'react';
 
 export type PageActionsProps = {
   id?: string;
@@ -28,7 +24,7 @@ export type PageActionsProps = {
   maintenance?: boolean;
   /** It is the space's unavailable page (`pageType: 'unavailable'`). */
   unavailable?: boolean;
-  onZoom?: (e: MouseEvent) => void;
+  onZoom: () => void;
 };
 
 const ItemActions = ({
@@ -49,221 +45,200 @@ const ItemActions = ({
     'schema.pages'
   ]);
   const { eventBridge } = use(EventBridgeContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
 
-  const handleClickSetHome = useCallback(
-    async (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (!(element as Element | undefined)) {
-        return;
-      }
+  const setHome = useCallback(async () => {
+    if (!(element as Element | undefined)) {
+      return;
+    }
 
-      if (defaultPage) {
-        addToast('This page is already the home page', {
-          appeareance: 'info',
-          autoDismiss: true,
-          placement: 'top-right'
-        });
+    if (defaultPage) {
+      addToast('This page is already the home page', {
+        appeareance: 'info',
+        autoDismiss: true,
+        placement: 'top-right'
+      });
 
-        return;
-      }
+      return;
+    }
 
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Set as home page</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-4 py-2">
-            <h4>Do you want to make this page the home page?</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Set as home page', id, 'primary'),
-        { size: 'sm' }
-      );
+    const response = await confirm({
+      title: `Make “${nameOf(element)}” the home page?`,
+      body: 'It will be shown at the address of the site itself.',
+      action: 'Set as home page',
+      tone: 'primary'
+    });
 
-      if (response) {
-        void eventBridge.emit('main', 'schemaHomePage', id);
-      }
-    },
-    [element, id, defaultPage, showDialog, addToast, eventBridge]
-  );
+    if (response) {
+      void eventBridge.emit('main', 'schemaHomePage', id);
+    }
+  }, [element, id, defaultPage, confirm, addToast, eventBridge]);
 
   /**
    * This page as its place's 404 — the space's, or its folder's: its type becomes `notFound`, and the page that was the
    * 404 there a page again, at an address of its own. One per place: two would leave the router to pick one
    * (`not-found-twice`).
    */
-  const handleClickSetNotFound = useCallback(
-    async (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      const page = element as Element | undefined;
-      if (!page || notFound) {
-        return;
-      }
+  const setNotFound = useCallback(async () => {
+    const page = element as Element | undefined;
+    if (!page || notFound) {
+      return;
+    }
 
-      const folder = pageFolderOf(page.attributes);
-      const place = folder ? 'in its folder' : 'in the space';
-      const previous = notFoundPageIn({ flat, pages }, folder, id);
-      const previousPage = previous === undefined ? undefined : flat[previous];
-      const previousAttributes =
-        previous === undefined ? undefined : attributesAsType({ flat, pages }, previous, 'page');
-      const previousSlug = typeof previousAttributes?.slug === 'string' ? previousAttributes.slug : undefined;
-      const name = nameOf(page);
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Use as 404 page</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="flex flex-col gap-2 px-4 py-2 text-sm">
+    const folder = pageFolderOf(page.attributes);
+    const place = folder ? 'in its folder' : 'in the space';
+    const previous = notFoundPageIn({ flat, pages }, folder, id);
+    const previousPage = previous === undefined ? undefined : flat[previous];
+    const previousAttributes = previous === undefined ? undefined : attributesAsType({ flat, pages }, previous, 'page');
+    const previousSlug = typeof previousAttributes?.slug === 'string' ? previousAttributes.slug : undefined;
+    const name = nameOf(page);
+    const response = await confirm({
+      title: `Use “${name}” as the 404 page?`,
+      body: (
+        <>
+          <p>
+            &ldquo;{name}&rdquo; will be shown at every address with no page of its own {place}, with status 404. It
+            will no longer have an address of its own.
+          </p>
+          {previousPage && (
             <p>
-              &ldquo;{name}&rdquo; will be shown at every address with no page of its own {place}, with status 404. It
-              will no longer have an address of its own.
+              &ldquo;{nameOf(previousPage)}&rdquo;, the current 404 page, will be at &ldquo;
+              {previousSlug}&rdquo;.
             </p>
-            {previousPage && (
-              <p>
-                &ldquo;{nameOf(previousPage)}&rdquo;, the current 404 page, will be at &ldquo;
-                {previousSlug}&rdquo;.
-              </p>
-            )}
-          </div>
-        </Modal.Body>,
-        confirmFooter('Use as 404 page', id, 'primary'),
-        { size: 'sm' }
-      );
+          )}
+        </>
+      ),
+      action: 'Use as 404 page',
+      tone: 'primary'
+    });
 
-      if (!response) {
-        return;
-      }
+    if (!response) {
+      return;
+    }
 
-      // The old one first: for a moment there is none rather than two.
-      if (previousPage && previousAttributes) {
-        void eventBridge.emit('main', 'schemaUpdateElement', { ...previousPage, attributes: previousAttributes });
-      }
+    // The old one first: for a moment there is none rather than two.
+    if (previousPage && previousAttributes) {
+      void eventBridge.emit('main', 'schemaUpdateElement', { ...previousPage, attributes: previousAttributes });
+    }
 
-      void eventBridge.emit('main', 'schemaUpdateElement', {
-        ...page,
-        attributes: attributesAsType({ flat, pages }, id, 'notFound')
-      });
-      addToast(
-        previousPage
-          ? `"${name}" is the 404 page ${place}; "${nameOf(previousPage)}" is at "${String(previousSlug)}" now`
-          : `"${name}" is the 404 page ${place}`,
-        { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
-      );
-    },
-    [element, notFound, flat, pages, id, showDialog, eventBridge, addToast]
-  );
+    void eventBridge.emit('main', 'schemaUpdateElement', {
+      ...page,
+      attributes: attributesAsType({ flat, pages }, id, 'notFound')
+    });
+    addToast(
+      previousPage
+        ? `"${name}" is the 404 page ${place}; "${nameOf(previousPage)}" is at "${String(previousSlug)}" now`
+        : `"${name}" is the 404 page ${place}`,
+      { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
+    );
+  }, [element, notFound, flat, pages, id, confirm, eventBridge, addToast]);
 
   const schema = useMemo(() => ({ flat, pages }), [flat, pages]);
   const setSolePage = useSetSolePage(id, element, schema);
 
-  const handleClickSetMaintenance = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (!maintenance) {
-        void setSolePage('maintenance');
-      }
-    },
-    [maintenance, setSolePage]
-  );
-
-  const handleClickSetUnavailable = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (!unavailable) {
-        void setSolePage('unavailable');
-      }
-    },
-    [unavailable, setSolePage]
-  );
-
   const ordinary = !defaultPage && !notFound && !maintenance && !unavailable && type === 'page';
 
-  const handleClickRemove = useCallback(
-    async (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (!(element as Element | undefined)) {
-        return;
-      }
+  const remove = useCallback(async () => {
+    if (!(element as Element | undefined)) {
+      return;
+    }
 
-      if (defaultPage) {
-        addToast("You can't delete the home page", {
-          appeareance: 'warning',
-          autoDismiss: true,
-          placement: 'top-right'
-        });
+    if (defaultPage) {
+      addToast("You can't delete the home page", {
+        appeareance: 'warning',
+        autoDismiss: true,
+        placement: 'top-right'
+      });
 
-        return;
-      }
+      return;
+    }
 
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>{`Remove ${type === 'page' ? 'page' : 'layout'}`}</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>{`Remove this ${type === 'page' ? 'page' : 'layout'}?`}</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', id),
-        { size: 'sm' }
-      );
+    const response = await confirm({
+      title: `Delete the ${type === 'page' ? 'page' : 'layout'} “${nameOf(element)}”?`,
+      body:
+        type === 'page'
+          ? 'Its content goes with it, and links to it will stop working.'
+          : 'The pages that use it will be shown without it.',
+      action: 'Delete'
+    });
 
-      if (!response) {
-        return;
-      }
+    if (!response) {
+      return;
+    }
 
-      if (type === 'page') {
-        void eventBridge.emit('main', 'schemaRemovePage', id);
-        navigate('/');
-      } else if (type === 'layoutContainer') {
-        void eventBridge.emit('builder', 'builderSetBaseContext', currentPageId);
-        void eventBridge.emit('main', 'schemaRemoveElement', id);
-      }
+    if (type === 'page') {
+      void eventBridge.emit('main', 'schemaRemovePage', id);
+      navigate('/');
+    } else if (type === 'layoutContainer') {
+      void eventBridge.emit('builder', 'builderSetBaseContext', currentPageId);
+      void eventBridge.emit('main', 'schemaRemoveElement', id);
+    }
+  }, [element, id, defaultPage, confirm, type, addToast, eventBridge, navigate, currentPageId]);
+
+  const sections = [
+    {
+      items: [
+        {
+          id: `page-look-${id}`,
+          label: zoom ? 'Hide its preview' : 'Show its preview',
+          icon: zoom ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye',
+          onSelect: onZoom
+        }
+      ]
     },
-    [element, id, defaultPage, showDialog, type, addToast, eventBridge, navigate, currentPageId]
-  );
+    // The home, the 404, maintenance and unavailable pages are four pages (`page-catch-all-default`,
+    // `maintenance-page-role`): none is offered to become another.
+    ...(ordinary
+      ? [
+          {
+            items: [
+              { id: `page-home-${id}`, label: 'Set as home page', icon: 'fa-solid fa-house', onSelect: setHome },
+              {
+                id: `page-missing-${id}`,
+                label: 'Use as 404 page',
+                icon: 'fa-solid fa-signs-post',
+                onSelect: setNotFound
+              },
+              {
+                id: `page-maintenance-${id}`,
+                label: 'Use as maintenance page',
+                icon: SOLE_PAGES.maintenance.icon,
+                onSelect: () => void setSolePage('maintenance')
+              },
+              {
+                id: `page-unavailable-${id}`,
+                label: 'Use as unavailable page',
+                icon: SOLE_PAGES.unavailable.icon,
+                onSelect: () => void setSolePage('unavailable')
+              }
+            ]
+          }
+        ]
+      : []),
+    {
+      items: [
+        {
+          id: `page-remove-${id}`,
+          label: type === 'page' ? 'Delete page' : 'Delete layout',
+          icon: 'fa-regular fa-trash-can',
+          danger: true,
+          onSelect: remove
+        }
+      ]
+    }
+  ];
 
   return (
-    <Flex
-      gap={2}
-      items="center"
-      // Under the pointer only — the page open included: its bin at rest was the loudest thing in the panel.
-      className={clsx({ 'hidden group-hover:flex': !zoom })}
-    >
-      {/* The home, the 404, maintenance and unavailable pages are four pages (`page-catch-all-default`,
-          `maintenance-page-role`): none is offered to become another. */}
-      {ordinary && <RowAction icon="fas fa-home" title="Set as home page" onClick={handleClickSetHome} />}
-      {ordinary && <RowAction icon="fa-solid fa-signs-post" title="Use as 404 page" onClick={handleClickSetNotFound} />}
-      {ordinary && (
-        <RowAction
-          icon={SOLE_PAGES.maintenance.icon}
-          title="Use as maintenance page"
-          onClick={handleClickSetMaintenance}
-        />
-      )}
-      {ordinary && (
-        <RowAction
-          icon={SOLE_PAGES.unavailable.icon}
-          title="Use as unavailable page"
-          onClick={handleClickSetUnavailable}
-        />
-      )}
-      <Flex gap={2} items="center">
-        {zoom && <RowAction icon="fa-solid fa-magnifying-glass-minus" title="Zoom out" onClick={onZoom} />}
-        {!zoom && <RowAction icon="fa-solid fa-magnifying-glass-plus" title="Zoom in" onClick={onZoom} />}
-        <RowAction
-          danger
-          icon="fas fa-trash-alt"
-          title={type === 'page' ? 'Remove page' : 'Remove layout'}
-          onClick={handleClickRemove}
-        />
-      </Flex>
-    </Flex>
+    <HeaderMenu
+      id={`page-actions-${id}`}
+      label={`More about ${nameOf(element)}`}
+      align="end"
+      trigger={<i className="fa-solid fa-ellipsis text-xs" />}
+      // Under the pointer, with the keyboard on it, or open: at rest a mark on every page was the loudest of the panel.
+      triggerClassName="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-6 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+      sections={sections}
+    />
   );
 };
 

@@ -7,7 +7,7 @@ import { flagRuleFields } from '@plitzi/sdk-elements/builder';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { withForcedFlag } from '@plitzi/sdk-shared/flags';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
@@ -32,7 +32,8 @@ const NONE: Record<string, boolean> = {};
  * environment serves now without shipping whatever else the draft holds.
  */
 const Flags = () => {
-  const { showDialog, showModal } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
   const { builderHandler } = use(BuilderContext);
   const { mutate } = useBuilderNetwork();
@@ -65,24 +66,17 @@ const Flags = () => {
 
   const handleRemove = useCallback(
     async (name: string) => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove feature flag</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <p>
-            Elements that depend on <b>{name}</b> will not be shown until you add it again.
-          </p>
-        </Modal.Body>,
-        confirmFooter('Remove', name),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete the flag “${name}”?`,
+        body: 'Elements that depend on it will not be shown until you add it again.',
+        action: 'Delete'
+      });
 
       if (confirmed) {
         builderHandler('schemaRemoveFlag', name);
       }
     },
-    [builderHandler, showDialog]
+    [builderHandler, confirm]
   );
 
   const handleForce = useCallback(

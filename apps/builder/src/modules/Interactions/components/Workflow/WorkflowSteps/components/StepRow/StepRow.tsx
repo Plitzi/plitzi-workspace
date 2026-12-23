@@ -38,7 +38,7 @@ const StepRow = ({ node, position, selected, issue, onSelect }: StepRowProps) =>
       type="button"
       aria-current={selected ? 'step' : undefined}
       className={clsx(
-        'focus-visible:outline-primary-500 flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2',
+        'flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors duration-150',
         selected
           ? 'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-400/10'
           : 'border-ui-line bg-ui-panel hover:border-ui-line-strong'

@@ -2,7 +2,7 @@ import type { ElementInteraction, InteractionCallback } from '@plitzi/sdk-shared
 
 type NodeShape = Pick<ElementInteraction, 'type' | 'action' | 'elementId'>;
 
-/** `danger`: the step will not run. `warning`: it runs but is misconfigured. */
+/** `danger`: the step is broken and will not run. `warning`: it is unfinished, or runs misconfigured. */
 export type WarningLevel = 'warning' | 'danger';
 
 export interface NodeWarning {
@@ -35,14 +35,14 @@ export const getNodeWarnings = (node: NodeShape, nodeDefinition: InteractionCall
 
   if (type === 'trigger') {
     if (!action) {
-      warnings.push({ level: 'danger', message: 'This trigger has no event selected, so the flow will never start.' });
+      warnings.push({ level: 'warning', message: 'Choose what starts this flow.' });
     }
 
     return warnings;
   }
 
   if (!action) {
-    warnings.push({ level: 'danger', message: 'No action selected for this step, so it will not run.' });
+    warnings.push({ level: 'warning', message: 'Choose what this step does.' });
 
     return warnings;
   }

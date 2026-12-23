@@ -32,7 +32,7 @@ const RestoreButton = ({ seq, elementId }: RestoreButtonProps) => {
   return (
     <button
       type="button"
-      className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg focus-visible:ring-primary-500 ml-auto shrink-0 cursor-pointer rounded px-1 text-[11px] focus:outline-none focus-visible:ring-1 disabled:cursor-wait disabled:opacity-50"
+      className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg ml-auto shrink-0 cursor-pointer rounded px-1 text-[11px] disabled:cursor-wait disabled:opacity-50"
       title="Restore it as it was before this change"
       aria-label={`Restore “${elementId}” as it was before this change`}
       disabled={busy}

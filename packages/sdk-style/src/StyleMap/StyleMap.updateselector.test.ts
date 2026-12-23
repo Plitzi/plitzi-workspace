@@ -144,6 +144,18 @@ describe('StyleMap', () => {
       expect(StyleMap.updateSelector(style, 'desktop', 'ghost', 'color', 'red', paramsBase)).toBe(false);
     });
 
+    it('begins at a width a selector has no rules at yet, and only for one the space has', () => {
+      expect(StyleMap.updateSelector(style, 'tablet', 'btn', 'color', 'red', paramsBase)).toBe(true);
+      expect(style.platform.tablet.btn).toMatchObject({
+        name: 'btn',
+        type: 'class',
+        attributes: { base: { default: { color: 'red' } } },
+        cache: '.btn{color:red;}'
+      });
+      expect(StyleMap.updateSelector(style, 'mobile', 'ghost', 'color', 'red', paramsBase)).toBe(false);
+      expect(StyleMap.updateSelector(style, 'watch' as DisplayMode, 'btn', 'color', 'red', paramsBase)).toBe(false);
+    });
+
     it('allows set a new object value when path is not defined, should auto-remove undefined atributes', () => {
       expect(
         StyleMap.addSelector(

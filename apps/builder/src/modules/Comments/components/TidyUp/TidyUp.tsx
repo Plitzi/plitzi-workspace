@@ -1,9 +1,8 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import CommentsContext from '../../CommentsContext';
 import { doneLooking, elementOf } from '../../helpers';
@@ -15,7 +14,7 @@ import { doneLooking, elementOf } from '../../helpers';
 const TidyUp = () => {
   const [[flat, components]] = useBuilderStore(['schema.flat', 'schema.components']);
   const { threads, setStatus } = use(CommentsContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   // A day is the grain this is read at: the threads that crossed the line since the panel opened wait for the next read.
   const [now] = useState(() => Date.now());
@@ -30,16 +29,12 @@ const TidyUp = () => {
       addressed.length > 0 ? `${String(addressed.length)} addressed over a week ago` : '',
       detached.length > 0 ? `${String(detached.length)} on elements no longer in the space` : ''
     ].filter(Boolean);
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Resolve the threads that look done?</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <p>{parts.join(', and ')}. You can find them in Resolved and reopen them.</p>
-      </Modal.Body>,
-      confirmFooter('Resolve them', true, 'primary'),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Resolve the threads that look done?',
+      body: `${parts.join(', and ')}. You can find them in Resolved and reopen them.`,
+      action: 'Resolve them',
+      tone: 'primary'
+    });
     if (!confirmed) {
       return;
     }
@@ -50,7 +45,7 @@ const TidyUp = () => {
     }
 
     setBusy(false);
-  }, [addressed, detached, setStatus, showDialog]);
+  }, [addressed, detached, setStatus, confirm]);
 
   const handleClick = useCallback(() => void handleResolve(), [handleResolve]);
 

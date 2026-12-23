@@ -150,8 +150,8 @@ const ConnectorEndpointEditor = ({
             onChange={handleChangePath}
           />
         </div>
-        <Button size="xs" intent="secondary" title="Remove this endpoint" onClick={handleRemove}>
-          <Button.Icon icon="fa-solid fa-trash" />
+        <Button size="xs" intent="secondary" title="Delete this endpoint" onClick={handleRemove}>
+          <Button.Icon icon="fa-regular fa-trash-can" />
         </Button>
       </div>
       <FieldHelp>

@@ -5,7 +5,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import RowAction from '@pmodules/App/components/RowAction';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
@@ -43,7 +43,8 @@ const uploadTypes = ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'mp3', 'mp4', 'webp', '
  */
 const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange }: ResourcesCdnBucketProps) => {
   const { addToast } = useToast();
-  const { showDialog, showModal } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const [removing, setRemoving] = useState(false);
   const { plugins, remove, add } = use(PluginsContext);
   const { mutate: mutateNetwork } = useBuilderNetwork();
@@ -154,16 +155,11 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
   }, [bucket, cdnIdentifier, mutate, mutateNetwork, onChange, provider, showModal]);
 
   const handleClickRemove = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Remove bucket</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <h4>Remove “{bucket.name}” from this CDN? Its files stay in the provider’s bucket.</h4>
-      </Modal.Body>,
-      confirmFooter('Remove', bucket.identifier),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: `Remove “${bucket.name}”?`,
+      body: 'It is taken off this CDN. Its files stay in the provider’s bucket.',
+      action: 'Remove'
+    });
     if (!confirmed) {
       return;
     }
@@ -174,7 +170,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
     if (removed.success) {
       onChange?.();
     }
-  }, [bucket, cdnIdentifier, mutateNetwork, onChange, showDialog]);
+  }, [bucket, cdnIdentifier, mutateNetwork, onChange, confirm]);
 
   return (
     <div className="border-ui-line flex flex-col gap-2 rounded-md border p-2">
@@ -190,7 +186,7 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
           {finalResources.length}
         </span>
         <RowAction icon="fa-solid fa-gear" title="Bucket settings" onClick={handleClickEdit} />
-        <RowAction danger icon="fa-solid fa-trash" title="Remove bucket" onClick={handleClickRemove} />
+        <RowAction danger icon="fa-regular fa-trash-can" title="Remove bucket" onClick={handleClickRemove} />
       </div>
       {!removing && (
         <ResourceManager

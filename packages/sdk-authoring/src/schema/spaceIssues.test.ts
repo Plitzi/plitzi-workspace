@@ -36,4 +36,25 @@ describe('spaceIssues', () => {
     expect(shorter?.elementIds).toContain('go');
     expect(shorter?.fix).toBeTruthy();
   });
+
+  // "Fix 1 automatically" answered that there was nothing left to fix, with the problem still there.
+  it('offers a fix only where fixing changes something', () => {
+    const documents = authorSpace({
+      name: 'Fixes',
+      permanentUrl: 'fixes',
+      pages: [{ id: 'home', name: 'Home', slug: '', body: [text({ id: 'title', content: 'Hi' })] }]
+    });
+    const offered = () => {
+      const { errors, warnings } = spaceIssues(documents);
+
+      return [...errors, ...warnings].filter(issue => issue.fixable).map(issue => issue.code);
+    };
+
+    expect(offered()).toEqual([]);
+
+    // A bare colour, as an import leaves it: kept as an object by the fix.
+    Object.assign(documents.style.variables, { color: { ink: '#111' } });
+
+    expect(offered()).toEqual(['color-variable-not-object']);
+  });
 });

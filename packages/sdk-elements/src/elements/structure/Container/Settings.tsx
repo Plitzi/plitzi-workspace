@@ -25,7 +25,7 @@ const Settings = ({ subType = 'div', label = '', decorative = false, onUpdate }:
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Select label="ContainerTag" value={subType} onChange={update.text('subType')} size="xs">
+      <Select label="Tag" value={subType} onChange={update.text('subType')} size="xs">
         <option value="div">Div</option>
         <option value="header">Header</option>
         <option value="footer">Footer</option>

@@ -1,8 +1,7 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ReadFailed from '@pmodules/App/components/ReadFailed';
 import { isSaveKey, SAVED_MEANWHILE, SavedElsewhere, saveState, useWorkingFiles } from '@pmodules/FileTree';
@@ -26,7 +25,7 @@ const EMPTY_FILES: Record<string, string> = {};
  */
 const Data = () => {
   const { draft, failed, isLoading, refresh, save } = useData();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { resolvedTheme } = useTheme();
   const saved = draft?.files ?? EMPTY_FILES;
   const { files, modified, clashes, setFiles, takeSaved, discard } = useWorkingFiles('data', draft?.files);
@@ -104,25 +103,16 @@ const Data = () => {
   // Back to what was last saved, every file — or to nothing, for data never saved.
   const handleDiscard = useCallback(async () => {
     const count = modified.length;
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Discard changes</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="px-3 py-2">
-          <h4>
-            {`The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the data will go back to the last save. Discard them?`}
-          </h4>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Discard', true),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Discard the changes?',
+      body: `The unsaved changes in ${String(count)} ${count === 1 ? 'file' : 'files'} will be lost, and the data will go back to the last save.`,
+      action: 'Discard'
+    });
     if (confirmed) {
       discard();
       showResult(undefined);
     }
-  }, [discard, modified.length, showDialog, showResult]);
+  }, [discard, modified.length, confirm, showResult]);
 
   return (
     <div className="flex min-h-0 grow basis-0 flex-col">

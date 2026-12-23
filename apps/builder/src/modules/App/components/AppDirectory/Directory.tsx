@@ -10,7 +10,7 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { getPageFullPath } from '@plitzi/sdk-shared/navigation';
 import { folderTenantOf } from '@plitzi/sdk-shared/tenants';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import RowAction from '@pmodules/App/components/RowAction';
@@ -84,7 +84,8 @@ const Directory = ({
   isCollapsed,
   onCollapse
 }: DirectoryProps) => {
-  const { showModal, showDialog } = useModal();
+  const { showModal } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
   const { eventBridge } = use(EventBridgeContext);
   const items = useMemo(
@@ -274,22 +275,13 @@ const Directory = ({
         return;
       }
 
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove folder</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Do you want to remove this folder?</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', id),
-        { size: 'sm' }
-      );
+      const response = await confirm({ title: `Delete the folder “${name}”?`, action: 'Delete' });
 
       if (response) {
         void eventBridge.emit('main', 'schemaRemovePageFolder', id);
       }
     },
-    [pageFolders, items.length, directories, showDialog, id, addToast, eventBridge]
+    [name, pageFolders, items.length, directories, confirm, id, addToast, eventBridge]
   );
 
   return (
@@ -348,9 +340,14 @@ const Directory = ({
           )}
           {!isRootFolder && (
             // Under the pointer only, as a page's are: six folders' red bins at rest were the loudest thing in the tree.
-            <Flex gap={2} items="center" className="hidden group-hover:flex">
+            <Flex gap={1} items="center" className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
               <RowAction icon="fa-solid fa-gear" title="Settings" onClick={handleClickSettings} />
-              <RowAction danger icon="fas fa-trash-alt" title="Remove folder" onClick={handleClickRemoveFolder} />
+              <RowAction
+                danger
+                icon="fa-regular fa-trash-can"
+                title="Delete folder"
+                onClick={handleClickRemoveFolder}
+              />
             </Flex>
           )}
         </ContainerCollapsable.Header>

@@ -176,7 +176,7 @@ const TemporalResource = ({
       )}
       {error && (
         <div
-          className="bg-ui-raised absolute bottom-1 left-1 flex items-center justify-center rounded-sm p-1 text-red-400"
+          className="bg-ui-raised absolute bottom-1 left-1 flex items-center justify-center rounded-sm p-1 text-red-600 dark:text-red-400"
           title={error}
         >
           <i className="fa-solid fa-triangle-exclamation" />

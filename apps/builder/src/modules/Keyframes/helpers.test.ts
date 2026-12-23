@@ -78,7 +78,7 @@ describe('the keyframes panel', () => {
       false,
       false
     ]);
-    expect(playedSummary(['.petal', '.leaf', 'Advanced style'])).toBe('2 classes · Advanced style');
+    expect(playedSummary(['.petal', '.leaf', 'Custom CSS'])).toBe('2 classes · Custom CSS');
     expect(playedSummary([])).toBe('unplayed');
   });
 });

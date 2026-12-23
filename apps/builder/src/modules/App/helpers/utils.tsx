@@ -122,10 +122,11 @@ const fullView = (
 
 // Values that change by environment, and the switches that do: both read by the same rules and bindings.
 const DATA_SECTIONS: [PanelSection, ...PanelSection[]] = [
-  { id: 'variables', label: 'Variables', content: <Variables /> },
+  { id: 'variables', label: 'Variables', icon: 'fa-solid fa-code', content: <Variables /> },
   {
     id: 'flags',
     label: 'Feature flags',
+    icon: 'fa-solid fa-flag',
     content: (
       <NotOnBranch what="The feature flags">
         <Flags />
@@ -138,15 +139,16 @@ const ASSET_SECTIONS: [PanelSection, ...PanelSection[]] = [
   {
     id: 'files',
     label: 'Files',
+    icon: 'fa-regular fa-folder',
     content: (
       <NotOnBranch what="The space's files">
         <Resources />
       </NotOnBranch>
     )
   },
-  { id: 'fonts', label: 'Fonts', content: <Fonts /> },
+  { id: 'fonts', label: 'Fonts', icon: 'fa-solid fa-font', content: <Fonts /> },
   // An animation's steps, global to the space: kept in its style, carried by a branch as the fonts are.
-  { id: 'keyframes', label: 'Animations', content: <Keyframes /> }
+  { id: 'keyframes', label: 'Animations', icon: 'fa-solid fa-film', content: <Keyframes /> }
 ];
 
 /**
@@ -245,7 +247,7 @@ export const getPopups = ({
     // settings are, rather than edited where the person would think it stays in the branch.
     panel('advanceStyle', 5, activeIds, {
       icon: 'fa-solid fa-code',
-      title: 'Advanced style',
+      title: 'Custom CSS',
       component: (
         <NotOnBranch what="The custom CSS">
           <StyleAdvanceEditor />
@@ -266,7 +268,7 @@ export const getPopups = ({
     panel('stateManager', 9, activeIds, {
       // The page seen as a case: its state, its visitor, its address — a scenario played, never saved.
       icon: 'fa-solid fa-masks-theater',
-      title: 'State Manager',
+      title: 'State',
       component: <StateManager />,
       size: 'custom'
     }),

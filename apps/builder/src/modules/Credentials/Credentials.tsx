@@ -1,8 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, useState } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -27,7 +26,7 @@ const DESCRIPTION =
 const Credentials = () => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
   const { data = [], isLoading, mutate } = useGraphQL('SpaceCredentials', data => data?.SpaceCredentials.edges);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const [creating, setCreating] = useState(false);
   /** The credential whose values are being replaced. Only its name, identifier and provider are known here. */
   const [editing, setEditing] = useState<TSpaceCredential | undefined>(undefined);
@@ -85,18 +84,11 @@ const Credentials = () => {
 
   const handleRemove = useCallback(
     async (identifier: string) => {
-      const confirmed = await showDialog(
-        <Modal.Header>
-          <h4>Remove credential</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="px-3 py-2">
-            <h4>Anything that signs in with this credential will stop working. Remove it?</h4>
-          </div>
-        </Modal.Body>,
-        confirmFooter('Remove', true),
-        { size: 'sm' }
-      );
+      const confirmed = await confirm({
+        title: `Delete the credential “${identifier}”?`,
+        body: 'Anything that signs in with it will stop working.',
+        action: 'Delete'
+      });
       if (!confirmed) {
         return;
       }
@@ -106,7 +98,7 @@ const Credentials = () => {
         await mutate();
       }
     },
-    [mutate, mutateNetwork, showDialog]
+    [mutate, mutateNetwork, confirm]
   );
 
   const createButton = (

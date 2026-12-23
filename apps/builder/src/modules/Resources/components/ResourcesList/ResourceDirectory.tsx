@@ -180,7 +180,7 @@ const ResourceDirectory = ({
         iconExpanded={<Icon size="sm" icon="fa-solid fa-angle-down" />}
       >
         {!isDefault && canRemove && (
-          <RowAction danger icon="fas fa-trash-alt" title="Remove" onClick={handleClickRemoveDirectory} />
+          <RowAction danger icon="fa-regular fa-trash-can" title="Delete" onClick={handleClickRemoveDirectory} />
         )}
         <span className="text-ui-fg-subtle text-[11px] tabular-nums">{items.length}</span>
       </ContainerCollapsable.Header>

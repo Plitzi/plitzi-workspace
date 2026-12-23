@@ -1,12 +1,11 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import { SchemaVariables, StyleVariables } from '@plitzi/sdk-variables/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
@@ -44,7 +43,7 @@ const WITHOUT_TENANTS = VARIABLES_TABS.filter(each => each.value !== 'tenant');
 const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.some(each => each.value === value);
 
 const Variables = () => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   // The tab last open, open again — as every panel's sections are.
   const [storedTab, setTab] = useStorage<string>('builder-state.variables.tab', '');
   const [adding, setAdding] = useState(false);
@@ -132,22 +131,17 @@ const Variables = () => {
 
   const handleRemoveSchemaVariable = useCallback(
     async (name: string) => {
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove space variable</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Remove this variable?</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', name),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Delete the variable “${name}”?`,
+        body: 'What reads it will show nothing in its place.',
+        action: 'Delete'
+      });
 
       if (response) {
         builderHandler('schemaRemoveVariable', name);
       }
     },
-    [builderHandler, showDialog]
+    [builderHandler, confirm]
   );
 
   // Style Variables
@@ -177,22 +171,17 @@ const Variables = () => {
 
   const handleRemoveStyleVariable = useCallback(
     async (category: StyleVariableCategory, name: string) => {
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove style variable</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Remove this variable?</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', name),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Delete the variable “${name}”?`,
+        body: 'What uses it will lose that value.',
+        action: 'Delete'
+      });
 
       if (response) {
         builderHandler('styleRemoveVariable', category, name);
       }
     },
-    [builderHandler, showDialog]
+    [builderHandler, confirm]
   );
 
   // Until one is chosen, the one with something in it: a site from a template has its colours, and no variable of its own.

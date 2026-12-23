@@ -17,12 +17,18 @@ export const navigationCallbacks: Record<string, BuiltinGlobalCallback> = {
         type: 'select',
         description: 'Target kind: a space page, an internal space path, or an external URL.',
         options: ['page', 'internal', 'external'],
-        optionLabels: { page: 'Space page', internal: 'Inside space', external: 'Outside space' }
+        optionLabels: {
+          page: 'A page of this space',
+          internal: 'An address of this space',
+          external: 'Another site'
+        },
+        label: 'Goes to'
       },
       url: {
         type: 'text',
         description: 'Destination — a page id when urlType is "page", otherwise a URL/path.',
         when: params => Boolean(params.urlType),
+        label: 'Page or address',
         builderType: params => (params.urlType === 'page' ? 'select' : 'text')
       },
       replace: {

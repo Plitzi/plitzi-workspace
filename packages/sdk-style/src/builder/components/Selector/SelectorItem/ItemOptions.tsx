@@ -1,12 +1,11 @@
 import ContainerFloating from '@plitzi/plitzi-ui/ContainerFloating';
 import Icon from '@plitzi/plitzi-ui/Icon';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback } from 'react';
 
 import { makeId } from '@plitzi/sdk-shared/helpers';
 
 import { ITEM_CLASS } from './helpers';
-import confirmFooter from '../../confirmFooter';
+import useConfirm from '../../useConfirm';
 
 import type { SelectorValue } from '../Selector';
 import type { TagType } from '@plitzi/sdk-shared';
@@ -18,7 +17,7 @@ export type ItemOptionsProps = {
 };
 
 const ItemOptions = ({ selector = '', type = 'class', onAction }: ItemOptionsProps) => {
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
 
   const handleClickDuplicate = useCallback(
     () => onAction?.('duplicate', { name: `${selector}-${makeId(4)}`, type }),
@@ -28,22 +27,16 @@ const ItemOptions = ({ selector = '', type = 'class', onAction }: ItemOptionsPro
   const handleClickRemove = useCallback(() => onAction?.('remove'), [onAction]);
 
   const handleClickDelete = useCallback(async () => {
-    const response = await showDialog(
-      <Modal.Header>Delete .{selector}</Modal.Header>,
-      <Modal.Body>
-        <p className="m-0 text-sm">
-          The class will be deleted from the space, and every element that uses it will lose its styles. To remove it
-          only from this element, use “Remove from this element”.
-        </p>
-      </Modal.Body>,
-      confirmFooter('Delete', selector),
-      { size: 'sm' }
-    );
+    const response = await confirm({
+      title: `Delete .${selector}?`,
+      body: 'The class will be deleted from the space, and every element that uses it will lose its styles. To take it off this element alone, use “Remove from this element”.',
+      action: 'Delete'
+    });
 
     if (response) {
       onAction?.('delete');
     }
-  }, [onAction, selector, showDialog]);
+  }, [onAction, selector, confirm]);
 
   return (
     <ContainerFloating>

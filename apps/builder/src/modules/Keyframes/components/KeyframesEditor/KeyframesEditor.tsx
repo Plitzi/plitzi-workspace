@@ -10,7 +10,7 @@ import type { KeyframeRules, KeyframesFrames } from '@plitzi/sdk-shared/style';
 export type KeyframesEditorProps = {
   name: string;
   frames: KeyframesFrames;
-  /** What plays it: its classes (`.petal`) and the space's CSS (`Advanced style`). */
+  /** What plays it: its classes (`.petal`) and the space's CSS (`Custom CSS`). */
   playedBy: readonly string[];
   /** The space's other keyframes' names: one it may not be renamed to. */
   taken: readonly string[];

@@ -7,6 +7,7 @@ import { elementIdConflict } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { selectorsAtWidth } from '@plitzi/sdk-style';
 import { StyleInspector } from '@plitzi/sdk-style/builder';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import DataSourceBinding from '@pmodules/DataSource/DataSourceBinding';
@@ -24,7 +25,7 @@ import NothingSelected from './NothingSelected';
 import useElementEdits from '../../hooks/useElementEdits';
 import { ELEMENT_TOOLS_TAB_KEY } from '../../panel';
 
-import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
+import type { ComponentDefinition, Element, ElementInteraction } from '@plitzi/sdk-shared';
 import type { ViewTab } from '@pmodules/App/components/ViewTabs';
 
 /** What an element's tools are, in the order the panel lists them. */
@@ -36,6 +37,8 @@ const ELEMENT_TOOLS: ViewTab<string>[] = [
   { id: 'interactions', label: 'Interactions', icon: 'fa-solid fa-bolt' }
 ];
 
+const isSubmitTrigger = ({ type, action }: ElementInteraction): boolean => type === 'trigger' && action === 'onSubmit';
+
 export type BuilderElementToolsProps = {
   initialTab?: string;
 };
@@ -46,10 +49,8 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   const { may, holding } = useSpaceAccess();
   const [[selector, elementSelected], setSelector] = useBuilderStore(['selector', 'elementSelected']);
   const [displayMode] = useBuilderStore('displayMode');
-  const [[selectors = undefined, element = undefined]] = useBuilderStore([
-    `style.platform.${displayMode}`,
-    `schema.flat.${elementSelected}`
-  ]);
+  const [[platform, element = undefined]] = useBuilderStore(['style.platform', `schema.flat.${elementSelected}`]);
+  const selectors = useMemo(() => selectorsAtWidth(platform, displayMode), [platform, displayMode]);
   const { componentDefinitions } = use(ComponentContext);
   const getSchemaFlat = useBuilderStoreGetter('schema.flat');
   const [declaredFlags] = useBuilderStore('schema.flags');
@@ -97,9 +98,14 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   const handleChangeInteractions = useCallback(
     (interactions: Element['definition']['interactions']) => {
       edit('interactions', interactions, true);
+      // A form left to the browser is sent by it and its flow never starts: choosing `On form submit` hands it over.
+      if (element?.definition.type === 'form' && Object.values(interactions ?? {}).some(isSubmitTrigger)) {
+        edit('managedByInteractions', true);
+      }
+
       save();
     },
-    [edit, save]
+    [edit, element?.definition.type, save]
   );
 
   if (!element || !definition) {

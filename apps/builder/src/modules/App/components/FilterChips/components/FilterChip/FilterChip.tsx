@@ -28,7 +28,7 @@ const FilterChip = <T extends string>({
       type="button"
       aria-pressed={active}
       className={clsx(
-        'focus-visible:outline-primary-500 inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs transition-colors duration-150 focus-visible:outline-2',
+        'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs transition-colors duration-150',
         // The builder's one mark of what is chosen: the menu's, the element picker's.
         active &&
           'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-400/15 dark:text-primary-200 font-medium',

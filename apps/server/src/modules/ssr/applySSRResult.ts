@@ -92,6 +92,16 @@ export const withRefusal = (result: SSRRenderResult, refused: 'unauthenticated' 
 };
 
 /**
+ * A page looked at by name (`req.ctx.draftLook`) was found, whatever its address says: the space's 404 page answers its
+ * visitors 404, and whoever takes a picture of it would read that as a page that failed.
+ */
+export const withLook = (result: SSRRenderResult, look: boolean): void => {
+  if (look && result.redirect === undefined && result.status === 404) {
+    result.status = 200;
+  }
+};
+
+/**
  * The space's maintenance page asked as a copy to keep while the space is open (`req.ctx.maintenanceCopy`) answers
  * 200, which a CDN keeps — the navigation drew it with a 503, as a page under maintenance — and is served with a 503 by
  * whoever stands it in for a server that cannot be reached.

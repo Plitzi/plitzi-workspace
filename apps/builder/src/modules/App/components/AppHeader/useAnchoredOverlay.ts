@@ -18,7 +18,16 @@ const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  // What closes it by its own hand — Escape, a choice — gives the focus back to its button, before what the choice opens
+  // takes it: closed on nothing, a keyboard started again from the top of the window. A press elsewhere keeps its own.
+  const close = useCallback(() => {
+    const { activeElement } = document;
+    if (activeElement === document.body || panelRef.current?.contains(activeElement)) {
+      buttonRef.current?.focus();
+    }
+
+    setOpen(false);
+  }, []);
   // Where the button was as it opened: what the panel is placed against, below it or — short of room — above it.
   const anchor = useRef<DOMRect | undefined>(undefined);
 

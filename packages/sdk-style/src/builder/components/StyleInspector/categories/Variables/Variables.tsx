@@ -1,11 +1,10 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { StyleVariables } from '@plitzi/sdk-variables/builder';
 
-import confirmFooter from '../../../confirmFooter';
+import useConfirm from '../../../useConfirm';
 import { VARIABLES_KEYS } from '../../categoryKeys';
 import CategoryContainer from '../../components/CategoryContainer';
 import { WHOLE_ROW } from '../../components/CategoryRows';
@@ -22,7 +21,7 @@ export type VariablesProps = {
 const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
   const { displayMode, selector } = use(StyleInspectorContext);
   const { builderHandler } = use(BuilderContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
 
   const handleCollapse = useCallback((isCollapsed: boolean) => onCollapse?.('variables', isCollapsed), [onCollapse]);
@@ -72,22 +71,17 @@ const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
         return;
       }
 
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>Remove style variable</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <h4>Remove this variable?</h4>
-        </Modal.Body>,
-        confirmFooter('Remove', name),
-        { size: 'sm' }
-      );
+      const response = await confirm({
+        title: `Remove the variable “${name}”?`,
+        body: 'What uses it inside this class will lose that value.',
+        action: 'Remove'
+      });
 
       if (response) {
         builderHandler('styleRemoveSelectorVariable', displayMode, selector.name, category, name);
       }
     },
-    [builderHandler, displayMode, selector, showDialog]
+    [builderHandler, displayMode, selector, confirm]
   );
 
   if (!selector) {

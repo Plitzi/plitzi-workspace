@@ -36,7 +36,7 @@ describe('SchemaVariableForm', () => {
     const onSubmit = vi.fn();
     render(<SchemaVariableForm name={name} type="text" value="x" onSubmit={onSubmit} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name, value: 'x' })));
   });

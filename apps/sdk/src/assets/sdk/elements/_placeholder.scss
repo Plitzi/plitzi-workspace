@@ -2,13 +2,24 @@
  * What an empty element is given on the builder's canvas, with the component borders shown: enough room to see it, pick
  * it and drop into it — an empty box measures nothing, and a box that measures nothing cannot be found.
  *
- * Small on purpose. It is a MINIMUM, so it also applies to an empty element that has a size of its own — a dot, a
- * planet, a divider drawn by its background — and grows any smaller than this while editing. 24px is still a target a
- * pointer finds and a dashed border shows, and it leaves that kind of shape near its true size.
+ * `empty` puts that room INSIDE the box, as something it holds: one with a size of its own — a dot, a divider drawn by
+ * its background — keeps it, for what the canvas draws is what is published. A minimum on the box itself drew an 8px dot
+ * three times its size. `surface` is that minimum, for an element that always needs one to be picked, or whose tag holds
+ * nothing.
  */
 $empty-size: 24px;
 
 @mixin empty {
+  &::before {
+    content: '';
+    display: block;
+    min-width: $empty-size;
+    min-height: $empty-size;
+    pointer-events: none;
+  }
+}
+
+@mixin surface {
   min-height: $empty-size;
   min-width: $empty-size;
 }

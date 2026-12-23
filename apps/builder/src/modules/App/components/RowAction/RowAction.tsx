@@ -16,7 +16,7 @@ const RowAction = ({ icon, title, danger = false, ...rest }: RowActionProps) => 
     title={title}
     aria-label={title}
     className={clsx(
-      'text-ui-fg-muted hover:bg-ui-hover focus-visible:ring-primary-500/60 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-xs transition-colors outline-none focus-visible:ring-2',
+      'text-ui-fg-muted hover:bg-ui-hover flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-xs transition-colors',
       danger ? 'hover:text-red-600 dark:hover:text-red-400' : 'hover:text-ui-fg'
     )}
     {...rest}

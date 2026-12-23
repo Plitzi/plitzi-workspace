@@ -1,6 +1,4 @@
-@use '@plitzi/plitzi-ui/Toast/Assets/index.scss' as Toast;
-
-// As the page orders them (plitzi-sdk.scss): a plugin's stylesheet below the space's.
+// The page's own order, to the letter (plitzi-sdk.scss): whichever sheet the canvas reads first places every layer.
 @layer theme, base, plitzi-builder-base, plitzi-sdk-base, components, utilities, plitzi-builder-runtime, plitzi-sdk-plugin, plitzi-sdk-runtime;
 
 @layer plitzi-builder-base {
@@ -32,8 +30,6 @@
 }
 
 @layer plitzi-builder-runtime {
-  @include Toast.styles;
-
   $overlayZIndex: 750;
 
   // The builder's own marks on a page it does not own: one violet, the website's, readable over a light space and a
@@ -60,18 +56,11 @@
     color: initial;
 
     &.builder--display-component-border {
-      &.display-component-border--black {
-        .plitzi-component {
-          outline: $hair dashed rgba(12, 12, 20, 0.2);
-          outline-offset: calc(-1 * #{$hair});
-        }
-      }
-
-      &.display-component-border--white {
-        .plitzi-component {
-          outline: $hair dashed rgba(255, 255, 255, 0.3);
-          outline-offset: calc(-1 * #{$hair});
-        }
+      // One grey seen on a dark page and on a light one: a dark line and a light one to choose between left whoever did
+      // not know the choice existed with no outlines at all.
+      .plitzi-component {
+        outline: $hair dashed rgba(128, 128, 142, 0.5);
+        outline-offset: calc(-1 * #{$hair});
       }
 
       .plitzi-component__layout-container:not(.plitzi-component) {

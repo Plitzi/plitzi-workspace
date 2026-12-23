@@ -1,5 +1,3 @@
-import BorderBlack from '@plitzi/plitzi-ui/icons/BorderBlack';
-import BorderWhite from '@plitzi/plitzi-ui/icons/BorderWhite';
 import clsx from 'clsx';
 import { use, useCallback } from 'react';
 
@@ -8,18 +6,8 @@ import AppContext from '@pmodules/App/AppContext';
 import HeaderMenu from './HeaderMenu';
 import ToolGroup, { ToolButton } from '../ToolGroup';
 
-const DISPLAY_BORDER = ['black', 'white', 'none'] as const;
-
-// Says what the next click does, not only what is on: the three states cycle and the icon alone does not tell.
-const BORDER_TITLES: Record<(typeof DISPLAY_BORDER)[number], string> = {
-  black: 'Element outlines: dark. Click for light ones',
-  white: 'Element outlines: light. Click to hide them',
-  none: 'Element outlines: hidden. Click to show them'
-};
-
 /**
- * Canvas view, in one group as history and the devices are: the elements' outlines (dark, light, none),
- * the layout grid, and the motion — the elements' declared one and the space's own animations — still while editing,
+ * Canvas view, in one group as history and the devices are: the elements' outlines, the layout grid, and the motion — the elements' declared one and the space's own animations — still while editing,
  * played from the start on asking.
  */
 const ViewButtons = () => {
@@ -33,10 +21,7 @@ const ViewButtons = () => {
     replayMotion
   } = use(AppContext);
 
-  const handleBorder = useCallback(() => {
-    const next = DISPLAY_BORDER[DISPLAY_BORDER.indexOf(displayBorderComponents) + 1] ?? 'black';
-    setDisplayBorderComponents(next);
-  }, [displayBorderComponents, setDisplayBorderComponents]);
+  const handleBorder = useCallback(() => setDisplayBorderComponents(shown => !shown), [setDisplayBorderComponents]);
   const handleGrid = useCallback(() => setDisplayGrid(shown => !shown), [setDisplayGrid]);
   const handleMotion = useCallback(() => {
     if (motionPlaying) {
@@ -64,22 +49,14 @@ const ViewButtons = () => {
         }
         sections={[
           {
-            label: 'Element outlines',
-            items: (
-              [
-                ['black', 'Dark'],
-                ['white', 'Light'],
-                ['none', 'Hidden']
-              ] as const
-            ).map(([border, label]) => ({
-              id: `header-view-border-${border}`,
-              label,
-              checked: displayBorderComponents === border,
-              onSelect: () => setDisplayBorderComponents(border)
-            }))
-          },
-          {
             items: [
+              {
+                id: 'header-view-outlines',
+                label: 'Element outlines',
+                icon: 'fas fa-border-none',
+                checked: displayBorderComponents,
+                onSelect: handleBorder
+              },
               {
                 id: 'header-view-grid',
                 label: 'Layout grid',
@@ -99,11 +76,16 @@ const ViewButtons = () => {
         ]}
       />
       <ToolGroup label="Canvas view" className="hidden min-[1920px]:flex">
-        <ToolButton title={BORDER_TITLES[displayBorderComponents]} onClick={handleBorder}>
-          {displayBorderComponents === 'none' && <i className="fas fa-border-none" />}
-          {displayBorderComponents === 'white' && <BorderWhite className="size-4" />}
-          {displayBorderComponents === 'black' && <BorderBlack className="size-4" />}
-        </ToolButton>
+        <ToolButton
+          icon="fas fa-border-none"
+          title={
+            displayBorderComponents
+              ? 'Element outlines: shown. Click to hide them'
+              : 'Element outlines: hidden. Click to show them'
+          }
+          active={displayBorderComponents}
+          onClick={handleBorder}
+        />
         <ToolButton
           icon="fas fa-table-columns"
           title={displayGrid ? 'Layout grid: shown. Click to hide it' : 'Layout grid: hidden. Click to show it'}

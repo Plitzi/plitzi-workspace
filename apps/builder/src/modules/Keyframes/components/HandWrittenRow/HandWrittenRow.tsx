@@ -7,7 +7,7 @@ export type HandWrittenRowProps = {
   name: string;
   /** Whether its frames read as frames the editor keeps — one that does not is edited as CSS. */
   editable: boolean;
-  /** What plays it: its classes (`.petal`) and the space's CSS (`Advanced style`). */
+  /** What plays it: its classes (`.petal`) and the space's CSS (`Custom CSS`). */
   playedBy: readonly string[];
   onTakeIn: (name: string) => void;
 };

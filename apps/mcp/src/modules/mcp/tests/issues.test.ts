@@ -39,4 +39,17 @@ describe('plitzi://issues', () => {
     const unused = issuesOf(space).suggestions.find(suggestion => suggestion.code === 'unused-class');
     expect(unused?.fix).toBeTruthy();
   });
+
+  // The way out is the same words for each issue of a code: thirty of one said it thirty times.
+  it('says what a code means with its first issue alone', () => {
+    const space = buildSpace();
+    space.schema.flat.c1.definition.bindings = {
+      attributes: ['content', 'title'].map(to => ({ id: to, to, source: 'list_home.item.x' }))
+    };
+
+    expect(issuesOf(space).errors.map(issue => [issue.code, 'fix' in issue])).toEqual([
+      ['MISMATCHED_BINDING_SOURCE', true],
+      ['MISMATCHED_BINDING_SOURCE', false]
+    ]);
+  });
 });

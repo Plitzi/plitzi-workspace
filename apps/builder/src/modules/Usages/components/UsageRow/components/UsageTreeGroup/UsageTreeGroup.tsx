@@ -61,7 +61,7 @@ const UsageTreeGroup = ({ group, defaultOpen = true }: UsageTreeGroupProps) => {
       {open && shown.length < elements.length && (
         <button
           type="button"
-          className="cursor-pointer self-start px-1.5 py-0.5 text-[11px] text-indigo-700 hover:underline dark:text-indigo-300"
+          className="text-primary-text cursor-pointer self-start px-1.5 py-0.5 text-[11px] hover:underline"
           onClick={handleExpand}
         >
           Show all {elements.length}

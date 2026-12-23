@@ -28,6 +28,13 @@ describe('failureOf', () => {
     expect(failureOf(named('PrismaClientValidationError')).status).toBe(400);
   });
 
+  // A client generated before a column was: every read of the plan answered 400, "a value this does not take".
+  it('answers a query of ours the client cannot read as a defect, with its reference', () => {
+    const message = 'Invalid `prisma.subscription.findMany()` invocation: Unknown argument `pastDueTold`.';
+
+    expect(failureOf(Object.assign(named('PrismaClientValidationError'), { message }))).toMatchObject({ status: 500 });
+  });
+
   it('answers a refusal in its own words, code and status', () => {
     const refused = Object.assign(new Error('The space is busy'), {
       extensions: { code: 'DOCUMENT_BUSY', http: { status: 409 } }

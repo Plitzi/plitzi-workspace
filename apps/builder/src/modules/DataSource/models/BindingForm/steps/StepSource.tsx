@@ -1,8 +1,7 @@
 import ErrorMessage from '@plitzi/plitzi-ui/ErrorMessage';
 import Form from '@plitzi/plitzi-ui/Form';
-import Heading from '@plitzi/plitzi-ui/Heading';
 import { get } from '@plitzi/plitzi-ui/helpers';
-import { useMemo } from 'react';
+import clsx from 'clsx';
 
 import type { SourceMeta } from '@plitzi/sdk-shared';
 
@@ -11,34 +10,34 @@ export type StepSourceProps = {
 };
 
 const StepSource = ({ sources }: StepSourceProps) => {
-  const sourcesWithNone = useMemo<Record<string, SourceMeta>>(
-    () => ({ '': { id: undefined, source: undefined, name: 'None', fields: () => [] }, ...sources }),
-    [sources]
-  );
-
   return (
     <Form.Custom
       name="source"
       render={({ field: { ref, value, onChange }, fieldState: { error: fieldError } }) => (
         <div className="flex flex-col gap-2" ref={ref}>
-          <Heading as="h5">Sources</Heading>
+          <span className="text-ui-fg text-[13px] font-semibold">Sources</span>
           <div className="flex flex-col">
-            {Object.keys(sourcesWithNone).map((srcKey, i) => {
-              const name = get(sourcesWithNone[srcKey], 'name', '');
+            {Object.keys(sources).map((srcKey, i) => {
+              const name = get(sources[srcKey], 'name', '');
 
               return (
-                <div
+                <button
                   key={i}
-                  className="group flex w-full cursor-pointer items-center overflow-hidden rounded-sm border px-2 py-1 select-none not-first:mt-2 hover:bg-blue-400"
+                  type="button"
+                  aria-pressed={value === srcKey}
+                  className={clsx(
+                    'flex w-full items-center gap-1 overflow-hidden rounded-md border px-2 py-1 text-left not-first:mt-2',
+                    value === srcKey
+                      ? 'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-400/15'
+                      : 'border-ui-line hover:bg-ui-hover'
+                  )}
                   title={name}
                   onClick={() => onChange(srcKey)}
                 >
-                  <i className="fas fa-database text-blue-400 group-hover:text-white" />
-                  <div className="w-full truncate px-1 text-xs group-hover:text-white">{name}</div>
-                  {value === srcKey && (
-                    <i className="fa-solid fa-check text-blue-400 group-hover:text-white" title="Selected" />
-                  )}
-                </div>
+                  <i className="fa-solid fa-database text-ui-fg-subtle text-xs" />
+                  <span className="text-ui-fg min-w-0 grow truncate px-1 text-xs">{name}</span>
+                  {value === srcKey && <i className="fa-solid fa-check text-primary-text text-xs" />}
+                </button>
               );
             })}
           </div>

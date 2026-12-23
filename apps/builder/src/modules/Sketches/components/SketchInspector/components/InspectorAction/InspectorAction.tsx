@@ -21,14 +21,11 @@ const InspectorAction = ({ icon, label, danger = false, pressed, onAct }: Inspec
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={clsx(
-        'focus-visible:ring-primary-500 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-xs outline-none focus-visible:ring-2',
-        {
-          'text-red-600 hover:bg-red-500/10 dark:text-red-400': danger,
-          'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !danger && !pressed,
-          'bg-ui-active text-ui-fg': !danger && pressed
-        }
-      )}
+      className={clsx('flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-xs', {
+        'text-red-600 hover:bg-red-500/10 dark:text-red-400': danger,
+        'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !danger && !pressed,
+        'bg-ui-active text-ui-fg': !danger && pressed
+      })}
       onClick={handleClick}
     >
       <i className={icon} aria-hidden />

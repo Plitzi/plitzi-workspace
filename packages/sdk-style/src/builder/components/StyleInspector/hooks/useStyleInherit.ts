@@ -5,7 +5,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import calculateInheriting from '../../../../helpers/calculateInheriting';
 
-import type { Element, StylePseudo, StyleState } from '@plitzi/sdk-shared';
+import type { DisplayMode, Element, StylePseudo, StyleState } from '@plitzi/sdk-shared';
 
 export type UseStyleInheritProps = {
   element?: Element;
@@ -18,6 +18,8 @@ export type UseStyleInheritProps = {
   styleAncestor?: string;
   stylePseudo?: StylePseudo;
   styleCondition?: string;
+  /** The width being edited. */
+  displayMode?: DisplayMode;
 };
 
 const useStyleInherit = ({
@@ -30,7 +32,8 @@ const useStyleInherit = ({
   styleVariant,
   styleAncestor,
   stylePseudo,
-  styleCondition
+  styleCondition,
+  displayMode
 }: UseStyleInheritProps) => {
   const [[flat, platform]] = useBuilderStore(['schema.flat', 'style.platform']);
   const { componentDefinitions } = use(ComponentContext);
@@ -50,6 +53,7 @@ const useStyleInherit = ({
       styleAncestor,
       stylePseudo,
       styleCondition,
+      displayMode,
       includeSelf: selectors.length > 1,
       skipSelectors: selectorsToSkip,
       addSelectors: selectorsToInclude
@@ -67,7 +71,8 @@ const useStyleInherit = ({
     styleVariant,
     styleAncestor,
     stylePseudo,
-    styleCondition
+    styleCondition,
+    displayMode
   ]);
 
   return inheritData;

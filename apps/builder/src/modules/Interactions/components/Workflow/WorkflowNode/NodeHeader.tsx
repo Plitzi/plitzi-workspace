@@ -8,7 +8,7 @@ import { useCallback, useMemo, use } from 'react';
 
 import { nodeOptionGroups, nodeOptionValue, selectedNodeOption } from '../helpers/nodeOptions';
 import { WARNING_ICON, getNodeWarnings, worstLevel } from '../helpers/nodeWarnings';
-import { stepTitle } from '../helpers/stepTitle';
+import { stepTitle, titleAfterChoosing } from '../helpers/stepTitle';
 import WorkflowContext from '../WorkflowContext';
 
 import type { NodeOption } from '../helpers/nodeOptions';
@@ -32,6 +32,7 @@ export type NodeHeaderProps = {
   canUp?: boolean;
   canDown?: boolean;
   onChange?: (node: Partial<ElementInteraction>) => void;
+  /** Opens the step in place, or closes it; none where it is always open. */
   onClickOpen?: () => void;
   onClickRemove?: () => void;
 };
@@ -41,7 +42,7 @@ const NodeHeader = ({
   id = '',
   title = 'Title',
   type = 'callback',
-  action = '',
+  action: currentAction = '',
   elementId = '',
   canDelete = false,
   isOpened = false,
@@ -56,8 +57,8 @@ const NodeHeader = ({
 }: NodeHeaderProps) => {
   const { moveNode } = use(WorkflowContext);
   const warnings = useMemo(
-    () => getNodeWarnings({ type, action, elementId }, nodeDefinition),
-    [type, action, elementId, nodeDefinition]
+    () => getNodeWarnings({ type, action: currentAction, elementId }, nodeDefinition),
+    [type, currentAction, elementId, nodeDefinition]
   );
   const warningLevel = worstLevel(warnings);
 
@@ -87,17 +88,17 @@ const NodeHeader = ({
         return;
       }
 
-      const nodeDefinition = nodeDefinitions?.find(
+      const chosen = nodeDefinitions?.find(
         definition =>
           definition.type === type &&
           (!definition.elementId || definition.elementId === optionElementId) &&
           definition.action === action
       );
-      if (!nodeDefinition) {
+      if (!chosen) {
         return;
       }
 
-      const { params } = nodeDefinition;
+      const { params } = chosen;
       const paramsParsed = Object.keys(params).reduce(
         (acum, paramKey) => ({ ...acum, [paramKey]: get(params, `${paramKey}.defaultValue`, '') }),
         {}
@@ -105,14 +106,19 @@ const NodeHeader = ({
 
       // A utility registers on no element — store null, never a stringified "undefined".
       onChange?.({
+        title: titleAfterChoosing(title, currentAction, nodeDefinition?.title, chosen.title),
         action,
-        elementId: nodeDefinition.elementId ?? null,
+        elementId: chosen.elementId ?? null,
         params: paramsParsed,
         preview: {},
-        type: nodeDefinition.type
+        type: chosen.type
       });
+      // What it takes is asked for next: closed, a step looked finished with nothing filled in.
+      if (!isOpened && (typeof params === 'function' || Object.keys(params).length > 0)) {
+        onClickOpen?.();
+      }
     },
-    [nodeDefinitions, onChange]
+    [currentAction, isOpened, nodeDefinition?.title, nodeDefinitions, onChange, onClickOpen, title]
   );
 
   const handleChangeTitle = useCallback((value: string) => onChange?.({ title: value }), [onChange]);
@@ -121,12 +127,6 @@ const NodeHeader = ({
     (e: ChangeEvent<HTMLInputElement>) => onChange?.({ enabled: e.target.checked }),
     [onChange]
   );
-
-  const handleClickCopyId = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      void navigator.clipboard.writeText(id);
-    }
-  }, [id]);
 
   const triggerOptions = useMemo<NodeOption[]>(
     () =>
@@ -152,38 +152,39 @@ const NodeHeader = ({
     () =>
       type === 'trigger'
         ? triggerOptions.find(
-            option => option.value === `${elementId}_${action}` && (option.elementId ?? '') === elementId
+            option => option.value === `${elementId}_${currentAction}` && (option.elementId ?? '') === elementId
           )
-        : selectedNodeOption(groups, type, elementId, action),
-    [action, elementId, groups, triggerOptions, type]
+        : selectedNodeOption(groups, type, elementId, currentAction),
+    [currentAction, elementId, groups, triggerOptions, type]
   );
 
-  const shownTitle = stepTitle(title, action, nodeDefinition?.title);
+  const shownTitle = stepTitle(title, currentAction, nodeDefinition?.title);
 
   return (
     <div className={clsx('flex gap-3 p-3', className)}>
       <div className="flex flex-col items-center justify-center gap-1.5">
-        <div
+        <span
+          aria-hidden="true"
           className={clsx(
-            'flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-sm transition-colors',
+            'flex h-9 w-9 items-center justify-center rounded-md text-sm',
             // One hue per kind of step, tinted rather than solid: the kind is read at a glance, not shouted.
             {
               'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300': type === 'trigger',
               'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300':
                 type === 'callback' || type === 'globalCallback',
               'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300': type === 'utility',
-              'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300': type === 'task'
+              'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300': type === 'task'
             }
           )}
-          onClick={onClickOpen}
         >
           {type === 'trigger' && <i className="fa-solid fa-wand-magic-sparkles" />}
           {(type === 'callback' || type === 'globalCallback') && <i className="fa-solid fa-puzzle-piece" />}
           {type === 'utility' && <i className="fa-solid fa-screwdriver-wrench" />}
           {type === 'task' && <i className="fa-solid fa-server" />}
-        </div>
+        </span>
         <Switch
           checked={enabled}
+          aria-label={`Run ${shownTitle}`}
           size="sm"
           className="flex items-center justify-center"
           onChange={handleChangeEnabled}
@@ -192,11 +193,25 @@ const NodeHeader = ({
       <div className="flex w-full min-w-0 flex-col gap-1.5">
         <div className="flex grow items-center">
           {!isOpened && (
-            <div className="flex h-7 w-full items-center text-xs">
-              <div className="truncate">{shownTitle}</div>
-            </div>
+            <button
+              type="button"
+              aria-expanded={false}
+              title={shownTitle}
+              className="text-ui-fg flex h-7 w-full min-w-0 cursor-pointer items-center text-left text-xs font-medium"
+              onClick={onClickOpen}
+            >
+              <span className="truncate">{shownTitle}</span>
+            </button>
           )}
-          {isOpened && <Input size="xs" className="w-full" value={title} onChange={handleChangeTitle} />}
+          {isOpened && (
+            <Input
+              size="xs"
+              aria-label="Name of the step"
+              className="w-full"
+              value={title}
+              onChange={handleChangeTitle}
+            />
+          )}
           {warningLevel && (
             <i className={clsx(WARNING_ICON[warningLevel], 'ml-2')} title={warnings.map(w => w.message).join('\n')} />
           )}
@@ -231,7 +246,7 @@ const NodeHeader = ({
         </div>
         <Select2
           className="truncate rounded-sm"
-          placeholder={`Select a ${type}`}
+          placeholder={type === 'trigger' ? 'Choose what starts it' : 'Choose what it does'}
           value={optionValue}
           onChange={handleChangeAction}
           options={type === 'trigger' ? triggerOptions : groups}
@@ -239,26 +254,31 @@ const NodeHeader = ({
         />
       </div>
       <div className="flex flex-col items-center justify-center gap-1">
-        <Button
-          size="xs"
-          intent="secondary"
-          border="none"
-          className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg"
-          onClick={handleClickCopyId}
-          title="Copy ID"
-        >
-          <Button.Icon icon="fa-solid fa-clipboard" />
-        </Button>
+        {onClickOpen && (
+          <Button
+            size="xs"
+            intent="secondary"
+            border="none"
+            className="text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg"
+            onClick={onClickOpen}
+            aria-expanded={isOpened}
+            title={isOpened ? 'Close' : 'Open'}
+            aria-label={`${isOpened ? 'Close' : 'Open'} ${shownTitle}`}
+          >
+            <Button.Icon icon={isOpened ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'} />
+          </Button>
+        )}
         {canDelete && (
           <Button
             size="xs"
             intent="secondary"
             border="none"
-            className="text-ui-fg-subtle hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+            className="text-ui-fg-subtle hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/15 dark:hover:text-red-300"
             onClick={onClickRemove}
-            title="Remove"
+            title="Delete"
+            aria-label={`Delete ${shownTitle}`}
           >
-            <Button.Icon icon="fas fa-trash-alt" />
+            <Button.Icon icon="fa-regular fa-trash-can" />
           </Button>
         )}
       </div>

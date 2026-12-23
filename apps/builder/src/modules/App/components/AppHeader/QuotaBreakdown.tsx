@@ -17,7 +17,7 @@ const FILL: Record<QuotaLevel, string> = {
 
 const FIGURE: Record<QuotaLevel, string> = {
   ok: 'text-ui-fg',
-  near: 'text-amber-600 dark:text-amber-400',
+  near: 'text-amber-700 dark:text-amber-400',
   over: 'text-red-600 dark:text-red-400'
 };
 
@@ -198,7 +198,7 @@ const QuotaBreakdown = ({ readings, spaceId, liveElements }: QuotaBreakdownProps
         >
           {loading && <p className="text-ui-fg-subtle text-[11px]">Loading this space’s page views…</p>}
           {error && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            <p className="text-[11px] text-amber-700 dark:text-amber-400">
               This space’s page views could not be loaded ({error}). The figures above are not affected.
             </p>
           )}

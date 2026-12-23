@@ -1,4 +1,4 @@
-import { jsonCopy } from './diff';
+import { jsonCopy, TEST_LISTS } from './diff';
 import { isRecord } from '../helpers/isRecord';
 
 import type { HistorySchema, HistoryStyle } from './diff';
@@ -129,6 +129,18 @@ const revertList = <T>(list: readonly T[], key: (item: T) => string, entries: re
 const ofKind = (entries: readonly ChangeEntry[], kind: ChangeEntry['kind']) =>
   entries.filter(entry => entry.kind === kind);
 
+/** The space's tests taken back, each list by its own entries: `e2e/book-a-table` is the journey `book-a-table`. */
+const revertTests = (tests: HistorySchema['tests'], entries: readonly ChangeEntry[]): HistorySchema['tests'] =>
+  TEST_LISTS.reduce<NonNullable<HistorySchema['tests']>>((next, list) => {
+    const own = entries
+      .filter(entry => entry.id.startsWith(`${list}/`))
+      .map(entry => ({ ...entry, id: entry.id.slice(list.length + 1) }));
+
+    return own.length === 0
+      ? next
+      : { ...next, [list]: revertList<{ id: string }>(next[list] ?? [], test => test.id, own) };
+  }, tests ?? {});
+
 /** An object's settings, one key a setting under `prefix`, taken back. */
 // A settings object is a plain record of the document's own keys: read and written as one.
 const revertSettings = <T extends object>(value: T, prefix: string, entries: readonly ChangeEntry[]): T => {
@@ -194,6 +206,7 @@ export const revertSchema = <S extends Partial<HistorySchema>>(schema: S, entrie
     ...(next.flags || ofKind(entries, 'flag').length > 0
       ? { flags: revertKeyed(next.flags ?? {}, ofKind(entries, 'flag')) }
       : {}),
+    ...(ofKind(entries, 'test').length > 0 ? { tests: revertTests(next.tests, ofKind(entries, 'test')) } : {}),
     ...(next.settings ? { settings: revertSettings(next.settings, 'settings', settings) } : {}),
     ...(next.definition ? { definition: revertSettings(next.definition, 'definition', settings) } : {}),
     ...(pages ? { pages: jsonCopy(beforeOf(pages)) as HistorySchema['pages'] } : {})

@@ -8,6 +8,8 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 
 import ItemIcon from './ItemIcon';
 
+import type { KeyboardEvent } from 'react';
+
 export type BuilderBreadcrumbItemProps = {
   id?: string;
   label?: string;
@@ -36,6 +38,15 @@ const BuilderBreadcrumbItem = ({
 
   const handleClick = useCallback(() => onClick?.(id), [onClick, id]);
 
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.target === event.currentTarget && event.key === 'Enter') {
+        onClick?.(id);
+      }
+    },
+    [onClick, id]
+  );
+
   const handleChange = useCallback(
     (value: string) => updateElement(id, 'label', value, 'definition'),
     [updateElement, id]
@@ -54,11 +65,17 @@ const BuilderBreadcrumbItem = ({
         { 'hover:text-primary-text': !isActive, 'text-primary-text': isActive }
       )}
       onMouseEnter={handleMouseEnter}
-      onClick={handleClick}
-      tabIndex={-1}
     >
       {label && (
-        <div className="flex cursor-pointer items-center gap-0.5 truncate">
+        // No `<button>`: its name is typed over in place, on a double click.
+        <div
+          role="button"
+          tabIndex={0}
+          aria-current={isActive}
+          className="flex cursor-pointer items-center gap-0.5 truncate rounded-sm focus-visible:-outline-offset-2"
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+        >
           <ItemIcon icon={icon} />
           <ContentEditable
             className="focus-visible:m-px focus-visible:px-1 focus-visible:outline-1 focus-visible:outline-dashed"
@@ -68,7 +85,11 @@ const BuilderBreadcrumbItem = ({
           />
         </div>
       )}
-      {!label && <div className="cursor-pointer">{children}</div>}
+      {!label && (
+        <button type="button" className="rounded-sm" onClick={handleClick}>
+          {children}
+        </button>
+      )}
     </li>
   );
 };

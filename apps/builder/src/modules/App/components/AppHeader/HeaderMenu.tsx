@@ -14,6 +14,8 @@ export type HeaderMenuItem = {
   icon?: ReactNode;
   /** A choice among others in its section (the theme): marked when it is the one in force. */
   checked?: boolean;
+  /** It takes something away. */
+  danger?: boolean;
   onSelect: () => void;
 };
 
@@ -110,7 +112,12 @@ const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sec
                     type="button"
                     role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
                     aria-checked={item.checked}
-                    className="text-ui-fg hover:bg-ui-hover focus-visible:bg-ui-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none"
+                    className={clsx(
+                      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
+                      item.danger
+                        ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15'
+                        : 'text-ui-fg hover:bg-ui-hover'
+                    )}
                     onClick={() => {
                       close();
                       item.onSelect();
@@ -120,7 +127,11 @@ const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sec
                       <span className="text-ui-fg-subtle flex w-4 shrink-0 justify-center text-xs">{item.icon}</span>
                     ) : (
                       <i
-                        className={clsx(item.icon ?? 'fa-solid', 'text-ui-fg-subtle w-4 shrink-0 text-center text-xs')}
+                        className={clsx(
+                          item.icon ?? 'fa-solid',
+                          'w-4 shrink-0 text-center text-xs',
+                          !item.danger && 'text-ui-fg-subtle'
+                        )}
                       />
                     )}
                     <span className="flex min-w-0 grow flex-col">

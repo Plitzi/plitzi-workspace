@@ -9,6 +9,6 @@ describe('NodeWhileRunning', () => {
     expect(queued.getByText('Queue it, and run it afterwards')).toBeTruthy();
     queued.unmount();
 
-    expect(render(<NodeWhileRunning />).getByText('Ignore the new one (prevents double submits)')).toBeTruthy();
+    expect(render(<NodeWhileRunning />).getByText('Ignore the new one')).toBeTruthy();
   });
 });

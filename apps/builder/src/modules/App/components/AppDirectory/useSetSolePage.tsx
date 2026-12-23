@@ -1,10 +1,9 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { attributesAsType } from '@plitzi/sdk-shared/navigation';
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 
 import { nameOf } from './sites';
 import { SOLE_PAGES } from './solePages';
@@ -23,7 +22,7 @@ export const useSetSolePage = (
   schema: { flat: Record<string, Element>; pages: string[] }
 ) => {
   const { eventBridge } = use(EventBridgeContext);
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
   const { addToast } = useToast();
 
   return useCallback(
@@ -36,12 +35,10 @@ export const useSetSolePage = (
       const previous = sole.current(schema, id);
       const previousPage = previous === undefined ? undefined : schema.flat[previous];
       const name = nameOf(page);
-      const response = await showDialog(
-        <Modal.Header>
-          <h4>{`Use as ${sole.name}`}</h4>
-        </Modal.Header>,
-        <Modal.Body>
-          <div className="flex flex-col gap-2 px-4 py-2 text-sm">
+      const response = await confirm({
+        title: `Use “${name}” as ${sole.name}?`,
+        body: (
+          <>
             {sole.says.map(words => (
               <p key={words}>{words.replace('{name}', name)}</p>
             ))}
@@ -50,11 +47,11 @@ export const useSetSolePage = (
                 &ldquo;{nameOf(previousPage)}&rdquo;, the {sole.name} until now, becomes an ordinary page again.
               </p>
             )}
-          </div>
-        </Modal.Body>,
-        confirmFooter(`Use as ${sole.name}`, id, 'primary'),
-        { size: 'sm' }
-      );
+          </>
+        ),
+        action: `Use as ${sole.name}`,
+        tone: 'primary'
+      });
 
       if (!response) {
         return;
@@ -78,6 +75,6 @@ export const useSetSolePage = (
         { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
       );
     },
-    [page, schema, id, showDialog, eventBridge, addToast]
+    [page, schema, id, confirm, eventBridge, addToast]
   );
 };

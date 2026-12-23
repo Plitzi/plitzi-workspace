@@ -4,7 +4,7 @@ import { definitionVariantNames } from '../../operations/style/translator';
 
 import type { ValidationCtx } from './context';
 import type { ElementInput } from '../../operations';
-import type { InitialStateInput } from '../../operations/schema/shared';
+import type { InitialStatePatch } from '../../operations/schema/shared';
 
 // A plugin type's props against what its manifest declares, or what its instances carry: a hint, never a block — an
 // unseen-but-valid prop is possible. A built-in type is held to its declaration by the lint of the result
@@ -40,14 +40,14 @@ export const checkTypeProps = (
 // know the class's declared variants, so a hallucinated name (e.g. a "primary" that no definition defines) is
 // caught — but it stays a warning because the batch may add it, or a global/plugin variant may exist.
 export const checkVariantApplication = (
-  initialState: InitialStateInput | undefined,
+  initialState: InitialStatePatch | undefined,
   path: string,
   ctx: ValidationCtx
 ): void => {
   for (const [cls, selectors] of Object.entries(initialState?.styleVariant ?? {})) {
     const declared = definitionVariantNames(ctx.style, cls);
     const batch = ctx.batchVariants.get(cls);
-    for (const [selector, variant] of Object.entries(selectors)) {
+    for (const [selector, variant] of Object.entries(selectors ?? {})) {
       const names = Array.isArray(variant) ? variant : [variant];
       for (const name of names) {
         const known = (declared?.[selector]?.includes(name) ?? false) || (batch?.has(name) ?? false);

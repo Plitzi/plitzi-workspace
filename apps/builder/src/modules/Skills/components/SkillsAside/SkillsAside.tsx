@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 
 const ENTRY =
-  'focus-visible:outline-primary-500 flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150 focus-visible:outline-2';
+  'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150';
 
 type AsideEntryProps = { name: string; active: boolean; onSelect: (name: string) => void };
 

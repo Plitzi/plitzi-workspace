@@ -61,6 +61,21 @@ describe('plitzi_test', () => {
     expect(played).toMatchObject({ e2e: { results: [{ id: 'opens', ok: true }] } });
   });
 
+  it('says nothing ran, and why, rather than an empty run that reads as a pass', async () => {
+    const kept: Schema = {
+      ...schema,
+      tests: { e2e: [e2e.test({ id: 'opens', title: 'Opens', page: '/', steps: [e2e.expectShown('hello')] })] }
+    };
+
+    expect(await spaceTest({ action: 'run' }, contextOf(schema))).toMatchObject({
+      nothingRan: "This space keeps no tests: write them with action 'set'."
+    });
+    expect(await spaceTest({ action: 'run', ids: ['open'] }, contextOf(kept))).toMatchObject({
+      nothingRan: 'None of its tests is named so. It keeps: opens.',
+      unknown: ['open']
+    });
+  });
+
   // A long list run a part at a time: the journeys of one area, by their tags.
   it('runs only the journeys tagged as asked, and no element check, which has no tags', async () => {
     const document: Schema = {

@@ -14,7 +14,7 @@ const Settings = ({ subType = 'span', onUpdate }: SettingsProps) => {
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Select label="Node tag" value={subType} onChange={update.text('subType')}>
+      <Select size="xs" label="Tag" value={subType} onChange={update.text('subType')}>
         <option value="div">Div (container)</option>
         <option value="section">Section</option>
         <option value="article">Article</option>

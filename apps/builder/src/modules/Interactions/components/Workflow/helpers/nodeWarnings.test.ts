@@ -47,10 +47,10 @@ describe('getNodeWarnings', () => {
     expect(worstLevel(warnings)).toBe('danger');
   });
 
-  it('flags a step with no action selected as danger', () => {
+  it('asks for what a new step does, rather than call it broken', () => {
     const n = node({ type: 'callback', action: '', elementId: '' });
     const warnings = getNodeWarnings(n, undefined);
-    expect(warnings.some(w => w.message.includes('No action selected') && w.level === 'danger')).toBe(true);
+    expect(warnings.some(w => w.message.includes('Choose what this step does') && w.level === 'warning')).toBe(true);
   });
 
   it('does not flag a well-formed element callback', () => {

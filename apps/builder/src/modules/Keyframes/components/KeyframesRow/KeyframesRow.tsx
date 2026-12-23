@@ -6,7 +6,7 @@ import { playedSummary } from '../../helpers';
 export type KeyframesRowProps = {
   name: string;
   frames: number;
-  /** What plays it: its classes (`.petal`) and the space's CSS (`Advanced style`). */
+  /** What plays it: its classes (`.petal`) and the space's CSS (`Custom CSS`). */
   playedBy: readonly string[];
   open: boolean;
   onOpen: (name: string) => void;

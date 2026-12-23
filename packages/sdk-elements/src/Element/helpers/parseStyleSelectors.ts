@@ -1,21 +1,11 @@
 import type { Element } from '@plitzi/sdk-shared';
 
-const regexCache = new Map<string, RegExp>();
-
-const getTypeRegex = (type: string) => {
-  let regex = regexCache.get(type);
-  if (!regex) {
-    regex = new RegExp(`(^|\\s)${type}(?=\\s|$)`);
-    regexCache.set(type, regex);
-  }
-
-  return regex;
-};
+const variantsOf = (value: string | string[]): string[] => (Array.isArray(value) ? value : [value]);
 
 const parseStyleSelectors = (definition: Element['definition']) => {
   const styleVariant = definition.initialState?.styleVariant;
-  // Without variants every selector stays as written, after the part's own class: nothing to look for in it, and the
-  // regular expressions below were run on every selector of every element on each render to find that out.
+  // Without variants every selector stays as written, after the part's own class: nothing to look for in it, on every
+  // selector of every element on each render.
   const hasVariants = styleVariant !== undefined && Object.keys(styleVariant).length > 0;
 
   return Object.fromEntries(
@@ -31,34 +21,20 @@ const parseStyleSelectors = (definition: Element['definition']) => {
         return [styleSelector, selectors ? `${baseClass} ${selectors}` : baseClass];
       }
 
-      const hasExactTypeSelector = getTypeRegex(definition.type).test(selectors);
-      if (!hasExactTypeSelector && styleVariant[definition.type]?.[styleSelector]) {
-        selectors = selectors ? `${definition.type} ${selectors}` : definition.type;
-      }
+      // A variant of the element's type (its defaults, `plitzi__button`) needs no class written: it is the type's own.
+      const { type } = definition;
+      const ofType = styleVariant[type]?.[styleSelector];
+      const part = styleSelector === 'base' ? type : `${type}-${styleSelector}`;
+      const typeVariants = ofType ? variantsOf(ofType).map(variant => `${part}--${variant}`) : [];
+      const classes = selectors.split(/\s+/).filter(Boolean);
+      // A class keeps its name beside its variants, one called as the type (`button`) too: its rules are the class's.
+      const named = classes.flatMap(name => {
+        const variants = styleVariant[name]?.[styleSelector];
 
-      const nextSelectors = selectors.replace(/\S+/g, sel => {
-        const variantsForSelector = styleVariant[sel]?.[styleSelector];
-        if (!variantsForSelector) {
-          return sel;
-        }
-
-        const list = Array.isArray(variantsForSelector) ? variantsForSelector : [variantsForSelector];
-        if (sel === definition.type && styleSelector === 'base') {
-          return list.map(v => `${sel}--${v}`).join(' ');
-        }
-
-        if (sel === definition.type && styleSelector !== 'base') {
-          return list.map(v => `${sel}-${styleSelector}--${v}`).join(' ');
-        }
-
-        return `${sel} ${list.map(v => `${sel}--${v}`).join(' ')}`;
+        return variants ? [name, ...variantsOf(variants).map(variant => `${name}--${variant}`)] : [name];
       });
 
-      if (!nextSelectors) {
-        return [styleSelector, baseClass];
-      }
-
-      return [styleSelector, `${baseClass} ${nextSelectors}`];
+      return [styleSelector, [...new Set([baseClass, ...typeVariants, ...named])].join(' ')];
     })
   ) as { base: string } & Omit<Record<string, string>, 'base'>;
 };

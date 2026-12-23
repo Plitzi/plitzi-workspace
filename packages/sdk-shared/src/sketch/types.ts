@@ -127,7 +127,7 @@ export type SketchObject = SketchNodeBase & {
   /** An image: a picture of the sketch, or one of the space's media by its address. Neither: an empty image. */
   picture?: SketchPicture;
   src?: string;
-  /** An image's words for who cannot see it. */
+  /** An image's words for people who cannot see it. */
   alt?: string;
   /** A shape's outline. */
   shape?: SketchShape;

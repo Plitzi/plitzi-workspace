@@ -29,7 +29,7 @@ const BlockCard = ({ id, title, icon, iconClassName, count, description, state, 
   return (
     <button
       type="button"
-      className="border-ui-line bg-ui-panel hover:border-primary-300 dark:hover:border-primary-400/40 focus-visible:outline-primary-500 group flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left transition-colors duration-150 focus-visible:outline-2"
+      className="border-ui-line bg-ui-panel hover:border-primary-300 dark:hover:border-primary-400/40 group flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left transition-colors duration-150"
       onClick={handleClick}
     >
       <span className="flex items-center gap-3">

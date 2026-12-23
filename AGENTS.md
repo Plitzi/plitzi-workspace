@@ -78,9 +78,8 @@ the four `AGENTS.md` in the same change. The person you work with is the maintai
   them; never flip a global default "to save resources".
 - **Backend in UTC.** Every `Intl.DateTimeFormat`/`toLocale*` in server code passes `timeZone: 'UTC'` and says "UTC".
 - **Light and dark from the first commit.** Every colour token is declared for both themes; never theme-aware text on
-  a fixed background. Builder pairs: `border-gray-300 dark:border-zinc-700` (gray-200 was too faint to read),
-  `text-gray-500 dark:text-zinc-400`
-  (`grayviolet-*` has no dark variant). When fixing a panel, review all of its colour classes.
+  a fixed background. In the builder a neutral is a `ui-*` token (`border-ui-line`, `text-ui-fg-muted`), never a gray
+  pair, and the accent is `primary-*` alone; words in a state colour are 700 on light and 400 on dark. When fixing a panel, review all of its colour classes.
 - UI is product: check desktop **and** 390 px (`scrollWidth` vs `innerWidth`), grid tracks `minmax(0, 1fr)`, every
   control in an example actually works, and design from the point of view of someone who only has a browser.
 

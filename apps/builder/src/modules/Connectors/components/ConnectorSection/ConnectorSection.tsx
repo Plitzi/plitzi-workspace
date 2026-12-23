@@ -116,7 +116,7 @@ const ConnectorSection = ({
             </span>
             <span
               className={clsx('truncate text-xs', {
-                'text-primary-500': highlight,
+                'text-primary-text': highlight,
                 'text-ui-fg-subtle': !highlight
               })}
               title={summary}

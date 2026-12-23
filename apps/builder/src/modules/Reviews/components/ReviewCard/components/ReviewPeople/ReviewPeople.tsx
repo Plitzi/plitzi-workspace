@@ -5,7 +5,7 @@ import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 export type ReviewPeopleProps = { review: VersionReview };
 
 const SAID = {
-  approved: { icon: 'fa-solid fa-circle-check', tone: 'text-emerald-600 dark:text-emerald-400', words: 'approved' },
+  approved: { icon: 'fa-solid fa-circle-check', tone: 'text-emerald-700 dark:text-emerald-400', words: 'approved' },
   'changes-requested': {
     icon: 'fa-solid fa-circle-exclamation',
     tone: 'text-orange-600 dark:text-orange-400',

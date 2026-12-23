@@ -34,7 +34,7 @@ const ActionRow = ({ action, health, lastRun, onSelect, onRemove }: ActionRowPro
     <div className="group hover:bg-ui-hover/60 flex items-center gap-1 pr-3 transition-colors duration-150">
       <button
         type="button"
-        className="focus-visible:outline-primary-500 grid min-w-0 grow cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_9rem_7rem]"
+        className="grid min-w-0 grow cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 text-left focus-visible:-outline-offset-2 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_9rem_7rem]"
         onClick={handleSelect}
       >
         <span className="flex min-w-0 flex-col">

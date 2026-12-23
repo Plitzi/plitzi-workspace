@@ -65,17 +65,17 @@ const Settings = ({
         onChange={handleChangeLabel}
         size="xs"
       />
-      <Select value={contentPlacement} label="Mode" onChange={handleChangeContentPlacement} size="xs">
-        <option value="before">Before elements</option>
-        <option value="after">After elements</option>
-        <option value="elements">Only elements</option>
+      <Select value={contentPlacement} label="Its words go" onChange={handleChangeContentPlacement} size="xs">
+        <option value="before">Before what is inside</option>
+        <option value="after">After what is inside</option>
+        <option value="elements">Nowhere: only what is inside</option>
       </Select>
       <Select value={subType} label="Button type" onChange={handleChangeSubType} size="xs">
         <option value="button">Button</option>
         <option value="submit">Submit</option>
         <option value="reset">Reset</option>
       </Select>
-      <Checkbox checked={disabled} label="Is disabled" onChange={handleChangeDisabled} size="xs" />
+      <Checkbox checked={disabled} label="Disabled" onChange={handleChangeDisabled} size="xs" />
       <IconField icon={icon} iconPlacement={iconPlacement} onUpdate={onUpdate} />
     </div>
   );

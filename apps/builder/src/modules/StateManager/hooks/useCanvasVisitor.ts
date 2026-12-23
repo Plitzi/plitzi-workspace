@@ -7,7 +7,7 @@ import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store
 export type CanvasVisitor = { kind: 'editor' } | { kind: 'guest' } | { kind: 'account'; id: string };
 
 /**
- * The canvas's visitor, as the State Manager chooses it. An account is laid over the page as the Tests' journeys lay
+ * The canvas's visitor, as the State panel chooses it. An account is laid over the page as the Tests' journeys lay
  * theirs (`runtime.testAccount`, its roles' permissions worked out by `journeyAccount`); a guest is `canvasGuest`. A
  * journey on the canvas decides its own visitor, and the choice waits until it is closed.
  */

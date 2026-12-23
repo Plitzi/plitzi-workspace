@@ -2,6 +2,8 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
+import { useConfirm } from '@plitzi/sdk-style/builder';
+
 import { maintenanceWords } from './helpers';
 import { ENVIRONMENT_META } from '../../helpers/environments';
 
@@ -24,6 +26,7 @@ export type MaintenanceRowProps = {
 const MaintenanceRow = ({ entry, working, onBegin, onEnd }: MaintenanceRowProps) => {
   const { environment, since, until, message, by } = entry;
   const meta = ENVIRONMENT_META[environment];
+  const confirm = useConfirm();
   const [said, setSaid] = useState('');
   /** The expected end, as the person's own clock reads it (`datetime-local`). */
   const [ends, setEnds] = useState('');
@@ -32,10 +35,18 @@ const MaintenanceRow = ({ entry, working, onBegin, onEnd }: MaintenanceRowProps)
 
   const handleEnds = useCallback((event: ChangeEvent<HTMLInputElement>) => setEnds(event.target.value), []);
 
-  const handleBegin = useCallback(
-    () => onBegin(environment, said.trim(), ends ? new Date(ends).toISOString() : undefined),
-    [onBegin, environment, said, ends]
-  );
+  const handleBegin = useCallback(async () => {
+    const confirmed = await confirm({
+      title: `Put ${meta.label} under maintenance?`,
+      body: 'Its visitors will see the maintenance page at every address from now on, and nothing in the space will run there until you open it again.',
+      action: 'Put under maintenance'
+    });
+    if (confirmed) {
+      onBegin(environment, said.trim(), ends ? new Date(ends).toISOString() : undefined);
+    }
+  }, [confirm, meta.label, onBegin, environment, said, ends]);
+
+  const handleClickBegin = useCallback(() => void handleBegin(), [handleBegin]);
 
   const handleEnd = useCallback(() => onEnd(environment), [onEnd, environment]);
 
@@ -80,7 +91,7 @@ const MaintenanceRow = ({ entry, working, onBegin, onEnd }: MaintenanceRowProps)
                 onChange={handleEnds}
               />
             </label>
-            <Button size="sm" intent="primary" className="ml-auto" disabled={working} onClick={handleBegin}>
+            <Button size="sm" intent="secondary" className="ml-auto" disabled={working} onClick={handleClickBegin}>
               {working ? 'Putting under maintenance…' : 'Put under maintenance'}
             </Button>
           </div>

@@ -373,6 +373,10 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
         ]
       : []),
     ...(exported.tenants.length > 0 ? [tenantsNote(exported.tenants.map(({ slug }) => slug))] : []),
+    ...(report.filesUnread ?? []).map(
+      address =>
+        `The files on ${address} could not be read, so they are not here: check that CDN and its credential in the builder, then take the space out again`
+    ),
     ...report.corrections,
     ...(variables.length > 0 ? [`Give the project its variables and credentials in .env: ${variables.join(', ')}`] : [])
   ];

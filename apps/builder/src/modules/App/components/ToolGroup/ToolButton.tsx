@@ -43,15 +43,12 @@ const ToolButton = ({
     aria-pressed={active}
     aria-expanded={expanded}
     disabled={disabled}
-    className={clsx(
-      'focus-visible:ring-primary-500 flex size-7 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2',
-      {
-        'text-ui-fg-subtle cursor-not-allowed opacity-60': disabled,
-        'hover:bg-ui-active cursor-pointer transition-colors': !disabled,
-        'text-ui-fg': !disabled && !active,
-        'bg-ui-active text-primary-ui': !disabled && active
-      }
-    )}
+    className={clsx('flex size-7 shrink-0 items-center justify-center rounded-md', {
+      'text-ui-fg-subtle cursor-not-allowed opacity-60': disabled,
+      'hover:bg-ui-active cursor-pointer transition-colors': !disabled,
+      'text-ui-fg': !disabled && !active,
+      'bg-ui-active text-primary-ui': !disabled && active
+    })}
     onClick={onClick}
   >
     {children ?? <i className={icon} aria-hidden />}

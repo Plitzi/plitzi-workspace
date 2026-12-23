@@ -18,7 +18,7 @@ const TemplateCard = ({ icon, label, about, skill, onChoose }: TemplateCardProps
   return (
     <button
       type="button"
-      className="border-ui-line bg-ui-panel hover:border-primary-300 dark:hover:border-primary-400/40 focus-visible:ring-primary-500/40 flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+      className="border-ui-line bg-ui-panel hover:border-primary-300 dark:hover:border-primary-400/40 flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150"
       onClick={handleClick}
     >
       <i className={`${icon} text-primary-600 dark:text-primary-300 w-4 pt-0.5 text-center text-sm`} aria-hidden />

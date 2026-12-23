@@ -224,12 +224,7 @@ const Settings = ({
         <TextArea value={fieldText(defaultValue)} label="Default value" onChange={handleChangeDefaultValue} size="xs" />
       )}
       {subType === 'text' && (
-        <Checkbox
-          checked={autoComplete !== false}
-          label="Auto complete"
-          onChange={handleChangeAutoComplete}
-          size="xs"
-        />
+        <Checkbox checked={autoComplete !== false} label="Autocomplete" onChange={handleChangeAutoComplete} size="xs" />
       )}
       {isTyped && <Checkbox checked={readOnly} label="Read only" onChange={handleChangeReadOnly} size="xs" />}
       <Checkbox checked={autoFocus} label="Focus when shown" onChange={handleChangeAutoFocus} size="xs" />

@@ -1,10 +1,9 @@
 import Badge from '@plitzi/plitzi-ui/Badge';
 import Button from '@plitzi/plitzi-ui/Button';
 import Heading from '@plitzi/plitzi-ui/Heading';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback } from 'react';
 
-import { confirmFooter } from '@plitzi/sdk-style/builder';
+import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -62,21 +61,14 @@ const statusOf = (runtime: SpaceRuntimeEnvironment): SpaceRuntimeEnvironment['st
 /** Every environment's runtime: which code, how it is, and what it serves — and taking the runtime away. */
 const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: RuntimeEnvironmentsProps) => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
-  const { showDialog } = useModal();
+  const confirm = useConfirm();
 
   const handleRemove = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Remove the runtime</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <div className="px-3 py-2">
-          <h4>Every environment will stop running the space’s own code, and its tasks will stop working. Remove it?</h4>
-        </div>
-      </Modal.Body>,
-      confirmFooter('Remove', true),
-      { size: 'sm' }
-    );
+    const confirmed = await confirm({
+      title: 'Remove the runtime?',
+      body: 'Every environment will stop running the space’s own code, and its tasks will stop working.',
+      action: 'Remove'
+    });
     if (!confirmed) {
       return;
     }
@@ -85,7 +77,7 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
     if (response.success) {
       await onChange();
     }
-  }, [mutateNetwork, onChange, showDialog]);
+  }, [mutateNetwork, onChange, confirm]);
 
   return (
     <div className="flex flex-col gap-3">

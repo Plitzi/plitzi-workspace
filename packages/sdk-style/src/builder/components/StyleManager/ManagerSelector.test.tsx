@@ -83,7 +83,7 @@ const dressed = (name: string): string | undefined =>
 
 const deleteRow = (name: string) => {
   fireEvent.click(within(rowOf(name)).getByRole('button'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 };
 
 beforeEach(() => {
@@ -135,7 +135,7 @@ describe('ManagerSelector', () => {
       element('hero', { base: 'card' }),
       element('link', { base: '' })
     ]);
-    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelectors', 'desktop', ['primary']);
+    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelectors', undefined, ['primary']);
   });
 
   it('touches no element when the class deleted dresses none', () => {
@@ -143,7 +143,7 @@ describe('ManagerSelector', () => {
     deleteRow('ghost');
 
     expect(builder.handler).toHaveBeenCalledOnce();
-    expect(builder.handler).toHaveBeenCalledWith('styleRemoveSelectors', 'desktop', ['ghost']);
+    expect(builder.handler).toHaveBeenCalledWith('styleRemoveSelectors', undefined, ['ghost']);
   });
 
   it('deletes nothing when the removal is cancelled', () => {
@@ -163,12 +163,12 @@ describe('ManagerSelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(screen.getByText('Remove these 2 selectors?')).not.toBeNull();
+    expect(screen.getByText('Delete 2 classes?')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     expect(builder.handler).toHaveBeenCalledWith('schemaUpdateElements', [element('hero', { base: 'primary' })]);
-    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelectors', 'desktop', ['ghost', 'card']);
+    expect(builder.handler).toHaveBeenLastCalledWith('styleRemoveSelectors', undefined, ['ghost', 'card']);
     expect(screen.queryByText('2 selected')).toBeNull();
   });
 

@@ -66,7 +66,9 @@ export const labelHint = (
       return 'Inherited';
     }
 
-    return `Inherited from ${origin.key} (${origin.displayMode}): ${String(origin.value)}`;
+    return origin.key === 'defaultStyle'
+      ? `From the default style: ${String(origin.value)}`
+      : `Inherited from ${origin.key} (${origin.displayMode}): ${String(origin.value)}`;
   }
 
   if (!resettable) {

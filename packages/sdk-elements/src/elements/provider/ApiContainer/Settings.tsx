@@ -238,7 +238,7 @@ const Settings = ({
       )}
       {serverMode && (
         <div className="flex flex-col">
-          <Checkbox label=" Essential to the page" checked={essential} onChange={handleChangeEssential} size="xs" />
+          <Checkbox label="Essential to the page" checked={essential} onChange={handleChangeEssential} size="xs" />
           <span className="text-ui-fg-subtle pl-5 text-xs">
             The page cannot go without it: failing or too slow, the space&apos;s unavailable page is drawn in its place,
             where that page says so. Otherwise its section arrives empty.
@@ -281,7 +281,7 @@ const Settings = ({
           <FiltersInput value={filters} operators={operators} onChange={handleChangeFilters} />
           <Switch
             checked={singleRecord}
-            size="sm"
+            size="xs"
             label="Single record (detail page)"
             onChange={handleChangeSingleRecord}
           />
@@ -339,7 +339,7 @@ const Settings = ({
             <option value="omit">Omit</option>
             <option value="same-origin">Same origin</option>
           </Select>
-          <Switch checked={cache} size="sm" label="Cache responses" onChange={handleChangeCache} />
+          <Switch checked={cache} size="xs" label="Cache responses" onChange={handleChangeCache} />
           {cache && (
             <>
               <Input
@@ -366,7 +366,7 @@ const Settings = ({
           )}
           <Switch
             checked={renderWhileLoading}
-            size="sm"
+            size="xs"
             label="Render children while loading"
             onChange={handleChangeRenderWhileLoading}
           />
@@ -388,7 +388,7 @@ const Settings = ({
         onChange={update.text('refreshSeconds')}
         size="xs"
       />
-      <Switch checked={advancedSettings} size="sm" label="Advanced settings" onChange={handleChangeEnabled} />
+      <Switch checked={advancedSettings} size="xs" label="Advanced settings" onChange={handleChangeEnabled} />
       {advancedSettings && (
         <>
           <KVInput value={Object.entries(headers)} label="Headers" onChange={handleChangeHeaders} size="xs" />
@@ -403,7 +403,7 @@ const Settings = ({
               showBranches
             />
           </div>
-          <Select value={subType} label="Container tag" onChange={handleChangeSubType} size="xs">
+          <Select value={subType} label="Tag" onChange={handleChangeSubType} size="xs">
             <option value="">None</option>
             <option value="div">Div</option>
             <option value="header">Header</option>

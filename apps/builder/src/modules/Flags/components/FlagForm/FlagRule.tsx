@@ -37,7 +37,7 @@ const FlagRule = ({ index, last, fields, onRemove, onMove }: FlagRuleProps) => {
             </Button>
           )}
           <Button size="xs" intent="secondary" title="Remove rule" onClick={handleRemove}>
-            <Button.Icon icon="fa-solid fa-trash" />
+            <Button.Icon icon="fa-regular fa-trash-can" />
           </Button>
         </div>
       </div>
