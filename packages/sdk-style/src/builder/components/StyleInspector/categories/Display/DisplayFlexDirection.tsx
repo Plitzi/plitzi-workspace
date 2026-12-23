@@ -34,17 +34,15 @@ const DisplayFlexDirection = ({ value = 'row', isReverse = false, onChange }: Di
     () => [
       {
         value: isReverse ? 'row-reverse' : 'row',
-        icon: <div className="px-1 text-xs select-none">Horizontal</div>,
+        text: 'Horizontal',
         description: '',
-        active: value === 'row' || value === 'row-reverse',
-        size: 'custom' as const
+        active: value === 'row' || value === 'row-reverse'
       },
       {
         value: isReverse ? 'column-reverse' : 'column',
-        icon: <div className="px-1 text-xs select-none">Vertical</div>,
+        text: 'Vertical',
         description: '',
-        active: value === 'column' || value === 'column-reverse',
-        size: 'custom' as const
+        active: value === 'column' || value === 'column-reverse'
       },
       {
         value: !isReverse,

@@ -12,12 +12,12 @@ import type { StyleValue } from '@plitzi/sdk-shared';
 export const listMarkerItems = (current: StyleValue | undefined) =>
   (
     [
-      ['none', <XMark key="none" />],
-      ['disc', <ListDots key="disc" />],
-      ['circle', <ListCircles key="circle" />],
-      ['square', <ListSquares key="square" />],
-      ['decimal', <ListNumbers key="decimal" />],
-      ['lower-alpha', <ListLetters key="lower-alpha" />],
-      ['lower-roman', <ListRoman key="lower-roman" />]
+      ['none', <XMark key="none" />, 'No marker'],
+      ['disc', <ListDots key="disc" />, 'Dots'],
+      ['circle', <ListCircles key="circle" />, 'Circles'],
+      ['square', <ListSquares key="square" />, 'Squares'],
+      ['decimal', <ListNumbers key="decimal" />, 'Numbers'],
+      ['lower-alpha', <ListLetters key="lower-alpha" />, 'Letters'],
+      ['lower-roman', <ListRoman key="lower-roman" />, 'Roman numerals']
     ] as const
-  ).map(([value, icon]) => ({ value, icon, description: '', active: current === value }));
+  ).map(([value, icon, description]) => ({ value, icon, description, active: current === value }));

@@ -8,7 +8,7 @@ import Transform from '../../categories/Effects/Transform';
 import { asText } from '../../cssValues';
 import StyleInspectorProvider from '../../StyleInspectorProvider';
 import CategoryOption from '../CategoryOption';
-import CategorySection from '../CategorySection';
+import CategoryRows from '../CategoryRows';
 
 import type { StyleCategory, StyleItem, StyleObject, StyleValue } from '@plitzi/sdk-shared';
 import type { KeyframeRules } from '@plitzi/sdk-shared/style';
@@ -77,35 +77,31 @@ const FrameInspector = ({ rules, onChange }: FrameInspectorProps) => {
       displayMode="desktop"
       onChange={handleInspectorChange}
     >
-      <div className="flex flex-col gap-2">
-        <CategorySection label="">
-          <CategoryOption
-            keys={['opacity']}
-            label="Opacity"
-            type="metric"
-            value={rules.opacity}
-            onChange={handleChange('opacity')}
-          />
-        </CategorySection>
+      <CategoryRows>
+        <CategoryOption
+          keys={['opacity']}
+          label="Opacity"
+          type="metric"
+          value={rules.opacity}
+          onChange={handleChange('opacity')}
+        />
         <Transform value={rules.transform} onChange={handleChange('transform')} />
         <Filter value={rules.filter} onChange={handleChange('filter')} />
         <BoxShadow value={rules['box-shadow']} onChange={handleChange('box-shadow')} />
-        <CategorySection label="">
-          <CategoryOption
-            keys={['background-color']}
-            label="Background"
-            type="color"
-            value={rules['background-color']}
-            onChange={handleChange('background-color')}
-          />
-          <CategoryOption
-            keys={['color']}
-            label="Text"
-            type="color"
-            value={rules.color}
-            onChange={handleChange('color')}
-          />
-        </CategorySection>
+        <CategoryOption
+          keys={['background-color']}
+          label="Background"
+          type="color"
+          value={rules['background-color']}
+          onChange={handleChange('background-color')}
+        />
+        <CategoryOption
+          keys={['color']}
+          label="Text"
+          type="color"
+          value={rules.color}
+          onChange={handleChange('color')}
+        />
         {others.map(([key, value]) => (
           <OtherRule key={key} property={key} value={value} onChange={handleChange} onRemove={handleRemove} />
         ))}
@@ -117,7 +113,7 @@ const FrameInspector = ({ rules, onChange }: FrameInspectorProps) => {
             </option>
           ))}
         </CategoryOption>
-      </div>
+      </CategoryRows>
     </StyleInspectorProvider>
   );
 };

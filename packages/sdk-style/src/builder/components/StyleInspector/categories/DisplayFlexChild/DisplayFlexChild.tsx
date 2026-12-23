@@ -8,7 +8,6 @@ import DisplayOrder from './DisplayOrder';
 import { FLEX_CHILD_KEYS } from '../../categoryKeys';
 import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
@@ -118,23 +117,21 @@ const DisplayFlexChild = ({
         type="iconGroup"
         items={sizingItems}
       />
-      <CategorySection>
-        <CategoryOption keys={['flex-grow']} label="Grow" onChange={handleChangeGrow} type="input" value={flexGrow} />
-        <CategoryOption
-          keys={['flex-shrink']}
-          label="Shrink"
-          onChange={handleChangeShrink}
-          type="input"
-          value={flexShrink}
-        />
-        <CategoryOption
-          keys={['flex-basis']}
-          label="Basis"
-          onChange={handleChangeBasis}
-          type="metric"
-          value={flexBasis}
-        />
-      </CategorySection>
+      <CategoryOption keys={['flex-grow']} label="Grow" onChange={handleChangeGrow} type="input" value={flexGrow} />
+      <CategoryOption
+        keys={['flex-shrink']}
+        label="Shrink"
+        onChange={handleChangeShrink}
+        type="input"
+        value={flexShrink}
+      />
+      <CategoryOption
+        keys={['flex-basis']}
+        label="Basis"
+        onChange={handleChangeBasis}
+        type="metric"
+        value={flexBasis}
+      />
       <DisplayAlignSelf value={alignSelf} isFlexVertical={isFlexVertical} onChange={handleChange} />
       <DisplayOrder value={order} onChange={handleChange} />
     </CategoryContainer>

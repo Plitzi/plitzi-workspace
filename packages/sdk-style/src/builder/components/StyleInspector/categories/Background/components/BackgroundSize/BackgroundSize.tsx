@@ -45,24 +45,21 @@ const BackgroundSize = ({ layer, onChange }: BackgroundSizeProps) => {
     () => [
       {
         value: 'custom',
-        icon: <span className="px-1.5 text-xs select-none">Custom</span>,
+        text: 'Custom',
         description: 'Custom width and height',
-        active: preset === 'custom',
-        size: 'custom' as const
+        active: preset === 'custom'
       },
       {
         value: 'cover',
-        icon: <span className="px-1.5 text-xs select-none">Cover</span>,
+        text: 'Cover',
         description: 'Fill the element, and crop what does not fit',
-        active: preset === 'cover',
-        size: 'custom' as const
+        active: preset === 'cover'
       },
       {
         value: 'contain',
-        icon: <span className="px-1.5 text-xs select-none">Contain</span>,
+        text: 'Contain',
         description: 'Fit the whole image inside the element',
-        active: preset === 'contain',
-        size: 'custom' as const
+        active: preset === 'contain'
       }
     ],
     [preset]
@@ -74,10 +71,10 @@ const BackgroundSize = ({ layer, onChange }: BackgroundSizeProps) => {
         <CategoryOption type="iconGroup" items={items} onChange={handlePresetChange} />
       </CategorySection>
       {preset === 'custom' && (
-        <CategorySection label="">
+        <>
           <CategoryOption label="Width" type="metric" value={width} onChange={handleWidthChange} />
           <CategoryOption label="Height" type="metric" value={height} onChange={handleHeightChange} />
-        </CategorySection>
+        </>
       )}
     </>
   );

@@ -8,6 +8,7 @@ import { StyleVariables } from '@plitzi/sdk-variables/builder';
 import confirmFooter from '../../../confirmFooter';
 import { VARIABLES_KEYS } from '../../categoryKeys';
 import CategoryContainer from '../../components/CategoryContainer';
+import { WHOLE_ROW } from '../../components/CategoryRows';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleVariableCategory, StyleVariableValue } from '@plitzi/sdk-shared';
@@ -95,12 +96,14 @@ const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
 
   return (
     <CategoryContainer title={VARIABLES_KEYS.title} isCollapsed={isCollapsed} onCollapse={handleCollapse}>
-      <StyleVariables
-        variables={selector.variables}
-        onAdd={handleAddStyleVariable}
-        onUpdate={handleUpdateStyleVariable}
-        onRemove={handleRemoveStyleVariable}
-      />
+      <div className={WHOLE_ROW}>
+        <StyleVariables
+          variables={selector.variables}
+          onAdd={handleAddStyleVariable}
+          onUpdate={handleUpdateStyleVariable}
+          onRemove={handleRemoveStyleVariable}
+        />
+      </div>
     </CategoryContainer>
   );
 };

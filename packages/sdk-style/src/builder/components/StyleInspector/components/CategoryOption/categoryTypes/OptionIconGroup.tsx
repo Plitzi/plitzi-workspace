@@ -1,63 +1,67 @@
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import clsx from 'clsx';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
+export type OptionIconGroupItem = {
+  /** A Font Awesome class, or a drawing. */
+  icon?: ReactNode;
+  /** A word instead of an icon, where no icon says it: Cover, Contain. */
+  text?: string;
+  value: StyleValue | Record<StyleCategory, StyleValue> | boolean;
+  description?: string;
+  active?: boolean;
+};
+
 export type OptionIconGroupProps = {
-  items?: {
-    icon: ReactNode;
-    value: StyleValue | Record<StyleCategory, StyleValue> | boolean;
-    description?: string;
-    isVisible?: boolean;
-    active?: boolean;
-    size?: 'md' | 'sm' | 'xs' | 'custom';
-  }[];
+  items?: OptionIconGroupItem[];
+  /** What it is called for a reader. */
+  name?: string;
   /** Read-only: the value shown is a token's ("Token values"), not the element's. */
   disabled?: boolean;
   title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
 };
 
-const OptionIconGroup = ({ items = [], disabled, title, onChange }: OptionIconGroupProps) => {
-  const itemsParsed = useMemo(
-    () => items.filter(item => typeof item.isVisible !== 'boolean' || item.isVisible),
-    [items]
-  );
-
-  const handleChange = useCallback(
-    (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => () => {
-      if (!disabled) {
-        onChange?.(value);
-      }
-    },
-    [disabled, onChange]
-  );
+/**
+ * One of a few values, each a cell of the same bar: as tall as an input and drawn as one, its cells sharing the whole
+ * width — the one chosen is a filled cell, wherever the panel's edge is.
+ */
+const OptionIconGroup = ({ items = [], name, disabled, title, onChange }: OptionIconGroupProps) => {
+  const handleChange = useCallback((value: OptionIconGroupItem['value']) => () => onChange?.(value), [onChange]);
 
   return (
-    <IconGroup className="w-full px-1.5 py-1" gap={1} size="md">
-      {itemsParsed.map((item, i) => (
-        <IconGroup.Icon
-          size={item.size}
-          className={clsx('cursor-pointer rounded-sm p-0.5', {
-            'bg-ui-raised': item.active,
-            'text-xs': typeof item.icon === 'string',
-            'h-5 w-5': item.size !== 'custom',
-            // Words, not glyphs (Outside / Inside, Cover / Contain): each takes an equal share, as a segmented control.
-            'flex-1 justify-center': item.size === 'custom'
-          })}
-          active={item.active}
+    <div
+      role="group"
+      aria-label={name}
+      className={clsx(
+        'border-ui-line-strong bg-ui-raised flex h-6.5 w-full min-w-0 items-stretch gap-px rounded-sm border p-px',
+        { 'opacity-60': disabled }
+      )}
+    >
+      {items.map(({ icon, text, value, description, active = false }, i) => (
+        <button
           key={i}
-          onClick={handleChange(item.value)}
-          icon={typeof item.icon === 'string' ? item.icon : undefined}
-          title={title ?? item.description}
+          type="button"
+          aria-pressed={active}
+          aria-label={text ? undefined : description}
+          title={title ?? (description || undefined)}
           disabled={disabled}
+          className={clsx(
+            'focus-visible:outline-primary-500 flex min-w-0 flex-auto cursor-pointer items-center justify-center rounded-[3px] text-xs transition-colors duration-150 focus-visible:outline-2 disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:max-w-full [&_svg]:shrink',
+            {
+              'bg-ui-active text-primary-ui': active,
+              'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !active
+            }
+          )}
+          onClick={handleChange(value)}
         >
-          {typeof item.icon !== 'string' && item.icon}
-        </IconGroup.Icon>
+          {text && <span className="truncate">{text}</span>}
+          {!text && (typeof icon === 'string' ? <i className={icon} /> : icon)}
+        </button>
       ))}
-    </IconGroup>
+    </div>
   );
 };
 

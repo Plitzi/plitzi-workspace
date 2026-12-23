@@ -27,7 +27,8 @@ const BackgroundPosition = ({ layer, onChange }: BackgroundPositionProps) => {
   return (
     <CategorySection label="Position">
       <CategoryOption
-        label="X"
+        prefix="X"
+        title="Across"
         type="metric"
         value={layer.positionX}
         allowedWords={positionAllowedWords}
@@ -35,7 +36,8 @@ const BackgroundPosition = ({ layer, onChange }: BackgroundPositionProps) => {
         onChange={handlePositionXChange}
       />
       <CategoryOption
-        label="Y"
+        prefix="Y"
+        title="Down"
         type="metric"
         value={layer.positionY}
         allowedWords={positionAllowedWords}

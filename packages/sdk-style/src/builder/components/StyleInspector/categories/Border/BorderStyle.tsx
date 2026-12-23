@@ -52,25 +52,25 @@ const BorderStyle = ({ values, currentPlacement, onChange }: BorderStyleProps) =
       {
         value: 'none',
         icon: <XMark />,
-        description: '',
+        description: 'None',
         active: value === 'none'
       },
       {
         value: 'solid',
         icon: <BorderStyleSolid />,
-        description: '',
+        description: 'Solid',
         active: value === 'solid'
       },
       {
         value: 'dashed',
         icon: <BorderStyleDashed />,
-        description: '',
+        description: 'Dashed',
         active: value === 'dashed'
       },
       {
         value: 'dotted',
         icon: <BorderStyleDotted />,
-        description: '',
+        description: 'Dotted',
         active: value === 'dotted'
       }
     ],

@@ -1,5 +1,4 @@
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -11,7 +10,7 @@ export type OthersScrollbarProps = {
 
 /** How a scrolling element's scrollbar looks: thin or hidden, and the thumb and track colours — in that order. */
 const OthersScrollbar = ({ scrollbarWidth, scrollbarColor, onChange }: OthersScrollbarProps) => (
-  <CategorySection label="">
+  <>
     <CategoryOption
       keys={['scrollbar-width']}
       label="Scrollbar"
@@ -25,12 +24,12 @@ const OthersScrollbar = ({ scrollbarWidth, scrollbarColor, onChange }: OthersScr
     </CategoryOption>
     <CategoryOption
       keys={['scrollbar-color']}
-      label="Thumb / Track"
+      label="Thumb, track"
       value={scrollbarColor}
       onChange={onChange?.('scrollbar-color')}
       type="input"
     />
-  </CategorySection>
+  </>
 );
 
 export default OthersScrollbar;

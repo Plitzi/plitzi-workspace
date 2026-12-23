@@ -34,17 +34,15 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
     () => [
       {
         value: isReverse ? 'nowrap-reverse' : 'nowrap',
-        icon: <div className="px-1 text-xs whitespace-nowrap select-none">Don&apos;t wrap</div>,
+        text: "Don't wrap",
         description: '',
-        active: value === 'nowrap' || value === 'nowrap-reverse',
-        size: 'custom' as const
+        active: value === 'nowrap' || value === 'nowrap-reverse'
       },
       {
         value: isReverse ? 'wrap-reverse' : 'wrap',
-        icon: <div className="px-1 text-xs select-none">Wrap</div>,
+        text: 'Wrap',
         description: '',
-        active: value === 'wrap' || value === 'wrap-reverse',
-        size: 'custom' as const
+        active: value === 'wrap' || value === 'wrap-reverse'
       },
       {
         value: !isReverse,
@@ -57,7 +55,7 @@ const DisplayFlex = ({ value, isReverse = false, onChange }: DisplayFlexProps) =
   );
 
   return (
-    <CategorySection label="Children" keys={keyValues}>
+    <CategorySection label="Wrap" keys={keyValues}>
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
     </CategorySection>
   );

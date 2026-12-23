@@ -27,7 +27,8 @@ const TypographySmoothing = ({ value, onChange }: TypographySmoothingProps) => {
   return (
     <CategoryOption
       keys={smoothingKeys}
-      label="Smoothing (macOS)"
+      label="Smoothing"
+      title="Only macOS draws it"
       value={typeof value === 'string' && value in smoothings ? value : ''}
       onChange={handleChange}
       type="select"

@@ -4,7 +4,6 @@ import XMark from '@plitzi/plitzi-ui/icons/XMark';
 import { useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -25,22 +24,19 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
       },
       {
         value: 'uppercase',
-        icon: <span className="text-xs">AA</span>,
-        size: 'custom' as const,
+        text: 'AA',
         description: 'All caps',
         active: textTransform === 'uppercase'
       },
       {
         value: 'capitalize',
-        icon: <span className="text-xs">Aa</span>,
-        size: 'custom' as const,
+        text: 'Aa',
         description: 'Capitalise every word',
         active: textTransform === 'capitalize'
       },
       {
         value: 'lowercase',
-        icon: <span className="text-xs">aa</span>,
-        size: 'custom' as const,
+        text: 'aa',
         description: 'Lower case',
         active: textTransform === 'lowercase'
       }
@@ -68,22 +64,20 @@ const TypographyTransform = ({ textTransform, direction, onChange }: TypographyT
 
   return (
     <>
-      <CategorySection label="">
-        <CategoryOption
-          keys={['text-transform']}
-          label="Capitalize"
-          onChange={onChange?.('text-transform')}
-          type="iconGroup"
-          items={itemsTransform}
-        />
-        <CategoryOption
-          keys={['direction']}
-          label="Direction"
-          onChange={onChange?.('direction')}
-          type="iconGroup"
-          items={itemsDirection}
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['text-transform']}
+        label="Case"
+        onChange={onChange?.('text-transform')}
+        type="iconGroup"
+        items={itemsTransform}
+      />
+      <CategoryOption
+        keys={['direction']}
+        label="Direction"
+        onChange={onChange?.('direction')}
+        type="iconGroup"
+        items={itemsDirection}
+      />
     </>
   );
 };

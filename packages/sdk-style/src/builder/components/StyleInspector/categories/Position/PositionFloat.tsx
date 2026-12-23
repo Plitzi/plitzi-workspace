@@ -19,7 +19,7 @@ const PositionFloat = ({ value, onChange }: PositionFloatProps) => {
       {
         value: 'none',
         icon: <XMark />,
-        description: 'Static',
+        description: 'None',
         active: value === 'none'
       },
       {

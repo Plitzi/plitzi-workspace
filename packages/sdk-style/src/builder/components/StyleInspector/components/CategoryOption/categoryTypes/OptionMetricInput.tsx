@@ -1,13 +1,15 @@
 import MetricInput from '@plitzi/plitzi-ui/MetricInput';
-import clsx from 'clsx';
 import { useCallback } from 'react';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
 export type OptionMetricInputProps = {
   className?: string;
+  /** What it is called for a reader. */
+  name?: string;
   value?: StyleValue;
-  preffix?: string;
+  /** A letter inside the input that says which of its row's it is: W and H. */
+  prefix?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -23,7 +25,7 @@ export type OptionMetricInputProps = {
 const OptionMetricInput = ({
   value,
   className,
-  preffix = '',
+  prefix,
   min,
   max,
   step,
@@ -43,15 +45,17 @@ const OptionMetricInput = ({
   allowVariables = true,
   disabled,
   title,
+  name,
   onChange
 }: OptionMetricInputProps) => {
   const handleChange = useCallback((value: StyleValue) => onChange?.(value), [onChange]);
 
   return (
-    <div className="flex items-center gap-1" title={title}>
-      {preffix && <span className="text-xs">{preffix}:</span>}
+    <div className="w-full min-w-0" title={title}>
       <MetricInput
         size="xs"
+        aria-label={name}
+        prefix={prefix}
         value={value as string}
         min={min}
         max={max}
@@ -61,7 +65,7 @@ const OptionMetricInput = ({
         allowVariables={allowVariables}
         disabled={disabled}
         onChange={handleChange}
-        className={clsx('w-full min-w-0', className)}
+        className={{ root: 'w-full min-w-0', inputContainer: 'text-ui-fg-subtle', input: className }}
       />
     </div>
   );

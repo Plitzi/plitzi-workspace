@@ -10,7 +10,6 @@ import PositionTopRight from '@plitzi/plitzi-ui/icons/PositionTopRight';
 import { useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -46,7 +45,7 @@ const PositionAdvancedButtons = ({ value, onChange }: PositionAdvancedButtonsPro
         value: { top: 'auto', left: 'auto', bottom: '0%', right: '0%' } as Record<StyleCategory, StyleValue>,
         icon: <PositionBottomRight />,
         description: 'Bottom right',
-        active: top === '0%' && left === '0%' && bottom === '0%' && right === 'auto'
+        active: top === 'auto' && left === 'auto' && bottom === '0%' && right === '0%'
       },
       {
         value: { top: '0%', left: '0%', bottom: '0%', right: 'auto' } as Record<StyleCategory, StyleValue>,
@@ -82,11 +81,7 @@ const PositionAdvancedButtons = ({ value, onChange }: PositionAdvancedButtonsPro
     [top, left, bottom, right]
   );
 
-  return (
-    <CategorySection label="">
-      <CategoryOption onChange={onChange} type="iconGroup" items={items} />
-    </CategorySection>
-  );
+  return <CategoryOption onChange={onChange} label="Pin to" type="iconGroup" items={items} />;
 };
 
 export default PositionAdvancedButtons;

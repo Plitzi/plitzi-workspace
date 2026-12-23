@@ -33,7 +33,7 @@ const Transform = ({ value, onChange }: TransformProps) => {
   }, [emit, transforms]);
 
   return (
-    <ValueList label="2D & 3D transforms" keys={TRANSFORM_KEYS} addLabel="Add transform" onAdd={handleClickAddItem}>
+    <ValueList label="Transforms" keys={TRANSFORM_KEYS} addLabel="Add transform" onAdd={handleClickAddItem}>
       {transforms.length > 0 &&
         transforms.map((transform, index) => (
           <TransformItem

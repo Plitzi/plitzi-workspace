@@ -67,20 +67,18 @@ const TransformItem = ({ value, onRemove, onChange }: TransformItemProps) => {
           </optgroup>
         )}
       </CategoryOption>
-      <div className="grid grid-cols-2 gap-2">
-        {argSpecs.map((argSpec, index) => (
-          <CategoryOption
-            key={`${argSpec.label}-${index}`}
-            label={argSpec.label}
-            value={args[index]}
-            onChange={handleChangeArg(index)}
-            type="metric"
-            units={unitsForKind(argSpec.kind)}
-            step={argSpec.kind === 'number' ? 0.1 : 1}
-            min={-Infinity}
-          />
-        ))}
-      </div>
+      {argSpecs.map((argSpec, index) => (
+        <CategoryOption
+          key={`${argSpec.label}-${index}`}
+          label={argSpec.label}
+          value={args[index]}
+          onChange={handleChangeArg(index)}
+          type="metric"
+          units={unitsForKind(argSpec.kind)}
+          step={argSpec.kind === 'number' ? 0.1 : 1}
+          min={-Infinity}
+        />
+      ))}
     </ValueListItem>
   );
 };

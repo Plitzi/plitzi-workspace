@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
+import RowToggle from '../../components/RowToggle';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -11,6 +12,14 @@ const keyValues = [
   'border-bottom-left-radius',
   'border-bottom-right-radius'
 ] as StyleCategory[];
+
+/** Where each corner is, as an arrow to it: the four read as the box they round. */
+const corners = [
+  { corner: 'border-top-left-radius', prefix: '↖', title: 'Top left' },
+  { corner: 'border-top-right-radius', prefix: '↗', title: 'Top right' },
+  { corner: 'border-bottom-left-radius', prefix: '↙', title: 'Bottom left' },
+  { corner: 'border-bottom-right-radius', prefix: '↘', title: 'Bottom right' }
+] as const;
 
 const units = [
   { label: 'PX', value: 'px' },
@@ -30,7 +39,7 @@ const BorderRadius = ({ values, onChange, onChangeSegment }: BorderRadiusProps) 
     'border-bottom-left-radius': borderBottomLeft,
     'border-bottom-right-radius': borderBottomRight
   } = values;
-  const [showRadiusIndividuals, setShowRadiusIndividuals] = useState(
+  const [showCorners, setShowCorners] = useState(
     borderTopLeft !== borderTopRight || borderTopLeft !== borderBottomLeft || borderTopLeft !== borderBottomRight
   );
 
@@ -39,97 +48,37 @@ const BorderRadius = ({ values, onChange, onChangeSegment }: BorderRadiusProps) 
     all = borderTopLeft;
   }
 
-  const handleChange = useCallback((itemValue: StyleValue | Record<StyleCategory, StyleValue> | boolean) => {
-    setShowRadiusIndividuals(itemValue as boolean);
-  }, []);
-
-  const items = useMemo(
-    () => [
-      { value: false, icon: 'fa-regular fa-square', description: '', active: !showRadiusIndividuals },
-      { value: true, icon: 'fa-solid fa-expand', description: '', active: showRadiusIndividuals }
-    ],
-    [showRadiusIndividuals]
-  );
+  const handleToggleCorners = useCallback(() => setShowCorners(state => !state), []);
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <CategorySection label="Radius" keys={keyValues}>
-        <CategoryOption items={items} type="iconGroup" onChange={handleChange} />
-        <CategoryOption value={all} units={units} onChange={onChange} type="metric" />
-      </CategorySection>
-      {showRadiusIndividuals && (
-        <div className="grid grid-cols-3 grid-cols-[1fr_auto_1fr] grid-rows-3">
-          <div className="flex max-w-[80px] items-center justify-self-end">
-            <CategoryOption
-              value={borderTopLeft}
-              onChange={onChangeSegment?.('border-top-left-radius')}
-              type="metric"
-              units={units}
-              className="text-center"
-            />
-          </div>
-          <div className="col-start-3 flex max-w-[80px] items-center justify-self-start">
-            <CategoryOption
-              value={borderTopRight}
-              onChange={onChangeSegment?.('border-top-right-radius')}
-              type="metric"
-              units={units}
-              className="text-center"
-            />
-          </div>
-          <div className="col-start-2 row-start-2 flex items-center justify-center">
-            <div className="grid h-10 w-10 grid-cols-2 grid-rows-2 gap-2">
-              <div
-                className="h-4 w-4 border-t-3 border-l-3"
-                style={{
-                  borderTopLeftRadius: borderTopLeft,
-                  borderColor: borderTopLeft === '0px' ? 'currentColor' : '#5900D6'
-                }}
-              />
-              <div
-                className="h-4 w-4 border-t-3 border-r-3"
-                style={{
-                  borderTopRightRadius: borderTopRight,
-                  borderColor: borderTopRight === '0px' ? 'currentColor' : '#5900D6'
-                }}
-              />
-              <div
-                className="h-4 w-4 border-b-3 border-l-3"
-                style={{
-                  borderBottomLeftRadius: borderBottomLeft,
-                  borderColor: borderBottomLeft === '0px' ? 'currentColor' : '#5900D6'
-                }}
-              />
-              <div
-                className="h-4 w-4 border-r-3 border-b-3"
-                style={{
-                  borderBottomRightRadius: borderBottomRight,
-                  borderColor: borderBottomRight === '0px' ? 'currentColor' : '#5900D6'
-                }}
-              />
-            </div>
-          </div>
-          <div className="row-start-3 flex max-w-[80px] items-center justify-self-end">
-            <CategoryOption
-              value={borderBottomLeft}
-              onChange={onChangeSegment?.('border-bottom-left-radius')}
-              type="metric"
-              units={units}
-              className="text-center"
-            />
-          </div>
-          <div className="col-start-3 row-start-3 flex max-w-[80px] items-center justify-self-start">
-            <CategoryOption
-              value={borderBottomRight}
-              onChange={onChangeSegment?.('border-bottom-right-radius')}
-              type="metric"
-              units={units}
-              className="text-center"
-            />
-          </div>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <CategoryOption value={all} units={units} onChange={onChange} type="metric" />
+          <RowToggle
+            icon="fa-solid fa-expand"
+            pressed={showCorners}
+            title={showCorners ? 'One radius for the four corners' : 'A radius for each corner'}
+            onClick={handleToggleCorners}
+          />
         </div>
+      </CategorySection>
+      {showCorners && (
+        <CategorySection label="Corners" keys={keyValues}>
+          {corners.map(({ corner, prefix, title }) => (
+            <CategoryOption
+              key={corner}
+              prefix={prefix}
+              title={title}
+              value={values[corner]}
+              onChange={onChangeSegment?.(corner)}
+              type="metric"
+              units={units}
+            />
+          ))}
+        </CategorySection>
       )}
-    </div>
+    </>
   );
 };
 

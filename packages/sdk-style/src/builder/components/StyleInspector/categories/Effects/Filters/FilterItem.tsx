@@ -63,7 +63,7 @@ const FilterItem = ({ value, title, onRemove, onChange }: FilterItemProps) => {
         </>
       )}
       {filter && spec && (
-        <div className="grid grid-cols-2 gap-2">
+        <>
           <CategoryOption label="Function" type="select" value={filter.name} onChange={handleChangeName}>
             {FILTER_GROUPS.map(group => (
               <optgroup key={group} label={group}>
@@ -84,7 +84,7 @@ const FilterItem = ({ value, title, onRemove, onChange }: FilterItemProps) => {
             min={filter.name === 'hue-rotate' ? -Infinity : 0}
             onChange={handleChangeAmount}
           />
-        </div>
+        </>
       )}
     </ValueListItem>
   );

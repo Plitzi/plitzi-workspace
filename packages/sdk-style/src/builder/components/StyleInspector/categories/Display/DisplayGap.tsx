@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -21,9 +20,9 @@ export type DisplayGapProps = {
 
 const DisplayGap = ({ layout, rowGap = '0px', columnGap = '0px', onChange }: DisplayGapProps) => {
   const { row, column } = GAPS[layout];
-  // What the section and each control are marked by, as the same lists while the layout is the same.
-  const keys = useMemo<Record<'both' | 'row' | 'column', StyleCategory[]>>(
-    () => ({ both: [row, column], row: [row], column: [column] }),
+  // What each control is marked by, as the same lists while the layout is the same.
+  const keys = useMemo<Record<'row' | 'column', StyleCategory[]>>(
+    () => ({ row: [row], column: [column] }),
     [column, row]
   );
 
@@ -39,10 +38,16 @@ const DisplayGap = ({ layout, rowGap = '0px', columnGap = '0px', onChange }: Dis
   );
 
   return (
-    <CategorySection label="Gap" keys={keys.both}>
-      <CategoryOption keys={keys.row} label="Row" value={rowGap} onChange={handleChangeRow} type="metric" />
-      <CategoryOption keys={keys.column} label="Column" value={columnGap} onChange={handleChangeColumn} type="metric" />
-    </CategorySection>
+    <>
+      <CategoryOption keys={keys.row} label="Row gap" value={rowGap} onChange={handleChangeRow} type="metric" />
+      <CategoryOption
+        keys={keys.column}
+        label="Column gap"
+        value={columnGap}
+        onChange={handleChangeColumn}
+        type="metric"
+      />
+    </>
   );
 };
 

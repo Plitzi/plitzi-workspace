@@ -1,5 +1,4 @@
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
-import clsx from 'clsx';
 import { useCallback, useMemo } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
@@ -25,7 +24,7 @@ const RawStyle = ({ selectors, isCollapsed, onCollapse }: VariablesProps) => {
   return (
     <CategoryContainer
       className={isCollapsed ? '' : 'grow'}
-      classNameContent={clsx('p-0', { grow: !isCollapsed })}
+      whole
       title={RAW_STYLE_KEYS.title}
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}

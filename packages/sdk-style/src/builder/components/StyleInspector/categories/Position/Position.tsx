@@ -1,4 +1,3 @@
-import ListNumbers from '@plitzi/plitzi-ui/icons/ListNumbers';
 import PositionAbsolute from '@plitzi/plitzi-ui/icons/PositionAbsolute';
 import PositionFixed from '@plitzi/plitzi-ui/icons/PositionFixed';
 import PositionRelative from '@plitzi/plitzi-ui/icons/PositionRelative';
@@ -15,6 +14,7 @@ import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
 import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
+import InspectorSearchContext from '../../InspectorSearchContext';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -39,6 +39,10 @@ const Position = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Pos
     clear,
     'z-index': zIndex
   } = useInspectorValues({ keys: POSITION_KEYS.dot, asValue: true, replaceTokens });
+  // The offsets move nothing while the element is where the page puts it: they are asked for once it is placed, and still
+  // shown where one is written, or to who looks for them.
+  const query = use(InspectorSearchContext);
+  const placed = position !== 'static' || !!query || [top, bottom, left, right].some(side => !!side && side !== 'auto');
   const advancedbuttons = useMemo(
     () => ({ top, bottom, left, right }) as Record<StyleCategory, StyleValue>,
     [top, bottom, left, right]
@@ -86,7 +90,7 @@ const Position = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Pos
       },
       {
         value: 'sticky',
-        icon: <ListNumbers />,
+        icon: 'fa-solid fa-thumbtack',
         description: 'Sticky',
         active: position === 'sticky'
       }
@@ -102,22 +106,20 @@ const Position = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Pos
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <div className="flex flex-col gap-2">
-        <CategorySection keys={keyValue} label="Position">
-          <CategoryOption onChange={handleChange('position')} type="iconGroup" items={items} />
-        </CategorySection>
-        {(position === 'fixed' || position === 'absolute') && (
-          <PositionAdvancedButtons value={advancedbuttons} onChange={handleChange('position-path')} />
-        )}
-        <PositionAdvanced value={advancedbuttons} onChange={handleChange} />
-        <CategoryAdvanced>
-          <PositionFloat value={float} onChange={handleChange('float')} />
-          <PositionClear value={clear} onChange={handleChange('clear')} />
-        </CategoryAdvanced>
-        <CategorySection keys={['z-index']} label="Z-Index">
-          <CategoryOption onChange={handleChange('z-index')} type="input" value={zIndex} />
-        </CategorySection>
-      </div>
+      <CategorySection keys={keyValue} label="Position">
+        <CategoryOption onChange={handleChange('position')} type="iconGroup" items={items} />
+      </CategorySection>
+      {(position === 'fixed' || position === 'absolute') && (
+        <PositionAdvancedButtons value={advancedbuttons} onChange={handleChange('position-path')} />
+      )}
+      {placed && <PositionAdvanced value={advancedbuttons} onChange={handleChange} />}
+      <CategoryAdvanced>
+        <PositionFloat value={float} onChange={handleChange('float')} />
+        <PositionClear value={clear} onChange={handleChange('clear')} />
+      </CategoryAdvanced>
+      <CategorySection keys={['z-index']} label="Z-index">
+        <CategoryOption onChange={handleChange('z-index')} type="input" value={zIndex} />
+      </CategorySection>
     </CategoryContainer>
   );
 };

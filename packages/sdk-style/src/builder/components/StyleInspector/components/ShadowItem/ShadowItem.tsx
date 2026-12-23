@@ -54,17 +54,15 @@ const ShadowItem = ({ value, withSpread, onChange, onRemove }: ShadowItemProps) 
     () => [
       {
         value: 'outset',
-        icon: <span className="px-1.5 text-xs select-none">Outside</span>,
+        text: 'Outside',
         description: 'Outer shadow',
-        active: !shadow?.inset,
-        size: 'custom' as const
+        active: !shadow?.inset
       },
       {
         value: 'inset',
-        icon: <span className="px-1.5 text-xs select-none">Inside</span>,
+        text: 'Inside',
         description: 'Inner shadow',
-        active: !!shadow?.inset,
-        size: 'custom' as const
+        active: !!shadow?.inset
       }
     ],
     [shadow?.inset]
@@ -92,7 +90,7 @@ const ShadowItem = ({ value, withSpread, onChange, onRemove }: ShadowItemProps) 
         <CategoryOption label="Type" type="iconGroup" items={typeItems} onChange={handleChangeType} />
       )}
       {shadow && (
-        <div className="grid grid-cols-2 gap-2">
+        <>
           <CategoryOption
             label="X offset"
             type="metric"
@@ -117,7 +115,7 @@ const ShadowItem = ({ value, withSpread, onChange, onRemove }: ShadowItemProps) 
               onChange={handleChange('spread')}
             />
           )}
-        </div>
+        </>
       )}
       {shadow && <CategoryOption label="Color" type="color" value={shadow.color} onChange={handleChange('color')} />}
     </ValueListItem>

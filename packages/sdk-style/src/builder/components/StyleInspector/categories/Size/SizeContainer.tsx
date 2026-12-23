@@ -1,5 +1,4 @@
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -14,7 +13,7 @@ export type SizeContainerProps = {
  * by its width (`inline-size`) or both sides (`size`), and the name a query asks for it by.
  */
 const SizeContainer = ({ containerType, containerName, onChange }: SizeContainerProps) => (
-  <CategorySection label="">
+  <>
     <CategoryOption
       keys={['container-type']}
       label="Container"
@@ -28,12 +27,12 @@ const SizeContainer = ({ containerType, containerName, onChange }: SizeContainer
     </CategoryOption>
     <CategoryOption
       keys={['container-name']}
-      label="Container name"
+      label="Name"
       value={containerName}
       onChange={onChange?.('container-name')}
       type="input"
     />
-  </CategorySection>
+  </>
 );
 
 export default SizeContainer;

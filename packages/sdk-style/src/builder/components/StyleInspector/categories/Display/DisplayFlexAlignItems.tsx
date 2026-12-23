@@ -157,7 +157,7 @@ const DisplayFlexAlignItems = ({ value, isReverse = false, isRow = false, onChan
         value: 'baseline',
         icon: getIcon('baseline', isRow, isReverse),
         description: 'Align baseline',
-        active: value === 'space-between'
+        active: value === 'baseline'
       }
     ],
     [value, isReverse, isRow, getIcon]

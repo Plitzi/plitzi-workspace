@@ -87,9 +87,9 @@ const Display = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Disp
       {display === 'flex' && (
         <>
           <DisplayFlexDirection value={flexDirection} onChange={handleChange} isReverse={isReverse} />
+          <DisplayFlex value={flexWrap} onChange={handleChange} isReverse={isReverseWrap} />
           <DisplayFlexAlignItems value={alignItems} onChange={handleChange} isReverse={isReverse} isRow={isRow} />
           <DisplayFlexJustify value={justifyContent} onChange={handleChange} isReverse={isReverse} isRow={isRow} />
-          <DisplayFlex value={flexWrap} onChange={handleChange} isReverse={isReverseWrap} />
           <DisplayGap layout="flex" rowGap={rowGap} columnGap={columnGap} onChange={handleChange} />
         </>
       )}

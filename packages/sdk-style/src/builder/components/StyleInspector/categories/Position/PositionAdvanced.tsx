@@ -15,66 +15,40 @@ const units = [
 
 const allowedWords = ['auto'];
 
-const PositionAdvanced = ({ value, onChange }: PositionAdvancedProps) => {
-  const { top, bottom, left, right } = value ?? {};
+const sides = [
+  { side: 'top', prefix: 'T', title: 'Top' },
+  { side: 'bottom', prefix: 'B', title: 'Bottom' },
+  { side: 'left', prefix: 'L', title: 'Left' },
+  { side: 'right', prefix: 'R', title: 'Right' }
+] as const;
 
-  return (
-    <CategorySection label="" keys={['top', 'bottom', 'left', 'right']} className="justify-center">
-      <div className="grid grid-cols-3 place-items-center items-center justify-center gap-2">
-        <div className="col-start-2 flex max-w-[80px] items-center justify-center">
-          <CategoryOption
-            keys={['top']}
-            value={top}
-            onChange={onChange?.('top')}
-            type="metric"
-            units={units}
-            allowedWords={allowedWords}
-            className="text-center"
-          />
-        </div>
-        <div className="row-start-2 flex max-w-[80px] items-center justify-self-end">
-          <CategoryOption
-            keys={['left']}
-            value={left}
-            onChange={onChange?.('left')}
-            type="metric"
-            units={units}
-            allowedWords={allowedWords}
-            className="text-center"
-          />
-        </div>
-        <div className="row-start-2 grid h-24 w-full auto-rows-fr grid-cols-3 place-items-center gap-2">
-          <div className="bg-ui-line-strong col-start-2 h-full w-0.5" />
-          <div className="bg-ui-line-strong row-start-2 h-0.5 w-full" />
-          <div className="bg-ui-line-strong row-start-2 h-8 w-8 rounded" />
-          <div className="bg-ui-line-strong row-start-2 h-0.5 w-full" />
-          <div className="bg-ui-line-strong col-start-2 row-start-3 h-full w-0.5" />
-        </div>
-        <div className="row-start-2 flex max-w-[80px] items-center justify-self-start">
-          <CategoryOption
-            keys={['right']}
-            value={right}
-            onChange={onChange?.('right')}
-            type="metric"
-            units={units}
-            allowedWords={allowedWords}
-            className="text-center"
-          />
-        </div>
-        <div className="col-start-2 row-start-3 flex max-w-[80px] items-center justify-center">
-          <CategoryOption
-            keys={['bottom']}
-            value={bottom}
-            onChange={onChange?.('bottom')}
-            type="metric"
-            units={units}
-            allowedWords={allowedWords}
-            className="text-center"
-          />
-        </div>
-      </div>
-    </CategorySection>
-  );
+const sideKeys: Record<(typeof sides)[number]['side'], StyleCategory[]> = {
+  top: ['top'],
+  right: ['right'],
+  bottom: ['bottom'],
+  left: ['left']
 };
+
+const allSides: StyleCategory[] = sides.map(({ side }) => side);
+
+/** How far the element is from each side of what it is placed in. */
+const PositionAdvanced = ({ value, onChange }: PositionAdvancedProps) => (
+  <CategorySection label="Offsets" keys={allSides}>
+    {sides.map(({ side, prefix, title }) => (
+      <CategoryOption
+        key={side}
+        keys={sideKeys[side]}
+        prefix={prefix}
+        title={title}
+        value={value?.[side]}
+        onChange={onChange?.(side)}
+        type="metric"
+        units={units}
+        allowedWords={allowedWords}
+        min={-Infinity}
+      />
+    ))}
+  </CategorySection>
+);
 
 export default PositionAdvanced;

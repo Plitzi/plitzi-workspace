@@ -13,22 +13,20 @@ export type OthersFormProps = {
 const OthersForm = ({ accentColor, caretColor, colorScheme, onChange }: OthersFormProps) => {
   return (
     <>
-      <CategorySection label="">
-        <CategoryOption
-          keys={['accent-color']}
-          label="Accent"
-          type="color"
-          value={accentColor}
-          onChange={onChange?.('accent-color')}
-        />
-        <CategoryOption
-          keys={['caret-color']}
-          label="Caret"
-          type="color"
-          value={caretColor}
-          onChange={onChange?.('caret-color')}
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['accent-color']}
+        label="Accent"
+        type="color"
+        value={accentColor}
+        onChange={onChange?.('accent-color')}
+      />
+      <CategoryOption
+        keys={['caret-color']}
+        label="Caret"
+        type="color"
+        value={caretColor}
+        onChange={onChange?.('caret-color')}
+      />
       <CategorySection label="Color scheme" keys={['color-scheme']}>
         <CategoryOption value={colorScheme} onChange={onChange?.('color-scheme')} type="select">
           <option value="normal">Normal</option>

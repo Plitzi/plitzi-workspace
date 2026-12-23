@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -73,39 +72,36 @@ const TypographyStyle = ({
 
   return (
     <>
-      <CategorySection label="">
-        <CategoryOption
-          keys={['font-style']}
-          label="Style"
-          onChange={onChange?.('font-style')}
-          type="iconGroup"
-          items={itemsItalicize}
-        />
-        <CategoryOption
-          keys={['text-decoration']}
-          label="Decoration"
-          onChange={onChange?.('text-decoration')}
-          type="iconGroup"
-          items={itemsDecoration}
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['font-style']}
+        label="Style"
+        onChange={onChange?.('font-style')}
+        type="iconGroup"
+        items={itemsItalicize}
+      />
+      <CategoryOption
+        keys={['text-decoration']}
+        label="Decoration"
+        onChange={onChange?.('text-decoration')}
+        type="iconGroup"
+        items={itemsDecoration}
+      />
       <CategoryAdvanced>
-        <CategorySection label="">
-          <CategoryOption
-            keys={['text-decoration-thickness']}
-            label="Thickness"
-            value={textDecorationThickness}
-            onChange={onChange?.('text-decoration-thickness')}
-            type="metric"
-          />
-          <CategoryOption
-            keys={['text-underline-offset']}
-            label="Offset"
-            value={textUnderlineOffset}
-            onChange={onChange?.('text-underline-offset')}
-            type="metric"
-          />
-        </CategorySection>
+        <CategoryOption
+          keys={['text-decoration-thickness']}
+          label="Thickness"
+          value={textDecorationThickness}
+          onChange={onChange?.('text-decoration-thickness')}
+          type="metric"
+        />
+        <CategoryOption
+          keys={['text-underline-offset']}
+          label="Offset"
+          value={textUnderlineOffset}
+          onChange={onChange?.('text-underline-offset')}
+          type="metric"
+          min={-Infinity}
+        />
       </CategoryAdvanced>
     </>
   );

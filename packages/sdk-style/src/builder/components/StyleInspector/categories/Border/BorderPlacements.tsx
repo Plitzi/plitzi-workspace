@@ -1,13 +1,13 @@
-import Icon from '@plitzi/plitzi-ui/Icon';
 import BorderPlacementBottom from '@plitzi/plitzi-ui/icons/BorderPlacementBottom';
 import BorderPlacementCenter from '@plitzi/plitzi-ui/icons/BorderPlacementCenter';
 import BorderPlacementLeft from '@plitzi/plitzi-ui/icons/BorderPlacementLeft';
 import BorderPlacementRight from '@plitzi/plitzi-ui/icons/BorderPlacementRight';
 import BorderPlacementTop from '@plitzi/plitzi-ui/icons/BorderPlacementTop';
-import clsx from 'clsx';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import CategorySection from '../../components/CategorySection';
+import CategoryOption from '../../components/CategoryOption';
+
+import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
 export type Placement = 'all' | 'top' | 'bottom' | 'left' | 'right';
 
@@ -16,74 +16,28 @@ export type BorderPlacementsProps = {
   setCurrentPlacement: (value: Placement) => void;
 };
 
+/** Which sides the rows under it write. */
 const BorderPlacements = ({ currentPlacement, setCurrentPlacement }: BorderPlacementsProps) => {
-  const handleClick = useCallback(
-    (partialValue: Placement) => () => setCurrentPlacement(partialValue),
+  const handleChange = useCallback(
+    (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => setCurrentPlacement(value as Placement),
     [setCurrentPlacement]
   );
 
-  return (
-    <CategorySection label="Side">
-      <div className="mx-auto grid grid-cols-3 grid-rows-3 place-items-center gap-1.5">
-        <Icon
-          size="2xl"
-          className={clsx('col-start-2 cursor-pointer rounded p-0.5', {
-            'bg-primary-500/15 dark:bg-primary-400/20': currentPlacement === 'top'
-          })}
-          title="Top border"
-          onClick={handleClick('top')}
-          active={currentPlacement === 'top'}
-        >
-          <BorderPlacementTop />
-        </Icon>
-
-        <Icon
-          size="2xl"
-          className={clsx('row-start-2 cursor-pointer rounded p-0.5', {
-            'bg-primary-500/15 dark:bg-primary-400/20': currentPlacement === 'left'
-          })}
-          title="Left border"
-          onClick={handleClick('left')}
-          active={currentPlacement === 'left'}
-        >
-          <BorderPlacementLeft />
-        </Icon>
-        <Icon
-          size="2xl"
-          className={clsx('row-start-2 grid cursor-pointer grid-cols-3 rounded p-0.5', {
-            'bg-primary-500/15 dark:bg-primary-400/20': currentPlacement === 'all'
-          })}
-          title="All four sides"
-          onClick={handleClick('all')}
-          active={currentPlacement === 'all'}
-        >
-          <BorderPlacementCenter />
-        </Icon>
-        <Icon
-          size="2xl"
-          className={clsx('row-start-2 cursor-pointer rounded p-0.5', {
-            'bg-primary-500/15 dark:bg-primary-400/20': currentPlacement === 'right'
-          })}
-          title="Right border"
-          onClick={handleClick('right')}
-          active={currentPlacement === 'right'}
-        >
-          <BorderPlacementRight />
-        </Icon>
-        <Icon
-          size="2xl"
-          className={clsx('col-start-2 row-start-3 cursor-pointer rounded p-0.5', {
-            'bg-primary-500/15 dark:bg-primary-400/20': currentPlacement === 'bottom'
-          })}
-          title="Bottom border"
-          onClick={handleClick('bottom')}
-          active={currentPlacement === 'bottom'}
-        >
-          <BorderPlacementBottom />
-        </Icon>
-      </div>
-    </CategorySection>
+  const items = useMemo(
+    () =>
+      (
+        [
+          ['all', <BorderPlacementCenter key="all" />, 'All four sides'],
+          ['top', <BorderPlacementTop key="top" />, 'Top border'],
+          ['right', <BorderPlacementRight key="right" />, 'Right border'],
+          ['bottom', <BorderPlacementBottom key="bottom" />, 'Bottom border'],
+          ['left', <BorderPlacementLeft key="left" />, 'Left border']
+        ] as const
+      ).map(([value, icon, description]) => ({ value, icon, description, active: currentPlacement === value })),
+    [currentPlacement]
   );
+
+  return <CategoryOption label="Side" type="iconGroup" items={items} onChange={handleChange} />;
 };
 
 export default BorderPlacements;

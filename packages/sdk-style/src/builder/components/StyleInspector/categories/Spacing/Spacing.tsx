@@ -1,9 +1,11 @@
+import clsx from 'clsx';
 import { memo, useCallback, use, useState } from 'react';
 
 import SpacingEditor from './SpacingEditor';
 import SpacingMargin from './SpacingMargin';
 import { SPACING_KEYS } from '../../categoryKeys';
 import CategoryContainer from '../../components/CategoryContainer';
+import { WHOLE_ROW } from '../../components/CategoryRows';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
@@ -66,7 +68,7 @@ const Spacing = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Spac
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <div className="flex flex-col">
+      <div className={clsx('flex flex-col gap-2', WHOLE_ROW)}>
         <SpacingMargin
           values={values}
           fragmentSelected={fragmentSelected}

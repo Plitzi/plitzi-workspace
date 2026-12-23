@@ -13,28 +13,26 @@ export type OthersTableProps = {
 const OthersTable = ({ borderCollapse, borderSpacing, tableLayout, onChange }: OthersTableProps) => {
   return (
     <>
-      <CategorySection label="">
-        <CategoryOption
-          keys={['border-collapse']}
-          label="Collapse"
-          value={borderCollapse}
-          onChange={onChange?.('border-collapse')}
-          type="select"
-        >
-          <option value="separate">Separate</option>
-          <option value="collapse">Collapse</option>
-        </CategoryOption>
-        <CategoryOption
-          keys={['table-layout']}
-          label="Table layout"
-          value={tableLayout}
-          onChange={onChange?.('table-layout')}
-          type="select"
-        >
-          <option value="auto">Auto</option>
-          <option value="fixed">Fixed</option>
-        </CategoryOption>
-      </CategorySection>
+      <CategoryOption
+        keys={['border-collapse']}
+        label="Collapse"
+        value={borderCollapse}
+        onChange={onChange?.('border-collapse')}
+        type="select"
+      >
+        <option value="separate">Separate</option>
+        <option value="collapse">Collapse</option>
+      </CategoryOption>
+      <CategoryOption
+        keys={['table-layout']}
+        label="Table layout"
+        value={tableLayout}
+        onChange={onChange?.('table-layout')}
+        type="select"
+      >
+        <option value="auto">Auto</option>
+        <option value="fixed">Fixed</option>
+      </CategoryOption>
       <CategorySection label="Cell spacing" keys={['border-spacing']}>
         <CategoryOption value={borderSpacing} onChange={onChange?.('border-spacing')} type="metric" />
       </CategorySection>

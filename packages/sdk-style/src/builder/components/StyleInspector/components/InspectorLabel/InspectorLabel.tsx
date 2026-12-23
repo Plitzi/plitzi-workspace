@@ -12,17 +12,9 @@ export type InspectorLabelProps = {
   className?: string;
   children?: ReactNode;
   keyValue?: StyleCategory[];
-  size?: 'small' | 'medium' | 'normal' | 'custom';
-  sectionTitle?: boolean;
 };
 
-const InspectorLabel = ({
-  keyValue,
-  children,
-  className = '',
-  size = 'small',
-  sectionTitle = false
-}: InspectorLabelProps) => {
+const InspectorLabel = ({ keyValue, children, className }: InspectorLabelProps) => {
   const { resetValue, inheritData } = use(StyleInspectorContext);
   const flags = useInspectorValues({ keys: keyValue, asValue: false });
   const { hasValues } = flags;
@@ -39,19 +31,13 @@ const InspectorLabel = ({
 
   return (
     <div
-      className={clsx('inspector__label flex min-w-[50px] shrink-0 items-center select-none', className, {
-        'text-xs': size === 'small',
-        'text-sm': size === 'medium',
-        'text-base': size === 'normal',
-        'mb-[-1px] p-0': sectionTitle
-      })}
+      // The tint's room is taken outside the row, so a name starts where its category's does, tinted or not.
+      className={clsx('inspector__label -ml-1 flex min-w-0 items-center text-xs select-none', className)}
       title={hint ?? (typeof children === 'string' ? children : undefined)}
     >
       <label
-        className={clsx('m-0 truncate rounded-sm leading-5 transition-colors duration-150', {
-          'px-1': !sectionTitle,
-          'border-ui-line-strong bg-ui-active text-ui-fg rounded-b-none border px-2 font-semibold': sectionTitle,
-          'text-ui-fg-muted': !sectionTitle && source === 'none',
+        className={clsx('m-0 truncate rounded-sm px-1 leading-5 transition-colors duration-150', {
+          'text-ui-fg-muted': source === 'none',
           // Where a value comes from is told by a tint, not a block of colour: a panel where half the rows inherit
           // something reads as calm, and the rows set on this selector are the ones that stand out.
           'bg-sky-500/12 text-sky-700 dark:bg-sky-400/12 dark:text-sky-300': source === 'value',

@@ -66,7 +66,7 @@ const Border = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Borde
                 [`border-left-${options[0]}`]: values[`border-left-${options[0]}`],
                 [`border-right-${options[0]}`]: values[`border-right-${options[0]}`],
 
-                [`border-top-${options[1]}`]: values[`border-right-${options[1]}`],
+                [`border-top-${options[1]}`]: values[`border-top-${options[1]}`],
                 [`border-bottom-${options[1]}`]: values[`border-bottom-${options[1]}`],
                 [`border-left-${options[1]}`]: values[`border-left-${options[1]}`],
                 [`border-right-${options[1]}`]: values[`border-right-${options[1]}`]
@@ -98,17 +98,11 @@ const Border = ({ replaceTokens = false, isCollapsed = true, onCollapse }: Borde
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <div className="flex flex-col gap-2">
-        <BorderRadius values={values} onChange={handleChange('radius')} onChangeSegment={handleChange} />
-        <div className="flex w-full flex-col gap-2">
-          <BorderPlacements currentPlacement={currentPlacement} setCurrentPlacement={setCurrentPlacement} />
-          <div className="flex w-full flex-col gap-2">
-            <BorderStyle values={values} currentPlacement={currentPlacement} onChange={handleChange('style')} />
-            <BorderWidth values={values} currentPlacement={currentPlacement} onChange={handleChange('width')} />
-            <BorderColor values={values} currentPlacement={currentPlacement} onChange={handleChange('color')} />
-          </div>
-        </div>
-      </div>
+      <BorderRadius values={values} onChange={handleChange('radius')} onChangeSegment={handleChange} />
+      <BorderPlacements currentPlacement={currentPlacement} setCurrentPlacement={setCurrentPlacement} />
+      <BorderStyle values={values} currentPlacement={currentPlacement} onChange={handleChange('style')} />
+      <BorderWidth values={values} currentPlacement={currentPlacement} onChange={handleChange('width')} />
+      <BorderColor values={values} currentPlacement={currentPlacement} onChange={handleChange('color')} />
     </CategoryContainer>
   );
 };

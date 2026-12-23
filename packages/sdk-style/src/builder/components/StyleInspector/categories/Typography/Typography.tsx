@@ -17,14 +17,11 @@ import { TYPOGRAPHY_KEYS } from '../../categoryKeys';
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import usePropertyChange from '../../hooks/usePropertyChange';
 import StyleInspectorContext from '../../StyleInspectorContext';
 
-import type { StyleCategory, StyleObject } from '@plitzi/sdk-shared';
-
-const keyValueLetter = ['letter-spacing', 'word-spacing', 'text-indent'] as StyleCategory[];
+import type { StyleObject } from '@plitzi/sdk-shared';
 
 export type TypographyProps = {
   replaceTokens?: boolean;
@@ -90,38 +87,34 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
     >
       <TypographyAlign partialValue={textAlign} onChange={handleChange('text-align')} />
       <TypographyFont partialValue={fontFamily} onChange={handleChange('font-family')} />
-      <CategorySection label="">
-        <CategoryOption
-          keys={['font-weight']}
-          label="Weight"
-          value={fontWeight}
-          onChange={handleChange('font-weight')}
-          type="select"
-        >
-          {Object.keys(weights).map(weight => (
-            <option key={weight} value={weight} disabled={!fontSelected?.weights.includes(Number(weight))}>
-              {weights[Number(weight)]}
-            </option>
-          ))}
-        </CategoryOption>
-        <CategoryOption keys={['color']} label="Color" type="color" value={color} onChange={handleChange('color')} />
-      </CategorySection>
-      <CategorySection label="">
-        <CategoryOption
-          keys={['font-size']}
-          label="Size"
-          value={fontSize}
-          onChange={handleChange('font-size')}
-          type="metric"
-        />
-        <CategoryOption
-          keys={['line-height']}
-          label="Line height"
-          value={lineHeight}
-          onChange={handleChange('line-height')}
-          type="metric"
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['font-weight']}
+        label="Weight"
+        value={fontWeight}
+        onChange={handleChange('font-weight')}
+        type="select"
+      >
+        {Object.keys(weights).map(weight => (
+          <option key={weight} value={weight} disabled={!fontSelected?.weights.includes(Number(weight))}>
+            {weights[Number(weight)]}
+          </option>
+        ))}
+      </CategoryOption>
+      <CategoryOption keys={['color']} label="Color" type="color" value={color} onChange={handleChange('color')} />
+      <CategoryOption
+        keys={['font-size']}
+        label="Size"
+        value={fontSize}
+        onChange={handleChange('font-size')}
+        type="metric"
+      />
+      <CategoryOption
+        keys={['line-height']}
+        label="Line height"
+        value={lineHeight}
+        onChange={handleChange('line-height')}
+        type="metric"
+      />
       <TypographyStyle
         fontStyle={fontStyle}
         textDecoration={textDecoration}
@@ -129,29 +122,30 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
         textUnderlineOffset={textUnderlineOffset}
         onChange={handleChange}
       />
-      <CategorySection label="Spacing" keys={keyValueLetter}>
-        <CategoryOption
-          keys={['letter-spacing']}
-          label="Letter"
-          value={letterSpacing}
-          onChange={handleChange('letter-spacing')}
-          type="metric"
-        />
-        <CategoryOption
-          keys={['word-spacing']}
-          label="Word"
-          value={wordSpacing}
-          onChange={handleChange('word-spacing')}
-          type="metric"
-        />
-        <CategoryOption
-          keys={['text-indent']}
-          label="Indent"
-          value={textIndent}
-          onChange={handleChange('text-indent')}
-          type="metric"
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['letter-spacing']}
+        label="Letter space"
+        value={letterSpacing}
+        onChange={handleChange('letter-spacing')}
+        type="metric"
+        min={-Infinity}
+      />
+      <CategoryOption
+        keys={['word-spacing']}
+        label="Word space"
+        value={wordSpacing}
+        onChange={handleChange('word-spacing')}
+        type="metric"
+        min={-Infinity}
+      />
+      <CategoryOption
+        keys={['text-indent']}
+        label="Indent"
+        value={textIndent}
+        onChange={handleChange('text-indent')}
+        type="metric"
+        min={-Infinity}
+      />
       <TypographyTransform textTransform={textTransform} direction={direction} onChange={handleChange} />
       <TypographyBreaking
         whiteSpace={whiteSpace}
@@ -162,22 +156,20 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
         verticalAlign={verticalAlign}
         onChange={handleChange}
       />
-      <CategorySection label="">
-        <CategoryOption
-          keys={['text-overflow']}
-          label="Overflow"
-          value={textOverflow}
-          onChange={handleChange('text-overflow')}
-          type="select"
-        >
-          <option value="clip">Clip</option>
-          <option value="ellipsis">Ellipsis</option>
-          <option value="string">String</option>
-          <option value="initial">Initial</option>
-          <option value="inherit">Inherit</option>
-        </CategoryOption>
-        <TypographyClamp value={lineClamp} onChange={handleChangeMany} />
-      </CategorySection>
+      <CategoryOption
+        keys={['text-overflow']}
+        label="Overflow"
+        value={textOverflow}
+        onChange={handleChange('text-overflow')}
+        type="select"
+      >
+        <option value="clip">Clip</option>
+        <option value="ellipsis">Ellipsis</option>
+        <option value="string">String</option>
+        <option value="initial">Initial</option>
+        <option value="inherit">Inherit</option>
+      </CategoryOption>
+      <TypographyClamp value={lineClamp} onChange={handleChangeMany} />
       <CategoryAdvanced>
         <TypographyTextShadow value={textShadow} onChange={handleChange('text-shadow')} />
         <TypographyFigures
@@ -186,9 +178,7 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
           textFillColor={textFillColor}
           onChange={handleChange}
         />
-        <CategorySection label="">
-          <TypographySmoothing value={fontSmoothing} onChange={handleChangeMany} />
-        </CategorySection>
+        <TypographySmoothing value={fontSmoothing} onChange={handleChangeMany} />
       </CategoryAdvanced>
     </CategoryContainer>
   );

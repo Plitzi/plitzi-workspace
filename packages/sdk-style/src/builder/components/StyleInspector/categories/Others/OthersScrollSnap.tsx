@@ -1,5 +1,4 @@
 import CategoryOption from '../../components/CategoryOption';
-import CategorySection from '../../components/CategorySection';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -25,10 +24,10 @@ const OthersScrollSnap = ({
   scrollMarginTop,
   onChange
 }: OthersScrollSnapProps) => (
-  <CategorySection label="Scroll snap">
+  <>
     <CategoryOption
       keys={['scroll-snap-type']}
-      label="Snap"
+      label="Scroll snap"
       value={scrollSnapType}
       onChange={onChange?.('scroll-snap-type')}
       type="select"
@@ -41,7 +40,7 @@ const OthersScrollSnap = ({
     </CategoryOption>
     <CategoryOption
       keys={['scroll-snap-align']}
-      label="Align"
+      label="Snap align"
       value={scrollSnapAlign}
       onChange={onChange?.('scroll-snap-align')}
       type="select"
@@ -53,7 +52,7 @@ const OthersScrollSnap = ({
     </CategoryOption>
     <CategoryOption
       keys={['scroll-snap-stop']}
-      label="Stop"
+      label="Snap stop"
       value={scrollSnapStop}
       onChange={onChange?.('scroll-snap-stop')}
       type="select"
@@ -63,19 +62,19 @@ const OthersScrollSnap = ({
     </CategoryOption>
     <CategoryOption
       keys={['scroll-padding-top']}
-      label="Padding top"
+      label="Snap padding"
       value={scrollPaddingTop}
       onChange={onChange?.('scroll-padding-top')}
       type="input"
     />
     <CategoryOption
       keys={['scroll-margin-top']}
-      label="Margin top"
+      label="Snap margin"
       value={scrollMarginTop}
       onChange={onChange?.('scroll-margin-top')}
       type="input"
     />
-  </CategorySection>
+  </>
 );
 
 export default OthersScrollSnap;

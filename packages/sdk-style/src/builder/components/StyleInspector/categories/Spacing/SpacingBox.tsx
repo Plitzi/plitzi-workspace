@@ -10,6 +10,8 @@ export type SpacingValues = Partial<
   Record<`${'margin' | 'padding'}-${'top' | 'bottom' | 'left' | 'right'}`, StyleValue>
 >;
 
+const sideName = (side: StyleCategory) => side.replace('-', ' ');
+
 export type SpacingBoxProps = {
   property: 'margin' | 'padding';
   className: string;
@@ -36,21 +38,31 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
     <div className={className}>
       <div className="flex items-center justify-center py-0.5">
         <InspectorLabel
-          className="absolute top-0 left-0 overflow-hidden rounded-br-md !p-0 text-[11px]"
-          size="custom"
+          className="absolute top-0.5 left-1.5 text-[10px] @min-[13rem]:text-[11px]"
           keyValue={[top, left, right, bottom]}
         >
-          {property.toUpperCase()}
+          {property === 'margin' ? 'Margin' : 'Padding'}
         </InspectorLabel>
-        <SpacingNumber value={values?.[top]} active={fragmentSelected === top} onClick={handleClickSelect(top)} />
+        <SpacingNumber
+          name={sideName(top)}
+          value={values?.[top]}
+          active={fragmentSelected === top}
+          onClick={handleClickSelect(top)}
+        />
       </div>
       <div className="flex items-center justify-center">
-        <div className="flex items-center justify-center px-0.5">
-          <SpacingNumber value={values?.[left]} active={fragmentSelected === left} onClick={handleClickSelect(left)} />
+        <div className="flex items-center justify-center px-0.5 @min-[13rem]:px-1">
+          <SpacingNumber
+            name={sideName(left)}
+            value={values?.[left]}
+            active={fragmentSelected === left}
+            onClick={handleClickSelect(left)}
+          />
         </div>
         {children}
-        <div className="flex items-center justify-center px-0.5">
+        <div className="flex items-center justify-center px-0.5 @min-[13rem]:px-1">
           <SpacingNumber
+            name={sideName(right)}
             value={values?.[right]}
             active={fragmentSelected === right}
             onClick={handleClickSelect(right)}
@@ -59,6 +71,7 @@ const SpacingBox = ({ property, className, values, fragmentSelected, onSelectFra
       </div>
       <div className="flex items-center justify-center py-0.5">
         <SpacingNumber
+          name={sideName(bottom)}
           value={values?.[bottom]}
           active={fragmentSelected === bottom}
           onClick={handleClickSelect(bottom)}

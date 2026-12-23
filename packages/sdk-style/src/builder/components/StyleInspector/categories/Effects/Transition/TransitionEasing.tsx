@@ -5,6 +5,8 @@ import InputEasing from '../../../../InputEasing';
 import { easingGenerics } from '../../../../InputEasing/InputEasingHelper';
 import InputEasingList from '../../../../InputEasing/InputEasingList';
 import CategoryOption from '../../../components/CategoryOption';
+import CategorySection from '../../../components/CategorySection';
+import RowToggle from '../../../components/RowToggle';
 import { asText } from '../../../cssValues';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
@@ -72,9 +74,9 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 grow">
-          <CategoryOption label="Easing" type="select" value={value} onChange={handleChangePreset}>
+      <CategorySection label="Easing">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <CategoryOption type="select" value={value} onChange={handleChangePreset}>
             {!listed && <option value={value}>{customLabel}</option>}
             {OPTIONS.map(option => (
               <option key={option.value} value={option.value}>
@@ -82,18 +84,14 @@ const TransitionEasing = ({ value, onChange }: TransitionEasingProps) => {
               </option>
             ))}
           </CategoryOption>
+          <RowToggle
+            icon="fa-solid fa-bezier-curve"
+            pressed={curveOpen}
+            title={curveOpen ? 'Hide the curve' : 'Edit the curve'}
+            onClick={handleToggleCurve}
+          />
         </div>
-        <button
-          type="button"
-          className="aria-pressed:border-primary-500 aria-pressed:text-primary-600 dark:aria-pressed:text-primary-300 border-ui-line text-ui-fg-subtle hover:text-ui-fg flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border"
-          aria-pressed={curveOpen}
-          title={curveOpen ? 'Hide the curve' : 'Edit the curve'}
-          aria-label={curveOpen ? 'Hide the curve' : 'Edit the curve'}
-          onClick={handleToggleCurve}
-        >
-          <i className="fa-solid fa-bezier-curve text-xs" />
-        </button>
-      </div>
+      </CategorySection>
       {curveOpen && !curve && (
         <p className="text-ui-fg-subtle m-0 text-[11px]">
           {value} is not a curve, so it cannot be dragged. Choose a preset to start from.

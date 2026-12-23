@@ -1,11 +1,10 @@
-import Flex from '@plitzi/plitzi-ui/Flex';
 import { use } from 'react';
 
 import { shownValueOf, tokenIn } from '../../cssValues';
 import StyleInspectorContext from '../../StyleInspectorContext';
 import TokenValuesContext from '../../TokenValuesContext';
-import CategorySectionKeysContext from '../CategorySection/CategorySectionKeysContext';
-import InspectorLabel from '../InspectorLabel';
+import CategorySection from '../CategorySection';
+import CategorySectionContext from '../CategorySection/CategorySectionContext';
 import OptionColor from './categoryTypes/OptionColor';
 import OptionIconGroup from './categoryTypes/OptionIconGroup';
 import OptionInput from './categoryTypes/OptionInput';
@@ -16,13 +15,13 @@ import type { OptionIconGroupProps } from './categoryTypes/OptionIconGroup';
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
-export type CategoryOptionType = 'input' | 'select' | 'iconGroup';
-
 type CategoryOptionPropsBase = {
   className?: string;
-  direction?: 'column' | 'row';
   keys?: StyleCategory[];
-  label?: ReactNode;
+  /** On a control that is a row of its own; one inside a `CategorySection` is called by it. */
+  label?: string;
+  /** What it is, for a control that shares its row with others: "Width" beside "Height". */
+  title?: string;
   onChange?: (value: StyleValue | Record<StyleCategory, StyleValue> | boolean) => void;
 };
 
@@ -32,7 +31,7 @@ export type CategoryOptionProps =
   | (CategoryOptionPropsBase & {
       type: 'metric';
       value?: StyleValue;
-      preffix?: string;
+      prefix?: string;
       units?: { label: string; value: string }[];
       allowedWords?: string[];
       step?: number;
@@ -44,8 +43,9 @@ export type CategoryOptionProps =
   | (CategoryOptionPropsBase & { type?: 'input' | 'select'; value?: StyleValue });
 
 const CategoryOption = (props: CategoryOptionProps) => {
-  const { direction = 'column', label, keys: ownKeys, type = 'input', ...rest } = props;
-  const keys = ownKeys ?? use(CategorySectionKeysContext);
+  const { label, keys: ownKeys, type = 'input', ...rest } = props;
+  const section = use(CategorySectionContext);
+  const keys = ownKeys ?? section.keys;
   // With "Token values" on, a value a token gives is the token's — not the element's nor its selector's: shown, never
   // edited here, or the edit would write the token's value over the token.
   const replaceTokens = use(TokenValuesContext);
@@ -53,25 +53,26 @@ const CategoryOption = (props: CategoryOptionProps) => {
   const token = replaceTokens
     ? keys?.map(key => tokenIn(shownValueOf(key, getValues(), bindingData, inheritData))).find(Boolean)
     : undefined;
+  const named = { ...rest, name: label ?? rest.title ?? section.name };
   const extraProps = token
-    ? { ...rest, disabled: true, title: `From ${token}. Turn off “Token values” to edit it` }
-    : rest;
+    ? { ...named, disabled: true, title: `From ${token}. Turn off “Token values” to edit it` }
+    : named;
+  const control = (
+    <>
+      {type === 'iconGroup' && <OptionIconGroup {...extraProps} />}
+      {type === 'input' && <OptionInput {...extraProps} />}
+      {type === 'select' && <OptionSelect {...extraProps} />}
+      {type === 'color' && <OptionColor {...extraProps} />}
+      {type === 'metric' && <OptionMetricInput {...extraProps} />}
+    </>
+  );
 
-  return (
-    <Flex className="w-full min-w-0" direction={direction} gap={1}>
-      {label && (
-        <InspectorLabel className="!min-w-0" keyValue={keys}>
-          {label}
-        </InspectorLabel>
-      )}
-      <>
-        {type === 'iconGroup' && <OptionIconGroup {...extraProps} />}
-        {type === 'input' && <OptionInput {...extraProps} />}
-        {type === 'select' && <OptionSelect {...extraProps} />}
-        {type === 'color' && <OptionColor {...extraProps} />}
-        {type === 'metric' && <OptionMetricInput {...extraProps} />}
-      </>
-    </Flex>
+  return label ? (
+    <CategorySection label={label} keys={keys}>
+      {control}
+    </CategorySection>
+  ) : (
+    control
   );
 };
 

@@ -30,24 +30,22 @@ const DisplayOrder = ({ value, onChange }: DisplayOrderProps) => {
       },
       {
         value: '-1',
-        icon: <div className="text-xs select-none">First</div>,
+        text: 'First',
         description: 'First',
-        active: value === '-1',
-        size: 'custom' as const
+        active: value === '-1'
       },
       {
         value: '1',
-        icon: <div className="text-xs select-none">Last</div>,
+        text: 'Last',
         description: 'Last',
-        active: value === '1',
-        size: 'custom' as const
+        active: value === '1'
       }
     ],
     [value]
   );
 
   return (
-    <CategorySection label="Align" keys={keyValues}>
+    <CategorySection label="Order" keys={keyValues}>
       <CategoryOption onChange={handleChange} type="iconGroup" items={items} />
       <CategoryOption onChange={handleChange} type="input" value={value} />
     </CategorySection>

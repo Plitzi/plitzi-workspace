@@ -54,20 +54,36 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
       onCollapse={handleCollapse}
     >
       <CategorySection label="Size" keys={keyValueSize}>
-        <CategoryOption keys={['width']} preffix="W" value={width} onChange={handleChange('width')} type="metric" />
-        <CategoryOption keys={['height']} preffix="H" value={height} onChange={handleChange('height')} type="metric" />
+        <CategoryOption
+          keys={['width']}
+          prefix="W"
+          title="Width"
+          value={width}
+          onChange={handleChange('width')}
+          type="metric"
+        />
+        <CategoryOption
+          keys={['height']}
+          prefix="H"
+          title="Height"
+          value={height}
+          onChange={handleChange('height')}
+          type="metric"
+        />
       </CategorySection>
       <CategorySection label="Min size" keys={keyValueSizeMin}>
         <CategoryOption
           keys={['min-width']}
-          preffix="W"
+          prefix="W"
+          title="Width"
           value={minWidth}
           onChange={handleChange('min-width')}
           type="metric"
         />
         <CategoryOption
           keys={['min-height']}
-          preffix="H"
+          prefix="H"
+          title="Height"
           value={minHeight}
           onChange={handleChange('min-height')}
           type="metric"
@@ -76,38 +92,38 @@ const Size = ({ replaceTokens = false, isCollapsed = true, onCollapse }: SizePro
       <CategorySection label="Max size" keys={keyValueSizeMax}>
         <CategoryOption
           keys={['max-width']}
-          preffix="W"
+          prefix="W"
+          title="Width"
           value={maxWidth}
           onChange={handleChange('max-width')}
           type="metric"
         />
         <CategoryOption
           keys={['max-height']}
-          preffix="H"
+          prefix="H"
+          title="Height"
           value={maxHeight}
           onChange={handleChange('max-height')}
           type="metric"
         />
       </CategorySection>
       <CategoryAdvanced>
-        <CategorySection label="">
-          <CategoryOption
-            keys={['aspect-ratio']}
-            label="Ratio"
-            value={aspectRatio}
-            onChange={handleChange('aspect-ratio')}
-          />
-          <CategoryOption
-            keys={['box-sizing']}
-            label="Box sizing"
-            value={boxSizing}
-            onChange={handleChange('box-sizing')}
-            type="select"
-          >
-            <option value="border-box">Border Box</option>
-            <option value="content-box">Content Box</option>
-          </CategoryOption>
-        </CategorySection>
+        <CategoryOption
+          keys={['aspect-ratio']}
+          label="Ratio"
+          value={aspectRatio}
+          onChange={handleChange('aspect-ratio')}
+        />
+        <CategoryOption
+          keys={['box-sizing']}
+          label="Box sizing"
+          value={boxSizing}
+          onChange={handleChange('box-sizing')}
+          type="select"
+        >
+          <option value="border-box">Border Box</option>
+          <option value="content-box">Content Box</option>
+        </CategoryOption>
       </CategoryAdvanced>
       <SizeOverflow value={overflow} onChange={handleChange} />
       <CategoryAdvanced>

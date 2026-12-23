@@ -8,6 +8,7 @@ import useInspectorValues from '../../hooks/useInspectorValues';
 import InspectorSearchContext from '../../InspectorSearchContext';
 import { advancedMatches } from '../../search';
 import CategoryAdvancedContext from '../CategoryAdvanced/CategoryAdvancedContext';
+import CategoryRows from '../CategoryRows';
 import InspectorDots from '../InspectorDots';
 
 import type { StyleCategory } from '@plitzi/sdk-shared';
@@ -15,7 +16,8 @@ import type { MouseEvent, ReactNode } from 'react';
 
 export type CategoryContainerProps = {
   className?: string;
-  classNameContent?: string;
+  /** Its content fills the category edge to edge — a code view — rather than being its rows. */
+  whole?: boolean;
   children?: ReactNode;
   title?: string;
   dotKeys?: StyleCategory[];
@@ -26,7 +28,7 @@ export type CategoryContainerProps = {
 
 const CategoryContainer = ({
   className,
-  classNameContent,
+  whole = false,
   children,
   title = 'Title',
   dotKeys,
@@ -81,9 +83,11 @@ const CategoryContainer = ({
         </div>
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content
-        className={clsx('flex flex-col gap-3 px-3 py-3', { 'border-ui-line border-b': !isCollapsed }, classNameContent)}
+        className={clsx({ 'border-ui-line border-b': !isCollapsed, grow: whole && !isCollapsed })}
       >
-        <CategoryAdvancedContext value={advancedVisible}>{children}</CategoryAdvancedContext>
+        <CategoryAdvancedContext value={advancedVisible}>
+          {whole ? children : <CategoryRows className="px-3 py-3">{children}</CategoryRows>}
+        </CategoryAdvancedContext>
       </ContainerCollapsable.Content>
     </ContainerCollapsable>
   );

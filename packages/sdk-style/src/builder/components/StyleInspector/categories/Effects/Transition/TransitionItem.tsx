@@ -79,7 +79,7 @@ const TransitionItem = ({ value, onRemove, onChange }: TransitionItemProps) => {
         </CategoryOption>
       )}
       {transition && (
-        <div className="grid grid-cols-2 gap-2">
+        <>
           <CategoryOption
             label="Duration"
             type="metric"
@@ -96,7 +96,7 @@ const TransitionItem = ({ value, onRemove, onChange }: TransitionItemProps) => {
             min={-Infinity}
             onChange={handleChange('delay')}
           />
-        </div>
+        </>
       )}
       {transition && <TransitionEasing value={transition.easing} onChange={handleChangeEasing} />}
     </ValueListItem>

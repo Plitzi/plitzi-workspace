@@ -34,10 +34,9 @@ const SizeOverflow = ({ value, onChange }: SizeOverflowProps) => {
       },
       {
         value: 'auto',
-        icon: <div className="px-1 text-xs select-none">Auto</div>,
+        text: 'Auto',
         description: '',
-        active: value === 'auto',
-        size: 'custom' as const
+        active: value === 'auto'
       }
     ],
     [value]

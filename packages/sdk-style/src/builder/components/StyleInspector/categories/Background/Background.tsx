@@ -14,6 +14,7 @@ import { BACKGROUND_KEYS } from '../../categoryKeys';
 import CategoryAdvanced from '../../components/CategoryAdvanced';
 import CategoryContainer from '../../components/CategoryContainer';
 import CategoryOption from '../../components/CategoryOption';
+import { WHOLE_ROW } from '../../components/CategoryRows';
 import CategorySection from '../../components/CategorySection';
 import useInspectorValues from '../../hooks/useInspectorValues';
 import StyleInspectorContext from '../../StyleInspectorContext';
@@ -153,56 +154,53 @@ const Background = ({ replaceTokens = false, isCollapsed = true, onCollapse }: B
       isCollapsed={isCollapsed}
       onCollapse={handleCollapse}
     >
-      <div className="flex flex-col gap-2">
-        <ValueList
-          label="Layers"
-          keys={BG_LAYER_KEYS}
-          addLabel="Add a layer. The first one is on top"
-          onAdd={handleAddLayer}
+      <ValueList
+        className={WHOLE_ROW}
+        label="Layers"
+        keys={BG_LAYER_KEYS}
+        addLabel="Add a layer. The first one is on top"
+        onAdd={handleAddLayer}
+      >
+        {!layers.length && (
+          <p className="border-ui-line-strong text-ui-fg-subtle m-0 rounded-md border border-dashed px-3 py-2.5 text-center text-xs">
+            No layers. Add one for a gradient or an image.
+          </p>
+        )}
+        {layers.length > 0 &&
+          layers.map((layer, index) => (
+            <BackgroundLayer
+              key={layer.id}
+              index={index}
+              layer={layer}
+              expanded={expandedId === layer.id}
+              onExpand={handleToggleExpand}
+              onChange={handleLayerChange(index)}
+              onRemove={handleRemoveLayer(index)}
+              onReorder={handleReorder}
+            />
+          ))}
+      </ValueList>
+
+      <CategorySection label="Color" keys={BASE_COLOR_KEYS}>
+        <CategoryOption type="color" value={bgColor} onChange={handleBgColorChange} />
+      </CategorySection>
+
+      <CategoryAdvanced>
+        <CategoryOption
+          keys={['background-blend-mode']}
+          label="Blend"
+          value={bgBlendMode}
+          onChange={handleBgBlendModeChange}
+          type="select"
         >
-          {!layers.length && (
-            <p className="border-ui-line-strong text-ui-fg-subtle m-0 rounded-md border border-dashed px-3 py-2.5 text-center text-xs">
-              No layers. Add one for a gradient or an image.
-            </p>
-          )}
-          {layers.length > 0 &&
-            layers.map((layer, index) => (
-              <BackgroundLayer
-                key={layer.id}
-                index={index}
-                layer={layer}
-                expanded={expandedId === layer.id}
-                onExpand={handleToggleExpand}
-                onChange={handleLayerChange(index)}
-                onRemove={handleRemoveLayer(index)}
-                onReorder={handleReorder}
-              />
-            ))}
-        </ValueList>
-
-        <CategorySection label="Color" keys={BASE_COLOR_KEYS}>
-          <CategoryOption type="color" value={bgColor} onChange={handleBgColorChange} />
-        </CategorySection>
-
-        <CategoryAdvanced>
-          <CategorySection label="">
-            <CategoryOption
-              keys={['background-blend-mode']}
-              label="Blend"
-              value={bgBlendMode}
-              onChange={handleBgBlendModeChange}
-              type="select"
-            >
-              {BLEND_MODES.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </CategoryOption>
-            <CategoryOption keys={['mask-image']} label="Mask" value={maskImage} onChange={handleMaskImageChange} />
-          </CategorySection>
-        </CategoryAdvanced>
-      </div>
+          {BLEND_MODES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </CategoryOption>
+        <CategoryOption keys={['mask-image']} label="Mask" value={maskImage} onChange={handleMaskImageChange} />
+      </CategoryAdvanced>
     </CategoryContainer>
   );
 };

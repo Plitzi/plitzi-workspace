@@ -2,6 +2,8 @@ import ContainerFloating from '@plitzi/plitzi-ui/ContainerFloating';
 import clsx from 'clsx';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
+import CategoryRows from '../CategoryRows';
+
 import type { MouseEvent, ReactNode } from 'react';
 
 export type ValueListItemProps = {
@@ -98,7 +100,7 @@ const ValueListItem = ({ summary, preview, title, removeLabel, onRemove, childre
               <i className="fa-solid fa-xmark text-xs" />
             </button>
           </div>
-          <div className="flex flex-col gap-3 p-3">{children}</div>
+          <CategoryRows className="p-3">{children}</CategoryRows>
         </div>
       </ContainerFloating.Content>
     </ContainerFloating>

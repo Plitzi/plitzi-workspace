@@ -15,24 +15,21 @@ const BackgroundAttachment = ({ layer, onChange }: BackgroundAttachmentProps) =>
     () => [
       {
         value: 'scroll',
-        icon: <span className="px-1.5 text-xs select-none">Scroll</span>,
+        text: 'Scroll',
         description: 'Scrolls with the element',
-        active: layer.attachment === 'scroll',
-        size: 'custom' as const
+        active: layer.attachment === 'scroll'
       },
       {
         value: 'local',
-        icon: <span className="px-1.5 text-xs select-none">Local</span>,
+        text: 'Local',
         description: 'Scrolls with the element’s content',
-        active: layer.attachment === 'local',
-        size: 'custom' as const
+        active: layer.attachment === 'local'
       },
       {
         value: 'fixed',
-        icon: <span className="px-1.5 text-xs select-none">Fixed</span>,
+        text: 'Fixed',
         description: 'Stays put while the page scrolls',
-        active: layer.attachment === 'fixed',
-        size: 'custom' as const
+        active: layer.attachment === 'fixed'
       }
     ],
     [layer.attachment]

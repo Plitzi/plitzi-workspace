@@ -20,7 +20,7 @@ const PositionClear = ({ value, onChange }: PositionClearProps) => {
       {
         value: 'none',
         icon: <XMark />,
-        description: 'Static',
+        description: 'None',
         active: value === 'none'
       },
       {

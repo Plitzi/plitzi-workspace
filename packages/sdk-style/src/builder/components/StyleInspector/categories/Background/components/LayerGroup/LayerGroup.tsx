@@ -1,3 +1,5 @@
+import CategoryRows from '../../../../components/CategoryRows';
+
 import type { ReactNode } from 'react';
 
 export type LayerGroupProps = {
@@ -9,7 +11,7 @@ export type LayerGroupProps = {
 const LayerGroup = ({ title, children }: LayerGroupProps) => (
   <div className="flex flex-col gap-2">
     <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">{title}</span>
-    {children}
+    <CategoryRows>{children}</CategoryRows>
   </div>
 );
 

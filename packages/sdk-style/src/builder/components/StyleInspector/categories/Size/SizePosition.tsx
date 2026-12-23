@@ -29,20 +29,8 @@ const SizePosition = ({ value, onChange }: SizePositionProps) => {
 
   return (
     <CategorySection label="Object position" keys={['object-position']}>
-      <CategoryOption
-        label="Left"
-        direction="column"
-        value={valueParts[0]}
-        onChange={handleChange('left')}
-        type="metric"
-      />
-      <CategoryOption
-        label="Top"
-        direction="column"
-        value={valueParts[1]}
-        onChange={handleChange('top')}
-        type="metric"
-      />
+      <CategoryOption prefix="X" title="Across" value={valueParts[0]} onChange={handleChange('left')} type="metric" />
+      <CategoryOption prefix="Y" title="Down" value={valueParts[1]} onChange={handleChange('top')} type="metric" />
     </CategorySection>
   );
 };

@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Icon from '@plitzi/plitzi-ui/Icon';
 import MarginBottom from '@plitzi/plitzi-ui/icons/MarginBottom';
 import MarginLeft from '@plitzi/plitzi-ui/icons/MarginLeft';
 import MarginRight from '@plitzi/plitzi-ui/icons/MarginRight';
@@ -9,6 +8,7 @@ import PaddingLeft from '@plitzi/plitzi-ui/icons/PaddingLeft';
 import PaddingRight from '@plitzi/plitzi-ui/icons/PaddingRight';
 import PaddingTop from '@plitzi/plitzi-ui/icons/PaddingTop';
 import MetricInput from '@plitzi/plitzi-ui/MetricInput';
+import clsx from 'clsx';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -29,75 +29,60 @@ export type SpacingEditorProps = {
   onChange?: (type: StyleCategory, value: StyleValue) => void;
 };
 
+const units = [
+  { label: 'PX', value: 'px' },
+  { label: 'VW', value: 'vw' },
+  { label: 'VH', value: 'vh' },
+  { label: '%', value: '%' },
+  { label: 'EM', value: 'em' },
+  { label: 'REM', value: 'rem' },
+  { label: 'DVH', value: 'dvh' },
+  { label: 'DVW', value: 'dvw' },
+  { label: 'LVH', value: 'lvh' },
+  { label: 'LVW', value: 'lvw' }
+];
+
+const MARGIN_WORDS = ['auto'];
+
+/** What a side is most often given, a press away. */
+const PRESETS = ['0', '10', '20', '40', '60', '100', '140', '220'];
+
 const SpacingEditor = ({ fragmentSelected, value, onChange }: SpacingEditorProps) => {
-  const handleClick = (partialValue: StyleValue) => () => {
-    onChange?.(fragmentSelected, partialValue);
-  };
+  const handleClick = (partialValue: StyleValue) => () => onChange?.(fragmentSelected, partialValue);
 
-  const handleChange = (partialValue: StyleValue) => {
-    onChange?.(fragmentSelected, partialValue);
-  };
+  const handleChange = (partialValue: StyleValue) => onChange?.(fragmentSelected, partialValue);
 
-  const segment = fragmentSelected.split('-')[0];
+  const isMargin = fragmentSelected.startsWith('margin');
+  const name = fragmentSelected.replace('-', ' ');
 
   return (
-    <div className="border-ui-line-strong bg-ui-raised mt-2 rounded-sm border select-none">
-      <div className="grid grid-cols-2 items-center gap-2 px-1 pt-1">
-        <div className="mr-1 flex items-center capitalize">
-          <Icon className="mr-1">{iconsMap[fragmentSelected as keyof typeof iconsMap]}</Icon>
-          <div className="truncate text-xs">{fragmentSelected.split('-').join(' ')}</div>
+    <div className="border-ui-line-strong bg-ui-raised flex flex-col gap-2 rounded-md border p-2 select-none">
+      <div className="grid grid-cols-2 items-center gap-2">
+        <div className="text-ui-fg flex min-w-0 items-center gap-1.5 text-xs [&_svg]:size-4 [&_svg]:shrink-0">
+          {iconsMap[fragmentSelected as keyof typeof iconsMap]}
+          <span className="block truncate first-letter:uppercase">{name}</span>
         </div>
         <MetricInput
+          aria-label={name}
           value={value as string | undefined}
           size="xs"
           onChange={handleChange}
-          units={[
-            { label: 'PX', value: 'px' },
-            { label: 'VW', value: 'vw' },
-            { label: 'VH', value: 'vh' },
-            { label: '%', value: '%' },
-            { label: 'EM', value: 'em' },
-            { label: 'REM', value: 'rem' },
-            { label: 'DVH', value: 'dvh' },
-            { label: 'DVW', value: 'dvw' },
-            { label: 'LVH', value: 'lvh' },
-            { label: 'LVW', value: 'lvw' }
-          ]}
-          className="rounded-sm"
+          min={isMargin ? -Infinity : 0}
+          units={units}
+          allowedWords={isMargin ? MARGIN_WORDS : undefined}
         />
       </div>
-      <div className="flex">
-        {segment === 'margin' && (
-          <Button intent="secondary" size="xs" className="m-1 w-14 grow" onClick={handleClick('auto')}>
+      <div className={clsx('grid gap-1', { 'grid-cols-5': isMargin, 'grid-cols-4': !isMargin })}>
+        {isMargin && (
+          <Button intent="secondary" size="xs" className="col-span-2 px-0" onClick={handleClick('auto')}>
             Auto
           </Button>
         )}
-        <div className="m-1 grid w-full grid-cols-4 grid-rows-2 gap-2">
-          <Button intent="secondary" size="xs" onClick={handleClick('0px')}>
-            0
+        {PRESETS.map(preset => (
+          <Button key={preset} intent="secondary" size="xs" className="px-0" onClick={handleClick(`${preset}px`)}>
+            {preset}
           </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('10px')}>
-            10
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('20px')}>
-            20
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('40px')}>
-            40
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('60px')}>
-            60
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('100px')}>
-            100
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('140px')}>
-            140
-          </Button>
-          <Button intent="secondary" size="xs" onClick={handleClick('220px')}>
-            220
-          </Button>
-        </div>
+        ))}
       </div>
     </div>
   );

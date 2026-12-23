@@ -8,6 +8,8 @@ import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
 export type OptionColorProps = {
   className?: string;
+  /** What it is called for a reader. */
+  name?: string;
   value?: StyleValue;
   /** Read-only: the value shown is a token's ("Token values"), not the element's. */
   disabled?: boolean;
@@ -17,7 +19,7 @@ export type OptionColorProps = {
 
 const allowedWords = ['inherit'];
 
-const OptionColor = ({ className, value, disabled, title, onChange }: OptionColorProps) => {
+const OptionColor = ({ className, value, disabled, title, name, onChange }: OptionColorProps) => {
   const { tokens, variables } = use(StyleInspectorContext);
   // A token — `var(--cta)`, `{{accent}}` — is no colour the picker reads: its swatch shows what the token holds.
   const displayColor = useMemo(
@@ -36,6 +38,7 @@ const OptionColor = ({ className, value, disabled, title, onChange }: OptionColo
       disabled={disabled}
       displayColor={displayColor}
       title={title}
+      aria-label={name}
     />
   );
 };

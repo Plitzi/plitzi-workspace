@@ -1,9 +1,11 @@
+import clsx from 'clsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import GradientPreviewBar from './GradientPreviewBar';
 import GradientStopEditor from './GradientStopEditor';
 import GradientStopTrack from './GradientStopTrack';
 import { colorNear, sortStops, stopsPreview } from './helpers';
+import { WHOLE_ROW } from '../../../../components/CategoryRows';
 import { newStopId } from '../../helpers/backgroundParser';
 
 import type { GradientStop } from '../../helpers/backgroundParser';
@@ -90,7 +92,7 @@ const GradientStopBar = ({ stops, onChange }: GradientStopBarProps) => {
   }, [removeStop, selectedStop]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={clsx('flex flex-col gap-2', WHOLE_ROW)}>
       <GradientPreviewBar gradientCSS={gradientCSS} onClick={handleBarClick}>
         <GradientStopTrack
           stops={stops}

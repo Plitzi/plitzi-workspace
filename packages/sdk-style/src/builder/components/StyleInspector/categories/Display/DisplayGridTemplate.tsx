@@ -16,8 +16,6 @@ export type DisplayGridTemplateProps = {
 };
 
 const keyValuesDirection: StyleCategory[] = ['grid-auto-flow'];
-const keyValueTemplate: StyleCategory[] = ['grid-template-columns', 'grid-template-rows'];
-const keyValueAuto: StyleCategory[] = ['grid-auto-columns', 'grid-auto-rows'];
 
 const DisplayGridTemplate = ({
   templateAreas = 'none',
@@ -68,17 +66,15 @@ const DisplayGridTemplate = ({
     () => [
       {
         value: 'row',
-        icon: <div className="px-1 text-xs whitespace-nowrap select-none">Row</div>,
+        text: 'Row',
         description: '',
-        active: templateAutoFlow === 'row',
-        size: 'custom' as const
+        active: templateAutoFlow === 'row'
       },
       {
         value: 'column',
-        icon: <div className="px-1 text-xs select-none">Column</div>,
+        text: 'Column',
         description: '',
-        active: templateAutoFlow === 'column',
-        size: 'custom' as const
+        active: templateAutoFlow === 'column'
       }
     ],
     [templateAutoFlow]
@@ -89,45 +85,41 @@ const DisplayGridTemplate = ({
       <CategorySection label="Direction" keys={keyValuesDirection}>
         <CategoryOption type="iconGroup" items={itemsDirection} onChange={handleChangeAutoFlow} />
       </CategorySection>
-      <CategorySection label="Template" keys={keyValueTemplate}>
-        <CategoryOption
-          keys={['grid-template-areas']}
-          label="Area"
-          value={templateAreas}
-          onChange={handleChangeTemplateArea}
-          type="metric"
-        />
-        <CategoryOption
-          keys={['grid-template-rows']}
-          label="Row"
-          value={templateRows}
-          onChange={handleChangeTemplateRow}
-          type="input"
-        />
-        <CategoryOption
-          keys={['grid-template-columns']}
-          label="Column"
-          value={templateColumns}
-          onChange={handleChangeTemplateColumn}
-          type="input"
-        />
-      </CategorySection>
-      <CategorySection label="Default" keys={keyValueAuto}>
-        <CategoryOption
-          keys={['grid-auto-rows']}
-          label="Row"
-          value={templateAutoRows}
-          onChange={handleChangeAutoRow}
-          type="metric"
-        />
-        <CategoryOption
-          keys={['grid-auto-columns']}
-          label="Column"
-          value={templateAutoColumns}
-          onChange={handleChangeAutoColumn}
-          type="metric"
-        />
-      </CategorySection>
+      <CategoryOption
+        keys={['grid-template-columns']}
+        label="Columns"
+        value={templateColumns}
+        onChange={handleChangeTemplateColumn}
+        type="input"
+      />
+      <CategoryOption
+        keys={['grid-template-rows']}
+        label="Rows"
+        value={templateRows}
+        onChange={handleChangeTemplateRow}
+        type="input"
+      />
+      <CategoryOption
+        keys={['grid-template-areas']}
+        label="Areas"
+        value={templateAreas}
+        onChange={handleChangeTemplateArea}
+        type="input"
+      />
+      <CategoryOption
+        keys={['grid-auto-columns']}
+        label="Auto columns"
+        value={templateAutoColumns}
+        onChange={handleChangeAutoColumn}
+        type="metric"
+      />
+      <CategoryOption
+        keys={['grid-auto-rows']}
+        label="Auto rows"
+        value={templateAutoRows}
+        onChange={handleChangeAutoRow}
+        type="metric"
+      />
     </>
   );
 };

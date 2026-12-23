@@ -89,13 +89,13 @@ describe('Typography', () => {
       typography({ '-webkit-font-smoothing': 'antialiased', '-moz-osx-font-smoothing': 'grayscale' });
       advanced();
 
-      expect(selectOf('Smoothing (macOS)').value).toBe('antialiased');
+      expect(selectOf('Smoothing').value).toBe('antialiased');
     });
 
     it('writes both properties for one choice, and Auto takes both away', () => {
       const onChange = typography({ color: 'red' });
       advanced();
-      fireEvent.change(selectOf('Smoothing (macOS)'), { target: { value: 'antialiased' } });
+      fireEvent.change(selectOf('Smoothing'), { target: { value: 'antialiased' } });
 
       expect(onChange).toHaveBeenLastCalledWith(undefined, {
         color: 'red',
@@ -103,7 +103,7 @@ describe('Typography', () => {
         '-moz-osx-font-smoothing': 'grayscale'
       });
 
-      fireEvent.change(selectOf('Smoothing (macOS)'), { target: { value: '' } });
+      fireEvent.change(selectOf('Smoothing'), { target: { value: '' } });
 
       expect(onChange).toHaveBeenLastCalledWith(undefined, { color: 'red' });
     });
@@ -112,7 +112,7 @@ describe('Typography', () => {
       typography({ '-webkit-font-smoothing': 'none' });
       advanced();
 
-      expect(selectOf('Smoothing (macOS)').value).toBe('');
+      expect(selectOf('Smoothing').value).toBe('');
     });
   });
 
