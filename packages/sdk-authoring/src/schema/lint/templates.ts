@@ -2,6 +2,7 @@ import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/t
 import { COMPONENT_PROPS_SOURCE } from '@plitzi/sdk-shared/schema';
 
 import { checkActionOutputReads } from './actionOutput';
+import { checkConnectorAnswerReads } from './connectorAnswer';
 import { checkShapedReads, globalFieldsRead, reportUnknownComputed, reportUnknownFlag } from './globalReads';
 import { reportUnknownExperiment } from './variantsElements';
 import { GLOBAL_SOURCES } from '../bindings';
@@ -209,6 +210,7 @@ export const checkTemplate = (
   }
 
   checkActionOutputReads(ctx, template, where, id);
+  checkConnectorAnswerReads(ctx, template, where, id);
 
   if (!ctx.catalogs.sourceTypes || site.kind === 'step') {
     return;

@@ -3,6 +3,7 @@ import { lintActionOutputBindings } from './actionOutput';
 import { lintAnchors } from './anchors';
 import { lintChannels } from './channels';
 import { lintInstances } from './components';
+import { lintConnectorAnswerBindings } from './connectorAnswer';
 import { lintConsent } from './consent';
 import { LintContext } from './context';
 import { lintCountdowns } from './countdowns';
@@ -78,6 +79,7 @@ export const lintSpace = (
   lintTypeSlots(ctx);
   lintDataPaths(ctx);
   lintActionOutputBindings(ctx);
+  lintConnectorAnswerBindings(ctx);
   lintAnchors(ctx);
   lintLinks(ctx);
   lintMotion(ctx);

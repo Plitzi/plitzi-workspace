@@ -1,6 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 
-import { contentText } from './useEditableContent';
+import useEditableContent, { contentText } from './useEditableContent';
+import { EditedRowContext } from '../EditedRow';
+
+import type { PropsWithChildren } from 'react';
+
+vi.mock('./useElement', () => ({
+  default: () => ({
+    id: 'dish-name',
+    definition: { bindings: { attributes: [{ id: 'b1', to: 'content', source: 'list_menu.item.values.title' }] } }
+  })
+}));
+
+vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
+  ...(await importOriginal<typeof import('@plitzi/sdk-shared/hooks')>()),
+  usePlitzi: () => ({ settings: { previewMode: false } })
+}));
 
 describe('contentText', () => {
   it('draws text as written and a number written out, 0 included', () => {
@@ -18,5 +35,22 @@ describe('contentText', () => {
   it('draws anything else as its JSON, so a wrong binding is visible rather than blank', () => {
     expect(contentText({ name: 'Nova' })).toBe('{"name":"Nova"}');
     expect(contentText(true)).toBe('true');
+  });
+});
+
+describe('useEditableContent — a bound text with nothing to read yet', () => {
+  const markIn = (within: 'none' | 'row' | 'placeholder', content?: string) =>
+    renderHook(() => useEditableContent(content), {
+      wrapper: ({ children }: PropsWithChildren) => createElement(EditedRowContext, { value: within }, children)
+    }).result.current.emptyMark;
+
+  it('names the field that will fill it, in the row a list with none is edited through', () => {
+    expect(markIn('placeholder')).toEqual({ 'data-plitzi-waits': 'title' });
+  });
+
+  it('says nothing where the data is there, or outside such a row', () => {
+    expect(markIn('placeholder', 'Paella')).toEqual({});
+    expect(markIn('row')).toEqual({});
+    expect(markIn('none')).toEqual({});
   });
 });

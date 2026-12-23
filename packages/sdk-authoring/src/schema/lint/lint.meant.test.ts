@@ -15,6 +15,20 @@ const messages = (documents: Documents, code: string): string[] =>
  * attribute's name, a heading's number in a link, an empty `alt` — said with what it meant, and fixed to it rather than
  * dropped.
  */
+describe('a field of the element written as an attribute', () => {
+  it('is said to go beside the attributes, where the check that asks for it finds it', () => {
+    const documents = withChange(({ schema }) => {
+      schema.flat.box.attributes.runtime = 'server';
+    });
+
+    expect(messages(documents, 'unknown-attribute')).toEqual([
+      expect.stringContaining(
+        "`runtime` is the element's own, beside its `attributes`, not one of them: `runtime: 'server'`."
+      )
+    ]);
+  });
+});
+
 describe('an anchor written as an attribute', () => {
   const written = () =>
     withChange(({ schema }) => {
@@ -28,7 +42,7 @@ describe('an anchor written as an attribute', () => {
 
     expect(messages(documents, 'unknown-attribute')).toEqual([
       expect.stringContaining(
-        "An anchor is the element's own, beside its attributes, not one of them: `anchor: 'policy-1'`."
+        "`anchor` is the element's own, beside its `attributes`, not one of them: `anchor: 'policy-1'`."
       )
     ]);
     expect(messages(documents, 'anchor-missing')).toEqual([

@@ -339,6 +339,10 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'An interaction does nothing',
     text: 'It has no steps. Add one, or delete the interaction.'
   },
+  'connector-answer-path': {
+    title: 'It reads something the service’s answer does not have',
+    text: 'It stays empty on the page. Choose the field again from the list of what the connector gives.'
+  },
   'action-outcome-unread': {
     title: 'It says it worked, even when it did not',
     text: 'After the server action, the next step always runs. Run it only if the action completed, and show a message if it failed.'

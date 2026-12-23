@@ -187,6 +187,12 @@ export const ELEMENT_CODES = {
       'a read of `.data` on a provider fed by a server action — it publishes the action’s output at its root, and `.data` is a `query` provider’s answer',
     fix: 'the output’s own field — `apiContainer_feed.stories`, not `apiContainer_feed.data.stories`'
   },
+  'connector-answer-path': {
+    kind: 'warned',
+    means:
+      'a read of the service’s own shape on a provider fed by a connector — it publishes `records`, each an `id` and its `values`, whatever the service sends',
+    fix: '`apiContainer_shop.records` for the list, `list_rows.item.values.title` for a row, `apiContainer_post.record.values.title` with `singleRecord`'
+  },
   'path-not-in-data': {
     kind: 'warned',
     means:

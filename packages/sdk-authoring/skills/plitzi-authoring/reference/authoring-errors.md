@@ -260,6 +260,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `color-variable-not-object` | a colour token written as a bare value — the builder shows no swatch for it and opens it empty | `{ default, light, dark }` — `plitzi space fix` and the builder’s Fix keep it as its `default` |
 | `colour-without-dark` | a colour token with no dark value | `{ light, dark, default }` |
 | `condition-starts-visible` | a computed visibility that shows until its data answers | `visible: { source, template }` |
+| `connector-answer-path` | a read of the service’s own shape on a provider fed by a connector — it publishes `records`, each an `id` and its `values`, whatever the service sends | `apiContainer_shop.records` for the list, `list_rows.item.values.title` for a row, `apiContainer_post.record.values.title` with `singleRecord` |
 | `consent-not-asked` | an `embed` or a `video` that waits for a kind of cookie (`consent`) no `cookieConsent` of the space asks about — "Accept all" never loads it, and only its own placeholder does | the category in the banner’s `categories` — `cookieConsent({ categories: ['analytics', 'marketing'] })` — placed once in a layout |
 | `control-in-decorative` | a control inside a `decorative` container — Tab lands on something nothing announces | move it out of the illustration |
 | `control-without-name` | a button, a link or a disclosure’s summary with no words, or a field nothing names | `label` on the control (a button’s `title` adds the tooltip), `label` (with `hideLabel: true`) on the field |

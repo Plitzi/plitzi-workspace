@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { use, useEffect } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 
@@ -29,8 +29,11 @@ vi.mock('../../../../../dataSource/useRegisterSource', () => ({ default: () => u
 
 vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/hooks')>()),
-  usePlitzi: () => ({ settings: { previewMode: true } })
+  usePlitzi: () => ({ settings: { previewMode: mode.preview } })
 }));
+
+/** What the canvas is in: seen as a visitor does, or being edited. */
+const mode = vi.hoisted(() => ({ preview: true }));
 
 // `ReplicaProvider` (mounted by each row) reads the interactions manager from this context, so the mock is a real React
 // context whose default value carries a minimal manager.
@@ -288,5 +291,45 @@ describe('ListControlled', () => {
     expect(rowAnchorName('slug:Field Notes')).toBe('field-notes');
     expect(anchorInRows('faq-answer', [])).toBe('faq-answer');
     expect(anchorInRows('note', ['luna', '2'])).toBe('note-luna-2');
+  });
+});
+
+/** Filled by the page server, which the canvas does not ask: with no row drawn, nothing in it could be picked there. */
+describe('ListControlled — a list with no rows, being edited', () => {
+  afterEach(() => {
+    mode.preview = true;
+  });
+
+  it('draws the row every one is drawn from, and says there are none', () => {
+    mode.preview = false;
+    const { container, getAllByTestId } = renderList([]);
+
+    expect(getAllByTestId('row-?')).toHaveLength(1);
+    expect(container.textContent).toContain('No rows to show here');
+  });
+
+  // A comment and its replies: at the last level there are none, and each drawn row held another list with none.
+  it('ends in a component that lists itself', () => {
+    mode.preview = false;
+    const Comment = (): ReactNode => (
+      <ListControlled className="" items={[]}>
+        <p>reply</p>
+        <Comment />
+      </ListControlled>
+    );
+
+    expect(render(<Comment />).getAllByText('reply')).toHaveLength(1);
+  });
+
+  it('draws nothing of it for a visitor', () => {
+    expect(renderList([]).container.textContent).toBe('');
+  });
+
+  it('draws the rows alone once it has some', () => {
+    mode.preview = false;
+    const { container, queryByTestId } = renderList([{ id: 'a', name: 'Ana' }]);
+
+    expect(queryByTestId('row-?')).toBeNull();
+    expect(container.textContent).toBe('Ana');
   });
 });

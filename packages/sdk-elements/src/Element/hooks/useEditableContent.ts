@@ -4,6 +4,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import useElement from './useElement';
+import { EditedRowContext } from '../EditedRow';
 
 /** A `content` as the words drawn: a number written out, nothing as nothing, anything else that is not text as its JSON. */
 export const contentText = (content: unknown): string => {
@@ -29,6 +30,9 @@ export const contentText = (content: unknown): string => {
  */
 export const emptyMark = (empty: boolean): { 'data-plitzi-empty'?: '' } => (empty ? { 'data-plitzi-empty': '' } : {});
 
+/** The field a binding reads, as it is called where it is written: `list_menu.item.values.title` → `title`. */
+const fieldOf = (source: string): string => source.split('.').at(-1) ?? source;
+
 /**
  * A text element's words: drawn on a page, and edited in place in the builder — double-click, type — each change
  * written back to the element's `content`. Words a binding gives are only drawn (`editable`): typed over, they came
@@ -52,14 +56,17 @@ const useEditableContent = (content: unknown) => {
     [builderContext, id, previewMode]
   );
 
-  const bound = definition.bindings?.attributes?.some(({ to, enabled }) => to === 'content' && enabled !== false);
+  const within = use(EditedRowContext);
+  const binding = definition.bindings?.attributes?.find(({ to, enabled }) => to === 'content' && enabled !== false);
+  // Nothing to read yet, it had no height: the row a list is edited through could not be picked nor styled.
+  const waits = !previewMode && within === 'placeholder' && text === '' && !!binding;
 
   return {
     previewMode,
-    editable: !previewMode && !bound && !builderContext.readOnly,
+    editable: !previewMode && !binding && !builderContext.readOnly,
     text,
     handleChange,
-    emptyMark: emptyMark(previewMode === true && text === '')
+    emptyMark: waits ? { 'data-plitzi-waits': fieldOf(binding.source) } : emptyMark(previewMode === true && text === '')
   };
 };
 

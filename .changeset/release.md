@@ -85,6 +85,10 @@
 
 ## Authoring
 
+- **A page fed by a connector says when it reads what its provider does not publish** (`connector-answer-path`): a
+  connector gives `records` — each `{ id, values }` — or `record`, never the service's own shape. Bound to that, the page
+  was drawn empty and nothing said why.
+- **An element's own field written among its `attributes` is told where it goes**: `runtime: 'server'` beside them.
 - **An action made in the builder or by an agent comes out as code**: `defineAction`'s steps and ways in take a `title`,
   and the answer is read whatever its step is called. Each such action used to stay JSON in a project.
 - **An element written by its type alone is called as the builder calls it** — "Heading", not "heading" — so a space
@@ -193,6 +197,8 @@
 
 ## Builder
 
+- **A list with no rows on the canvas still shows the one they are all drawn from**, each text named by the field that
+  fills it (`{title}`): a list the page server fills was an empty box in the builder, with nothing in it to pick or style.
 - **A new page starts as a copy of one you have**: _New page_ asks what to start from — a blank page, or a copy of any
   of the space's, with its sections, look and data. Its title and description for search are left to be written, and
   everybody with the space open sees it at once.

@@ -4,6 +4,7 @@ import { use, useId, useMemo } from 'react';
 import { StoreProvider } from '@plitzi/nexus/react';
 
 import sourceStore from '../../../../../dataSource/sourceStore';
+import { EditedRowContext } from '../../../../../Element/EditedRow';
 import ReplicaProvider from '../../../../../Element/ReplicaProvider';
 import { RowAnchorContext, rowAnchorName } from '../../../../../Element/RowAnchor';
 
@@ -17,6 +18,8 @@ export type ListControlledItemProps<T = unknown> = {
   index: number;
   /** What tells this row from the others (`rowKeys`): the name its anchors are drawn with. */
   rowKey?: string | number;
+  /** The row of a list with none, drawn to be edited. */
+  isPlaceholder?: boolean;
   record: T;
   source: string;
 };
@@ -27,10 +30,12 @@ const ListControlledItem = ({
   isTemplate = false,
   index = 0,
   rowKey,
+  isPlaceholder = false,
   record,
   source = ''
 }: ListControlledItemProps) => {
   const outerRows = use(RowAnchorContext);
+  const within = use(EditedRowContext);
   const rows = useMemo(() => [...outerRows, rowAnchorName(rowKey ?? index)], [outerRows, rowKey, index]);
   // A per-row `segment` gives each replica scope a distinct `scopePath`, which `useElementState` folds into a sub-key
   // so duplicated element ids (every row renders the same template ids) keep isolated state in the shared store.
@@ -57,7 +62,11 @@ const ListControlledItem = ({
   const scopedRow = (
     <ReplicaProvider>
       <StoreProvider inherit="live" name={`Row:${source}`} segment={segment} value={storeContextValue}>
-        <RowAnchorContext value={rows}>{children}</RowAnchorContext>
+        <RowAnchorContext value={rows}>
+          <EditedRowContext value={isPlaceholder || within === 'placeholder' ? 'placeholder' : 'row'}>
+            {children}
+          </EditedRowContext>
+        </RowAnchorContext>
       </StoreProvider>
     </ReplicaProvider>
   );
