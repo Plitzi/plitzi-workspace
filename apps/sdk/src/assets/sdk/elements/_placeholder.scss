@@ -11,10 +11,10 @@ $empty-size: 24px;
 
 @mixin empty {
   &::before {
-    content: '';
-    display: block;
-    min-width: $empty-size;
     min-height: $empty-size;
+    min-width: $empty-size;
+    display: block;
+    content: '';
     pointer-events: none;
   }
 }
