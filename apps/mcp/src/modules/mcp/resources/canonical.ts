@@ -84,7 +84,7 @@ export const resourceErrorMessage = (env: Env, uri: string): string => {
     return JSON.stringify({
       error: 'missing',
       message: `No resource at '${uri}'. Its shape is valid but the ref does not resolve.`,
-      hint: 'It may have been deleted or your URI is stale. Re-list the parent resource (pages/definitions) to refresh.'
+      hint: 'It may have been deleted or your URI is stale. Re-list the parent resource (its pages, definitions or files) to refresh.'
     });
   }
 

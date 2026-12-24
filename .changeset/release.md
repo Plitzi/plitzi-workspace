@@ -15,6 +15,7 @@
 - **A look says the status the page answers with** (`plitzi_look`, `status`): a 404 looks like any page in a picture.
 - **A call made under maintenance is answered in words**: that nothing was read or saved, and when to send it again —
   a client showed "Service Unavailable", which says neither.
+- **A data or function file that is not there is said to be missing**, rather than an address of no known shape.
 
 ## Authoring
 

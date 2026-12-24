@@ -117,7 +117,10 @@ export const itemTemplates = (env: Env): string[] => [
   idUri(env, '{targetId}'),
   styleVarUri(env, '{category}'),
   folderUri(env, '{ref}'),
-  connectorUri(env, '{ref}')
+  connectorUri(env, '{ref}'),
+  actionUri(env, '{ref}'),
+  functionFileUri(env, '{path}'),
+  dataFileUri(env, '{path}')
 ];
 
 /** The remainder of `uri` after `prefix`, or undefined when it does not start with it — so a resolver matches a

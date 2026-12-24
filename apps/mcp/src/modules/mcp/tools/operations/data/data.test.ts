@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { resourceErrorMessage } from '../../../resources/canonical';
 import { readResource } from '../../../resources/router';
 import { buildSpace } from '../../../tests/helpers';
 import { apply } from '../../apply';
@@ -101,6 +102,15 @@ describe('data file ops', () => {
     expect(result.errors).toEqual([
       expect.objectContaining({ code, message: refusal.error, hint: expect.stringContaining(hint) as string })
     ]);
+  });
+
+  // Told its address "matches no resource template", an agent looked for another way to write the address.
+  it('are missing, not misspelt, when the file named is not there', () => {
+    expect(
+      JSON.parse(resourceErrorMessage({ environment: 'main' }, 'plitzi://data/main/shop/gone.json'))
+    ).toMatchObject({
+      error: 'missing'
+    });
   });
 
   it('are said not to be writable where the plan keeps none', () => {
