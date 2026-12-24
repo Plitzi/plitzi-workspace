@@ -8,6 +8,7 @@ import {
   fixSpace,
   lintSpace,
   list,
+  spaceIssues,
   text
 } from '../../index';
 import { addElement, authored, onClick, setFlow, step, withChange } from './tests/lintFixture';
@@ -26,6 +27,12 @@ const broken: Record<string, () => Documents> = {
     withChange(({ style }) => {
       // Written bare, as an agent wrote it before colours were objects: what a document may still hold.
       Reflect.set(style.variables, 'color', { ...style.variables.color, leaf: '#3e6a39' });
+    }),
+  'server-data-without-rsc': () =>
+    withChange(({ schema }) => {
+      schema.flat.feed.attributes.query = '/data/plans.json';
+      schema.flat.feed.definition.runtime = 'server';
+      schema.rsc = { enabled: false };
     }),
   'page-target-url': () =>
     withChange(({ schema }) => {
@@ -184,6 +191,14 @@ describe('fixSpace', () => {
     expect(applied.map(fix => fix.elementId)).toEqual(['mine']);
     expect(schema.flat.mine.attributes).toEqual({ content: 'x' });
     expect(schema.flat.theirs.attributes).toEqual({ content: 'y', caption: 'Never read' });
+  });
+
+  it('offers to turn server data back on, on the provider left without it', () => {
+    const { warnings } = spaceIssues(broken['server-data-without-rsc']());
+
+    expect(warnings.filter(({ code }) => code === 'server-data-without-rsc')).toEqual([
+      expect.objectContaining({ elementId: 'feed', fixable: true })
+    ]);
   });
 
   it('has a case for every code it can fix', () => {

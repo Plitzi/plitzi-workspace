@@ -57,4 +57,15 @@ describe('spaceIssues', () => {
 
     expect(offered()).toEqual(['color-variable-not-object']);
   });
+
+  it('reads a space kept with no custom CSS at all', () => {
+    const { schema, style } = authorSpace({
+      name: 'Bare',
+      permanentUrl: 'bare',
+      pages: [{ name: 'Home', slug: '', body: [] }]
+    });
+    Reflect.deleteProperty(schema.settings, 'customCss');
+
+    expect(() => spaceIssues({ schema, style })).not.toThrow();
+  });
 });

@@ -22,12 +22,14 @@ import { currentRscLocation, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore, useSdkStore } from '@plitzi/sdk-shared/store';
 
 import declaration from './declaration';
+import failureMessage from './helpers/failureMessage';
 import { childrenWhile } from './helpers/loadingSlot';
 import providerOutcome from './helpers/providerOutcome';
 import { queryInputOf } from './helpers/queryInput';
 import { serverMock } from './helpers/serverMock';
 import useApi, { DEFAULT_GC_TIME, DEFAULT_STALE_TIME } from './hooks/useApi';
 import useAutoRefresh from './hooks/useAutoRefresh';
+import useFailureLog from './hooks/useFailureLog';
 import useInputRefresh from './hooks/useInputRefresh';
 import useProviderPagination from './hooks/useProviderPagination';
 import useProviderWrite from './hooks/useProviderWrite';
@@ -314,6 +316,8 @@ const ApiContainer = ({
   const elementData = isRscFailure(rscElementData) ? null : rscElementData;
   // Left out by the page server while its `when` did not hold: waiting, not failed.
   const hasError = serverMode && rscResolved && !rscPending && elementData === null && whenHolds;
+  const errorMessage = hasError ? failureMessage(rscFailure, rscFailedStatus) : '';
+  useFailureLog({ id, label, errorMessage });
 
   // A server provider that only has a `query` is answered as a browser request is: `{ status, data }` (`serverMock`).
   const queryShaped = serverMode && !connector && !action;
@@ -538,30 +542,13 @@ const ApiContainer = ({
       isLoading: isLoading || isLoadingMore,
       isEmpty: isEmptyAnswer(slice, records, singleRecord),
       hasError,
-      errorMessage: hasError
-        ? (rscFailure ??
-          (rscFailedStatus === undefined
-            ? 'The data provider could not be reached'
-            : `The data provider answered ${String(rscFailedStatus)}`))
-        : '',
+      errorMessage,
       // A refresh that could not reach the server leaves what is on screen standing, which is the right thing to
       // do and a lie if nobody can say it: this is how a page tells its visitor the numbers are from before.
       isStale: serverMode && rscStale
     }),
     // `slice` is `data`, read as a provider's answer: the same object, so it changes when the answer does.
-    [
-      data,
-      slice,
-      records,
-      isLoading,
-      isLoadingMore,
-      singleRecord,
-      hasError,
-      rscFailure,
-      rscFailedStatus,
-      serverMode,
-      rscStale
-    ]
+    [data, slice, records, isLoading, isLoadingMore, singleRecord, hasError, errorMessage, serverMode, rscStale]
   );
 
   const sourceFields = useCallback(() => pathFields(publishedData), [publishedData]);

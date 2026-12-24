@@ -17,6 +17,9 @@ of it; each line is something that has shipped broken before.
       file, a `url()`, a font — is an `https://` address or a path on the space's host: an `http://` one is mixed
       content, blocked or warned of (`insecure-url`).
 
+- [ ] A page that reads server data was reached **both ways**: by its address, and by a link from another page — the
+      two get their data by different roads.
+
 ## Nothing flashes, nothing jumps
 
 - [ ] Nothing appears only to be taken away while data loads: a condition that REVEALS an element starts hidden and

@@ -329,8 +329,11 @@ anything: the page renders as written.
   that read different sources are one component still: each instance binds its own to a \`json\` prop.
 - \`pages-of-one-shape\` — three pages or more of one folder with one structure, each a record written as a page: one
   page at \`posts/:slug\` reading its record from a data file (see \`plitzi://guide/data\`). A reshape: ask the person first.
-- \`folder-index\` — a page at a folder's address under the folder's name: file it in the folder with \`slug: ""\` (see
+- \`folder-index\` — a page at a folder's address under the folder's name: file it in the folder with \`slug: ""\`; or a
+  folder of records (\`insights/:slug\`) with nothing at \`/insights\`: add that page, listing them (see
   \`plitzi://guide/pages\`).
+- \`failure-unsaid\` — a page that says "not found" or "nothing yet" of a server provider and never that its data did not
+  arrive: words of their own on \`.hasError\` (see \`plitzi://guide/data\`).
 - \`content-attribute\` — a \`button\` or \`link\` whose children are only a \`text\` and/or a \`fontAwesome\`: its words
   are its own \`content\` and the icon its \`icon\`. What the text's class adds (\`white-space: nowrap\`) moves to the
   box's class — never the class itself; the icon's class goes in the \`icon\` slot.

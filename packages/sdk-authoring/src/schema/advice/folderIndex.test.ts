@@ -37,10 +37,19 @@ describe('suggestions — the page at a folder’s own address', () => {
     expect(suggestion.message).toContain("`slug: ''`");
   });
 
-  it('says nothing of a folder with its index, of one with none, or of one that only groups', () => {
+  it('says a folder of records with nothing at its own address', () => {
+    const [suggestion, ...more] = said([filed('one', ':slug', 'insights')]);
+
+    expect(more).toEqual([]);
+    expect(suggestion.elementIds).toEqual(['one']);
+    expect(suggestion.message).toContain('/insights is a 404');
+    expect(suggestion.message).toContain("`folder: 'insights', slug: ''`");
+  });
+
+  it('says nothing of a folder with its index, of one of plain pages, or of one that only groups', () => {
     expect(said([filed('all', '', 'insights'), filed('one', ':slug', 'insights')])).toEqual([]);
     expect(said([filed('all', '', 'insights'), filed('again', 'insights', 'insights')])).toEqual([]);
-    expect(said([filed('one', ':slug', 'insights')])).toEqual([]);
+    expect(said([filed('terms', 'terms', 'insights')])).toEqual([]);
     expect(said([filed('one', 'one', 'insights')], [{ id: 'insights', name: 'Insights', slug: '' }])).toEqual([]);
   });
 });

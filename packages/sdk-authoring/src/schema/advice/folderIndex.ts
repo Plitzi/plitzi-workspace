@@ -1,4 +1,4 @@
-import { getPageFullPath, pageFolderPath, pageTypeOf } from '@plitzi/sdk-shared/navigation';
+import { getPageFullPath, getSlugParams, pageFolderPath, pageTypeOf } from '@plitzi/sdk-shared/navigation';
 
 import type { Suggestion } from './types';
 import type { Element, PageFolder, Schema } from '@plitzi/sdk-shared';
@@ -7,6 +7,9 @@ import type { Element, PageFolder, Schema } from '@plitzi/sdk-shared';
  * A folder's own address (`/insights`, with `/insights/:slug` under it) is answered by the page in it with an empty
  * slug, its index. Written instead as a page of the folder's name, it is filed beside the folder — a page and a folder
  * called alike — or inside it under the same slug, where it answers `/insights/insights` and nothing answers `/insights`.
+ *
+ * Or it is not written at all: a folder of records (`/insights/:slug`) whose own address is a 404, which is where a
+ * visitor who shortens the address of one goes. Asked only of those — `/legal/terms` needs no page at `/legal`.
  */
 export const suggestFolderIndex = (schema: Schema): Suggestion[] => {
   const pages = schema.pages.flatMap(id => {
@@ -39,13 +42,32 @@ export const suggestFolderIndex = (schema: Schema): Suggestion[] => {
 
     const doubled = inside.find(page => page.attributes.slug === folder.slug);
 
-    return doubled && !answered.has(address)
+    if (answered.has(address)) {
+      return [];
+    }
+
+    if (doubled) {
+      return [
+        {
+          code: 'folder-index' as const,
+          elementIds: [doubled.id],
+          saves: 0,
+          message: `The page "${doubled.id}" repeats the slug of its folder "${folder.name}": it answers at ${pathOf(doubled)}, and nothing answers at ${address}. Give it an empty slug (\`slug: ''\`) to make it the folder's index, at ${address}.`
+        }
+      ];
+    }
+
+    const record = inside.find(
+      page => typeof page.attributes.slug === 'string' && getSlugParams(page.attributes.slug).length > 0
+    );
+
+    return record
       ? [
           {
             code: 'folder-index' as const,
-            elementIds: [doubled.id],
+            elementIds: [record.id],
             saves: 0,
-            message: `The page "${doubled.id}" repeats the slug of its folder "${folder.name}": it answers at ${pathOf(doubled)}, and nothing answers at ${address}. Give it an empty slug (\`slug: ''\`) to make it the folder's index, at ${address}.`
+            message: `The folder "${folder.name}" holds a page per record ("${record.id}", at ${pathOf(record)}) and no page at its own address: ${address} is a 404. Add its index, a page in it with an empty slug (\`folder: '${folder.id}', slug: ''\`) that lists them.`
           }
         ]
       : [];

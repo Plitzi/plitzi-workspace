@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { apiContainer, authorSpace, component, container, lintSpace, text } from '../../index';
+import { apiContainer, authorSpace, component, container, dataFilesReader, lintSpace, text } from '../../index';
 import { errorsOf } from './tests/lintFixture';
 import { IDENTITY } from '../tests/space';
 
@@ -52,6 +52,20 @@ describe('lintSpace', () => {
           message: expect.stringContaining('apiContainer_landing.data has plans, compare, faq') as string
         })
       ]);
+    });
+
+    it('data-file-missing — a file the space’s data does not have, or that is not JSON', () => {
+      const reading = (query: string, serverData = dataFilesReader({ 'plans.json': '{}', 'broken.json': '{' })) => {
+        const { schema, style } = pricing('landing.data');
+        schema.flat.landing.attributes.query = query;
+        schema.flat.landing.definition.runtime = 'server';
+
+        return lintSpace({ schema, style }, { serverData }).warnings.map(({ code }) => code);
+      };
+
+      expect(reading('/data/landing.json')).toEqual(['data-file-missing']);
+      expect(reading('/data/broken.json')).toEqual(['data-file-missing']);
+      expect(reading('/data/plans.json')).toEqual([]);
     });
 
     /** An action's provider publishes its output at its root; `.data` is a query provider's answer. */

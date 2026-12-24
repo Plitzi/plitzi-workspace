@@ -1,6 +1,6 @@
 import { spaceIssues } from '@plitzi/sdk-authoring';
 
-import { issuesUri, pluginTypesOf } from '../helpers';
+import { catalogsOf, issuesUri } from '../helpers';
 import { envelope } from './envelope';
 
 import type { Space } from '../helpers';
@@ -33,7 +33,7 @@ const saidOnce = <T extends Said>(issues: readonly T[]): (T | Omit<T, 'fix' | 'p
 const issuesOf = (space: Space) => {
   const { errors, warnings, suggestions } = spaceIssues(
     { schema: space.schema, style: space.style },
-    { pluginTypes: pluginTypesOf(space) }
+    catalogsOf(space)
   );
 
   return { errors: saidOnce(errors), warnings: saidOnce(warnings), suggestions: saidOnce(suggestions) };

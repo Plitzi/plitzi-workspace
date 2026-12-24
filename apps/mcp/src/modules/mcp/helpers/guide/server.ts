@@ -108,6 +108,13 @@ route param (\`"slug": "blog/:postSlug"\`), then filter on it — the filter \`v
 Its children then bind to \`apiContainer_post-api.record.values.<field>\`. A filter whose template resolves to nothing
 returns **no records** rather than the whole collection — a URL that addressed one post never renders a different one.
 
+**Not found is not "did not arrive".** \`.isEmpty\` and \`notFound\` are for an answer that came and holds nothing;
+\`.hasError\` for one that never came (\`.errorMessage\` says why). Give each its own words, or a connection down reads
+as "Article not found" (\`failure-unsaid\`).
+
+**Server data is on by default**: \`rsc: { enabled: false }\` leaves its sections with mock data
+(\`server-data-without-rsc\`). **Check a detail page both ways** — by its address, and by a link from its list.
+
 **Paging** is the \`pagination\` prop: \`"none"\`, \`"url"\` (the page number rides the query string, so pages are
 shareable and indexable — prefer it) or \`"append"\` (a "load more" list). Give each list on a page its own
 \`pageParam\` so two lists page independently. The provider also offers the \`loadMore\` and \`goToPage\` callbacks to
@@ -202,7 +209,8 @@ nobody edits element by element. **Plitzi keeps it, for this space alone**: ther
 up or ask for, for it or for the space's functions — the CDN in the builder's Files is for images, videos and plugins.
 
 - **Read** it as a provider does: \`apiContainer\` with \`runtime: "server"\` and \`query: "/data/products.json"\` reads
-  \`products.json\` of \`plitzi://data/{env}\`, and the page arrives with it. A browser provider reading \`/data/…\` is
+  \`products.json\` of \`plitzi://data/{env}\`, and the page arrives with it. \`runtime\` is the element's own field,
+  beside its \`props\`, never one of them. A browser provider reading \`/data/…\` is
   refused — the data is the server's.
 - **Write** it with \`upsertDataFile { path, content }\` (the whole file, as JSON text, indented — a person edits it
   too; \`deleteDataFile { path }\` removes one): a path of plain segments ending in \`.json\`. Saved whole, with the batch: a newer copy (somebody saved

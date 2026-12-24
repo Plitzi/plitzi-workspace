@@ -19,6 +19,7 @@ import { lintLinks } from './links';
 import { lintMaintenancePage } from './maintenance';
 import { lintMotion } from './motion';
 import { lintPages } from './pages';
+import { lintQueryAnswerBindings } from './queryAnswer';
 import { lintQuiet } from './quiet';
 import { lintRedirects } from './redirects';
 import { lintInsecureElements, lintInsecureStyle } from './security';
@@ -36,6 +37,7 @@ import type { LintCatalogs, LintIssue } from './context';
 import type { Schema, Style } from '@plitzi/sdk-shared';
 
 export { connectorFieldsOf } from './connectorAnswer';
+export { dataFilesReader } from './dataPaths';
 export type { LintCatalogs, LintIssue } from './context';
 export { ELEMENT_FIXABLE_CODES, FIXABLE_CODES, fixSpace } from './fixes';
 export { STATE_PATH_PARAMS } from './flows';
@@ -85,6 +87,7 @@ export const lintSpace = (
   lintDataPaths(ctx);
   lintActionOutputBindings(ctx);
   lintConnectorAnswerBindings(ctx);
+  lintQueryAnswerBindings(ctx);
   lintAnchors(ctx);
   lintLinks(ctx);
   lintMotion(ctx);

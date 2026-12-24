@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider, createStoreHook } from '@plitzi/nexus/react';
+import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { invalidateAfterWrite, invalidateQueries } from '@plitzi/sdk-shared/queries';
 import { RSC_FAILED_STATUS, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
 
@@ -11,7 +12,7 @@ import ElementContext from '../../../Element/ElementContext';
 import useElementDataSource from '../../../Element/hooks/useElementDataSource';
 import { elementEntry } from '../../../tests/elementTestUtils';
 
-import type { CommonState } from '@plitzi/sdk-shared';
+import type { CommonState, Log } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
 vi.mock('../../../Element/hocs/withElement', () => ({
@@ -231,6 +232,8 @@ describe('ApiContainer — a server provider refreshed by a write', () => {
       return <span>{`${message} · ${String(status)}`}</span>;
     };
     const { store, view } = renderProvider(true, 0, <Said />);
+    const logs: Log[] = [];
+    const stopListening = pConsole.addListener(log => logs.push(log));
     interactionTrigger.mockClear();
 
     act(() => {
@@ -240,6 +243,15 @@ describe('ApiContainer — a server provider refreshed by a write', () => {
     expect(interactionTrigger).toHaveBeenCalledWith('orders', 'onApiError', expect.objectContaining({ status: 404 }));
     expect(interactionTrigger).not.toHaveBeenCalledWith('orders', 'onApiSuccess', expect.anything());
     expect(view.queryByText('The data provider answered 404 · 404')).not.toBeNull();
+    expect(logs).toEqual([
+      expect.objectContaining({
+        logType: 'warning',
+        category: 'network',
+        message: '"Orders" was left without its data',
+        params: { event: 'orders', issues: [{ path: 'orders', message: 'The data provider answered 404' }] }
+      })
+    ]);
+    stopListening();
     view.unmount();
   });
 

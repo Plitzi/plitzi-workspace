@@ -305,6 +305,8 @@ export const suggestSpace = (
   options: Parameters<typeof suggestSpaceUnchecked>[1] = {}
 ): Suggestion[] => suggestSpaceUnchecked(documents, { ancestorTypes: elementAncestorTypes, ...options });
 
+const NO_CUSTOM_CSS = { customCss: '' };
+
 const fixKey = ({ code, elementId }: { code: string; elementId: string | null }): string =>
   `${code} ${elementId ?? ''}`;
 
@@ -314,17 +316,28 @@ const fixKey = ({ code, elementId }: { code: string; elementId: string | null })
  * (`suggestSpace`). Structure first: suggestions are read only off a document with no error, since on a broken one the
  * copies they compare are not what will be served. `pluginTypes` are the plugins' element types, read as types and not
  * as typos; `stylesheets` the CSS they publish, so a token only a plugin reads is not said unused;
- * `connectorFields` what each connector declares of its records (`connectorFieldsOf`).
+ * `connectorFields` what each connector declares of its records (`connectorFieldsOf`), and `serverData` what its data
+ * files answer (`dataFilesReader`).
  */
 export const spaceIssues = (
-  space: SpaceDocuments,
+  written: SpaceDocuments,
   {
     pluginTypes,
     stylesheets,
-    connectorFields
-  }: { pluginTypes?: string[]; stylesheets?: string[] } & Pick<LintCatalogs, 'connectorFields'> = {}
+    connectorFields,
+    serverData
+  }: { pluginTypes?: string[]; stylesheets?: string[] } & Pick<LintCatalogs, 'connectorFields' | 'serverData'> = {}
 ): SpaceIssues => {
-  const { errors, warnings } = validateSpace(space, { ...(pluginTypes ? { pluginTypes } : {}), connectorFields });
+  // A document kept with no CSS of its own at all is one with none: it is read, not a check that breaks.
+  const space: SpaceDocuments = {
+    ...written,
+    schema: { ...written.schema, settings: { ...NO_CUSTOM_CSS, ...written.schema.settings } }
+  };
+  const { errors, warnings } = validateSpace(space, {
+    ...(pluginTypes ? { pluginTypes } : {}),
+    connectorFields,
+    serverData
+  });
   const suggestions =
     errors.length > 0
       ? []

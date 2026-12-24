@@ -1,6 +1,7 @@
 export * from './callToolResult';
 export * from './components';
 export * from './computeVersion';
+export * from './lintCatalogs';
 export * from './space';
 export * from './uris';
 export * from './guide';

@@ -50,8 +50,14 @@ export const SUGGESTION_CODES = {
   'folder-index': {
     kind: 'suggested',
     means:
-      "a page written at a folder's own address under the folder's name: beside the folder — a page and a folder called alike in the list of pages — or inside it with the same slug, where it answers `/insights/insights` and nothing answers `/insights`",
+      "a page written at a folder's own address under the folder's name: beside the folder — a page and a folder called alike in the list of pages — or inside it with the same slug, where it answers `/insights/insights` and nothing answers `/insights`; or a folder of records (`/insights/:slug`) with no page at `/insights` at all",
     fix: "the page filed in the folder with an empty slug (`folder: 'insights', slug: ''`), named for what it shows: it answers at the folder's address, as the home does at `/`"
+  },
+  'failure-unsaid': {
+    kind: 'suggested',
+    means:
+      'a server provider whose page says when it has nothing to show (`notFound`, `isEmpty`) and never when its data did not arrive, so a connection down or a wrong setting reads as “not found”',
+    fix: "words of their own while `apiContainer_<id>.hasError` is true (`errorMessage` says why), the empty ones only while it is not — or `essential: true` on the provider, which draws the space's unavailable page"
   },
   'repeated-on-pages': {
     kind: 'suggested',

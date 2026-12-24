@@ -1,3 +1,5 @@
+import DATA_WORDS from './plainData';
+
 import type { AuthoringCode } from './index';
 
 /** A problem as it is told to somebody who builds by hand: no code, no field names, nothing to write. */
@@ -505,9 +507,10 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'Several pages with the same structure',
     text: 'They differ only in their content. One page that reads its content from data can replace them all.'
   },
+  ...DATA_WORDS,
   'folder-index': {
-    title: 'A page named like its folder',
-    text: 'To show a page at the folder’s own address, put it inside the folder and leave its address empty.'
+    title: 'A folder without its main page',
+    text: 'To show a page at the folder’s own address, such as /blog, put it inside the folder and leave its address empty.'
   },
   'heavy-page': {
     title: 'A page is heavy',

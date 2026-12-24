@@ -193,6 +193,12 @@ export const ELEMENT_CODES = {
       'a read of the service’s own shape on a provider fed by a connector — it publishes `records`, each an `id` and its `values`, whatever the service sends',
     fix: '`apiContainer_shop.records` for the list, `list_rows.item.values.title` for a row, `apiContainer_post.record.values.title` with `singleRecord`'
   },
+  'query-answer-path': {
+    kind: 'warned',
+    means:
+      'a field of the answer read at the root of a provider with a `query` — it publishes what it read under `data`, in either runtime',
+    fix: '`apiContainer_article.data.title`, never `apiContainer_article.title`'
+  },
   'connector-field-unknown': {
     kind: 'warned',
     means: 'a read of a record’s value under a name its connector declares no field of — it is empty on every record',
@@ -256,6 +262,11 @@ export const ELEMENT_CODES = {
     means: "`notFound`, a provider's or a page's, that is not one `{{ expression }}` — never `true`, so never a 404",
     fix: "`notFound: '{{ source.found == false }}'`"
   },
+  'data-file-missing': {
+    kind: 'warned',
+    means: 'a server provider reading a `/data/…` file that is not among the space’s data, or is not JSON',
+    fix: 'the file written (`src/data/`, or `upsertDataFile`), or the `query` naming one there is'
+  },
   'server-data-in-browser': {
     kind: 'refused',
     means:
@@ -266,7 +277,7 @@ export const ELEMENT_CODES = {
     kind: 'warned',
     means:
       "a `runtime: 'server'` provider — `connector`, `action` or `query` — in a space that turns server data off (`rsc: { enabled: false }`)",
-    fix: 'drop `rsc: { enabled: false }`: server data is on unless a space turns it off'
+    fix: "drop `rsc: { enabled: false }`: server data is on unless a space turns it off — or no `runtime: 'server'` on a provider the browser can ask (a `query`)"
   },
   'route-param-undeclared': {
     kind: 'warned',

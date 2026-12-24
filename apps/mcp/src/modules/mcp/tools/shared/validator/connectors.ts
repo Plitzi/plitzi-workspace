@@ -92,11 +92,12 @@ export const checkProviderElement = (
 ): void => {
   const connectorId = asString(props?.connector);
   if (!connectorId) {
-    if (runtime === 'server') {
+    // An action, or a query — a data file, another site's address — is answered by the page server as a connector is.
+    if (runtime === 'server' && !asString(props?.action) && !asString(props?.query)) {
       warnOnce(
         ctx,
-        `"${ref}" at ${base} renders on the server but names no connector, so it resolves to no data. Set its ` +
-          '`connector` prop to one the space has (read plitzi://connectors).'
+        `"${ref}" at ${base} renders on the server but names nothing to ask, so it resolves to no data. Set its ` +
+          '`connector` to one the space has (read plitzi://connectors), its `action`, or its `query` (`/data/x.json`).'
       );
     }
 

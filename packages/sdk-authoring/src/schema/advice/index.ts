@@ -4,6 +4,7 @@ import { suggestCustomCssSlots } from './customCssSlots';
 import { suggestDeclarations } from './declarations';
 import { declaredClasses } from './declaredClasses';
 import { suggestElementColours } from './elementColors';
+import { suggestFailureUnsaid } from './failureUnsaid';
 import { suggestFolderIndex } from './folderIndex';
 import { suggestHeadingOrder } from './headingOrder';
 import { suggestHeavyLayouts, suggestHeavyPages, suggestManyElements } from './heavyPages';
@@ -103,6 +104,7 @@ export const suggestSpace = (
     ...suggestMain(schema),
     ...suggestStandalonePages(schema),
     ...suggestFolderIndex(schema),
+    ...suggestFailureUnsaid(schema),
     ...suggestImages(schema, style),
     ...suggestHeavyPages(schema, signatures),
     ...suggestHeavyLayouts(schema),

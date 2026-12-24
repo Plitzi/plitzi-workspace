@@ -17,6 +17,7 @@ import { InboxButton } from '@pmodules/Notifications';
 import QueueHealthContext, { NOT_SAVED_YET } from '@pmodules/Queue/QueueHealthContext';
 import { ShortcutsHelpContext } from '@pmodules/Shortcuts';
 import { issuesFromError, VERSION_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
+import useIssuesReadAgain from '@pmodules/Space/hooks/useIssuesReadAgain';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
@@ -72,6 +73,7 @@ const AppHeader = () => {
   const { whenSaved } = use(QueueHealthContext);
   const [collaborators] = useBuilderStore('collaboration.collaborators');
   const { refresh: refreshIssues } = useSpaceIssues();
+  useIssuesReadAgain();
   const showSpaceIssues = useShowSpaceIssues();
   // What the space's plan does not include is shown locked, and leads to the plan that does.
   const { locked } = useSpaceEntitlements();

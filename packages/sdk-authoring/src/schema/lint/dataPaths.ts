@@ -31,6 +31,55 @@ const lintServerDataReads = (ctx: LintContext): void => {
 };
 
 /**
+ * What a space's data answers a provider's `/data/<file>` query (`serverData`), from its files as they are kept: their
+ * text, by path. Each is read when a page asks for it, once.
+ */
+export const dataFilesReader = (files: Readonly<Record<string, string>>): ((query: string) => unknown) => {
+  const read = new Map<string, unknown>();
+
+  return query => {
+    const path = query.split(/[?#]/)[0].slice(PROJECT_DATA_PREFIX.length);
+    if (!query.startsWith(PROJECT_DATA_PREFIX) || !Object.hasOwn(files, path)) {
+      return undefined;
+    }
+
+    if (!read.has(path)) {
+      let value: unknown;
+      try {
+        value = JSON.parse(files[path]);
+      } catch {
+        value = undefined;
+      }
+
+      read.set(path, value);
+    }
+
+    return read.get(path);
+  };
+};
+
+/**
+ * A provider reading a data file the space does not have — renamed, deleted, never written, or not JSON: it fails on
+ * every visit, and its page says so as "not found", or says nothing.
+ */
+const lintMissingFiles = (ctx: LintContext, answerOf: (query: string) => unknown): void => {
+  for (const element of Object.values(ctx.flat)) {
+    const query = textOf(element.attributes.query);
+    const asks =
+      element.definition.type === 'apiContainer' &&
+      element.definition.runtime === 'server' &&
+      !['connector', 'action'].some(key => textOf(element.attributes[key]) !== '');
+    if (asks && query.startsWith(PROJECT_DATA_PREFIX) && !query.includes('{{') && answerOf(query) === undefined) {
+      ctx.warn(
+        'data-file-missing',
+        `${ctx.describe(element.id)} reads ${query}, and there is no such file among the data its server reads, or it is not JSON: it is answered nothing on every visit. Write the file, or name one there is.`,
+        element.id
+      );
+    }
+  }
+};
+
+/**
  * Every binding onto a provider whose answer the author can read (`data` — a JSON file the project serves), held to
  * that answer: a path it does not have is the binding that renders nothing, found where it is written instead of on a
  * page that was served empty. A provider fed by a connector or an action publishes its own slice, which no file says,
@@ -63,6 +112,7 @@ export const lintDataPaths = (ctx: LintContext): void => {
 
   if (serverData) {
     lintServerDataReads(ctx);
+    lintMissingFiles(ctx, answerOf);
   }
 
   for (const element of Object.values(ctx.flat)) {

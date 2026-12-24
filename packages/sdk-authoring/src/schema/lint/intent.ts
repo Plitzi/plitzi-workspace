@@ -17,6 +17,7 @@ import { stringsIn } from './context';
 import { PROSE_TYPES, SETTLED_SOURCES, bindingsOf } from './elementBindings';
 import { warnItemKey, warnRowsNotItems } from './lists';
 import { checkPageTarget } from './pages';
+import { serverSourceOf } from './serverSource';
 
 import type { LintContext } from './context';
 import type { Element } from '@plitzi/sdk-shared';
@@ -227,9 +228,7 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
   // A server provider is answered by the page server's resolver, and that resolver asks only for a space that turned
   // server data on — without it the provider renders its mock data, and nothing anywhere said why. Whatever it asks
   // with: a `query` reading one of the project's own files is answered the same way.
-  const serverSource = ['connector', 'action', 'query'].find(
-    key => typeof attributes[key] === 'string' && attributes[key] !== ''
-  );
+  const serverSource = serverSourceOf(element);
   // The browser asks a `query` alone: an `action` or a `connector` is the page server's to resolve, so a provider asked
   // from the browser with one never asks at all — a run's shell notice read reminders that never came, saying nothing.
   const serverOnly = ['action', 'connector'].find(
@@ -338,10 +337,11 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
 
   // Server data is on unless the space turns it off: the builder and the MCP never write `rsc`, and a space they made
   // with a server provider is served like one that says `enabled: true`.
+  // Turned off on purpose or by oversight, visitors are shown the sample data as if it were the space's own.
   if (element.definition.runtime === 'server' && serverSource && !isServerDataOn(ctx.schema)) {
     ctx.warn(
       'server-data-without-rsc',
-      `${where} is resolved on the server (\`runtime: 'server'\`) through its \`${serverSource}\`, but the space turns server data off (\`rsc: { enabled: false }\`), so it renders its mock data and never asks. Remove that: server data is on unless a space turns it off.`,
+      `${where} is resolved on the server (\`runtime: 'server'\`) through its \`${serverSource}\`, but the space turns server data off (\`rsc: { enabled: false }\`), so it never asks: visitors are shown its mock data, or nothing. Remove that — server data is on unless a space turns it off — or let the browser ask it, without \`runtime: 'server'\`.`,
       element.id,
       { source: serverSource }
     );

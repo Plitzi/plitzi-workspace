@@ -4,6 +4,7 @@ import { COMPONENT_PROPS_SOURCE } from '@plitzi/sdk-shared/schema';
 import { checkActionOutputReads } from './actionOutput';
 import { checkConnectorAnswerReads } from './connectorAnswer';
 import { checkShapedReads, globalFieldsRead, reportUnknownComputed, reportUnknownFlag } from './globalReads';
+import { checkQueryAnswerReads } from './queryAnswer';
 import { reportUnknownExperiment } from './variantsElements';
 import { GLOBAL_SOURCES } from '../bindings';
 import { didYouMean } from '../suggest';
@@ -211,6 +212,7 @@ export const checkTemplate = (
 
   checkActionOutputReads(ctx, template, where, id);
   checkConnectorAnswerReads(ctx, template, where, id);
+  checkQueryAnswerReads(ctx, template, where, id);
 
   if (!ctx.catalogs.sourceTypes || site.kind === 'step') {
     return;

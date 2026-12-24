@@ -13,6 +13,7 @@ import ViewTabs from '@pmodules/App/components/ViewTabs';
 import DataSourceBinding from '@pmodules/DataSource/DataSourceBinding';
 import { LockNotice } from '@pmodules/DesignSystem';
 import Interactions from '@pmodules/Interactions/Interactions';
+import ElementIssues from '@pmodules/Space/components/ElementIssues';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import BuilderBreadcrumb from '../BuilderBreadcrumb';
@@ -139,6 +140,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   return (
     <div className={clsx('mt-3 flex min-w-0 grow flex-col gap-2', { [`element-${type}`]: type })}>
       <BuilderBreadcrumb limit={4} />
+      <ElementIssues elementId={element.id} />
       <div className="px-3">
         <ViewTabs
           tabs={ELEMENT_TOOLS}

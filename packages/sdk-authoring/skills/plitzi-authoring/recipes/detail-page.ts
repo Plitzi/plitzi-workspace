@@ -1,7 +1,8 @@
 /**
  * A page per record: a card links to `/products/<slug>`, and the detail page narrows the same file to the product its
  * address names — with a message, not an empty page, when no product has that name, and status 404: the provider is
- * resolved on the server, and `notFound` says when its answer holds nothing for this address.
+ * resolved on the server, and `notFound` says when its answer holds nothing for this address. Data that did not arrive
+ * has words of its own (`hasError`): told as "no product", a setting or a connection gone wrong would never be found.
  */
 import { apiContainer, container, heading, link, list, listItem, text } from '@plitzi/sdk-authoring';
 
@@ -75,7 +76,8 @@ export const recipe: SpaceSpec = {
                     source: 'catalog-one.data.products',
                     template: "{{ source is defined and not (source|find('slug', navigation.routeParams.slug)) }}"
                   }
-                })
+                }),
+                text('We could not load this product. Try again in a moment.', { visible: 'catalog-one.hasError' })
               ]
             })
           ]

@@ -83,7 +83,7 @@ apiContainer({ id: 'board', runtime: 'server', action: 'queue-board' })         
 - **`when` makes it wait** (a rule group over sources: `auth.isAuthenticated`, `roomData.found`): it asks nothing
   until it holds. The page server holds a server one's too — reading `navigation`, `auth` and the server providers it
   names — and the browser asks it once it holds there; one on `state` is resolved regardless (`server-when-unknown`).
-- `runtime: 'server'` is resolved by the page server — server data is on unless a space says `rsc: { enabled: false }`.
+- `runtime: 'server'` is resolved by the page server, unless a space says `rsc: { enabled: false }` (mock data).
   Only a page and its layouts are resolved — never inside a component: keep the provider on the page and hand the
   component its rows as a prop ([recipes/server-data.ts](../recipes/server-data.ts)).
 - A server provider's `query` is read by the page server too, so the page arrives with it instead of filling in after
@@ -193,7 +193,7 @@ Four states, and each has its own element:
 | --- | --- |
 | Loading | `apiContainer_x.isLoading` — or simply nothing: every condition is hidden until data arrives |
 | Empty | the answer ARRIVED and is empty: `{{ source is defined and source is empty }}` over the list |
-| Error | `apiContainer_x.hasError` |
+| Error | `apiContainer_x.hasError`, never as "not found" (`failure-unsaid`) |
 | Data | the list itself |
 
 `visible: '!provider.data.items'` is NOT an empty state: before the answer, `!undefined` is true and "Nothing here yet"

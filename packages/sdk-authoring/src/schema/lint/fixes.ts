@@ -1,6 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { hasTemplateSyntax } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { ANCHOR_PATTERN, isAnchor } from '@plitzi/sdk-shared/schema';
+import { ANCHOR_PATTERN, isAnchor, isServerDataOn } from '@plitzi/sdk-shared/schema';
 import { asColorVariable } from '@plitzi/sdk-shared/style';
 
 import { boundAttribute } from '../bindings';
@@ -11,6 +11,7 @@ import { meantAttribute } from './attributeNames';
 import { LintContext } from './context';
 import { STATE_PATH_PARAMS } from './flows';
 import { isPlainContainer } from './lists';
+import { serverSourceOf } from './serverSource';
 
 import type { LintCatalogs } from './context';
 import type {
@@ -459,7 +460,30 @@ const FIXERS: Record<string, Fixer> = {
   }
 };
 
-/** The lint codes `fixSpace` knows how to settle: what the builder offers to fix, and what the server will fix. */
+/**
+ * A fix of what the space says of itself, said of each element whose issue it settles: the schema changed, or none with
+ * nothing to fix.
+ */
+type SchemaFixer = (schema: Schema, report: (message: string, elementId: string) => void) => Schema | undefined;
+
+const SCHEMA_FIXERS: Record<string, SchemaFixer> = {
+  // Its elements say they are the server's to answer: the switch is the one thing against them.
+  'server-data-without-rsc': (schema, report) => {
+    const asking = Object.values(schema.flat).filter(
+      element => element.definition.runtime === 'server' && serverSourceOf(element) !== undefined
+    );
+    if (asking.length === 0 || isServerDataOn(schema)) {
+      return undefined;
+    }
+
+    for (const { id } of asking) {
+      report(`"${id}" is answered by the page server again: server data is on (\`rsc: { enabled: true }\`).`, id);
+    }
+
+    return { ...schema, rsc: { ...schema.rsc, enabled: true } };
+  }
+};
+
 /**
  * A fix of the space's style, not of one element: what it changed, said as the issue it settles. Its own copy — the style
  * handed in is never changed — or none when it had nothing to fix.
@@ -489,8 +513,12 @@ const STYLE_FIXERS: Record<string, StyleFixer> = {
   }
 };
 
-/** Every code `fixSpace` settles: an element's (`FIXERS`) and the style's (`STYLE_FIXERS`). */
-export const FIXABLE_CODES: ReadonlySet<string> = new Set([...Object.keys(FIXERS), ...Object.keys(STYLE_FIXERS)]);
+/** Every code `fixSpace` settles: an element's (`FIXERS`), the space's own (`SCHEMA_FIXERS`) and the style's (`STYLE_FIXERS`). */
+export const FIXABLE_CODES: ReadonlySet<string> = new Set([
+  ...Object.keys(FIXERS),
+  ...Object.keys(SCHEMA_FIXERS),
+  ...Object.keys(STYLE_FIXERS)
+]);
 
 /**
  * The fixes of elements alone — what an editor makes in passing on the elements it is about to change, saving only
@@ -551,7 +579,12 @@ export const fixSpace = (
       return [id, fixed === component.flat ? component : { ...component, flat: fixed }];
     })
   );
-  const next = applied.length > 0 ? { ...schema, flat, components } : schema;
+  let next = applied.length > 0 ? { ...schema, flat, components } : schema;
+  for (const [code, fix] of Object.entries(SCHEMA_FIXERS)) {
+    if (wanted.has(code)) {
+      next = fix(next, (message, elementId) => applied.push({ code, elementId, message })) ?? next;
+    }
+  }
 
   // The style's own, the whole space's: an editor fixing some elements in passing fixes these too — they change nothing
   // a page shows, and a space keeps them only one way.

@@ -1,6 +1,5 @@
 import {
   authoringCodeEntry,
-  connectorFieldsOf,
   ELEMENT_FIXABLE_CODES,
   elementSourceTypes,
   fixSpace,
@@ -8,12 +7,12 @@ import {
 } from '@plitzi/sdk-authoring';
 import { validateSchema, styleWithoutTag } from '@plitzi/sdk-schema';
 
-import { findElementByRef, findPageByRef, pluginTypesOf } from '../../helpers';
+import { catalogsOf, findElementByRef, findPageByRef } from '../../helpers';
 
 import type { Space } from '../../helpers';
 import type { ValidationError, ValidationResult } from '../../types';
 import type { ElementInput, Operation } from '../operations';
-import type { LintCatalogs, LintIssue } from '@plitzi/sdk-authoring';
+import type { LintIssue } from '@plitzi/sdk-authoring';
 
 /** An element an op writes, and every one written inside it as its `children`, however deep. */
 const refsIn = (element: ElementInput): string[] => [element.ref, ...(element.children ?? []).flatMap(refsIn)];
@@ -65,15 +64,6 @@ const touchedIds = (space: Space, ops: Operation[]): Set<string> =>
       return element ? [element.id] : [];
     })
   );
-
-/**
- * The deployment's own plugins are types too; without them every one of them reads as a typo. And what each connector
- * declares of its records, which the page's bindings are held to.
- */
-const catalogsOf = (space: Space): LintCatalogs => ({
-  pluginTypes: pluginTypesOf(space),
-  connectorFields: connectorFieldsOf(space.connectors)
-});
 
 /**
  * The space as the batch should meet it: what was already wrong with the elements it is about to change, fixed where

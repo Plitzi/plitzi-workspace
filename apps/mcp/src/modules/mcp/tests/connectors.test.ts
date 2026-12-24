@@ -203,6 +203,15 @@ describe('MCP provider elements (the connector half that lives in the schema)', 
     expect(result.warnings.join(' ')).toContain('not configured in this space');
   });
 
+  it('warns of a server provider with nothing to ask, never of one that asks an action or a data file', () => {
+    const warningsOf = (props: Record<string, unknown>) =>
+      checkBatch({ operations: [provider(props, 'server')] }, withConnector()).warnings.join(' ');
+
+    expect(warningsOf({ mockData: '{}' })).toContain('names nothing to ask');
+    expect(warningsOf({ query: '/data/articles.json' })).not.toContain('names nothing to ask');
+    expect(warningsOf({ action: 'articles' })).not.toContain('names nothing to ask');
+  });
+
   it('accepts a provider wired to a connector created earlier in the same batch', () => {
     const result = checkBatch(
       { operations: [strapiConnector, provider({ connector: 'strapi-blog', resource: 'articles' }, 'server')] },

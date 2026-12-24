@@ -41,4 +41,42 @@ describe('an api container’s settings', () => {
     expect(onUpdate).toHaveBeenCalledWith('runtime', 'server', true);
     expect(onUpdate.mock.calls.some(([key]) => key === 'defer')).toBe(false);
   });
+
+  // Shown as a connector, a page reading its data file looked like one set up wrong.
+  it('says a server provider reads a data file, and lets its path be written', () => {
+    drawn({ runtime: 'server', query: '/data/products.json' });
+
+    expect(screen.getByLabelText<HTMLSelectElement>('Data source').value).toBe('query');
+    expect(screen.getByText('Data file or address')).toBeTruthy();
+    expect(screen.queryByText('Select a connector…')).toBeNull();
+  });
+
+  it('keeps the data file chosen before its path is written', () => {
+    drawn({ runtime: 'server' });
+    const source = screen.getByLabelText<HTMLSelectElement>('Data source');
+    expect(source.value).toBe('connector');
+
+    fireEvent.change(source, { target: { value: 'query' } });
+
+    expect(source.value).toBe('query');
+  });
+
+  it('leaves no connector nor action on a provider the browser asks, which would never ask', () => {
+    const onUpdate = vi.fn();
+    drawn({ runtime: 'server', action: 'stars', onUpdate });
+
+    fireEvent.change(screen.getByLabelText('Data source'), { target: { value: 'client' } });
+
+    expect(onUpdate).toHaveBeenCalledWith('action', '');
+    expect(onUpdate).toHaveBeenCalledWith('notFound', undefined);
+  });
+
+  it('clears the address when a connector takes its place', () => {
+    const onUpdate = vi.fn();
+    drawn({ query: '/data/products.json', onUpdate });
+
+    fireEvent.change(screen.getByLabelText('Data source'), { target: { value: 'connector' } });
+
+    expect(onUpdate).toHaveBeenCalledWith('query', '');
+  });
 });

@@ -1,7 +1,7 @@
 import { use, useEffect, useRef } from 'react';
 
 import QueueStatusContext from '@pmodules/Queue/QueueStatusContext';
-import { QUIET_MS } from '@pmodules/Space/hooks/useSpaceIssues';
+import { QUIET_MS } from '@pmodules/Space/hooks/useIssuesReadAgain';
 
 import useLatestSnapshots from '../../../hooks/useLatestSnapshots';
 import { useVersionChanges } from '../../ChangesSummary';

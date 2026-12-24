@@ -24,7 +24,7 @@ const Log = ({ log }: LogProps) => {
     case 'store':
       return <LogStore message={message} params={log.params} time={time} />;
     case 'network':
-      return <LogNetwork message={message} params={log.params} time={time} />;
+      return <LogNetwork logType={log.logType} message={message} params={log.params} time={time} />;
     case 'actions':
       return <LogAction message={message} params={log.params} time={time} />;
     case 'realtime':

@@ -24,6 +24,7 @@ vi.mock('@pmodules/App/helpers/activeView', async original => ({
   ...(await original<typeof ActiveView>()),
   useInSketch: inSketch
 }));
+vi.mock('@pmodules/Space/components/ElementIssues', () => ({ default: () => null }));
 vi.mock('../BuilderBreadcrumb', () => ({ default: () => null }));
 vi.mock('./ElementDefinitionSettings', () => ({
   default: ({ definition, onUpdate, onRename }: ElementDefinitionSettingsProps) => (

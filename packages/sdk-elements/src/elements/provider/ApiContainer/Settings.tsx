@@ -54,6 +54,35 @@ type SettingsProps = {
   onUpdate?: (key: string, value: string | boolean | number | object | undefined, isDefinition?: boolean) => void;
 };
 
+/** Who a provider asks: the browser an address, or the page server a connector, an action or an address. */
+type ProviderSource = 'client' | 'connector' | 'action' | 'query';
+
+const sourceOf = ({
+  serverMode,
+  connector,
+  action,
+  asksQuery
+}: {
+  serverMode: boolean;
+  connector: string;
+  action: string;
+  asksQuery: boolean;
+}): ProviderSource => {
+  if (!serverMode) {
+    return 'client';
+  }
+
+  if (connector !== '') {
+    return 'connector';
+  }
+
+  if (action !== '') {
+    return 'action';
+  }
+
+  return asksQuery ? 'query' : 'connector';
+};
+
 const Settings = ({
   query = '',
   method = 'get',
@@ -89,9 +118,11 @@ const Settings = ({
   const [hasServerRendering] = useBuilderStore('hasServerRendering');
   const [advancedSettings, setAdvancedSettings] = useState(false);
   const serverMode = runtime === 'server';
-  // What the element already says, read back for the picker. A server element that names neither yet is being set
-  // up as a connector, which is the common case and the one the panel opened on before actions existed.
-  const source = !serverMode ? 'client' : action && !connector ? 'action' : 'connector';
+  // Chosen here with nothing written yet: the element cannot say it until its address is.
+  const [asksQuery, setAsksQuery] = useState(false);
+  // What the element already says, read back for the picker, in the order the server reads it. A server element that
+  // names nothing yet is being set up as a connector, the common case.
+  const source = sourceOf({ serverMode, connector, action, asksQuery: asksQuery || query !== '' });
   const [[routeParams, queryParams, currentPageId]] = useSdkStore([
     'navigation.routeParams',
     'navigation.queryParams',
@@ -119,28 +150,41 @@ const Settings = ({
   );
 
   /**
-   * Where this provider's data comes from — and the two server answers are mutually exclusive.
+   * Where this provider's data comes from — one place, so the others are cleared.
    *
-   * An element names ONE producer. The server checks the connector first, so an element carrying both would keep
-   * resolving through the connector however the panel was set: clearing the other one is what makes the choice
-   * mean what it says.
+   * The server checks the connector first, then the action, then the query: an element carrying two would keep
+   * resolving through the first however the panel was set. And a connector or an action left on a browser provider is
+   * one that never asks (`server-source-in-browser`).
    */
   const handleChangeSource = useCallback(
     (value: string) => {
+      setAsksQuery(value === 'query');
+      if (value !== 'connector' && connector !== '') {
+        onUpdate?.('connector', '');
+      }
+
+      if (value !== 'action' && action !== '') {
+        onUpdate?.('action', '');
+      }
+
       if (value === 'client') {
         onUpdate?.('runtime', 'client', true);
         // How long the page waits is a server element's alone: left on a browser one, Space Issues refuses it.
         onUpdate?.('defer', undefined, true);
         // So is being essential: a browser provider failing is its own section's, never the page's.
         onUpdate?.('essential', undefined);
+        // And saying "not found": a browser provider's answer arrives after the page was sent with its status.
+        onUpdate?.('notFound', undefined);
 
         return;
       }
 
       onUpdate?.('runtime', 'server', true);
-      onUpdate?.(value === 'action' ? 'connector' : 'action', '');
+      if (value !== 'query' && query !== '') {
+        onUpdate?.('query', '');
+      }
     },
-    [onUpdate]
+    [action, connector, onUpdate, query]
   );
 
   const handleChangeEssential = useCallback(
@@ -197,18 +241,38 @@ const Settings = ({
     [routeParams, queryParams, urlParams]
   );
 
+  const queryField = (
+    <div className="flex flex-col">
+      <label className="text-xs font-medium">{serverMode ? 'Data file or address' : 'Query'}</label>
+      <CodeMirror
+        size="xs"
+        className="border-ui-line-strong min-h-6.5 basis-auto rounded-sm border px-1 text-xs"
+        value={query}
+        theme={resolvedTheme}
+        mode="text"
+        autoComplete={queryParamsAutoComplete}
+        lineWrapping
+        multiline={false}
+        onChange={handleChangeQuery}
+      />
+    </div>
+  );
+
   return (
     <div className="flex grow flex-col gap-4 py-2">
       <Select value={source} label="Data source" onChange={handleChangeSource} size="xs">
         <option value="client">Browser request</option>
         <option value="connector">Connector (server-side)</option>
         <option value="action">Server action (server-side)</option>
+        <option value="query">Data file or address (server-side)</option>
       </Select>
       <span className="text-ui-fg-subtle text-xs">
         {source === 'connector' &&
-          'The server calls the API and hands the page its records. The endpoint and the credential never reach the browser, and the content is in the HTML search engines see — unless it answers slower than the page waits for it ("Wait for its data", above).'}
+          'The server calls the API and hands the page its records. The endpoint and the credential never reach the browser, and the content is in the HTML search engines see — unless it answers slower than the page waits for it ("Wait for its data", below).'}
         {source === 'action' &&
           'A flow runs on the server and hands the page whatever its output step returns — for the read a connector cannot express: two calls joined, a computed field, a shape that depends on who is looking. It is fed this page’s route and query params.'}
+        {source === 'query' &&
+          'The server reads it and the page arrives with it: one of the space’s data files (/data/products.json, in Server › Data) or the address of another site. An address that needs a key goes behind a connector or an action.'}
         {source === 'client' &&
           'The browser calls the URL directly. Anything it needs to authenticate with is visible to the visitor, and the content is not in the initial HTML.'}
       </span>
@@ -306,22 +370,10 @@ const Settings = ({
           )}
         </>
       )}
+      {source === 'query' && queryField}
       {!serverMode && (
         <>
-          <div className="flex flex-col">
-            <label>Query</label>
-            <CodeMirror
-              size="xs"
-              className="border-ui-line-strong min-h-6.5 basis-auto rounded-sm border px-1 text-xs"
-              value={query}
-              theme={resolvedTheme}
-              mode="text"
-              autoComplete={queryParamsAutoComplete}
-              lineWrapping
-              multiline={false}
-              onChange={handleChangeQuery}
-            />
-          </div>
+          {queryField}
           <Select value={method} label="Method" onChange={update.text('method')} size="xs">
             <option value="get">Get</option>
             <option value="post">Post</option>
@@ -393,7 +445,7 @@ const Settings = ({
         <>
           <KVInput value={Object.entries(headers)} label="Headers" onChange={handleChangeHeaders} size="xs" />
           <div className="flex flex-col">
-            <label>When to perform query request</label>
+            <label className="text-xs font-medium">When to perform query request</label>
             <QueryBuilder
               direction="vertical"
               className="w-full"
@@ -418,7 +470,7 @@ const Settings = ({
           </Select>
           <div className="border-ui-line-strong bg-ui-line-strong my-2 h-px w-full border" />
           <div className="flex min-h-50 grow flex-col">
-            <label>Mock Data (Build Mode)</label>
+            <label className="text-xs font-medium">Mock Data (Build Mode)</label>
             <CodeMirror
               size="xs"
               value={mockData}

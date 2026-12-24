@@ -15,8 +15,10 @@ export const connectorFieldsOf = (
 const PROVIDER = 'apiContainer_';
 const LIST = 'list_';
 
+/** What any provider says of itself beside its answer. */
+export const PUBLISHED_STATE = ['isLoading', 'isEmpty', 'hasError', 'errorMessage', 'isStale'];
 /** What a provider fed by a connector publishes beside its records: its state, and the page they are of. */
-const PUBLISHED = ['pageInfo', 'isLoading', 'isEmpty', 'hasError', 'errorMessage', 'isStale'];
+const PUBLISHED = ['pageInfo', ...PUBLISHED_STATE];
 /** What a record holds: its fields are under `values`. */
 const RECORD = ['id', 'values'];
 
