@@ -1,6 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 
 import { SaveStateBadge } from '@pmodules/FileTree';
+import { withModifier } from '@pmodules/Keyboard';
 
 import { declaredLabel } from '../../helpers';
 
@@ -64,7 +65,7 @@ const FunctionsHeader = ({
           <i className="fa-regular fa-trash-can" />
         </Button>
       )}
-      <Button size="sm" disabled={!canSave} title="Save — ⌘S" onClick={onSave}>
+      <Button size="sm" disabled={!canSave} title={`Save — ${withModifier('S')}`} onClick={onSave}>
         {isSaving ? 'Saving…' : 'Save'}
       </Button>
     </div>

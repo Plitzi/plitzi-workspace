@@ -30,7 +30,7 @@ const RailButton = <T extends string>({
   return (
     <button
       type="button"
-      title={[label, [shortcut?.toUpperCase(), digit].filter(Boolean).join(' · ')].filter(Boolean).join(' — ')}
+      title={[label, [shortcut, digit].filter(Boolean).join(' · ')].filter(Boolean).join(' — ')}
       aria-label={label}
       aria-pressed={pressed}
       disabled={disabled}

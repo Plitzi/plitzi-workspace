@@ -8,6 +8,7 @@ import ToolButton from './components/ToolButton';
 import { autoLayout } from '../../helpers/autoLayout';
 import { bandSwapped, isBand, swapsFor } from '../../helpers/bands';
 import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
+import { SKETCH_ACTION_SAID, UNDO_KEYS } from '../../helpers/keys';
 import { SKETCH_UI, keepFromPage } from '../../helpers/pointer';
 import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
 import useSketchSpace from '../../hooks/useSketchSpace';
@@ -197,12 +198,17 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           <Divider />
         </>
       )}
-      <ToolButton<Tool> tool="duplicate" icon="fa-regular fa-clone" label="Duplicate (⌘D)" onUse={handleUse} />
+      <ToolButton<Tool>
+        tool="duplicate"
+        icon="fa-regular fa-clone"
+        label={`Duplicate (${SKETCH_ACTION_SAID.duplicate.keys})`}
+        onUse={handleUse}
+      />
       {sameParent && (
         <ToolButton<Tool>
           tool="group"
           icon="fa-regular fa-object-group"
-          label="Turn it into a layer (⌘G)"
+          label={`Turn it into a layer (${SKETCH_ACTION_SAID.group.keys})`}
           onUse={handleUse}
         />
       )}
@@ -242,13 +248,23 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         <ToolButton
           tool="ungroup"
           icon="fa-regular fa-object-ungroup"
-          label="Ungroup the layer (⇧⌘G)"
+          label={`Ungroup the layer (${SKETCH_ACTION_SAID.ungroup.keys})`}
           onUse={handleUse}
         />
       )}
       <Divider />
-      <ToolButton<Tool> tool="front" icon="fa-solid fa-arrow-up" label="Bring to front (⌘])" onUse={handleUse} />
-      <ToolButton<Tool> tool="back" icon="fa-solid fa-arrow-down" label="Send to back (⌘[)" onUse={handleUse} />
+      <ToolButton<Tool>
+        tool="front"
+        icon="fa-solid fa-arrow-up"
+        label={`Bring to front (${SKETCH_ACTION_SAID.front.keys})`}
+        onUse={handleUse}
+      />
+      <ToolButton<Tool>
+        tool="back"
+        icon="fa-solid fa-arrow-down"
+        label={`Send to back (${SKETCH_ACTION_SAID.back.keys})`}
+        onUse={handleUse}
+      />
       <Divider />
       <ToolButton
         tool="lock"
@@ -271,7 +287,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
       <ToolButton
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete (⌫). ⌘Z brings it back"
+        label={`Delete (${SKETCH_ACTION_SAID.delete.keys}). ${UNDO_KEYS} brings it back`}
         danger
         onUse={handleUse}
       />

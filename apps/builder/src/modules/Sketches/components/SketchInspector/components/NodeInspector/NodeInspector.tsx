@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { borderOperation, nodeFieldOperation } from '../../../../helpers/inspector';
+import { UNDO_KEYS } from '../../../../helpers/keys';
 import {
   borderFallbackOf,
   defaultLeadingOf,
@@ -119,7 +120,12 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
           pressed={keeping}
           onAct={handleKeeping}
         />
-        <InspectorAction icon="fa-regular fa-trash-can" label="Delete. ⌘Z brings it back" danger onAct={onDelete} />
+        <InspectorAction
+          icon="fa-regular fa-trash-can"
+          label={`Delete. ${UNDO_KEYS} brings it back`}
+          danger
+          onAct={onDelete}
+        />
       </div>
       {keeping && (
         <KeepBlock

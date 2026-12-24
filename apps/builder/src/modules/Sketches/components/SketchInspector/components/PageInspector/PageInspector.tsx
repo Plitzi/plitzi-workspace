@@ -6,6 +6,7 @@ import { SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch
 
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
+import { UNDO_KEYS } from '../../../../helpers/keys';
 import AnotherTake from '../AnotherTake';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
@@ -103,7 +104,7 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
         />
         <InspectorAction
           icon="fa-regular fa-trash-can"
-          label="Delete the page. ⌘Z brings it back"
+          label={`Delete the page. ${UNDO_KEYS} brings it back`}
           danger
           onAct={onDelete}
         />

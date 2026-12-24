@@ -2,7 +2,9 @@ import clsx from 'clsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { pageFootprint } from '@plitzi/sdk-shared/sketch';
+import { withModifier } from '@pmodules/Keyboard';
 
+import { FIT_KEYS } from '../../helpers/keys';
 import { minimapSizeOf } from '../../helpers/minimapSize';
 import { followPointer } from '../../helpers/pointer';
 import { boundsOf } from '../../helpers/viewport';
@@ -197,7 +199,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
         <button
           type="button"
           className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
-          title="Zoom out (⌘−)"
+          title={`Zoom out (${withModifier('−')})`}
           aria-label="Zoom out"
           onClick={handleZoomOut}
         >
@@ -207,7 +209,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
         <button
           type="button"
           className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
-          title="Zoom in (⌘+)"
+          title={`Zoom in (${withModifier('+')})`}
           aria-label="Zoom in"
           onClick={handleZoomIn}
         >
@@ -216,7 +218,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
         <button
           type="button"
           className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
-          title="Show everything (⇧1)"
+          title={`Show everything (${FIT_KEYS})`}
           aria-label="Show everything"
           onClick={onFit}
         >

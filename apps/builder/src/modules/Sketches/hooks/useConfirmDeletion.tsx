@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 
 import { useConfirm } from '@plitzi/sdk-style/builder';
 
+import { UNDO_KEYS } from '../helpers/keys';
+
 import type { SketchAuthor } from '@plitzi/sdk-shared/sketch';
 
 export type DeletionAsked = {
@@ -33,8 +35,8 @@ const useConfirmDeletion = () => {
         kind === 'sketch'
           ? `Its ${pages === 1 ? 'page' : `${String(pages ?? 0)} pages`}, their pictures and their comments will be deleted too. This cannot be undone.`
           : kind === 'page'
-            ? `Its ${threadsGo} will be deleted too. ⌘Z brings back the page, but not its comments.`
-            : `The ${threadsGo} on their pages will be deleted too. ⌘Z brings them back, but not the comments.`;
+            ? `Its ${threadsGo} will be deleted too. ${UNDO_KEYS} brings back the page, but not its comments.`
+            : `The ${threadsGo} on their pages will be deleted too. ${UNDO_KEYS} brings them back, but not the comments.`;
       const asked = kind === 'selection' ? `Delete ${title}?` : `Delete the ${kind} “${title}”?`;
       const answer: unknown = await confirm({ title: asked, body: `${whose}${withIt}`, action: 'Delete' });
 

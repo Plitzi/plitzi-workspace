@@ -5,6 +5,7 @@ import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
+import { shiftKey } from '@pmodules/Keyboard';
 
 import ArrangeButton from './components/ArrangeButton';
 import InspectorAction from './components/InspectorAction';
@@ -17,6 +18,7 @@ import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
 import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
 import { INSPECTOR_TABS } from '../../helpers/inspectorTabs';
+import { SKETCH_ACTION_SAID, UNDO_KEYS } from '../../helpers/keys';
 import { isLoose } from '../../helpers/landing';
 
 import type { Arrangement } from '../../helpers/arrange';
@@ -191,7 +193,11 @@ const SketchInspector = ({
         <>
           <div className="flex items-center gap-0.5">
             <h3 className="text-ui-fg grow text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
-            <InspectorAction icon="fa-regular fa-object-group" label="Turn them into a layer (⌘G)" onAct={onGroup} />
+            <InspectorAction
+              icon="fa-regular fa-object-group"
+              label={`Turn them into a layer (${SKETCH_ACTION_SAID.group.keys})`}
+              onAct={onGroup}
+            />
             <InspectorAction
               icon="fa-regular fa-bookmark"
               label="Save them as a block, to use again from the library"
@@ -200,14 +206,14 @@ const SketchInspector = ({
             />
             <InspectorAction
               icon="fa-regular fa-trash-can"
-              label="Delete them. ⌘Z brings them back"
+              label={`Delete them. ${UNDO_KEYS} brings them back`}
               danger
               onAct={onDelete}
             />
           </div>
           {keeping && <KeepBlock page={page} ids={nodes} suggested="A block" change={change} />}
           <p className="text-ui-fg-subtle text-xs">
-            Drag one to move them all. Use the arrow keys to move by 1, or with ⇧ by 10.
+            Drag one to move them all. Use the arrow keys to move by 1, or with {shiftKey} by 10.
           </p>
           <div role="group" aria-label="Align" className="flex flex-wrap gap-1">
             {ARRANGEMENTS.map(each => (

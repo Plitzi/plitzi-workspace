@@ -3,6 +3,8 @@ import { useCallback } from 'react';
 
 import RowAction from '@pmodules/App/components/RowAction';
 
+import { UNDO_KEYS } from '../../../../helpers/keys';
+
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { MouseEvent } from 'react';
 
@@ -77,7 +79,12 @@ const LayerControls = ({ id, hovered, selected, page, onToggle, onDelete }: Laye
         onClick={handleLock}
       />
       {selected === true && (
-        <RowAction danger icon="fa-regular fa-trash-can" title="Delete. ⌘Z brings it back" onClick={handleDelete} />
+        <RowAction
+          danger
+          icon="fa-regular fa-trash-can"
+          title={`Delete. ${UNDO_KEYS} brings it back`}
+          onClick={handleDelete}
+        />
       )}
     </div>
   );

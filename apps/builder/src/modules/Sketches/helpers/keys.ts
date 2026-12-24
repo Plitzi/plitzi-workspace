@@ -1,3 +1,5 @@
+import { deleteKey, shortcutOf, withModifier } from '@pmodules/Keyboard';
+
 /** What the sketch does to what is selected, by a key, its menu or ⌘K. */
 export const SKETCH_ACTIONS = [
   'undo',
@@ -20,21 +22,27 @@ export type SketchAction = (typeof SKETCH_ACTIONS)[number];
 
 /** Each action as a person reads it, and its keys. */
 export const SKETCH_ACTION_SAID: Readonly<Record<SketchAction, { label: string; keys: string }>> = {
-  undo: { label: 'Undo', keys: '⌘Z' },
-  redo: { label: 'Redo', keys: '⇧⌘Z' },
-  copy: { label: 'Copy', keys: '⌘C' },
-  paste: { label: 'Paste', keys: '⌘V' },
-  duplicate: { label: 'Duplicate', keys: '⌘D' },
-  delete: { label: 'Delete', keys: '⌫' },
-  'copy-style': { label: 'Copy style', keys: '⌥⌘C' },
-  'paste-style': { label: 'Paste style', keys: '⌥⌘V' },
-  group: { label: 'Turn into a layer', keys: '⌘G' },
-  ungroup: { label: 'Ungroup the layer', keys: '⇧⌘G' },
-  front: { label: 'Bring to front', keys: '⌘]' },
-  back: { label: 'Send to back', keys: '⌘[' },
-  all: { label: 'Select all', keys: '⌘A' },
+  undo: { label: 'Undo', keys: withModifier('Z') },
+  redo: { label: 'Redo', keys: shortcutOf(['mod', 'shift'], 'Z') },
+  copy: { label: 'Copy', keys: withModifier('C') },
+  paste: { label: 'Paste', keys: withModifier('V') },
+  duplicate: { label: 'Duplicate', keys: withModifier('D') },
+  delete: { label: 'Delete', keys: deleteKey },
+  'copy-style': { label: 'Copy style', keys: shortcutOf(['mod', 'alt'], 'C') },
+  'paste-style': { label: 'Paste style', keys: shortcutOf(['mod', 'alt'], 'V') },
+  group: { label: 'Turn into a layer', keys: withModifier('G') },
+  ungroup: { label: 'Ungroup the layer', keys: shortcutOf(['mod', 'shift'], 'G') },
+  front: { label: 'Bring to front', keys: withModifier(']') },
+  back: { label: 'Send to back', keys: withModifier('[') },
+  all: { label: 'Select all', keys: withModifier('A') },
   deselect: { label: 'Deselect', keys: 'Esc' }
 };
+
+/** The keys that undo, for what says so of itself: `⌘Z brings it back`. */
+export const UNDO_KEYS = SKETCH_ACTION_SAID.undo.keys;
+
+/** The keys that show the whole sketch. */
+export const FIT_KEYS = shortcutOf(['shift'], '1');
 
 /** What a key pressed on the sketch asks for. */
 export type SketchCommand =

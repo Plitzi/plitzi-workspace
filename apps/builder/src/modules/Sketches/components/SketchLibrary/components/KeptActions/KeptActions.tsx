@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import { UNDO_KEYS } from '../../../../helpers/keys';
+
 export type KeptActionsProps = {
   id: string;
   name: string;
@@ -27,7 +29,7 @@ const KeptActions = ({ id, name, onCopyCode, onDelete }: KeptActionsProps) => {
       <button
         type="button"
         aria-label={`Delete ${name} from the library`}
-        title="Delete it from this sketch's library. ⌘Z brings it back"
+        title={`Delete it from this sketch's library. ${UNDO_KEYS} brings it back`}
         className="bg-ui-panel text-ui-fg-muted flex size-6 cursor-pointer items-center justify-center rounded-md text-xs shadow-sm hover:text-red-600 dark:hover:text-red-400"
         onClick={handleDelete}
       >

@@ -1,6 +1,7 @@
 import { Fragment, useCallback } from 'react';
 
 import RailButton from './components/RailButton';
+import { SKETCH_ACTION_SAID } from '../../helpers/keys';
 import { TOOL_GROUPS } from '../../helpers/tools';
 
 import type { SketchTool } from '../../helpers/tools';
@@ -70,7 +71,7 @@ const SketchRail = ({
               value={entry.tool}
               icon={entry.icon}
               label={entry.label}
-              shortcut={entry.key}
+              shortcut={entry.key?.toUpperCase()}
               digit={entry.digit}
               pressed={tool === entry.tool}
               onPress={onTool}
@@ -92,7 +93,7 @@ const SketchRail = ({
         value="group"
         icon="fa-regular fa-object-group"
         label="Turn the selection into a layer"
-        shortcut="⌘G"
+        shortcut={SKETCH_ACTION_SAID.group.keys}
         disabled={!canGroup}
         onPress={handleToggle}
       />

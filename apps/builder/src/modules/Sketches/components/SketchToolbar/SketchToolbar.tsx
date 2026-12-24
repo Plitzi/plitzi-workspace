@@ -5,6 +5,7 @@ import PeerChip from './components/PeerChip';
 import SketchMenu from './components/SketchMenu';
 import SketchPicker from './components/SketchPicker';
 import SketchSearch from './components/SketchSearch';
+import { UNDO_KEYS } from '../../helpers/keys';
 
 import type { AskAgentProps } from './components/AskAgent';
 import type { SketchMenuProps } from './components/SketchMenu';
@@ -78,7 +79,7 @@ const SketchToolbar = ({
       intent="secondary"
       iconPlacement="before"
       aria-label="Tidy up"
-      title="Tidy up: arrange the sketch in rows without overlaps. ⌘Z undoes it"
+      title={`Tidy up: arrange the sketch in rows without overlaps. ${UNDO_KEYS} undoes it`}
       onClick={onTidy}
     >
       <Button.Icon icon="fa-solid fa-table-cells-large" />

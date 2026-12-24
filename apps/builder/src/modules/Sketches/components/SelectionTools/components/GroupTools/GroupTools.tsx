@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 
+import { SKETCH_ACTION_SAID, UNDO_KEYS } from '../../../../helpers/keys';
 import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
 import ToolButton from '../ToolButton';
 
@@ -66,7 +67,7 @@ const GroupTools = ({ said, zoom, onAlign, onDelete }: GroupToolsProps) => {
       <ToolButton<GroupTool>
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete all (⌫). ⌘Z brings them back"
+        label={`Delete all (${SKETCH_ACTION_SAID.delete.keys}). ${UNDO_KEYS} brings them back`}
         danger
         onUse={handleUse}
       />

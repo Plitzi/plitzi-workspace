@@ -1,6 +1,6 @@
 import { SKETCH_BLOCKS, SKETCH_PAGE_TEMPLATES } from '@plitzi/sdk-authoring';
 
-import { SKETCH_ACTIONS, SKETCH_ACTION_SAID } from './keys';
+import { FIT_KEYS, SKETCH_ACTIONS, SKETCH_ACTION_SAID } from './keys';
 import { libraryMatches } from './library';
 import { TOOL_GROUPS } from './tools';
 
@@ -39,7 +39,7 @@ export const paletteEntries = (
       keys: SKETCH_ACTION_SAID[action].keys,
       group: 'Actions'
     })),
-    { id: 'fit', kind: 'fit', label: 'Show everything', keys: '⇧1', group: 'View' },
+    { id: 'fit', kind: 'fit', label: 'Show everything', keys: FIT_KEYS, group: 'View' },
     ...TOOL_GROUPS.flat().map((entry): PaletteEntry => ({
       id: `tool:${entry.tool}`,
       kind: 'tool',

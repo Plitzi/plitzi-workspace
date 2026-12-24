@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
 
 import { duplicatePage } from '../../../../helpers/commands';
+import { UNDO_KEYS } from '../../../../helpers/keys';
 import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
 import { takeOf } from '../../../../helpers/variations';
 import ToolButton from '../ToolButton';
@@ -183,7 +184,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       <ToolButton<PageTool>
         tool="delete"
         icon="fa-regular fa-trash-can"
-        label="Delete the page. ⌘Z brings it back"
+        label={`Delete the page. ${UNDO_KEYS} brings it back`}
         danger
         onUse={handleUse}
       />
