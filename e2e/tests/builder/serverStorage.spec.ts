@@ -32,11 +32,11 @@ describeTarget('builder', subject => {
       await capture(`storage-${theme}`);
     }
 
-    await page.getByRole('button', { name: 'Remove selected' }).click();
+    await page.getByRole('button', { name: 'Delete selected' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('This frees 3 MB and cannot be undone.');
     await capture('storage-confirm');
-    await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-    await expect(page.getByText('Removed 1 item (3 MB).')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('Deleted 1 item (3 MB).')).toBeVisible();
   });
 });

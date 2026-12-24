@@ -41,7 +41,8 @@ describeTarget('builder', subject => {
     await capture('closed-is-maintenance');
 
     await row('Later').hover();
-    await row('Later').getByRole('button', { name: 'Use as maintenance page' }).click();
+    await page.getByRole('button', { name: 'More about Later' }).click();
+    await page.getByRole('menuitem', { name: 'Use as maintenance page' }).click();
     await expect(
       page.getByText(/Closed.{1,2} the maintenance page until now, becomes an ordinary page again/)
     ).toBeVisible();

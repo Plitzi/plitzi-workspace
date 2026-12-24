@@ -124,7 +124,7 @@ const StorageItems = ({ content, editable, onRemoved }: StorageItemsProps) => {
       const names = new Map(items.map(({ id, label }) => [id, label]));
       addToast(
         <div>
-          <div>{`Removed ${plural(removed.length, 'item', 'items')} (${formatBytes(freedNow, 1)}).`}</div>
+          <div>{`Deleted ${plural(removed.length, 'item', 'items')} (${formatBytes(freedNow, 1)}).`}</div>
           {kept.map(({ id, why }) => (
             <div key={id}>{`${names.get(id) ?? id} stayed: ${why}`}</div>
           ))}

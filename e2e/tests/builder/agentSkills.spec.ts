@@ -51,7 +51,7 @@ describeTarget('builder', subject => {
       await capture('skill-editor-parts-dark');
       await page.getByRole('button', { name: 'Create skill' }).click();
       // What only its writer knows is still in brackets: said before agents read it so.
-      await expect(page.getByRole('heading', { name: 'Some of it is still in brackets' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Create it with parts still in brackets?' })).toBeVisible();
       await capture('skill-brackets-dark');
       await page.getByRole('button', { name: 'Create it anyway' }).click();
       await expect(page.getByRole('button', { name: 'New skill' })).toBeVisible();

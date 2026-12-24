@@ -14,8 +14,8 @@ const PANELS: readonly (readonly [string, string])[] = [
   ['Assets', 'Assets'],
   ['Layers', 'Layers'],
   ['Usages', 'Usages'],
-  ['Advanced style', 'Advanced style'],
-  ['State Manager', 'State Manager']
+  ['Custom CSS', 'Custom CSS'],
+  ['State', 'State']
 ];
 
 describeTarget('builder', subject => {

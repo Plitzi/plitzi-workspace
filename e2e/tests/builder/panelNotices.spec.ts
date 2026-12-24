@@ -100,7 +100,7 @@ describeTarget('builder', subject => {
     await page.getByRole('button', { name: 'Assets', exact: true }).click({ timeout: 60_000 });
     await page.getByText('Fonts', { exact: true }).click();
 
-    await expect(page.getByText(/This server has no Google Fonts API key/)).toBeVisible();
+    await expect(page.getByText(/Google Fonts cannot be searched here/)).toBeVisible();
     await capture('fonts-catalog-unavailable');
     // The console guard fails the spec on any error: a 503 put one there on every open.
     expect(asked).toBe(1);

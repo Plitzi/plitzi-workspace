@@ -44,7 +44,8 @@ describeTarget('builder', subject => {
     await capture('lost-is-404');
 
     await row('Gone').hover();
-    await row('Gone').getByRole('button', { name: 'Use as 404 page' }).click();
+    await page.getByRole('button', { name: 'More about Gone' }).click();
+    await page.getByRole('menuitem', { name: 'Use as 404 page' }).click();
     await expect(page.getByText(/Lost.{1,2}, the current 404 page, will be at .{1,3}lost/)).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Use as 404 page' }).click();
 
