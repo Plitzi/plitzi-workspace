@@ -23,6 +23,7 @@ const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
     user: { firstName, surName }
   } = collaborator;
   const title = collaboratorTitle(collaborator);
+  const doing = agent?.doing ? `, ${agent.doing}` : '';
   const followed = following === instanceId;
 
   const handleClick = useCallback(() => follow(instanceId), [follow, instanceId]);
@@ -43,7 +44,7 @@ const CollaboratorButton = ({ collaborator }: CollaboratorButtonProps) => {
         firstName={firstName}
         surName={surName}
         agent={agent !== undefined}
-        title={followed ? `Following ${title}. Click to stop (Esc)` : `${title} — follow them`}
+        title={followed ? `Following ${title}${doing}. Click to stop (Esc)` : `${title}${doing} — follow them`}
       />
       {followed && (
         <span className="text-primary-700 dark:text-primary-200 flex items-center gap-1 text-xs font-semibold whitespace-nowrap">

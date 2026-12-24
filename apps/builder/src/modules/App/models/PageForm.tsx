@@ -21,8 +21,18 @@ export const pageFormSchema = z.object({
   from: z.string().optional()
 });
 
+/**
+ * A page with no address of its own answers at its folder's (`/insights`), as its index; outside any folder that is the
+ * home's, which is chosen on the page.
+ */
+const hasAddress = ({ slug, pageFolder }: { slug: string; pageFolder?: string }): boolean =>
+  slug !== '' || !!pageFolder;
+
 /** What a person is asked: the page's id is the space's own, made from its name as the page is. */
-const pageAskedSchema = pageFormSchema.omit({ id: true });
+const pageAskedSchema = pageFormSchema
+  .omit({ id: true })
+  .extend({ slug: z.string().regex(/^[a-z0-9-]*$/i, { message: 'Letters, numbers and hyphens' }) })
+  .refine(hasAddress, { path: ['slug'], message: 'Give it an address, or a folder to be the page of' });
 
 export type PageFormValues = z.infer<typeof pageAskedSchema>;
 
@@ -69,7 +79,7 @@ const PageForm = ({
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
         <Form.Input name="name" onChange={handleChangeName} label="Name" size="sm" />
-        <Form.Input name="slug" label="Address" placeholder="about-us" size="sm" />
+        <Form.Input name="slug" label="Address" placeholder="Leave empty to use its folder’s own address" size="sm" />
         {pages.length > 0 && (
           <Form.Select name="from" label="Start from" placeholder="A blank page" size="sm">
             {pages.map(page => (

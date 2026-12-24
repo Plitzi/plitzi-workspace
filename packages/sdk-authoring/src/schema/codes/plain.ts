@@ -505,6 +505,10 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'Several pages with the same structure',
     text: 'They differ only in their content. One page that reads its content from data can replace them all.'
   },
+  'folder-index': {
+    title: 'A page named like its folder',
+    text: 'To show a page at the folder’s own address, put it inside the folder and leave its address empty.'
+  },
   'heavy-page': {
     title: 'A page is heavy',
     text: 'Visitors download all of it before the page is ready. Repeat blocks with lists or components instead of copies.'

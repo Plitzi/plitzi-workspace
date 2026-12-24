@@ -67,7 +67,8 @@ export const upsertPageOp = z
       .describe(
         'The page URL path, RELATIVE — never start it with "/" (parent folder slugs prepend it; a leading "/" is ' +
           'stripped). Set one on create for a stable route: "pricing", "posts/:postId". A ":name" segment is a ' +
-          'route param, readable as {{name}} and as navigation.routeParams.name. Omitted → the page ref is used.'
+          'route param, readable as {{name}} and as navigation.routeParams.name. "" in a folder → the folder’s own ' +
+          'address (/blog). Omitted → the page ref is used.'
       ),
     folder: z
       .string()

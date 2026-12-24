@@ -23,9 +23,13 @@ import {
 } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+import { SPACE_AREA_VIEWS } from '@pmodules/Network/helpers/spaceAreas';
+import useAreasReadAgain from '@pmodules/Network/hooks/useAreasReadAgain';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import type { Element } from '@plitzi/sdk-shared';
+import type { SpaceArea } from '@plitzi/sdk-shared/network';
 import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import type { CollaboratorPlace } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import type { ReactNode } from 'react';
@@ -44,7 +48,8 @@ const SUBSCRIBER = 'collaborator-places';
  * zoom too, as they change it. Nobody followed, nothing moves alone.
  * In a sketch, the same following moves the sketch's view instead (`SketchEditor`); who goes to a page of the space
  * from there is followed out of the sketch, onto it, and who goes to a sketch — a person, or an agent writing on one —
- * is followed into it.
+ * is followed into it. Who writes something the space keeps beside its pages — a data file, an action — is followed to
+ * the panel it is in, and back to the canvas once they work on it.
  */
 const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
@@ -80,6 +85,10 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const [opened, setOpenedSketch] = useStorage<string>(SKETCH_OPEN_KEY, '');
   const openedSketch = useRef(opened);
   openedSketch.current = opened;
+  const { may } = useSpaceAccess();
+  // A whole view the follow opened, off the canvas: left for it when whom it follows works there again. One the person
+  // opened themselves is theirs to leave.
+  const offCanvas = useRef(false);
   // Read by the listeners, which are registered once.
   const followed = useRef({ following, acrossPages, inSketch, zoom });
 
@@ -146,7 +155,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
         return;
       }
 
-      if (sketching) {
+      if (sketching || offCanvas.current) {
+        offCanvas.current = false;
         openPanel('pages');
       } else if (before?.rootId === place.rootId || place.rootId === getPageId()) {
         return;
@@ -173,12 +183,42 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
         return;
       }
 
+      offCanvas.current = false;
       setOpenedSketch(sketchId);
       if (!sketching) {
         openPanel('sketches');
       }
     },
     [openPanel, setOpenedSketch]
+  );
+
+  // What anyone writes of the space's data, actions or keys is read again here: mounted once, for the whole builder.
+  useAreasReadAgain();
+
+  /** The followed collaborator wrote something kept beside the pages: its panel opens, for who may open it. */
+  const wroteArea = useCallback(
+    (instanceId: string, area: SpaceArea) => {
+      const { following: followedId, acrossPages: across } = followed.current;
+      const { panel, section, needs } = SPACE_AREA_VIEWS[area].at;
+      if (instanceId !== followedId || !across || !may(needs)) {
+        return;
+      }
+
+      // A panel with sections is a whole view, drawn where the canvas is; any other sits beside it.
+      offCanvas.current = section !== undefined;
+      openPanel(panel, section === undefined ? undefined : { section });
+    },
+    [may, openPanel]
+  );
+
+  useEffect(
+    () =>
+      subscriptionManager.subscribe('SPACE_AREA_UPDATED', ({ area, by }) => {
+        if (by) {
+          wroteArea(by.instanceId, area);
+        }
+      }),
+    [subscriptionManager, wroteArea]
   );
 
   useEffect(

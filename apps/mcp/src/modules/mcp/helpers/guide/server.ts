@@ -198,13 +198,14 @@ any other (\`<namespace>.<action>\`), listed in \`plitzi://actions/{env}/tasks\`
 
 ## Data
 JSON the space's pages read on the server and never serve — a catalog, prices, a menu: what a page needs whole and
-nobody edits element by element.
+nobody edits element by element. **Plitzi keeps it, for this space alone**: there is no bucket, CDN or credential to set
+up or ask for, for it or for the space's functions — the CDN in the builder's Files is for images, videos and plugins.
 
 - **Read** it as a provider does: \`apiContainer\` with \`runtime: "server"\` and \`query: "/data/products.json"\` reads
   \`products.json\` of \`plitzi://data/{env}\`, and the page arrives with it. A browser provider reading \`/data/…\` is
   refused — the data is the server's.
-- **Write** it with \`upsertDataFile { path, content }\` (the whole file, as JSON text; \`deleteDataFile { path }\`
-  removes one): a path of plain segments ending in \`.json\`. Saved whole, with the batch: a newer copy (somebody saved
+- **Write** it with \`upsertDataFile { path, content }\` (the whole file, as JSON text, indented — a person edits it
+  too; \`deleteDataFile { path }\` removes one): a path of plain segments ending in \`.json\`. Saved whole, with the batch: a newer copy (somebody saved
   since you read it) refuses it — read it again.
 - **What a provider reads is in the page it renders**: data a page must not carry belongs in a server action, which
   answers only what is shown. The live site reads what the space was last published with, never the draft.

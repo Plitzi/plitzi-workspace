@@ -924,6 +924,7 @@ const { suggestions } = authorSpace(space);
 | Code | Written the long way | The short way |
 | --- | --- | --- |
 | `repeated-on-pages` | One block at the edge of several pages, the same or styled per page | A layout holding it once; a link marks its own page with the `current` state |
+| `folder-index` | A page at a folder's address under the folder's name: beside the folder, or in it with the same slug (`/insights/insights`) | The page in the folder with `slug: ''`: the folder's index, at `/insights` |
 | `pages-of-one-shape` | Three or more pages of one folder with one structure, only their words, pictures and links different | One page at `posts/:slug` reading its record from one data file (the `detail-page` recipe), or a `pageFamily`; nothing under them is said again as a component |
 | `repeated-shape` | One structure written again with other words | A component with props, or one `list` when the copies are sibling rows of data — never for siblings that read different sources or write different state keys, which are controls written alike. The same sections on mostly the same pages are one suggestion: the pages are one kind of page |
 | `content-attribute` | A `button` or `link` whose only child is a `text` | The element's own `content` |

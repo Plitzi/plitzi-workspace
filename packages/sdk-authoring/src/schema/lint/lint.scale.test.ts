@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { apiContainer, authorSpace, lintSpace } from '../../index';
 import { IDENTITY } from '../tests/space';
 
-/** The quickest of a few lints of a page of so many server providers: the one the machine's other work slowed least. */
+/**
+ * The CPU the cheapest of a few lints of a page of so many server providers takes. This thread's own, not the clock's:
+ * beside every other package's tests the clock counts the waiting too, and it is not the linter's.
+ */
 const lintTime = (providers: number): number => {
   const { schema, style } = authorSpace({
     name: 'Many',
@@ -24,10 +27,10 @@ const lintTime = (providers: number): number => {
 
   return Math.min(
     ...Array.from({ length: 4 }, () => {
-      const started = performance.now();
+      const started = process.threadCpuUsage();
       lintSpace({ schema, style });
 
-      return performance.now() - started;
+      return process.threadCpuUsage(started).user;
     })
   );
 };
@@ -43,5 +46,5 @@ describe('lintSpace / a large space', () => {
     lintTime(100);
 
     expect(lintTime(3000) / lintTime(750)).toBeLessThan(9);
-  });
+  }, 60_000);
 });

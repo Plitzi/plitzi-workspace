@@ -41,7 +41,15 @@ describe('data file ops', () => {
     );
 
     expect(result).toMatchObject({ applied: true, persisted: true, summary: { created: 1, deleted: 1 } });
-    expect(saveData).toHaveBeenCalledWith({ 'shop/hours.json': '{"open":9}' }, 'd1');
+    expect(saveData).toHaveBeenCalledWith({ 'shop/hours.json': '{\n  "open": 9\n}\n' }, 'd1');
+  });
+
+  it('keep a file laid out by hand as it was written', async () => {
+    const { persisters, saveData } = saving({ ok: true, version: 'd2' });
+    const content = '[\n  { "id": 1 },\n  { "id": 2 }\n]\n';
+    await apply({ operations: [{ type: 'upsertDataFile', path: 'products.json', content }] }, withData(), persisters);
+
+    expect(saveData).toHaveBeenCalledWith({ 'products.json': content }, 'd1');
   });
 
   it('refuse a file that is not JSON where it is written, and save nothing', async () => {

@@ -88,7 +88,7 @@ const ViewNav = ({ name, title, groups, footer = [], notice }: ViewNavProps) => 
       <div className="flex min-h-0 w-full grow basis-0 flex-col md:flex-row">
         <nav
           aria-label={title}
-          className="border-ui-line bg-ui-panel flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 md:w-56 md:flex-col md:gap-5 md:overflow-y-auto md:border-r md:border-b-0 md:py-6"
+          className="border-ui-line bg-ui-panel flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 md:w-48 md:flex-col md:gap-5 md:overflow-y-auto md:border-r md:border-b-0 md:py-6"
         >
           <span className="text-ui-fg hidden px-2.5 text-[15px] font-semibold md:block">{title}</span>
           {groups.map((group, index) => (

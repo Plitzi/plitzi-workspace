@@ -21,6 +21,7 @@ import type { ReactNode } from 'react';
 
 vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast: () => undefined }) }));
 vi.mock('@pmodules/Collaboration/components/FollowingBar', () => ({ default: () => null }));
+vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({ useSpaceAccess: () => ({ may: () => true }) }));
 
 const el = (id: string, rootId: string, items: string[] = []): Element => ({
   id,

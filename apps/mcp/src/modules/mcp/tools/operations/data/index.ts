@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { formatJson } from '@plitzi/sdk-shared/helpers';
+
 import { dataFileUri, dataUri, empty, fail } from '../../../helpers';
 
 import type { OpResult, Space } from '../../../helpers';
@@ -31,7 +33,8 @@ const unavailable = (): OpResult =>
 /**
  * The data is one store of files, saved whole: an op edits the draft's copy, and the batch saves the files it leaves —
  * checked by the platform then (each path, the weight), which answers by file. A file that is not JSON is refused here,
- * where it is written: it is what makes it data.
+ * where it is written: it is what makes it data. One written in a single line is laid out: people read and edit it in
+ * the builder, and its history says which lines changed.
  */
 export const upsertDataFile = (space: Space, env: Env, op: UpsertDataFile): OpResult => {
   if (!space.data) {
@@ -50,7 +53,8 @@ export const upsertDataFile = (space: Space, env: Env, op: UpsertDataFile): OpRe
   }
 
   const exists = Object.hasOwn(space.data.files, op.path);
-  space.data.files = { ...space.data.files, [op.path]: op.content };
+  const content = op.content.trim().includes('\n') ? op.content : (formatJson(op.content) ?? op.content);
+  space.data.files = { ...space.data.files, [op.path]: content };
 
   return {
     ...empty(),

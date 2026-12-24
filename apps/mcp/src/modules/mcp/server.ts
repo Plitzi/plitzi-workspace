@@ -299,10 +299,10 @@ export const createMcpServer = async ({
     style: saveStyle
       ? async style => saveStyle(requireWritableSpaceId(), env, style, write, (await getSpace(env)).style)
       : undefined,
-    saveConnector: saveConnector ? entry => saveConnector(requireCodeSpaceId(), entry) : undefined,
-    deleteConnector: deleteConnector ? id => deleteConnector(requireCodeSpaceId(), id) : undefined,
-    saveAction: saveAction ? entry => saveAction(requireCodeSpaceId(), entry) : undefined,
-    deleteAction: deleteAction ? id => deleteAction(requireCodeSpaceId(), id) : undefined,
+    saveConnector: saveConnector ? entry => saveConnector(requireCodeSpaceId(), entry, write) : undefined,
+    deleteConnector: deleteConnector ? id => deleteConnector(requireCodeSpaceId(), id, write) : undefined,
+    saveAction: saveAction ? entry => saveAction(requireCodeSpaceId(), entry, write) : undefined,
+    deleteAction: deleteAction ? id => deleteAction(requireCodeSpaceId(), id, write) : undefined,
     saveFunctions: saveFunctions ? (files, base) => saveFunctions(requireCodeSpaceId(), files, base, write) : undefined,
     saveData: saveData ? (files, base) => saveData(requireWritableSpaceId(), files, base, write) : undefined,
     tests: saveSchema

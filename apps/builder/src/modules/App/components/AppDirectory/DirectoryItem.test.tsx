@@ -16,10 +16,10 @@ const page = (attributes: Record<string, unknown>): Element => ({
   definition: { type: 'page', label: 'Page', rootId: 'manage', items: [], styleSelectors: { base: '' } }
 });
 
-const drawn = (element: Element, siteMark?: 'space' | 'tenants' | 'shared') =>
+const drawn = (element: Element, siteMark?: 'space' | 'tenants' | 'shared', path?: string) =>
   render(
     <MemoryRouter>
-      <DirectoryItem element={element} siteMark={siteMark} />
+      <DirectoryItem element={element} siteMark={siteMark} {...(path ? { path } : {})} />
     </MemoryRouter>
   );
 
@@ -53,5 +53,19 @@ describe('a page of its own kind in the Pages panel', () => {
   it('says nothing more of a page that is neither', () => {
     drawn(page({}));
     expect(screen.queryByRole('img', { name: /404 page|maintenance page/ })).toBeNull();
+  });
+});
+
+describe('a page that answers many addresses', () => {
+  it('says so by what its address takes, its folders’ too', () => {
+    drawn(page({ slug: ':slug' }), undefined, '/teams/:team/:slug');
+    expect(screen.getByRole('img', { name: /^A template: one page for every address like/ }).textContent).toBe(
+      ':team :slug'
+    );
+  });
+
+  it('is said of no other page', () => {
+    drawn(page({}), undefined, '/manage');
+    expect(screen.queryByRole('img', { name: /A template/ })).toBeNull();
   });
 });

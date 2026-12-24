@@ -112,7 +112,7 @@ const FunctionsSidebar = ({
   );
 
   return (
-    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
+    <aside className="border-ui-line bg-ui-panel/60 flex w-72 shrink-0 flex-col gap-5 overflow-auto border-r p-3 xl:w-80">
       <PanelSearch value={query} onChange={setQuery} placeholder="Find a task, route, job or file" />
       {/* The lists are the code, read: they move as it is typed, and nothing in them is kept anywhere else. */}
       <p className="text-ui-fg-subtle -mt-2 px-1 text-[11px] leading-relaxed">

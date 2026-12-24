@@ -81,7 +81,7 @@ const functionsErrors = (saved: Exclude<FunctionsSaveResult, { ok: true }>, env:
       }))
     : [functionsRefusalError(saved.refusal, env)];
 
-/** Each refusal said as what it is: a copy moved on, no bucket to keep code in, or the platform's runner away. */
+/** Each refusal said as what it is: a copy moved on, no room left to keep code in, or the platform's runner away. */
 const functionsRefusalError = (refusal: FunctionsRefusal, env: Env): ValidationError => {
   switch (refusal.limit) {
     case 'version':

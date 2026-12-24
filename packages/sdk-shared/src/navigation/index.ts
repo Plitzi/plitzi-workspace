@@ -26,6 +26,7 @@ export {
 export { SITEMAP_EXCLUSION_WORDS, sitemapExclusion, sitemapPages, sitemapPaths } from './sitemap';
 export {
   getPageFullPath,
+  pageFolderPath,
   getPaths,
   homeReplacedBy,
   isAbsoluteUrl,

@@ -45,7 +45,7 @@ const DataSidebar = ({
   );
 
   return (
-    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
+    <aside className="border-ui-line bg-ui-panel/60 flex w-72 shrink-0 flex-col gap-5 overflow-auto border-r p-3 xl:w-80">
       <PanelSearch value={query} onChange={setQuery} placeholder="Find a file" />
       {searching && shownFiles.length === 0 && (
         <span className="text-ui-fg-subtle px-1 text-xs">No matching files.</span>

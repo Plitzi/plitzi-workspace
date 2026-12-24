@@ -98,6 +98,12 @@ the record is the answer instead: one page, as many addresses as records. Its `s
 `navigation`: the server writes the head with it, so a link preview shows it. Anything else is refused (`page-template`). Pages of one
 folder written again per record are said (`pages-of-one-shape`), with the [detail-page recipe](../recipes/detail-page.ts).
 
+**A section's own page is its folder's index**: `/insights`, with `/insights/:slug` under it, is
+`pageFolders: [{ id: 'insights', name: 'Insights' }]`, a page `{ id: 'insights-index', name: 'All insights', folder:
+'insights', slug: '' }` and one `{ id: 'insight', name: 'Insight', folder: 'insights', slug: ':slug' }`. An empty slug
+is the folder's address, as the home's is `/`. Never a page named as the folder with its slug — beside it, two entries
+of one name; inside it, `/insights/insights` — which is said (`folder-index`).
+
 **For search engines**, beside the title: a page's `robots` (`'noindex'`, `'noindex, nofollow'` — left out, it is
 indexed) and its `structuredData`, schema.org's JSON-LD — `{ '@context': 'https://schema.org', '@type': 'SportsEvent',
 name, startDate, location }`, one object or a list, each text a template as `seoTitle` may be (`name: '{{

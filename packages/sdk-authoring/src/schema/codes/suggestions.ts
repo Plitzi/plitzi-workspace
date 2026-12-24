@@ -47,6 +47,12 @@ export const SUGGESTION_CODES = {
       'three pages or more of one folder written with one structure, only their words, pictures and links different — a post, a product, a profile written again as a page for each record: the document carries every copy, and a new record is a page copied by hand',
     fix: "one page whose address takes the record's key — `posts/:slug` — reading its record from one data file by a `runtime: 'server'` provider, with `notFound` for an address no record has and a `seoTitle` that says the record (the authoring skill's `detail-page` recipe); for pages an author writes each in its own words, one `pageFamily` over data in code — or, alike on purpose, `quiet: ['pages-of-one-shape']` on them"
   },
+  'folder-index': {
+    kind: 'suggested',
+    means:
+      "a page written at a folder's own address under the folder's name: beside the folder — a page and a folder called alike in the list of pages — or inside it with the same slug, where it answers `/insights/insights` and nothing answers `/insights`",
+    fix: "the page filed in the folder with an empty slug (`folder: 'insights', slug: ''`), named for what it shows: it answers at the folder's address, as the home does at `/`"
+  },
   'repeated-on-pages': {
     kind: 'suggested',
     means: 'the same block — a header, a footer, a side panel — written into several pages',

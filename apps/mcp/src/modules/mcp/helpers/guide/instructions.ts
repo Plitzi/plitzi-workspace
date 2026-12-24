@@ -35,7 +35,9 @@ export const serverInstructions =
   'team of agents never works one space here: it works a project (plitzi run start), pushed once. SKETCHES are not ' +
   'the space: plitzi_sketches and plitzi_sketch hold mockup pages where ideas are tried apart from it, and the ' +
   'space tools never read or write one. Sketch only when the person asks for a sketch or a mockup; a page they ask ' +
-  'for on their site is the space’s (plitzi://guide/sketches). To SHOW the person a small self-contained widget ' +
+  'for on their site is the space’s (plitzi://guide/sketches). The tools are the same on EVERY PLAN: what the ' +
+  'space’s plan leaves out (the primer’s `plan`) answers with the plan it takes — the tool exists, so tell the person ' +
+  'which plan, never that it is missing. To SHOW the person a small self-contained widget ' +
   'instead of editing the space — a card, a table, a visual answer — use plitzi_render. Plitzi updates this ' +
   'server, between sessions and during one: when a tool, operation or resource named here is not in your lists, or ' +
   'a call says the server changed, list tools and resources again — plitzi://guide/updated.';

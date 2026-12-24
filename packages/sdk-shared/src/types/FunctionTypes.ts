@@ -121,9 +121,8 @@ export type FunctionsDraft = {
   version: string;
   manifest: FunctionsManifest | null;
   /**
-   * The functions the space's template brought, not installed yet: server code is kept in the space's own private
-   * bucket, and a space created from a template has none at first. `template` names it, for the notice that offers to
-   * install them.
+   * The functions the space's template brought, not installed yet: a space made from one keeps no server code until
+   * its plan includes it. `template` names it, for the notice that offers to install them.
    */
   offer: { template: string } | null;
   /** The sizes the space's plan lets a task ask for, smallest first: what the builder offers, the rest locked. */

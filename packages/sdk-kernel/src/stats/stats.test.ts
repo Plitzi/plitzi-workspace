@@ -229,7 +229,7 @@ describe('/_stats and the pools', () => {
     const read = await fetch(`${origin}/_stats`, { headers: { authorization: `Bearer ${SECRET}` } });
 
     expect(refused.status).toBe(401);
-    expect(await read.json()).toMatchObject({ pool: 'pages', instance: 'p-1', outcomes: { '1m': { runs: 1 } } });
+    expect(await read.json()).toMatchObject({ pool: 'pages', instance: 'p-1', outcomes: { '15m': { runs: 1 } } });
   });
 
   it('answers its stats as Prometheus metrics, to its secret alone', async () => {
@@ -238,7 +238,7 @@ describe('/_stats and the pools', () => {
 
     expect(refused.status).toBe(401);
     expect(read.headers.get('content-type')).toBe('text/plain; version=0.0.4; charset=utf-8');
-    expect(await read.text()).toContain('plitzi_process_runs{pool="pages",process="p-1",window="1m"} 1');
+    expect(await read.text()).toContain('plitzi_process_runs{pool="pages",process="p-1",window="15m"} 1');
   });
 
   it('reads every pool, and an instance that does not answer is down with why', async () => {

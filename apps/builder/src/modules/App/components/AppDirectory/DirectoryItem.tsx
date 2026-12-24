@@ -7,7 +7,7 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
+import { getSlugParams, isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import atPlace from '@pmodules/App/helpers/atPlace';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
@@ -57,6 +57,10 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
   const maintenance = type !== 'layoutContainer' && isMaintenancePage(element.attributes);
   const unavailable = type !== 'layoutContainer' && isUnavailablePage(element.attributes);
   const mark = useMemo(() => pageMarkOf(type, element.attributes), [type, element.attributes]);
+
+  // One page for every address of its shape: what the address says in each place, read on it by that name.
+  const params = useMemo(() => (path ? getSlugParams(path) : []), [path]);
+  const paramsSaid = `A template: one page for every address like ${path ?? ''}. It reads ${params.map(param => `{{${param}}}`).join(', ')} from the address`;
 
   const protection = useMemo(
     () => (type === 'layoutContainer' ? undefined : pageProtection(element.attributes)),
@@ -129,6 +133,16 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
             <Text size="sm" isTruncated active={active}>
               {name ? name : label ? label : type}
             </Text>
+            {params.length > 0 && (
+              <span
+                role="img"
+                aria-label={paramsSaid}
+                title={paramsSaid}
+                className="bg-ui-raised text-ui-fg-muted max-w-24 shrink-0 truncate rounded px-1 font-mono text-[11px] leading-4"
+              >
+                {params.map(param => `:${param}`).join(' ')}
+              </span>
+            )}
             {siteMark && <SiteMark section={siteMark} />}
             {reviewStatus && (
               <button

@@ -19,9 +19,13 @@ export type UseCollaboratorsProps = {
 
 const COLLABORATORS_PATH = 'collaboration.collaborators';
 
-const SAID: Record<PresenceAnnouncement, { person: string; agent: string }> = {
-  joined: { person: 'joined', agent: 'is editing this space' },
-  left: { person: 'left', agent: 'stopped editing' }
+const SAID: Record<PresenceAnnouncement, string> = {
+  joined: 'joined',
+  left: 'left',
+  reading: 'is reading this space',
+  editing: 'is editing this space',
+  stoppedReading: 'stopped reading',
+  stoppedEditing: 'stopped editing'
 };
 
 /**
@@ -60,7 +64,7 @@ const useCollaborators = ({
 
       addToast(
         <div>
-          <b>{collaboratorTitle(collaborator)}</b> {SAID[announcement][collaborator.agent ? 'agent' : 'person']}
+          <b>{collaboratorTitle(collaborator)}</b> {SAID[announcement]}
         </div>,
         { appeareance: 'info', autoDismiss: true, placement: 'top-right' }
       );
@@ -89,9 +93,13 @@ const useCollaborators = ({
 
     registerCallback(RTEvent.COLLABORATOR_CONNECTED, (payload: SubscriptionCollaborator) => {
       announcer.connected(payload);
-      // Keyed by instanceId: a collaborator that reconnects (or lands on another node) announces itself again
-      // and must replace its previous entry instead of showing up twice.
-      setState(COLLABORATORS_PATH, state => [...state.filter(item => item.instanceId !== payload.instanceId), payload]);
+      // Keyed by instanceId: a collaborator that reconnects (or lands on another node), or an agent that went from
+      // reading to writing, announces itself again and takes the place it had instead of showing up twice.
+      setState(COLLABORATORS_PATH, state =>
+        state.some(item => item.instanceId === payload.instanceId)
+          ? state.map(item => (item.instanceId === payload.instanceId ? payload : item))
+          : [...state, payload]
+      );
     });
 
     registerCallback(RTEvent.COLLABORATOR_DISCONNECTED, (payload: SubscriptionCollaborator) => {

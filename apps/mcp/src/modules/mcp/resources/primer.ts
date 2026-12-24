@@ -129,10 +129,16 @@ const fit = (sections: Section[], budget: number) => {
  *  the resource that answers it in full — eliding one costs a round-trip, never information.
  *
  *  Returns undefined when the URI is not the primer. */
+const NOT_INCLUDED =
+  'By the plan that includes each. The tools, operations and resources for them are on this server all the same, on ' +
+  'every plan: used on this one, they answer a refusal that says the plan. Tell the person which plan it takes — never ' +
+  'that this server cannot do it.';
+
 /**
  * The space's plan, in one line an agent reads before it plans work: what the plan is called and, by the plan that
  * includes them, what it does not include — so an agent does not build a custom domain or a function the space cannot
- * ship, and tells the person which plan would. Capability names, not prose: the refusal carries the words.
+ * ship, and tells the person which plan would. Capability names, not prose: the refusal carries the words. What is left
+ * out is still here to be called: an agent read the list as what this server cannot do, and said it had no such tool.
  */
 const planOf = ({ tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth }: TSpaceEntitlements) => {
   const notIncluded: Record<string, string[]> = {};
@@ -144,7 +150,7 @@ const planOf = ({ tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth 
 
   return {
     name: tierLabel,
-    ...(Object.keys(notIncluded).length > 0 ? { notIncluded } : {}),
+    ...(Object.keys(notIncluded).length > 0 ? { notIncluded, notIncludedMeans: NOT_INCLUDED } : {}),
     // What it keeps of the space's tests: a journey added past the first is refused — say so, never remove one.
     ...(journeysPerSpace === null ? {} : { journeysPerSpace }),
     ...(serverRunsPerMonth === null ? {} : { journeysPlayedOnTheServerAMonth: serverRunsPerMonth })

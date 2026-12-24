@@ -36,6 +36,12 @@ describe('what a payload has to look like', () => {
     expect(validateSpaceEvent('SPACE_ADD_PLUGIN', { plugin: { type: 'seatPicker', settings: {} } }).ok).toBe(false);
   });
 
+  it('names the area of the space that was written and who wrote it, and refuses one the space does not have', () => {
+    expect(validateSpaceEvent('SPACE_AREA_UPDATED', { area: 'data' }).ok).toBe(true);
+    expect(validateSpaceEvent('SPACE_AREA_UPDATED', { area: 'data', by: { instanceId: 'agent-1' } }).ok).toBe(true);
+    expect(validateSpaceEvent('SPACE_AREA_UPDATED', { area: 'weather' }).ok).toBe(false);
+  });
+
   it('carries a journey played on the server, step by step and once it ends', () => {
     const step = { run: 'r1', test: 'orders', at: 0, of: 2, played: 3, steps: 7, ok: true };
     expect(validateSpaceEvent('SPACE_TESTS_PLAYING', step).ok).toBe(true);

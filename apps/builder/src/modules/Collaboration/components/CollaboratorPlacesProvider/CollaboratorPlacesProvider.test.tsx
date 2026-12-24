@@ -88,6 +88,10 @@ const addToast = vi.hoisted(() => vi.fn());
 vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@pmodules/Collaboration/components/FollowingBar', () => ({ default: () => null }));
 
+/** What the person's role lets them open. */
+const allowed = vi.hoisted((): { may: (permission: string) => boolean } => ({ may: () => true }));
+vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({ useSpaceAccess: () => allowed }));
+
 type Listener = (payload: unknown) => void;
 const listeners = new Map<RTEvent, Listener>();
 const subscriptions = {
@@ -193,6 +197,7 @@ beforeEach(() => {
   kept.acrossPages = true;
   kept.followAgents = true;
   kept.activeLeft = [];
+  allowed.may = () => true;
   store.state = {
     'collaboration.collaborators': [ana],
     'collaboration.following': undefined,
@@ -344,6 +349,38 @@ describe('CollaboratorPlacesProvider', () => {
     act(() => spaceEvents.get('SPACE_SKETCH_UPDATED')?.({ sketch: { id: 's2' } }));
 
     expect(kept.sketchesOpened).toEqual([]);
+    expect(openPanel).not.toHaveBeenCalled();
+  });
+
+  const wrote = (area: string, instanceId = 'agent-4') =>
+    act(() => spaceEvents.get('SPACE_AREA_UPDATED')?.({ area, by: { instanceId } }));
+
+  // The canvas was all the follow knew: an agent filling the space's data was watched on a page that never moved.
+  it('opens the panel of what an agent followed writes, and goes back to the canvas as it works there again', () => {
+    mount();
+    join(claude);
+
+    wrote('data');
+    expect(openPanel).toHaveBeenLastCalledWith('server', { section: 'data' });
+
+    deliver(RTEvent.ELEMENT, { action: 'selected', rootId: 'home', id: 'hero', instanceId: 'agent-4' });
+    expect(openPanel).toHaveBeenLastCalledWith('pages');
+
+    // On the canvas already: its next change there opens nothing.
+    openPanel.mockClear();
+    deliver(RTEvent.ELEMENT, { action: 'selected', rootId: 'home', id: 'team', instanceId: 'agent-4' });
+    expect(openPanel).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing for what someone else writes, nor a panel the person may not open', () => {
+    mount();
+    join(claude);
+    wrote('data', 'ana');
+
+    allowed.may = permission => permission !== 'spaceManage';
+    act(() => store.render());
+    wrote('credentials');
+
     expect(openPanel).not.toHaveBeenCalled();
   });
 

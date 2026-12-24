@@ -372,6 +372,8 @@ describe('MCP primer: the space’s plan', () => {
     expect(primer.plan).toEqual({
       name: 'Free',
       notIncluded: { Site: ['customDomain'], App: ['functions'], 'App+': ['runtime'] },
+      // Left out by the plan, never by the server: an agent took the list for tools it did not have.
+      notIncludedMeans: expect.stringContaining('on this server all the same') as string,
       journeysPerSpace: 1,
       journeysPlayedOnTheServerAMonth: 10
     });

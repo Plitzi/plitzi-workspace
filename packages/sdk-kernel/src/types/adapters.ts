@@ -420,8 +420,8 @@ export type AuthoringAdapter = {
    */
   connectors?: {
     list: (spaceId: number) => Promise<ConnectorEntry[] | undefined>;
-    save?: (spaceId: number, entry: ConnectorEntry) => Promise<void>;
-    delete?: (spaceId: number, connectorId: string) => Promise<void>;
+    save?: (spaceId: number, entry: ConnectorEntry, write: SSRWriteContext) => Promise<void>;
+    delete?: (spaceId: number, connectorId: string, write: SSRWriteContext) => Promise<void>;
   };
   /**
    * The space's server actions, so the MCP can list them and author flows against them, and the tasks a flow can be built
@@ -431,8 +431,8 @@ export type AuthoringAdapter = {
   actions?: {
     list: (spaceId: number) => Promise<ActionEntry[] | undefined>;
     tasks?: (spaceId: number) => Promise<ActionTaskDescriptor[] | undefined>;
-    save?: (spaceId: number, entry: ActionEntry) => Promise<void>;
-    delete?: (spaceId: number, actionId: string) => Promise<void>;
+    save?: (spaceId: number, entry: ActionEntry, write: SSRWriteContext) => Promise<void>;
+    delete?: (spaceId: number, actionId: string, write: SSRWriteContext) => Promise<void>;
   };
   /**
    * The space's own functions: the draft's source files, which copy of them it is and what they declare; saving them

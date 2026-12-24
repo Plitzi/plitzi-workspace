@@ -148,6 +148,12 @@ Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, n
 - **Folder slugs PREPEND to the page URL — this is how nested URLs are built.** The full path is each ancestor
   folder's slug plus the page slug, joined by \`/\`: a page at slug \`"1-1-1"\` inside \`folder-1\` > \`folder-1-1\`
   resolves to \`/folder-1/folder-1-1/1-1-1\`. So a folder slug is part of the route; keep folder slugs relative too.
+- **The page at a folder's own address is the page in it with an EMPTY slug** — the folder's index, as the home is the
+  space's. For \`/insights\` with \`/insights/:slug\` under it: \`upsertFolder { ref: "insights", name: "Insights", slug:
+  "insights" }\`, then \`upsertPage { ref: "insights-index", label: "All insights", folder: "insights", slug: "" }\` and
+  \`upsertPage { ref: "insight", label: "Insight", folder: "insights", slug: ":slug" }\`. Never a page named as the
+  folder, with its slug: inside, it answers \`/insights/insights\` and nothing answers \`/insights\`; outside, the
+  panel shows a page and a folder of one name (\`folder-index\`). Label it for what it shows, not for the folder.
 - Create/rename/move a folder with \`upsertFolder\` (the \`ref\` you pass on create becomes its id — pick a stable one
   like \`"blog"\`). Nest it under another with \`parentId\` (a folder ref); \`parentId: null\` moves it back to the root.
 - Put a page in a folder with \`upsertPage\`'s \`folder\` (a folder ref). A page's \`folder\` is always either **empty

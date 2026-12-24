@@ -48,6 +48,22 @@ const element = z.custom<Element>(value => isRecord(value) && typeof value.id ==
 
 const elements = z.array(element);
 
+/** What a space keeps beside its documents, a panel of the builder each: what `SPACE_AREA_UPDATED` names. */
+export const SPACE_AREAS = [
+  'actions',
+  'connectors',
+  'credentials',
+  'data',
+  'domains',
+  'functions',
+  'resources',
+  'runtime',
+  'skills',
+  'storage'
+] as const;
+
+export type SpaceArea = (typeof SPACE_AREAS)[number];
+
 // `flat` as a list is the wire shape of a schema; the conversion both ways is `schema/wire`, beside no validator, so
 // a server can read a schema off GraphQL without loading this contract.
 export { elementFromWire, schemaFromWire, schemaToWire } from '../schema/wire';
@@ -322,6 +338,15 @@ export const spaceEventSchemas = {
   }),
   /** A sketch deleted, with its pages and pictures. */
   SPACE_SKETCH_REMOVED: z.object({ sketchId: z.string() }),
+  /**
+   * Something the space keeps beside its documents was written — a data file, an action, a credential — by anyone, from
+   * anywhere: a builder reads that area again, so nobody reloads to see it. Never what was written: who may not read
+   * the area is told nothing of it. `by`: the collaborator who wrote it, when it is one the builders show.
+   */
+  SPACE_AREA_UPDATED: z.object({
+    area: z.enum(SPACE_AREAS),
+    by: z.object({ instanceId: z.string() }).optional()
+  }),
   /** Where it happened: an environment and, apart, a branch of it. */
   SPACE_ACTIVITY_ADDED: z.object({
     kind: z.custom<SpaceActivityKind>(isSpaceActivityKind, { message: 'expected a kind of activity' }),
@@ -333,6 +358,8 @@ export const spaceEventSchemas = {
 /** The events told to a space's every builder, whatever environment each is open on. */
 export const SPACE_WIDE_EVENTS: readonly SpaceEventName[] = [
   'SPACE_ACTIVITY_ADDED',
+  // Every branch is worked on with the one data, actions and keys the space has.
+  'SPACE_AREA_UPDATED',
   // A sketch is the space's, not a branch's: every builder open on it sees it change.
   'SPACE_SKETCH_UPDATED',
   'SPACE_SKETCH_REMOVED'

@@ -47,6 +47,9 @@ const FollowingBar = ({ inline = false }: FollowingBarProps) => {
     >
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: collaborator.color }} />
       <span className="font-semibold whitespace-nowrap">Following {title}</span>
+      {collaborator.agent?.doing && (
+        <span className="text-ui-fg-subtle whitespace-nowrap">{collaborator.agent.doing}</span>
+      )}
       {!inline && (
         <label
           htmlFor="follow-across-pages"

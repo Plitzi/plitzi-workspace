@@ -12,6 +12,8 @@ export type SubscriptionCollaboratorElementState = {
   selected?: SubscriptionCollaboratorElement;
 };
 
+export type AgentDoing = 'reading' | 'editing';
+
 export type SubscriptionCollaborator = {
   color: string;
   /** Who it is: an agent's, the member it acts for — the same `id` as theirs. */
@@ -24,8 +26,9 @@ export type SubscriptionCollaborator = {
    * Present when the collaborator is an agent working over the MCP — `user.firstName` is then the application
    * (`Claude`) and `for` the member it acts for. Its cursor is the builder's own, over a change of its being played as
    * it arrives; what it changed last is what it has selected, and it leaves once it has called nothing for a while.
+   * `doing`: whether it reads the space or changes it, as of its last calls — none, from a server that does not say.
    */
-  agent?: { for: string };
+  agent?: { for: string; doing?: AgentDoing };
 };
 
 /**

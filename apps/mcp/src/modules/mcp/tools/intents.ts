@@ -328,7 +328,12 @@ export const addPageTool = defineTool({
     reason,
     threadId,
     ref: z.string().describe('Its ref: "pricing"'),
-    slug: z.string().describe('Its path, relative and without a leading slash: "pricing", "posts/:postId"'),
+    slug: z
+      .string()
+      .describe(
+        'Its path, relative and without a leading slash: "pricing", "posts/:postId"; "" in a folder is its index'
+      ),
+    folder: z.string().optional().describe('The folder it goes in, by its ref: its slug comes before the page’s'),
     label: z.string().optional().describe('Its name in the builder'),
     layout: z.string().optional().describe('The layout it renders inside, by its ref')
   },
@@ -342,6 +347,7 @@ export const addPageTool = defineTool({
           ref: input.ref,
           slug: input.slug,
           ...(input.label ? { label: input.label } : {}),
+          ...(input.folder ? { folder: input.folder } : {}),
           ...(input.layout ? { layout: input.layout } : {})
         }
       ],

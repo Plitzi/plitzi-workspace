@@ -47,7 +47,7 @@ const FileItem = ({ path, name, depth, selected, modified, removable, onSelect, 
     >
       <span className="flex min-w-0 items-center gap-1.5">
         <i className="fa-regular fa-file-code text-ui-fg-subtle shrink-0 text-[10px]" />
-        <button type="button" aria-current={selected} className="min-w-0 truncate rounded-sm text-left">
+        <button type="button" aria-current={selected} className="min-w-0 rounded-sm text-left wrap-anywhere">
           {name}
         </button>
         {modified && (

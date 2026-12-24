@@ -104,6 +104,10 @@ const folderSlugPath = (pageFolders: Record<string, PageFolder | undefined>, pag
   return slugs.join('/');
 };
 
+/** The address a folder gives its pages, its parents' first: where its index — the page in it with no slug — answers. */
+const pageFolderPath = (pageFolders: PageFolder[], folderId: string): string =>
+  collapseSlashes(`/${folderSlugPath(foldersById(pageFolders), folderId)}`);
+
 function getPageFullPath(
   pages: Record<string, Element>,
   pageFolders: PageFolder[],
@@ -484,5 +488,6 @@ export {
   isPageAuthored,
   getRouteParams,
   getSlugParams,
-  navigationTarget
+  navigationTarget,
+  pageFolderPath
 };
