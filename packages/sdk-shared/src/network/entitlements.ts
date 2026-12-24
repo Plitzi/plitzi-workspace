@@ -34,6 +34,13 @@ export type TSpaceEntitlements = {
   moreJourneys?: TMoreOf;
   /** The plan that plays more journeys on the server, when this one has a limit and one above plays more. */
   moreServerRuns?: TMoreOf;
+  /**
+   * Bytes Plitzi keeps of the space's own files — its data, its functions, its plugins' source — over all its versions.
+   * 0 keeps none; absent, no limit is said.
+   */
+  storageBytes?: number;
+  /** The plan that keeps more, when one above does. */
+  moreStorage?: TMoreOf;
   capabilities: Record<string, TCapability>;
   /**
    * What one run of the space may spend on the server that hosts it — what a project's own server does not hold it to,
@@ -86,6 +93,10 @@ export const isIncluded = (
   entitlements: TSpaceEntitlements | TWorkspaceEntitlements | undefined,
   capability: string
 ): boolean => entitlements?.capabilities[capability]?.included ?? true;
+
+/** The plan that keeps the space's data, when this one keeps none (`storageBytes: 0`); nothing when it keeps it. */
+export const dataNeedsPlan = (entitlements: TSpaceEntitlements | undefined): TMoreOf | undefined =>
+  entitlements?.storageBytes === 0 ? entitlements.moreStorage : undefined;
 
 /** Whether an answer is a plan refusal — what the CLI and the builder print as its error and its link. */
 export const isPlanRefusal = (value: unknown): value is TPlanRefusal =>

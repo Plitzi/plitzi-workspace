@@ -44,6 +44,85 @@ describe('data file ops', () => {
     expect(saveData).toHaveBeenCalledWith({ 'shop/hours.json': '{\n  "open": 9\n}\n' }, 'd1');
   });
 
+  it('change part of a file, sending only that part', async () => {
+    const { persisters, saveData } = saving({ ok: true, version: 'd2' });
+    const result = await apply(
+      {
+        operations: [
+          {
+            type: 'patchDataFile',
+            path: 'products.json',
+            changes: [
+              { at: [{ id: 1 }, 'name'], set: 'Mug' },
+              { at: [], append: { id: 2 } }
+            ]
+          }
+        ]
+      },
+      withData(),
+      persisters
+    );
+
+    expect(result).toMatchObject({ applied: true, summary: { updated: 1 } });
+    expect(JSON.parse(saveData.mock.calls[0][0]['products.json'])).toEqual([{ id: 1, name: 'Mug' }, { id: 2 }]);
+  });
+
+  it('refuse a part that is not there, and a file whose long numbers would come back others', async () => {
+    const patch = (files: Record<string, string>) =>
+      apply(
+        { operations: [{ type: 'patchDataFile', path: 'products.json', changes: [{ at: ['a', 'b'], set: 1 }] }] },
+        withData(files),
+        saving({ ok: true, version: 'd2' }).persisters
+      );
+
+    expect((await patch({ 'products.json': '{"c":1}' })).errors?.[0]).toMatchObject({
+      code: 'bad-value',
+      message: '"products.json": the file has no field "a"',
+      validValues: ['c']
+    });
+    expect((await patch({ 'products.json': '{"a":{"id":12345678901234567}}' })).errors?.[0].message).toContain(
+      'too long'
+    );
+  });
+
+  // A plan is not a race: told to read again and redo, an agent did, and was refused again.
+  it.each([
+    [{ status: 402, limit: 'storage', error: 'The Site plan keeps data' }, 'not-allowed', 'tell the person'],
+    [{ status: 503, limit: 'storage', error: 'Not answering' }, 'unanswered', 'again in a minute'],
+    [{ status: 409, limit: 'version', error: 'Moved on' }, 'changed-since', 'Read plitzi://data/main again'],
+    [{ status: 413, limit: 'size', error: 'Too heavy' }, 'bad-value', 'connector']
+  ] as const)('say a refusal (%o) as what it is', async (refusal, code, hint) => {
+    const result = await apply(
+      { operations: [{ type: 'upsertDataFile', path: 'a.json', content: '{}' }] },
+      withData(),
+      saving({ ok: false, refusal }).persisters
+    );
+
+    expect(result.errors).toEqual([
+      expect.objectContaining({ code, message: refusal.error, hint: expect.stringContaining(hint) as string })
+    ]);
+  });
+
+  it('are said not to be writable where the plan keeps none', () => {
+    const entitlements = {
+      tierLabel: 'Free',
+      snapshotsKept: 0,
+      analyticsDays: 7,
+      journeysPerSpace: 1,
+      serverRunsPerMonth: 10,
+      storageBytes: 0,
+      moreStorage: { requires: 'Site', allows: 1, upgradeUrl: 'https://plitzi.com/pricing' },
+      capabilities: {}
+    };
+
+    expect(
+      readResource({ ...withData(), entitlements }, { environment: 'main' }, 'plitzi://data/main')?.data
+    ).toMatchObject({ available: true, writable: false, reason: expect.stringContaining('Site') as string });
+    expect(readResource(withData(), { environment: 'main' }, 'plitzi://data/main')?.data).not.toHaveProperty(
+      'writable'
+    );
+  });
+
   it('keep a file laid out by hand as it was written', async () => {
     const { persisters, saveData } = saving({ ok: true, version: 'd2' });
     const content = '[\n  { "id": 1 },\n  { "id": 2 }\n]\n';

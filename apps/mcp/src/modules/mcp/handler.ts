@@ -83,7 +83,7 @@ const asksForSkills = (body: unknown): boolean =>
     return typeof method === 'string' && method.startsWith('resources/') && String(uri).startsWith('skill:');
   });
 
-const toolCallsIn = (body: unknown): number =>
+export const toolCallsIn = (body: unknown): number =>
   messagesOf(body).filter(message => message.method === 'tools/call').length;
 
 // A client of 2026-07-28 says its revision in each message, and reads there whether a result is whole.
@@ -94,7 +94,7 @@ const isModern = ({ params }: JsonRpcMessage): boolean =>
  * A refused request's answer: every call it made reads the refusal as its result (`isError`), which is what an agent
  * shows and acts on — a transport error would read as the server being down.
  */
-const refuseToolCalls = (res: ServerResponse, body: unknown, error: string): void => {
+export const refuseToolCalls = (res: ServerResponse, body: unknown, error: string): void => {
   const answers = messagesOf(body)
     .filter(message => message.id !== undefined)
     .map(message => ({

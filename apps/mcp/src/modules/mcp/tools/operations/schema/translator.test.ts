@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
-import { elementDetailToAI, pageStylesToAI } from './translator';
+import { elementDetailToAI, elementView, pageSkeletonToAI, pageStylesToAI } from './translator';
+import { computeVersion } from '../../../helpers';
 
 import type { Schema, Style, StyleItem } from '@plitzi/sdk-shared';
 
@@ -79,5 +80,42 @@ describe('how long the page waits for a server element', () => {
     expect(elementDetailToAI(schema, provider(true), style).defer).toBe(true);
     expect(elementDetailToAI(schema, provider(false), style).defer).toBe(false);
     expect(elementDetailToAI(schema, provider(undefined), style)).not.toHaveProperty('defer');
+  });
+});
+
+/** What an op writes, a read says — and its version moves with it: a change nobody could read was one nobody could check. */
+describe('what a read says of what was written', () => {
+  it('an element’s anchor, motion and quiet, in its detail and its version', () => {
+    const written = structuredClone(schema);
+    Object.assign(written.flat.field.definition, {
+      anchor: 'contact',
+      motion: { enter: { effect: 'fade' } },
+      quiet: ['repeated-shape']
+    });
+
+    expect(elementDetailToAI(written, written.flat.field)).toMatchObject({
+      anchor: 'contact',
+      motion: { enter: { effect: 'fade' } },
+      quiet: ['repeated-shape']
+    });
+    expect(elementView(written, written.flat.field, style).version).not.toBe(
+      elementView(schema, schema.flat.field, style).version
+    );
+  });
+
+  it('a page’s folder, layout and own classes, in its skeleton and its version', () => {
+    const written = structuredClone(schema);
+    Object.assign(written.flat.home.attributes, { folder: 'blog', layout: 'shell', layoutContainer: 'main' });
+    written.flat.home.definition.styleSelectors.base = 'panel';
+    const skeleton = pageSkeletonToAI(written, written.flat.home, style);
+
+    expect(skeleton).toMatchObject({
+      folder: 'blog',
+      layout: 'shell',
+      layoutSlot: 'main',
+      style: { base: ['panel'], slots: {} }
+    });
+    expect(computeVersion(skeleton)).not.toBe(computeVersion(pageSkeletonToAI(schema, schema.flat.home, style)));
+    expect(pageSkeletonToAI(schema, schema.flat.home, style)).not.toHaveProperty('folder');
   });
 });

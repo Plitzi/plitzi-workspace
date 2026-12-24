@@ -171,6 +171,22 @@ function getPageFullPath(
 }
 
 /**
+ * The address a page is known by when it was asked at `path` (without a tenant's): the one a link to it resolves to and
+ * the sitemap lists. A page answers at `/<its id>` too, and a search engine told each address is its own page keeps two
+ * of them. A page whose address takes parameters, and one drawn in another's place, are known by what was asked.
+ */
+const pageAddress = (schema: Pick<Schema, 'flat' | 'pageFolders'>, pageId: string, path: string): string => {
+  const page = schema.flat[pageId] as Element | undefined;
+  if (!page || pageTypeOf(page.attributes) !== 'page') {
+    return path;
+  }
+
+  const own = getPageFullPath(schema.flat, schema.pageFolders, pageId, true);
+
+  return own.includes('*') || getSlugParams(own).length > 0 ? path : own;
+};
+
+/**
  * Where a navigation to `target` goes: a page id resolves to that page's full path — its folders' slugs before its own,
  * exactly what a link to it resolves to — and anything else (a path, a slug) is taken as the path it already is.
  *
@@ -489,5 +505,6 @@ export {
   getRouteParams,
   getSlugParams,
   navigationTarget,
+  pageAddress,
   pageFolderPath
 };

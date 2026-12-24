@@ -5,7 +5,7 @@ import { textOf } from './context';
 
 import type { LintContext } from './context';
 
-const PROVIDER = 'apiContainer_';
+export const PROVIDER = 'apiContainer_';
 
 /** What a provider with a `query` alone publishes at its root: its answer — the status and the body — and its state. */
 const ANSWER = ['status', 'data', 'records', ...PUBLISHED_STATE];
@@ -13,9 +13,9 @@ const ANSWER = ['status', 'data', 'records', ...PUBLISHED_STATE];
 /**
  * A provider with a `query` alone publishes what it read under `data`, whichever runtime it has. A field of the answer
  * read at its root (`apiContainer_article.title`) is there on no answer: the page draws nothing in its place, and
- * nothing says why.
+ * nothing says why. `as` is what the template calls the provider, when it is not by its name (`source`).
  */
-const checkRead = (ctx: LintContext, path: string, where: string, id?: string): void => {
+const checkRead = (ctx: LintContext, path: string, where: string, id?: string, as?: string): void => {
   const [root, key, ...rest] = path.split('.');
   if (!root.startsWith(PROVIDER) || !key || ANSWER.includes(key)) {
     return;
@@ -32,7 +32,7 @@ const checkRead = (ctx: LintContext, path: string, where: string, id?: string): 
 
   ctx.warn(
     'query-answer-path',
-    `${where} reads \`${path}\`, which is empty: a provider with a \`query\` publishes what it read under \`data\`. Read \`${[root, 'data', key, ...rest].join('.')}\`.`,
+    `${where} reads \`${[as ?? root, key, ...rest].join('.')}\`, which is empty: a provider with a \`query\` publishes what it read under \`data\`. Read \`${[as ?? root, 'data', key, ...rest].join('.')}\`.`,
     id,
     { source: path }
   );
@@ -42,6 +42,26 @@ const checkRead = (ctx: LintContext, path: string, where: string, id?: string): 
 export const checkQueryAnswerReads = (ctx: LintContext, template: string, where: string, id?: string): void => {
   for (const path of new Set(templatePaths(template))) {
     checkRead(ctx, path, where, id);
+  }
+};
+
+/**
+ * A template's reads of its `source`, when that is a provider's whole answer: the provider's own `notFound`, or a
+ * binding (a `visible`) whose source is the provider — see {@link checkRead}. Read at the root, a `notFound` is a 404
+ * on every address or on none.
+ */
+export const checkQueryAnswerSource = (
+  ctx: LintContext,
+  template: string,
+  provider: string,
+  where: string,
+  id?: string
+): void => {
+  for (const path of new Set(templatePaths(template))) {
+    const [root, ...rest] = path.split('.');
+    if (root === 'source') {
+      checkRead(ctx, [provider, ...rest].join('.'), where, id, 'source');
+    }
   }
 };
 

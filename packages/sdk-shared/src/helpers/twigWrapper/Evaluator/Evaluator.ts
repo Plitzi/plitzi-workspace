@@ -38,6 +38,12 @@ const readsOneName = (expression: Expression): boolean =>
 const isUnresolved = (expression: Expression, value: unknown): boolean =>
   value === undefined || value === null || (value === '' && readsOneName(expression));
 
+const isUnset = (value: unknown): boolean => value === null || value === undefined;
+
+/** `==`: the same value, or the same text. A value nobody set is null, as `is null` reads it: `record.title == null`. */
+const sameValue = (left: unknown, right: unknown): boolean =>
+  left === right || (isUnset(left) && isUnset(right)) || String(left) === String(right);
+
 /** The source an expression reads, when it reads one name: `props` in `{{ props.title|upper }}`. */
 const rootOf = (expression: Expression): string | undefined => {
   if (expression.type === 'path') {
@@ -645,9 +651,9 @@ class Evaluator {
       case '%':
         return bothNum ? left % right : Number(left) % Number(right);
       case '==':
-        return left === right || String(left) === String(right);
+        return sameValue(left, right);
       case '!=':
-        return left !== right && String(left) !== String(right);
+        return !sameValue(left, right);
       case '>':
         return bothNum ? left > right : order(left, right) > 0;
       case '<':

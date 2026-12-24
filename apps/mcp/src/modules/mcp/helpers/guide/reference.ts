@@ -162,7 +162,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   type, every operation type there is. Ask for the one you are writing instead of guessing a field: a field an
   operation does not have is refused naming the one meant (\`"prop" (did you mean "props"?)\`), and a type spelt with
   other capitals is read as the catalog spells it and said in \`warnings\`. The same batch refused twice is not run a
-  third time (\`repeated\`) — change what the errors name, or ask the person.
+  third time (\`repeated\`) — change what the errors name, or ask the person. A call whose answer never came (a
+  timeout, a 502) may have been saved: send the same batch again — what is already so changes nothing — but read
+  first when it has an \`append\`.
 - \`plitzi_search\` — find elements (and pages/definitions) across the space.
 - \`plitzi_read\` — read many resource **uris in one batch** (pages, elements, definitions, variables). Pass the
   ready-made uris from search / a write response; each result is \`{ uri, stateVersion, data }\` or a teachable error,

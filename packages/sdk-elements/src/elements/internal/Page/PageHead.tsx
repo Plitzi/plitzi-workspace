@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { pageAddress } from '@plitzi/sdk-shared/navigation';
 import {
   awaitedServerElements,
   jsonForScript,
@@ -12,10 +13,11 @@ import {
   untitledPageTitle
 } from '@plitzi/sdk-shared/schema';
 import { useCommonStore, useRenderSettings } from '@plitzi/sdk-shared/store';
-import { tenantIdentity, tenantOfSource } from '@plitzi/sdk-shared/tenants';
+import { readTenantBase, tenantIdentity, tenantOfSource, withoutTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import { clearDocumentHead, writeDocumentHead } from './writeDocumentHead';
 
+import type { Schema } from '@plitzi/sdk-shared';
 import type { OgType } from '@plitzi/sdk-shared/schema';
 
 export type PageHeadProps = {
@@ -31,8 +33,17 @@ export type PageHeadProps = {
 };
 
 /** The page's whole address, without its query — what the server says as its `og:url`; none where there is no window. */
-const pageUrl = (): string =>
-  typeof window === 'undefined' ? '' : `${window.location.origin}${window.location.pathname}`;
+const pageUrl = (schema: Pick<Schema, 'flat' | 'pageFolders'>, pageId: string): string => {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+
+  const { origin, pathname } = window.location;
+  const base = readTenantBase() ?? '';
+  const address = pageAddress(schema, pageId, withoutTenantBase(pathname));
+
+  return `${origin}${base}${address === '/' && base !== '' ? '' : address}`;
+};
 
 /**
  * The page's head: its title, its JSON-LD and every tag `pageHeadTags` says of it — description, robots, Open Graph and
@@ -41,16 +52,18 @@ const pageUrl = (): string =>
  * fetches before it lands — so the tab says the record a detail page shows, on arrival and after every move.
  */
 const PageHead = ({ pageId, title, description, robots, structuredData, image, imageAlt, type }: PageHeadProps) => {
-  const [[flat, serverData, routeParams, queryParams, origin, settings, tenantContract, tenant]] = useCommonStore([
-    'schema.flat',
-    'rsc.data',
-    'navigation.routeParams',
-    'navigation.queryParams',
-    'navigation.origin',
-    'schema.settings',
-    'schema.settings.tenants',
-    'runtime.sources.tenant'
-  ]);
+  const [[flat, pageFolders, serverData, routeParams, queryParams, origin, settings, tenantContract, tenant]] =
+    useCommonStore([
+      'schema.flat',
+      'schema.pageFolders',
+      'rsc.data',
+      'navigation.routeParams',
+      'navigation.queryParams',
+      'navigation.origin',
+      'schema.settings',
+      'schema.settings.tenants',
+      'runtime.sources.tenant'
+    ]);
   // A render with no schema in its store (a widget, a test) has no providers to read. What the server wrote the head
   // from, and nothing more: a deferred provider answers after it, and the title must not change when it does.
   const elements = useMemo(() => (isRecord(flat) ? awaitedServerElements({ flat }, pageId) : []), [flat, pageId]);
@@ -86,7 +99,7 @@ const PageHead = ({ pageId, title, description, robots, structuredData, image, i
         ...(type ? { type } : {})
       },
       identity,
-      pageUrl(),
+      pageUrl({ flat: isRecord(flat) ? flat : {}, pageFolders: Array.isArray(pageFolders) ? pageFolders : [] }, pageId),
       defaults.shareImage
     );
 
@@ -102,6 +115,7 @@ const PageHead = ({ pageId, title, description, robots, structuredData, image, i
     flat,
     image,
     imageAlt,
+    pageFolders,
     pageId,
     robots,
     settings,

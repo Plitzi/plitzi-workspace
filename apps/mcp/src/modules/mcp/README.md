@@ -145,7 +145,7 @@ tools/
     ├── connectors/          # upsert/patch/deleteConnector — a third store, one row per connector
     ├── actions/             # upsert/patch/deleteAction — a fourth, one row per server action
     ├── functions/           # upsert/deleteFunctionFile — the space's functions, saved whole
-    └── data/                # upsert/deleteDataFile — the space's data files, saved whole
+    └── data/                # upsert/patch/deleteDataFile — the space's data files, saved whole
 ```
 
 Each op file exports **its zod schema (`<name>Op`) and its handler (`<name>`)**. `operations.ts` bundles the

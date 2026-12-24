@@ -63,13 +63,15 @@ const schema: Schema = {
         seoImageAlt: 'The cover of {{ navigation.routeParams.slug }}'
       }
     },
+    about: { ...node('about', 'page', 'about'), attributes: { name: 'About', slug: 'us', folder: 'company' } },
     'room-data': {
       ...node('room-data', 'apiContainer', 'room', [], 'room'),
       attributes: { query: '/data/rooms.json' },
       definition: { ...node('room-data', 'apiContainer', 'room', [], 'room').definition, runtime: 'server' }
     }
   },
-  pages: ['home', 'room'],
+  pages: ['home', 'room', 'about'],
+  pageFolders: [{ id: 'company', name: 'Company', slug: 'company' }],
   rsc: { enabled: true }
 };
 
@@ -115,6 +117,16 @@ describe('the head a link preview reads', () => {
       '<meta name="theme-color" content="#0b0a10" media="(prefers-color-scheme: dark)" data-plitzi-head />'
     );
     expect(html).not.toContain('cdn.plitzi.com/resources/img/favicon.svg');
+  });
+
+  // A page answers at its folder's address and at its id: one page, which a search engine keeps under one address.
+  it.each(['/company/us', '/about'])('names the page’s own address, asked at %s', async asked => {
+    const response = await fetch(`${BASE}${asked}`);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/company/us" data-plitzi-head />`);
+    expect(html).toContain(`<meta property="og:url" content="${BASE}/company/us" data-plitzi-head />`);
   });
 
   // A space that names no icon is given Plitzi's from its own origin: asked of Plitzi's CDN, another site, the browser

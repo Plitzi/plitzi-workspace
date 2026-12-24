@@ -9,6 +9,7 @@ import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 import { ACCESS_LEVELS } from '../guard';
 import { didYouMean } from '../suggest';
 import { textOf } from './context';
+import { checkQueryAnswerReads } from './queryAnswer';
 import { PAGE_TYPE_NAMES } from '../space/pageTypeNames';
 
 import type { LintContext } from './context';
@@ -173,6 +174,7 @@ const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): vo
       continue;
     }
 
+    checkQueryAnswerReads(ctx, template, `${where}: \`${field}\``, pageId);
     const { issues, freeNames } = inspectTemplate(template);
     const unreadable = freeNames.filter(name => !readable.has(name));
     if (issues.length === 0 && unreadable.length === 0) {

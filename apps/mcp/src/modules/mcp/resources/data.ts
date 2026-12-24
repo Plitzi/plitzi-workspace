@@ -1,3 +1,5 @@
+import { dataNeedsPlan } from '@plitzi/sdk-shared/network';
+
 import { afterPrefix, dataFileUri, dataUri } from '../helpers';
 import { envelope } from './envelope';
 
@@ -16,9 +18,17 @@ export const readDataResource = (space: Space, env: Env, uri: string): ResourceE
     }
 
     const { files, version } = space.data;
+    const plan = dataNeedsPlan(space.entitlements);
 
     return envelope({
       available: true,
+      // Read as ever, and nothing new kept: said here, before an agent writes a file only to have it refused.
+      ...(plan
+        ? {
+            writable: false,
+            reason: `This space's plan (${space.entitlements?.tierLabel ?? ''}) keeps no data files: the ${plan.requires} plan does — ${plan.upgradeUrl}`
+          }
+        : {}),
       version,
       files: Object.entries(files).map(([path, content]) => ({ path, query: `/data/${path}`, bytes: content.length }))
     });

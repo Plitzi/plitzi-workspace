@@ -38,4 +38,4 @@ export {
 
 export type { MaintenanceDetails, MaintenanceState, MaintenanceStore } from './state';
 export type { ServedVersion } from './space';
-export type { MaintenanceAsk, MaintenanceVerdict } from './answer';
+export type { MaintenanceAnswer, MaintenanceAsk, MaintenanceVerdict } from './answer';

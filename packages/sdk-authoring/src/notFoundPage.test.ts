@@ -120,7 +120,7 @@ describe('a provider whose answer is "not found"', () => {
     ]);
 
   it('is written on a server provider, as one expression against its answer', () => {
-    const { schema, warnings } = authorSpace(post({ runtime: 'server', notFound: '{{ source.found == false }}' }));
+    const { schema, warnings } = authorSpace(post({ runtime: 'server', notFound: '{{ source.data.found == false }}' }));
     const byAddress = authorSpace(
       post({
         runtime: 'server',
@@ -128,9 +128,22 @@ describe('a provider whose answer is "not found"', () => {
       })
     );
 
-    expect(schema.flat['post-data'].attributes.notFound).toBe('{{ source.found == false }}');
+    expect(schema.flat['post-data'].attributes.notFound).toBe('{{ source.data.found == false }}');
     // Evaluated in full by the server: not held to what a rendered attribute resolves.
     expect([...warnings, ...byAddress.warnings]).toEqual([]);
+  });
+
+  // A file's record is under `data`: read at the root, every address of the page was a 404, or none was.
+  it('is told where a file’s record is when it reads the answer at its root', () => {
+    const { warnings } = authorSpace(post({ runtime: 'server', notFound: '{{ source.title is empty }}' }));
+
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: 'query-answer-path',
+        elementId: 'post-data',
+        message: expect.stringContaining('Read `source.data.title`') as string
+      })
+    ]);
   });
 
   it('is refused on a browser provider, whose answer arrives after the status was sent', () => {

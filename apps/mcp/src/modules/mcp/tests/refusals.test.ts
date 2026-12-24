@@ -93,6 +93,7 @@ const REFUSED: { [Type in Operation['type']]: Extract<Operation, { type: Type }>
   upsertFunctionFile: { type: 'upsertFunctionFile', path: '../outside.ts', content: '' },
   deleteFunctionFile: { type: 'deleteFunctionFile', path: 'nope.ts' },
   upsertDataFile: { type: 'upsertDataFile', path: 'items.json', content: 'not json' },
+  patchDataFile: { type: 'patchDataFile', path: 'nope.json', changes: [{ at: ['title'], set: 'x' }] },
   deleteDataFile: { type: 'deleteDataFile', path: 'nope.json' }
 };
 

@@ -27,10 +27,28 @@ const schema = (JSON.parse(readFileSync(path.join(SAMPLE, 'space.json'), 'utf-8'
 const style = JSON.parse(readFileSync(path.join(SAMPLE, 'style.json'), 'utf-8')) as Style;
 const offline = { schema, style } as unknown as OfflineDataRaw;
 
+// A page of records whose own `notFound` says which addresses show nothing.
+const RECORDS = 2;
+const withRecords: OfflineDataRaw = {
+  ...offline,
+  schema: {
+    ...schema,
+    pages: [...schema.pages, 'record'],
+    flat: {
+      ...schema.flat,
+      record: {
+        id: 'record',
+        attributes: { name: 'Record', slug: 'r/:slug', notFound: "{{ navigation.routeParams.slug == 'gone' }}" },
+        definition: { rootId: 'record', label: 'Record', type: 'page', items: [], styleSelectors: { base: '' } }
+      }
+    }
+  }
+};
+
 const adapters = {
   space: {
     resolve: () => Promise.resolve({ spaceId: 1, environment: 'main' as const, revision: 0, pluginNames: [] }),
-    document: () => Promise.resolve(offline)
+    document: spaceId => Promise.resolve(spaceId === RECORDS ? withRecords : offline)
   },
   authoring: {
     grant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }),
@@ -115,6 +133,25 @@ describe('mcpExtensions mounted in a real sdk-server page server', () => {
 
     expect(res.status).toBe(200);
     expect(JSON.parse(res.body)).toEqual({ role: 'ssr+mcp', ok: true });
+  });
+
+  // A 404 looks like any page in a picture: the status is what tells a record's address from one nobody has.
+  it.each([
+    ['here', 200],
+    ['gone', 404]
+  ])('says the status the page answers with at r/%s, the HTML asked for or not', async (slug, status) => {
+    const ask = async (includeHtml: boolean) => {
+      const body = { spaceId: RECORDS, pageRef: 'record', routeParams: { slug }, includeHtml };
+      const headers = { 'Content-Type': 'application/json', 'x-preview-secret': 'shh' };
+
+      return JSON.parse((await httpRequest(PORT, 'POST', '/__preview', headers, JSON.stringify(body))).body) as {
+        status?: number;
+        html: string;
+      };
+    };
+
+    expect(await ask(true)).toMatchObject({ status, html: expect.stringContaining('<html') as string });
+    expect(await ask(false)).toMatchObject({ status, html: '' });
   });
 
   it('guards the draft-preview endpoint with the shared secret', async () => {

@@ -137,14 +137,19 @@ const headerOf = (headers: Record<string, string | string[] | undefined>, name: 
   return Array.isArray(value) ? value[0] : value;
 };
 
+/** Answers a refused request in its caller's own protocol — or nothing (`false`), and it is the 503. */
+export type MaintenanceAnswer = (ctx: Parameters<Stage>[0], state: MaintenanceState) => Promise<boolean>;
+
 /**
  * The pipeline's: after `/health` and `/_stats` — an orchestrator keeps reading them — and before anything else, so
  * nothing of the deployment's runs while its databases change. `json` answers every refusal in words: a server whose
- * callers are programs (a worker, an MCP server) never sends them the page.
+ * callers are programs (a worker, an MCP server) never sends them the page. `answer` says it in the caller's own
+ * protocol first, where a 503 would read as a server that is broken.
  */
 export const createMaintenanceStage =
-  (options: { json?: boolean } = {}): Stage =>
-  ({ req, res }) => {
+  (options: { json?: boolean; answer?: MaintenanceAnswer } = {}): Stage =>
+  async ctx => {
+    const { req, res } = ctx;
     const verdict = maintenanceVerdict({
       path: req.path,
       query: req.query,
@@ -157,6 +162,10 @@ export const createMaintenanceStage =
       }
 
       return false;
+    }
+
+    if (await options.answer?.(ctx, maintenanceNow())) {
+      return true;
     }
 
     res.setStatus(verdict.status);

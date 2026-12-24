@@ -1,3 +1,5 @@
+import { dataNeedsPlan } from '@plitzi/sdk-shared/network';
+
 import { connectorSummaries } from './connectors';
 import { envelope } from './envelope';
 import { instructionsOf } from './instructions';
@@ -140,12 +142,19 @@ const NOT_INCLUDED =
  * ship, and tells the person which plan would. Capability names, not prose: the refusal carries the words. What is left
  * out is still here to be called: an agent read the list as what this server cannot do, and said it had no such tool.
  */
-const planOf = ({ tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth }: TSpaceEntitlements) => {
+const planOf = (entitlements: TSpaceEntitlements) => {
+  const { tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth } = entitlements;
   const notIncluded: Record<string, string[]> = {};
   for (const [name, { included, requires }] of Object.entries(capabilities)) {
     if (!included && requires) {
       (notIncluded[requires] ??= []).push(name);
     }
+  }
+
+  // A count rather than a capability, and none of it is as good as not included: `upsertDataFile` is refused.
+  const dataPlan = dataNeedsPlan(entitlements);
+  if (dataPlan) {
+    (notIncluded[dataPlan.requires] ??= []).push('dataFiles');
   }
 
   return {

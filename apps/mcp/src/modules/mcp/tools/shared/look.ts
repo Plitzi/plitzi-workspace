@@ -127,6 +127,7 @@ export const lookAt = async (ctx: ToolContext, request: LookRequest): Promise<Lo
     pageRef: page,
     pagePath: rendered.pagePath,
     stateVersion: rendered.stateVersion,
+    ...(rendered.status === undefined ? {} : { status: rendered.status }),
     ...(rendered.signedInOnly ? { note: SIGNED_OUT_NOTE(page) } : {})
   };
   if (request.view === 'html') {

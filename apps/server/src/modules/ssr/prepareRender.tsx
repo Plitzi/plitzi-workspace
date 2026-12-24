@@ -8,7 +8,7 @@ import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { flagUserFromSSR, flagValues, resolveFlags } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { cookieFromHeader } from '@plitzi/sdk-shared/helpers';
-import { maintenancePageOf, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
+import { maintenancePageOf, pageAddress, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   awaitedServerElements,
@@ -735,6 +735,9 @@ export const prepareRender = async (
   const drawnPage = drawnPageId === undefined ? undefined : schema?.flat[drawnPageId];
   const title = pageSeo.title ?? untitledPageTitle(drawnPage?.attributes, identity.siteName, headDefaults.title);
   const description = pageSeo.description ?? headDefaults.description;
+  // The page's own address, whichever of its addresses was asked: what a search engine keeps it under.
+  const address =
+    schema !== undefined && drawnPageId !== undefined ? pageAddress(schema, drawnPageId, req.path) : req.path;
   const head = pageHeadTags(
     {
       title,
@@ -745,7 +748,7 @@ export const prepareRender = async (
       ...(pageSeo.type ? { type: pageSeo.type } : {})
     },
     identity,
-    origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`,
+    origin === '' ? '' : `${origin}${tenantBase}${address === '/' && tenantBase !== '' ? '' : address}`,
     // The picture the deployment makes of the space, for a page and a space that name none — where it makes one.
     headDefaults.shareImage
   );

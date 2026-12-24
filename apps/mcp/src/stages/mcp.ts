@@ -11,13 +11,16 @@ import type { ServerResponse } from 'node:http';
 // before SSR), so the documented default stands.
 const DEFAULT_PATH = '/mcp';
 
+/** The stage's raw response is the Node `ServerResponse` the MCP's handler writes; the pipeline types it as its own. */
+export const nodeResponse = (ctx: Pick<Parameters<Stage>[0], 'rawRes'>): ServerResponse =>
+  ctx.rawRes as unknown as ServerResponse;
+
 // Records the JSON-RPC method it served on the context: every call shares one URL, so without it the access log
 // could only ever say `POST /`.
 const serveMcp = async (ctx: Parameters<Stage>[0], options: McpOptions): Promise<void> => {
   const { previewClient, screenshot } = options;
 
-  // The stage's raw response is the Node `ServerResponse` the MCP's handler writes; the pipeline types it as its own.
-  ctx.operation = await handleMcp(ctx.raw, ctx.rawRes as unknown as ServerResponse, ctx.req, ctx.config.adapters, {
+  ctx.operation = await handleMcp(ctx.raw, nodeResponse(ctx), ctx.req, ctx.config.adapters, {
     preview: previewClient ? createHttpPreviewClient(previewClient) : undefined,
     screenshot: screenshot ? createHttpScreenshotClient(screenshot) : undefined,
     logger: ctx.config.logger,

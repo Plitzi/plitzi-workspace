@@ -213,13 +213,19 @@ up or ask for, for it or for the space's functions — the CDN in the builder's 
   beside its \`props\`, never one of them. A browser provider reading \`/data/…\` is
   refused — the data is the server's.
 - **Write** it with \`upsertDataFile { path, content }\` (the whole file, as JSON text, indented — a person edits it
-  too; \`deleteDataFile { path }\` removes one): a path of plain segments ending in \`.json\`. Saved whole, with the batch: a newer copy (somebody saved
-  since you read it) refuses it — read it again.
+  too): a path of plain segments ending in \`.json\`. To change part of one, send only that part:
+  \`patchDataFile { path, changes: [{ at: ["posts", { "slug": "a" }, "title"], set: "New" }] }\` (or \`append\`,
+  \`remove\`); \`deleteDataFile { path }\` removes one. A newer copy (somebody saved since you read it) refuses the
+  batch — read it again. \`writable: false\` in the listing: the plan keeps none, so tell the person. Files on a
+  computer go up with the CLI (\`plitzi space push\` sends a project's \`src/data/\`), never through you.
 - **What a provider reads is in the page it renders**: data a page must not carry belongs in a server action, which
   answers only what is shown. The live site reads what the space was last published with, never the draft.
 - **Records a visitor browses — posts, products, profiles — are rows here, never a page each**: one page at
   \`posts/:slug\` reads its record (\`navigation.routeParams.slug\`), with \`notFound\` for an address no record has; a
   new post is a row, not a page copied. Pages written again per record are said (\`pages-of-one-shape\`).
+- **\`notFound\` reads what its provider publishes**, as \`source\`: a \`query\` — a \`/data/…json\` file too — under
+  \`source.data\` (\`{{ source.data.title is empty }}\`), an \`action\` its own fields (\`{{ source.found == false }}\`).
+  Look at both addresses with \`plitzi_look\`: its \`status\` is 200 for a record and 404 for none.
 
 ## Realtime channels
 Pages that see each other — cursors, presence, a shared board, a game. Three parts, all needed:

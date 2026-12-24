@@ -11,6 +11,7 @@ import {
   UNAVAILABLE_COPY_PATH,
   unavailableWhenOf
 } from '@plitzi/sdk-shared/navigation';
+import { collectServerElements } from '@plitzi/sdk-shared/schema';
 import { generateCache } from '@plitzi/sdk-style';
 
 import { computeVersion, findPageByRef, getPageElements } from '../modules/mcp/helpers';
@@ -25,7 +26,14 @@ import type { Schema } from '@plitzi/sdk-shared';
 /** A route parameter, as a slug spells it: `:spaceId` or `{{spaceId}}`. */
 const ROUTE_PARAM = /:([A-Za-z0-9_-]+)|{{\s*([A-Za-z0-9_-]+)\s*}}/g;
 
-type ResolvedPage = { path: string; signedInOnly: boolean; ctx?: SSRContext } | { refused: string };
+type ResolvedPage = { path: string; pageId: string; signedInOnly: boolean; ctx?: SSRContext } | { refused: string };
+
+/** Whether a page's answer decides the status it is sent with: its own `notFound`, or a server provider's on it. */
+const statusFromData = (schema: Schema, pageId: string): boolean =>
+  Boolean(schema.flat[pageId].attributes.notFound) ||
+  collectServerElements(schema, pageId).some(
+    ({ attributes }) => Boolean(attributes.notFound) || attributes.essential === true
+  );
 
 /**
  * A page drawn in another's place, never at an address of its own — the maintenance page, the unavailable page — is
@@ -36,6 +44,7 @@ const standInOf = (page: { id: string; attributes: Record<string, unknown> }): R
   if (type === 'maintenance') {
     return {
       path: MAINTENANCE_COPY_PATH,
+      pageId: page.id,
       signedInOnly: false,
       ctx: { spaceMaintenance: { since: new Date().toISOString() }, maintenanceCopy: true }
     };
@@ -54,7 +63,12 @@ const standInOf = (page: { id: string; attributes: Record<string, unknown> }): R
     };
   }
 
-  return { path: UNAVAILABLE_COPY_PATH, signedInOnly: false, ctx: { unavailableCopy: 'serverDown' } };
+  return {
+    path: UNAVAILABLE_COPY_PATH,
+    pageId: page.id,
+    signedInOnly: false,
+    ctx: { unavailableCopy: 'serverDown' }
+  };
 };
 
 /**
@@ -97,6 +111,7 @@ const resolvePage = (schema: Schema, pageRef?: string, routeParams: Record<strin
     path: pattern.replace(ROUTE_PARAM, (_, colon?: string, braces?: string) =>
       encodeURIComponent(routeParams[colon ?? braces ?? ''] ?? '')
     ),
+    pageId: page.id,
     signedInOnly: page.attributes.accessLevel === 'authenticated'
   };
 };
@@ -192,9 +207,11 @@ export const createPreview = async (
   const pagePath = resolved.path;
   // The render is the expensive half, and a caller heading for a screenshot never reads it — the browser renders
   // the same draft again from the token. So it is done only when asked for.
+  // One whose status its data decides is rendered anyway: a 404 looks like any page in a picture.
   let html: string | undefined;
-  if (body.includeHtml !== false) {
-    ({ body: html } = await buildBody(
+  let status: number | undefined;
+  if (body.includeHtml !== false || statusFromData(draftOffline.schema, resolved.pageId)) {
+    const built = await buildBody(
       syntheticRequest(pagePath, resolved.ctx),
       config,
       body.spaceId,
@@ -205,7 +222,9 @@ export const createPreview = async (
       pluginManager,
       undefined,
       draftOffline
-    ));
+    );
+    html = built.body;
+    status = built.result.status ?? (built.result.redirect === undefined ? 200 : 302);
   }
 
   const reusable = body.mode === 'session' || body.mode === 'tests';
@@ -227,7 +246,8 @@ export const createPreview = async (
     ok: true,
     token,
     pagePath,
-    html: html ?? '',
+    html: body.includeHtml === false ? '' : (html ?? ''),
+    ...(status === undefined ? {} : { status }),
     stateVersion: computeVersion(draftOffline),
     ...(token ? { expiresInMs: ttlMs } : {}),
     ...(resolved.signedInOnly ? { signedInOnly: true as const } : {})

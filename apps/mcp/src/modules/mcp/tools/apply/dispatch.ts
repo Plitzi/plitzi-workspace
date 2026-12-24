@@ -52,6 +52,7 @@ const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
   'upsertFunctionFile',
   'deleteFunctionFile',
   'upsertDataFile',
+  'patchDataFile',
   'deleteDataFile'
 ]);
 
@@ -164,6 +165,8 @@ const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
       return functions.deleteFunctionFile(space, env, op);
     case 'upsertDataFile':
       return data.upsertDataFile(space, env, op);
+    case 'patchDataFile':
+      return data.patchDataFile(space, env, op);
     case 'deleteDataFile':
       return data.deleteDataFile(space, env, op);
     default:
@@ -237,6 +240,7 @@ export const applyOperations = (space: Space, env: Env, ops: Operation[]): Mutat
         outcome.changedFunctions = true;
         break;
       case 'upsertDataFile':
+      case 'patchDataFile':
       case 'deleteDataFile':
         outcome.changedData = true;
         break;

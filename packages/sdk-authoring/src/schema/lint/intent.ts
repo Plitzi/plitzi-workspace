@@ -325,7 +325,7 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
     } else if (!/^\s*\{\{[\s\S]*\}\}\s*$/.test(notFound)) {
       ctx.error(
         'not-found-not-a-template',
-        `${where} has \`notFound: ${JSON.stringify(notFound)}\`, which is never \`true\`: it is one expression against the answer, \`'{{ source.found == false }}'\`.`,
+        `${where} has \`notFound: ${JSON.stringify(notFound)}\`, which is never \`true\`: it is one expression against the answer — \`'{{ source.data.title is empty }}'\` for a \`query\`, whose record is under \`data\`; \`'{{ source.found == false }}'\` for an \`action\` that says so.`,
         element.id
       );
     }

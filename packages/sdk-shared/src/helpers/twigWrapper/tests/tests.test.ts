@@ -92,6 +92,9 @@ describe('processTwig / tests', () => {
     expect(processTwig("{{ zero == null ? 'y' : 'n' }}", values)).toBe('n');
     // After `is`, `null` is still the test: an unset value is null as much as a null one is.
     expect(processTwig("{{ missing is null ? 'y' : 'n' }}", values)).toBe('y');
+    // And `== null` says the same: a record with no title is `record.title == null`.
+    expect(processTwig("{{ missing.title == null ? 'y' : 'n' }}", values)).toBe('y');
+    expect(processTwig("{{ missing != null ? 'y' : 'n' }}", values)).toBe('n');
     expect(processTwig("{{ zero is not none ? 'y' : 'n' }}", values)).toBe('y');
     expect(processTwig("{{ missing ?? null ? 'y' : 'n' }}", values)).toBe('n');
   });

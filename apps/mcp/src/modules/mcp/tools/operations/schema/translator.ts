@@ -178,6 +178,11 @@ const skeletonNode = (schema: Schema, el: Element, style?: Style): AISkeletonNod
 export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style): AIPageSkeleton => {
   const slug = strOr(pageEl.attributes.slug) ?? '';
   const tenant = pageAudienceOf(pageEl.attributes, schema.pageFolders);
+  const folder = strOr(pageEl.attributes.folder);
+  const layout = strOr(pageEl.attributes.layout);
+  const layoutSlot = strOr(pageEl.attributes.layoutContainer);
+  const base = splitClasses(pageEl.definition.styleSelectors.base);
+  const slots = slotClasses(pageEl.definition.styleSelectors);
 
   return {
     ref: pageEl.id,
@@ -186,6 +191,11 @@ export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style)
     default: pageEl.attributes.default === true,
     ...specialTypeOf(pageEl.attributes),
     enabled: pageEl.attributes.enabled !== false,
+    ...(folder ? { folder } : {}),
+    ...(layout ? { layout } : {}),
+    ...(layoutSlot ? { layoutSlot } : {}),
+    ...(pageEl.definition.flag ? { flag: flagSpecOf(pageEl.definition.flag) } : {}),
+    ...(base.length > 0 || Object.keys(slots).length > 0 ? { style: { base, slots } } : {}),
     ...(isDocumentScroll(pageEl.attributes.documentScroll) ? { documentScroll: pageEl.attributes.documentScroll } : {}),
     ...pageSeoToAI(pageEl.attributes),
     ...(tenant ? { tenant } : {}),
@@ -388,6 +398,18 @@ export const elementDetailToAI = (schema: Schema, el: Element, style?: Style): A
 
   if (el.definition.flag) {
     detail.flag = flagSpecOf(el.definition.flag);
+  }
+
+  if (el.definition.anchor) {
+    detail.anchor = el.definition.anchor;
+  }
+
+  if (el.definition.motion) {
+    detail.motion = el.definition.motion;
+  }
+
+  if (el.definition.quiet && el.definition.quiet.length > 0) {
+    detail.quiet = el.definition.quiet;
   }
 
   const initialState = initialStateToAI(el);

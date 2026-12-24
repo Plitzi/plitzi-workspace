@@ -36,6 +36,7 @@ export {
   getRouteParams,
   getSlugParams,
   navigationTarget,
+  pageAddress,
   NOT_FOUND_ROUTE
 } from './routes';
 

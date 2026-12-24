@@ -52,6 +52,11 @@ export type PreviewResult =
       pagePath: string;
       html: string;
       stateVersion: string;
+      /**
+       * The HTTP status the page answers at that address: 404 when its `notFound` holds, 503 for a page drawn in
+       * another's place. Absent when nothing was rendered to know it (`includeHtml: false`), where it is the usual 200.
+       */
+      status?: number;
       expiresInMs?: number;
       /**
        * Set when the page is for signed-in visitors alone. A preview is drawn as a signed-out visitor sees it, so what

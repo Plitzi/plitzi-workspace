@@ -1,9 +1,11 @@
+import { templatePaths } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { PROJECT_DATA_PREFIX } from '@plitzi/sdk-shared/project/paths';
 
 import { textOf } from './context';
 import { followPath, isWrongPath, pathSteps, stoppedAt } from '../dataPath';
 
 import type { LintContext } from './context';
+import type { Element } from '@plitzi/sdk-shared';
 
 /** What a provider publishes beside its answer: its state, which every binding may read too. */
 const PUBLISHED_STATE = { isLoading: false, isEmpty: false, hasError: false, errorMessage: '', isStale: false };
@@ -79,6 +81,27 @@ const lintMissingFiles = (ctx: LintContext, answerOf: (query: string) => unknown
   }
 };
 
+/** A provider's `notFound` read against its answer: through a branch it does not have, every address is a 404, or none. */
+const checkNotFound = (ctx: LintContext, provider: Element, published: unknown): void => {
+  const template = textOf(provider.attributes.notFound);
+  if (published === undefined || template === '') {
+    return;
+  }
+
+  for (const path of new Set(templatePaths(template))) {
+    const [root, ...steps] = pathSteps(path);
+    const reach = followPath(published, steps);
+    if (root === 'source' && !reach.found && isWrongPath(reach, steps.length, false)) {
+      ctx.warn(
+        'path-not-in-data',
+        `${ctx.describe(provider.id)} reads \`${path}\` for its notFound, and ${textOf(provider.attributes.query)} has no such path — ${stoppedAt(root, reach)}.`,
+        provider.id,
+        { source: path }
+      );
+    }
+  }
+};
+
 /**
  * Every binding onto a provider whose answer the author can read (`data` — a JSON file the project serves), held to
  * that answer: a path it does not have is the binding that renders nothing, found where it is written instead of on a
@@ -116,6 +139,7 @@ export const lintDataPaths = (ctx: LintContext): void => {
   }
 
   for (const element of Object.values(ctx.flat)) {
+    checkNotFound(ctx, element, answer(element.id));
     for (const binding of Object.values(element.definition.bindings ?? {}).flat()) {
       if (binding.enabled === false || !binding.source.startsWith(PROVIDER)) {
         continue;

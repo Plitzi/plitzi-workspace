@@ -172,7 +172,7 @@ export type ServerNavigation = {
 
 /**
  * The server provider of a page whose answer says the address shows nothing — its `notFound`, a template against
- * that answer (`{{ source.found == false }}`) — by id; the page is then sent with status 404, rendered as written.
+ * that answer (`{{ source.data.title is empty }}`) — by id; the page is then sent with status 404, rendered as written.
  *
  * Only `true` counts: a template that does not evaluate comes back as its own text, and a typo must leave the page
  * found rather than turn every visit into a 404.

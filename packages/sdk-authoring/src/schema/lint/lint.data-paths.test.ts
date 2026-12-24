@@ -341,6 +341,26 @@ describe('lintSpace', () => {
       expect(lintSpace({ schema, style }).errors).toEqual([]);
     });
 
+    // Read off the wrong branch, its `notFound` holds for every address, or for none: the file says which paths there are.
+    it('path-not-in-data, for a notFound', () => {
+      const { schema, style } = pricing('landing.data.plans');
+      const serverData = () => file;
+      schema.flat.landing.definition.runtime = 'server';
+      schema.flat.landing.attributes.query = '/data/landing.json';
+      schema.flat.landing.attributes.notFound = '{{ source.data.landing.plans is empty }}';
+
+      expect(lintSpace({ schema, style }, { serverData }).warnings).toEqual([
+        expect.objectContaining({
+          code: 'path-not-in-data',
+          elementId: 'landing',
+          message: expect.stringContaining('reads `source.data.landing.plans` for its notFound') as string
+        })
+      ]);
+
+      schema.flat.landing.attributes.notFound = '{{ source.data.plans is empty }}';
+      expect(lintSpace({ schema, style }, { serverData }).warnings).toEqual([]);
+    });
+
     it('not-found-not-a-template', () => {
       const { schema, style } = pricing('landing.data.landing.plans');
       schema.flat.landing.definition.runtime = 'server';

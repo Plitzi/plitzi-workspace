@@ -3,7 +3,7 @@ import type { ElementRuntime, WhileRunning } from '@plitzi/sdk-shared';
 import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
-import type { OgType } from '@plitzi/sdk-shared/schema';
+import type { ElementMotion, OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -155,6 +155,16 @@ export interface AIPageSkeleton extends AIPageSeo {
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
    *  to end users, but stays fully editable here. Defaults to true. */
   enabled: boolean;
+  /** The ref of the folder this page lives in, whose slugs come before its own. Absent, it is at the root. */
+  folder?: string;
+  /** The layout shell this page renders inside, if any — read it as a page: `pages/{layout}`. */
+  layout?: string;
+  /** The container INSIDE that shell where this page's own body is placed (`upsertPage`'s `layoutContainer`). */
+  layoutSlot?: string;
+  /** The feature flag it exists under — 'name' while on, '!name' while off — when it is gated at all. */
+  flag?: string;
+  /** The page's own classes, on its root (`upsertPage`'s `style`). Absent, it wears none. */
+  style?: { base: string[]; slots: Record<string, string[]> };
   /** How the document moves while the page is on it (`upsertPage`'s `documentScroll`). Absent, it scrolls as any page. */
   documentScroll?: DocumentScroll;
   /** Where the page is served in a space that serves tenants — its folder's word, else `upsertPage`'s `tenant`. Absent, at both. */
@@ -261,6 +271,12 @@ export interface AIElementDetail {
   defer?: boolean;
   /** The feature flag it exists under — 'name' while on, '!name' while off — when it is gated at all. */
   flag?: string;
+  /** The `id` it carries in the DOM, which a link to `/page#anchor` lands on. */
+  anchor?: string;
+  /** How it enters and moves (`upsertElement`'s `motion`), as it is written. */
+  motion?: ElementMotion;
+  /** The suggestions a person said this element does well without, by code. */
+  quiet?: string[];
   /** Which variant/visibility this element applies today (element.definition.initialState). */
   initialState?: AIInitialState;
   /** Data bindings on this element, grouped by category. */

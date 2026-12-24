@@ -20,7 +20,7 @@ import { defineTool, imageResult } from '../shared/tool';
 
 import type { Space } from '../../helpers';
 import type { ApplyInput, Env, Persisters, ValidationError, WriteResponse } from '../../types';
-import type { DataSaveResult, FunctionsRefusal, FunctionsSaveResult } from '@plitzi/sdk-shared';
+import type { DataRefusal, DataSaveResult, FunctionsRefusal, FunctionsSaveResult } from '@plitzi/sdk-shared';
 
 export const applyShape = {
   environment,
@@ -81,6 +81,17 @@ const functionsErrors = (saved: Exclude<FunctionsSaveResult, { ok: true }>, env:
       }))
     : [functionsRefusalError(saved.refusal, env)];
 
+/** The plan keeps none, or its storage is full — a person's to change, so sent again it is refused again — or it did not answer. */
+const storageRefusalError = ({ status, error }: { status: number; error: string }, path: string): ValidationError =>
+  status === 503
+    ? { code: 'unanswered', path, message: error, hint: 'Send the same batch again in a minute, unchanged' }
+    : {
+        code: 'not-allowed',
+        path,
+        message: error,
+        hint: 'Sent again it is refused again: tell the person what the message says, and leave this out of the batch'
+      };
+
 /** Each refusal said as what it is: a copy moved on, no room left to keep code in, or the platform's runner away. */
 const functionsRefusalError = (refusal: FunctionsRefusal, env: Env): ValidationError => {
   switch (refusal.limit) {
@@ -92,7 +103,7 @@ const functionsRefusalError = (refusal: FunctionsRefusal, env: Env): ValidationE
         hint: `Read ${functionsUri(env)} again and redo the change on the current files`
       };
     case 'storage':
-      return { code: 'not-allowed', path: 'functions', message: refusal.error, hint: 'Do what the message says first' };
+      return storageRefusalError(refusal, 'functions');
     case 'runner':
       return {
         code: 'unanswered',
@@ -111,14 +122,29 @@ const dataErrors = (saved: Exclude<DataSaveResult, { ok: true }>, env: Env): Val
         message: problem.message,
         hint: `Fix it with upsertDataFile, or deleteDataFile; read ${dataFileUri(env, problem.file)} for the file`
       }))
-    : [
-        {
-          code: 'changed-since',
-          path: 'data',
-          message: saved.refusal.error,
-          hint: `Read ${dataUri(env)} again and redo the change on the current files`
-        }
-      ];
+    : [dataRefusalError(saved.refusal, env)];
+
+/** Each refusal said as what it is: only a copy moved on is read again and redone — a plan answers the same each time. */
+const dataRefusalError = (refusal: DataRefusal, env: Env): ValidationError => {
+  switch (refusal.limit) {
+    case 'version':
+      return {
+        code: 'changed-since',
+        path: 'data',
+        message: refusal.error,
+        hint: `Read ${dataUri(env)} again and redo the change on the current files`
+      };
+    case 'storage':
+      return storageRefusalError(refusal, 'data');
+    case 'size':
+      return {
+        code: 'bad-value',
+        path: 'data',
+        message: refusal.error,
+        hint: 'Keep in the data what pages read whole, and the rest behind a connector or a server action'
+      };
+  }
+};
 
 export const apply = async (
   input: ApplyInput,

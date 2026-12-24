@@ -197,7 +197,7 @@ export const ELEMENT_CODES = {
     kind: 'warned',
     means:
       'a field of the answer read at the root of a provider with a `query` — it publishes what it read under `data`, in either runtime',
-    fix: '`apiContainer_article.data.title`, never `apiContainer_article.title`'
+    fix: '`apiContainer_article.data.title`, never `apiContainer_article.title` — and `source.data.title` in its own `notFound`'
   },
   'connector-field-unknown': {
     kind: 'warned',
@@ -260,7 +260,7 @@ export const ELEMENT_CODES = {
   'not-found-not-a-template': {
     kind: 'refused',
     means: "`notFound`, a provider's or a page's, that is not one `{{ expression }}` — never `true`, so never a 404",
-    fix: "`notFound: '{{ source.found == false }}'`"
+    fix: "`notFound: '{{ source.data.title is empty }}'` for a `query` (a `/data/…json` file), `'{{ source.found == false }}'` for an `action` that answers `found`"
   },
   'data-file-missing': {
     kind: 'warned',

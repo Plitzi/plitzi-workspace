@@ -132,8 +132,9 @@ const declaration = elementDeclaration<ApiContainerAttributes>()({
         "`onApiError` say `url`, `method`, `status` and `data` (the answer) to their flow — a server provider's " +
         'error says the `status` its address answered and no `data`: the body stays on the server. ' +
         'A server provider (`runtime: "server"`) whose answer means the address shows nothing — a record not found — ' +
-        'says so in `notFound`, a template against its answer (`{{ source.found == false }}`): the page is sent with ' +
-        'status 404, rendered as written. ' +
+        'says so in `notFound`, a template against its answer: the page is sent with status 404, rendered as written. ' +
+        'What it reads depends on what feeds it: a `query` — a `/data/posts.json` file too — is under `source.data` ' +
+        '(`{{ source.data.title is empty }}`), an `action` answers its own fields (`{{ source.found == false }}`). ' +
         'Its `subType` (container tag) is empty by default, and then it renders NO element of its own: its children ' +
         'lay out directly in its parent, and any class, variant or style binding on it applies to nothing. To style ' +
         'the provider itself give it a tag (`subType: "div"`, `section`, …); otherwise style its parent or a child.',

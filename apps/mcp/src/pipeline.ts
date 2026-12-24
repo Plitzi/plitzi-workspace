@@ -3,6 +3,7 @@ import { createMaintenanceStage } from '@plitzi/sdk-kernel/maintenance';
 import { statsStage } from '@plitzi/sdk-kernel/stats';
 import { createOAuthGuardStage, createOAuthStage } from '@plitzi/sdk-server/oauth';
 
+import { answerUnderMaintenance } from './stages/maintenance';
 import { createMcpOnlyStage, createMcpStage } from './stages/mcp';
 import { previewStage } from './stages/preview';
 import { createWidgetProxyStage } from './stages/proxy';
@@ -21,8 +22,8 @@ import type { PipelineExtensions } from '@plitzi/sdk-server';
 export const buildMCPPipeline = (options: McpOptions = {}): Stage<BaseContext>[] => [
   healthStage,
   statsStage,
-  // Under maintenance an agent's call is answered 503 in words — the operator's token passing.
-  createMaintenanceStage({ json: true }),
+  // Under maintenance an agent's call is answered in words it reads, anything else 503 — the operator's token passing.
+  createMaintenanceStage({ json: true, answer: answerUnderMaintenance }),
   configStaticStage,
   createWidgetProxyStage(options),
   createOAuthStage(options.oauth),

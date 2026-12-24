@@ -99,6 +99,7 @@ export const operation = union([
   closed(functionOps.upsertFunctionFile),
   closed(functionOps.deleteFunctionFile),
   closed(dataOps.upsertDataFile),
+  closed(dataOps.patchDataFile),
   closed(dataOps.deleteDataFile)
 ]);
 

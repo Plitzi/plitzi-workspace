@@ -188,7 +188,7 @@ tokens, fonts, keyframes, variables, [feature flags](./feature-flags.md) (`plitz
 `deleteFlag` and gated with `flag` on an element or a page), settings, the interaction and data-source vocabularies,
 connectors, server actions, the space's functions (written with the `upsertFunctionFile` / `deleteFunctionFile`
 operations of `plitzi_apply`) and its data (`plitzi://data/{env}`: the JSON its server providers read as
-`/data/<file>`, written with `upsertDataFile` / `deleteDataFile`). The
+`/data/<file>`, written with `upsertDataFile` / `deleteDataFile`, or in part with `patchDataFile`). The
 full list, with what each one answers, is the agent's manual at `plitzi://guide/resources`.
 
 A look — `plitzi_look`, or `plitzi_apply`'s `look` — needs the deployment's SSR render service (and the screenshot

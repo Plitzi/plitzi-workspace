@@ -358,6 +358,8 @@ describe('MCP primer: the space’s plan', () => {
       analyticsDays: 7,
       journeysPerSpace: 1,
       serverRunsPerMonth: 10,
+      storageBytes: 0,
+      moreStorage: { requires: 'Site', allows: 1, upgradeUrl: 'u' },
       capabilities: {
         customDomain: { included: false, label: 'A custom domain', requires: 'Site', upgradeUrl: 'u' },
         functions: { included: false, label: 'Running space functions', requires: 'App', upgradeUrl: 'u' },
@@ -371,7 +373,7 @@ describe('MCP primer: the space’s plan', () => {
 
     expect(primer.plan).toEqual({
       name: 'Free',
-      notIncluded: { Site: ['customDomain'], App: ['functions'], 'App+': ['runtime'] },
+      notIncluded: { Site: ['customDomain', 'dataFiles'], App: ['functions'], 'App+': ['runtime'] },
       // Left out by the plan, never by the server: an agent took the list for tools it did not have.
       notIncludedMeans: expect.stringContaining('on this server all the same') as string,
       journeysPerSpace: 1,

@@ -8,6 +8,7 @@ import { BINDING_CATEGORIES, paramIssue } from '../guard';
 import { didYouMean } from '../suggest';
 import { stringsIn } from './context';
 import { checkGlobalRead } from './globalReads';
+import { checkQueryAnswerSource, PROVIDER } from './queryAnswer';
 import { checkPropsRead, checkTemplate } from './templates';
 
 import type { LintContext } from './context';
@@ -142,7 +143,12 @@ export const checkBindings = (ctx: LintContext, element: Element, where: string)
 
       const template: unknown = transformer.params.template;
       if (transformer.action === 'twigTemplate' && typeof template === 'string') {
-        checkTemplate(ctx, template, `${where}: a binding of "${binding.to}"`, { kind: 'binding' }, scope, element.id);
+        const at = `${where}: a binding of "${binding.to}"`;
+        checkTemplate(ctx, template, at, { kind: 'binding' }, scope, element.id);
+        // The first transformer reads the source itself; a later one, what the one before it made of it.
+        if (transformer === binding.transformers?.[0]) {
+          checkQueryAnswerSource(ctx, template, binding.source, at, element.id);
+        }
       }
     }
 
@@ -235,6 +241,7 @@ export const checkAttributeTemplates = (ctx: LintContext, element: Element, wher
     const value = element.attributes[name];
     if (typeof value === 'string' && value !== '') {
       checkTemplate(ctx, value, `${where}: its "${name}"`, { kind: 'binding' }, ctx.scope(element.id), element.id);
+      checkQueryAnswerSource(ctx, value, `${PROVIDER}${element.id}`, `${where}: its "${name}"`, element.id);
     }
   }
 
