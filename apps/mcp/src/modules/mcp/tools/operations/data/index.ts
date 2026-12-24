@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { formatJson } from '@plitzi/sdk-shared/helpers';
+import { formatJson } from '@plitzi/sdk-shared/helpers/json';
 
 import { dataFileUri, dataUri, empty, fail } from '../../../helpers';
 

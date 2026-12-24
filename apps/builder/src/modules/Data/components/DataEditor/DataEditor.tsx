@@ -2,7 +2,7 @@ import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import clsx from 'clsx';
 import { useCallback, useMemo } from 'react';
 
-import { formatJson } from '@plitzi/sdk-shared/helpers';
+import { formatJson } from '@plitzi/sdk-shared/helpers/json';
 import { EDITOR_CLASS_NAME } from '@pmodules/FileTree';
 
 import { queryOf } from '../../helpers';

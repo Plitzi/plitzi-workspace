@@ -4,7 +4,6 @@ import syntaxHighlight from './syntaxHighlight';
 export * from './cookies';
 export * from './eventTarget';
 export * from './fetchManifest';
-export * from './formatJson';
 export * from './interval';
 export * from './isRecord';
 export * from './reducerOrigin';
