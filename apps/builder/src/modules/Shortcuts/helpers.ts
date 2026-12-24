@@ -1,5 +1,5 @@
 import { elementOf } from '@plitzi/sdk-shared/helpers';
-import { deleteKey } from '@pmodules/Keyboard';
+import { altKeyName, deleteKey } from '@pmodules/Keyboard';
 
 /** One key of a shortcut as its keycap reads — `command` puts the platform's modifier (⌘ / Ctrl) in front of it. */
 export type ShortcutKey = { char: string; command?: boolean };
@@ -21,7 +21,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Copy the selected element', keys: [{ char: 'C', command: true }] },
       { label: 'Paste', keys: [{ char: 'V', command: true }], design: true },
       { label: 'Duplicate the selected element', keys: [{ char: 'D', command: true }], design: true },
-      { label: 'Measure distances', keys: [{ char: 'Hold Alt' }] },
+      { label: 'Measure distances', keys: [{ char: `Hold ${altKeyName}` }] },
       { label: 'Deselect', keys: [{ char: 'Esc' }] },
       { label: 'Delete the selected element', keys: [{ char: deleteKey }], design: true }
     ]

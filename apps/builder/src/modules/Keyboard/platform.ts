@@ -8,3 +8,6 @@ export const withModifier = (key: string): string => (isMac ? `${modifierKey}${k
 
 /** The key that removes what is selected, as its keycap reads. */
 export const deleteKey = isMac ? '⌫' : 'Del';
+
+/** The Alt key by the name its keycap has: Option on a Mac. */
+export const altKeyName = isMac ? 'Option' : 'Alt';

@@ -2,6 +2,10 @@
 '@plitzi/cli': patch
 ---
 
+## Builder
+
+- **The keyboard shortcuts name the key a Mac has**: Measure distances says Hold Option there, Hold Alt elsewhere.
+
 ## Server
 
 - **The README says how a failure is answered** (`failureOf`), what `metering.meter` may decide of a request
