@@ -1,4 +1,10 @@
-import { isMaintenancePage, isNotFoundPage, isUnavailablePage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import {
+  getSlugParams,
+  isMaintenancePage,
+  isNotFoundPage,
+  isUnavailablePage,
+  pageFolderOf
+} from '@plitzi/sdk-shared/navigation';
 
 import type { PageReviewStatus } from '@plitzi/sdk-shared/reviews';
 
@@ -14,9 +20,10 @@ export type PageMark = {
 
 /**
  * A layout, the space's home, the page of every address nobody answers (404), the page visitors are drawn while the
- * space is under maintenance, the page drawn in a page's place when the space cannot be served, or a page.
+ * space is under maintenance, the page drawn in a page's place when the space cannot be served, the page of many
+ * addresses (`/post/:slug`, told by the `path` it answers at, its folders' included), or a page.
  */
-export const pageMarkOf = (type: string, attributes: Record<string, unknown>): PageMark => {
+export const pageMarkOf = (type: string, attributes: Record<string, unknown>, path = ''): PageMark => {
   if (type === 'layoutContainer') {
     return { icon: 'fa-solid fa-border-all', title: 'Layout', special: false };
   }
@@ -52,6 +59,16 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
         'The unavailable page: shown in place of a page, with status 503, when the space cannot be served. Its settings say in which cases',
       special: true,
       className: 'text-red-600 dark:text-red-400'
+    };
+  }
+
+  const params = getSlugParams(path);
+  if (params.length > 0) {
+    return {
+      icon: 'fa-solid fa-copy',
+      title: `A template: one page for every address like ${path}. It reads ${params.map(param => `{{${param}}}`).join(', ')} from the address`,
+      special: true,
+      className: 'text-teal-600 dark:text-teal-400'
     };
   }
 

@@ -34,8 +34,8 @@
   reloaded. Server data is on unless the space turns it off, in the browser as on the server.
 - **A folder can have a page at its own address from the builder**: leave the address empty in New page once a folder is
   chosen, and `/insights` is that page. It was refused before.
-- **A page whose address has a parameter says so in the Pages panel**: `:slug` beside its name, one page for every
-  address like it.
+- **A page whose address has a parameter says so in the Pages panel**, in its own icon: one page for every address
+  like it, and pointing at it says what it reads from the address.
 
 ## Builder
 

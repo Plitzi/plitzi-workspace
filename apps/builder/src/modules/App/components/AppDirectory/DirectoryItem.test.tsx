@@ -57,11 +57,14 @@ describe('a page of its own kind in the Pages panel', () => {
 });
 
 describe('a page that answers many addresses', () => {
-  it('says so by what its address takes, its folders’ too', () => {
-    drawn(page({ slug: ':slug' }), undefined, '/teams/:team/:slug');
-    expect(screen.getByRole('img', { name: /^A template: one page for every address like/ }).textContent).toBe(
-      ':team :slug'
-    );
+  it('says so in its icon, with what its address takes, its folders’ too', () => {
+    const { container } = drawn(page({ slug: ':slug' }), undefined, '/teams/:team/:slug');
+
+    expect(
+      screen.getByRole('img', { name: /^A template: one page for every address like .*\{\{team\}\}, \{\{slug\}\}/ })
+    ).toBeTruthy();
+    expect(container.querySelector('.fa-copy')).toBeTruthy();
+    expect(container.querySelector('.fa-file')).toBeNull();
   });
 
   it('is said of no other page', () => {
