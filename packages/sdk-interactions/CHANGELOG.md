@@ -1,5 +1,13 @@
 # @plitzi/sdk-interactions
 
+## 0.40.19
+
+### Patch Changes
+
+- @plitzi/sdk-auth@0.40.19
+  - @plitzi/sdk-event-bridge@0.40.19
+  - @plitzi/sdk-shared@0.40.19
+
 ## 0.40.18
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @plitzi/sdk-runtime
 
+## 0.40.19
+
+### Patch Changes
+
+- @plitzi/sdk-kernel@0.40.19
+  - @plitzi/sdk-shared@0.40.19
+
 ## 0.40.18
 
 ### Patch Changes
