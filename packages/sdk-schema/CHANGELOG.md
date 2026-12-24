@@ -1,5 +1,15 @@
 # @plitzi/sdk-schema
 
+## 0.40.16
+
+### Patch Changes
+
+- cec5388: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [cec5388]
+  - @plitzi/sdk-shared@0.40.16
+  - @plitzi/sdk-style@0.40.16
+
 ## 0.40.15
 
 ### Patch Changes
