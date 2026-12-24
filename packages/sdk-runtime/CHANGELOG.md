@@ -1,5 +1,15 @@
 # @plitzi/sdk-runtime
 
+## 0.40.17
+
+### Patch Changes
+
+- 446b41a: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [446b41a]
+  - @plitzi/sdk-kernel@0.40.17
+  - @plitzi/sdk-shared@0.40.17
+
 ## 0.40.16
 
 ### Patch Changes
