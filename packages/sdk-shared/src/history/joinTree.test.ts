@@ -364,7 +364,7 @@ describe('a save nobody else wrote beside', () => {
   const read = start();
   const mine = edited(doc => {
     add('hero', 'cta')(doc);
-    doc.variables = [{ category: 'color', name: 'brand', type: 'text', subType: 'text', value: '#fff' }];
+    doc.variables = [{ category: 'color', name: 'brand', type: 'color', value: '#fff', subValues: [] }];
   }, read);
 
   it('is the document as this side made it, asking nothing', () => {

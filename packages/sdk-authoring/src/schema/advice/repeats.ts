@@ -242,7 +242,11 @@ const named = (ids: string[]): string => {
 };
 
 /** Elements grouped by one of their signatures, the largest trees first. */
-const groupBy = (ids: string[], signatures: ReadonlyMap<string, Signatures>, key: 'exact' | 'near' | 'shape'): string[][] => {
+const groupBy = (
+  ids: string[],
+  signatures: ReadonlyMap<string, Signatures>,
+  key: 'exact' | 'near' | 'shape'
+): string[][] => {
   const groups = new Map<string, string[]>();
   for (const id of ids) {
     const signature = signatures.get(id);

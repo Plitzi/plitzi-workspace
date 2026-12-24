@@ -145,6 +145,13 @@ export const awaitedServerElements = (
   flags?: Record<string, boolean>
 ): Element[] => collectServerElements(schema, pageId, undefined, flags).filter(element => !isDeferred(element));
 
+/**
+ * Whether a space's server data is on: unless it turns it off (`rsc: { enabled: false }`). The page server and the
+ * browser both ask here — answered apart, a space that said nothing had its data on its first page and on no page the
+ * visitor went to from it.
+ */
+export const isServerDataOn = (schema: Pick<Schema, 'rsc'> | undefined): boolean => schema?.rsc?.enabled !== false;
+
 /** Whether anything on this page consumes server data at all — the question both RSC gates actually ask. */
 export const hasServerElements = (
   schema: Schema,

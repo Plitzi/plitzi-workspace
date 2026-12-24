@@ -1,4 +1,4 @@
-import { serverQueryOf } from '@plitzi/sdk-shared/schema';
+import { isServerDataOn, serverQueryOf } from '@plitzi/sdk-shared/schema';
 
 import { externalQueryReader, visitorCredentialsOf } from './externalQueryReader';
 import { dataLookupResolver, publicFileResolver } from './publicFileResolver';
@@ -112,7 +112,7 @@ export const connectorRscData = ({
     // Joins the read the page render already started rather than asking for the document a second time.
     const offlineData = await loadOfflineData();
     // On unless the space turns it off, as the page render decides it: a space the builder or the MCP made never says.
-    if (!offlineData || offlineData.schema.rsc?.enabled === false) {
+    if (!offlineData || !isServerDataOn(offlineData.schema)) {
       return {};
     }
 

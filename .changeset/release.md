@@ -18,3 +18,10 @@
   to, the space is no longer walked again element by element.
 - **A class or token named right after a line break is no longer called unused** (`@plitzi/sdk-authoring`): in custom
   CSS written over several lines, the name was read with the break's own letter stuck to it.
+
+## Pages
+
+- **A page's server data arrives when the visitor goes to it from another page, too** (`@plitzi/sdk-shared`,
+  `@plitzi/sdk`): in a space that said nothing of `rsc` — any an agent or the builder made — a link from a page with no
+  server data to one that has it asked for none, and an article opened from its list said it was not found until it was
+  reloaded. Server data is on unless the space turns it off, in the browser as on the server.

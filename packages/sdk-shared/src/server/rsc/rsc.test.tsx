@@ -80,7 +80,22 @@ describe('useRscSync', () => {
     vi.unstubAllGlobals();
   });
 
-  it('turns RSC on only when the schema asks for it AND a server published its endpoint', () => {
+  // A space an agent wrote says nothing of it: the server drew its articles, and a click on one from the list asked for
+  // no data and said "Article not found" (2026-12-24).
+  it('is on in a space that says nothing of it, and asks for the page the visitor goes to', async () => {
+    const store = makeStore(undefined, 'home');
+    renderSync({ rscPath: '/_rsc', rscData: { serverData: {} } }, store);
+
+    expect(store.get('rsc.enabled')).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => goTo(store, '/blog', 'blog'));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe('/_rsc?location=%2Fblog');
+  });
+
+  it('turns RSC on unless the schema turns it off, and only when a server published its endpoint', () => {
     const withServer = makeStore({ enabled: true });
     renderSync({ rscPath: '/_rsc' }, withServer);
 

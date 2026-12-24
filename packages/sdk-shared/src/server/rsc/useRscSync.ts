@@ -3,6 +3,7 @@ import { useEffect, useId } from 'react';
 import { useStoreById } from '@plitzi/nexus/react';
 
 import refreshRsc, { currentRscLocation, holdRscRoot, noteRscFailures, releaseRscRequests } from './refreshRsc';
+import { isServerDataOn } from '../../schema/serverElements';
 import { useCommonStore, useCommonStoreSync } from '../../store';
 
 import type { CommonState, ServerSSR } from '../../types';
@@ -11,7 +12,7 @@ import type { CommonState, ServerSSR } from '../../types';
  * Seeds `rsc` at the SDK root and keeps it fresh. Called once, where the server info is in hand; everything below
  * reads the store instead of taking the payload as a prop.
  *
- * A schema can ask for RSC, but only a server can answer it: `rscPath` is published solely by a server that mounts
+ * Server data is on unless the space turns it off (`isServerDataOn`), but only a server can answer it: `rscPath` is published solely by a server that mounts
  * the endpoint, so a client-only render (an embed, the builder, an offline widget) leaves the feature inert instead
  * of fetching a guaranteed 404 against whatever origin the page lives on.
  */
@@ -30,7 +31,7 @@ const useRscSync = (ssr?: ServerSSR) => {
   ]);
   const locationKey = JSON.stringify(navigation);
   const { rscData, rscPath: endpoint } = ssr ?? {};
-  const enabled = (schemaRsc?.enabled ?? false) && !!endpoint;
+  const enabled = isServerDataOn({ rsc: schemaRsc }) && !!endpoint;
 
   // Held as it renders: an element below refreshes in its own effects, which run before this component's.
   holdRscRoot(instance, store);

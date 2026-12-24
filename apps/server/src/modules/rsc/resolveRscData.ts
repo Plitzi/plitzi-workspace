@@ -11,11 +11,12 @@ import {
   DEFAULT_ELEMENT_TIMEOUT_MS,
   headServerElements,
   inputProviders,
-  isDeferred,
   inputReadings,
+  isDeferred,
+  isEssentialServerElement,
+  isServerDataOn,
   pageAccessOf,
   pageAccessRefusal,
-  isEssentialServerElement,
   RSC_DEFERRED,
   RSC_FAILED_STATUS,
   RSC_FAILURE,
@@ -159,7 +160,7 @@ export const resolveRscData = async ({
   sayFailures = false,
   paintedDefaults
 }: ResolveRscDataOptions): Promise<SSRRscData> => {
-  if (schema.rsc?.enabled === false) {
+  if (!isServerDataOn(schema)) {
     return {};
   }
 

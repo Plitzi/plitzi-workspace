@@ -11,9 +11,10 @@ import { cookieFromHeader } from '@plitzi/sdk-shared/helpers';
 import { maintenancePageOf, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
-  pageElementTypes,
   awaitedServerElements,
+  isServerDataOn,
   notFoundProvider,
+  pageElementTypes,
   pageHeadTags,
   pageNotFound,
   pageServerContext,
@@ -253,7 +254,7 @@ export const prepareRender = async (
   // Only the explicit `false` is treated as an opt-out here. Whether an ABSENT flag means on or off is the adapter's
   // to decide and the two shipped ones disagree — `resolveRscData` reads it as on, `connectorRscData` as off — so
   // this gate skips on the one answer both of them agree about.
-  const rscEnabled = rscPath !== undefined && schema !== undefined && schema.rsc?.enabled !== false;
+  const rscEnabled = rscPath !== undefined && schema !== undefined && isServerDataOn(schema);
   // A `__pt` render exists to be looked at as a picture — a thumbnail, the agent's screenshot, the builder's
   // preview pane. Nobody is at that keyboard to dismiss the dev-tools badge, and it would be baked into the
   // capture, so debugging is off for it however the deployment and the cookie are set — and with it, a tester's

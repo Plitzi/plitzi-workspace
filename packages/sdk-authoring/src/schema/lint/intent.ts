@@ -3,6 +3,7 @@ import { hasTemplateSyntax } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import {
   inputProviders,
   isDeferred,
+  isServerDataOn,
   serverQueryOf,
   serverQueryProblem,
   whenOf,
@@ -337,7 +338,7 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
 
   // Server data is on unless the space turns it off: the builder and the MCP never write `rsc`, and a space they made
   // with a server provider is served like one that says `enabled: true`.
-  if (element.definition.runtime === 'server' && serverSource && ctx.schema.rsc?.enabled === false) {
+  if (element.definition.runtime === 'server' && serverSource && !isServerDataOn(ctx.schema)) {
     ctx.warn(
       'server-data-without-rsc',
       `${where} is resolved on the server (\`runtime: 'server'\`) through its \`${serverSource}\`, but the space turns server data off (\`rsc: { enabled: false }\`), so it renders its mock data and never asks. Remove that: server data is on unless a space turns it off.`,
