@@ -1,5 +1,6 @@
+import { clip, textWidth, wrap } from '@plitzi/sdk-shared/project';
+
 import { listedTasks, timeOf, withText, withTone } from './monitorBoard';
-import { clip, textWidth, wrap } from './monitorCanvas';
 import { AGENT_LOOK, momentKey, roundOf, since, startsLook, TASK_LOOK, toneOf, urgencyOf } from './monitorModel';
 import { BARS, sparkline, spentInAll, tokensShort } from './monitorSpend';
 import { cachedShare, costInAll, costShort } from '../../../runs/report/spent';

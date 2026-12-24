@@ -1,5 +1,6 @@
+import { clip, textWidth } from '@plitzi/sdk-shared/project';
+
 import { needsOf } from './monitorAttention';
-import { clip, textWidth } from './monitorCanvas';
 
 import type { Need } from './monitorAttention';
 import type { MonitorUi, Paint } from './monitorModel';

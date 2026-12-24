@@ -6,3 +6,4 @@ export * from './layout';
 export * from './network';
 export * from './paths';
 export * from './root';
+export * from './terminalText';

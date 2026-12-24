@@ -1,4 +1,5 @@
-import { clip, textWidth } from './monitorCanvas';
+import { clip, textWidth } from '@plitzi/sdk-shared/project';
+
 import { hhmm, minutesText, TASK_LOOK, toneOf, VIEWS } from './monitorModel';
 import { spentInAll, tokensShort } from './monitorSpend';
 import { costInAll, costShort } from '../../../runs/report/spent';

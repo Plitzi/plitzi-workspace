@@ -15,6 +15,7 @@ import {
   VENDOR_PLUGINS_DIR
 } from '@plitzi/sdk-shared/project';
 
+import type { LiveScreen } from './liveScreen';
 import type { SSRServer } from '../../types';
 import type { PluginSource } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
@@ -165,10 +166,15 @@ export const projectPlugins = async (root: string): Promise<ProjectPlugins> => {
  * server half has no entry, is said in the terminal as the layout check says it at boot — once, until it changes — and
  * the server goes on. Answers what stops watching.
  */
-export const watchProjectPlugins = (root: string, server: SSRServer, plugins: ProjectPlugins): (() => void) => {
+export const watchProjectPlugins = (
+  root: string,
+  server: SSRServer,
+  plugins: ProjectPlugins,
+  screen?: LiveScreen
+): (() => void) => {
   const dir = path.join(root, PLUGINS_DIR);
   if (existsSync(dir)) {
-    return watchPluginsFolder(root, dir, server, plugins, false);
+    return watchPluginsFolder(root, dir, server, plugins, false, screen);
   }
 
   // A project with no plugin yet — one taken out of a space that had none: `plitzi plugin add` makes the folder while
@@ -182,7 +188,7 @@ export const watchProjectPlugins = (root: string, server: SSRServer, plugins: Pr
     }
 
     unwatchFile(dir, appeared);
-    stop = watchPluginsFolder(root, dir, server, plugins, true);
+    stop = watchPluginsFolder(root, dir, server, plugins, true, screen);
   };
   watchFile(dir, { interval: FOLDER_POLL_MS }, appeared);
 
@@ -198,7 +204,8 @@ const watchPluginsFolder = (
   dir: string,
   server: SSRServer,
   plugins: ProjectPlugins,
-  late: boolean
+  late: boolean,
+  screen?: LiveScreen
 ): (() => void) => {
   const { names, fromFolders } = plugins;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -217,6 +224,15 @@ const watchPluginsFolder = (
     }
 
     said.set(folder, text);
+    if (screen) {
+      screen.show(
+        `layout of ${folder}`,
+        findings.map(finding => `[plugins] ${layoutFindingText(finding)}`)
+      );
+
+      return;
+    }
+
     for (const finding of findings) {
       const line = `[plugins] ${layoutFindingText(finding)}`;
       if (finding.level === 'error') {
@@ -236,8 +252,11 @@ const watchPluginsFolder = (
         failed.delete(folder);
         server.functions.setPlugin(name, definition);
         // A plugin with no server half has nothing loaded to say.
-        if (definition) {
-          console.log(`[plugins] ${name}: its functions, loaded again`);
+        const line = definition ? [`[plugins] ${name}: its functions, loaded again`] : [];
+        if (screen) {
+          screen.show(`functions of ${folder}`, line);
+        } else {
+          line.forEach(each => console.log(each));
         }
       })
       .catch((error: unknown) => {
@@ -247,7 +266,12 @@ const watchPluginsFolder = (
         }
 
         failed.set(folder, message);
-        console.error(`[plugins] ${name}: its functions were not loaded again:`, message);
+        const line = `[plugins] ${name}: its functions were not loaded again: ${message}`;
+        if (screen) {
+          screen.show(`functions of ${folder}`, line.split('\n'));
+        } else {
+          console.error(line);
+        }
       });
   };
   const sync = (): void => {
@@ -255,6 +279,8 @@ const watchPluginsFolder = (
     folders.forEach(sayOf);
     for (const folder of [...said.keys()].filter(each => !folders.includes(each))) {
       said.delete(folder);
+      screen?.show(`layout of ${folder}`, []);
+      screen?.show(`functions of ${folder}`, []);
     }
 
     const present = pluginFolders(root);

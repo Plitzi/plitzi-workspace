@@ -1,4 +1,5 @@
-import { clip, textWidth, wrap } from './monitorCanvas';
+import { clip, textWidth, wrap } from '@plitzi/sdk-shared/project';
+
 import { EVENT_TONE, groupKey, openedRows, opens, whatOf } from './monitorFeed';
 import { flowStages } from './monitorFlow';
 import { AGENT_LOOK, hhmm, LIVE_VERB, liveVerb, since, toneOf, urgencyOf } from './monitorModel';

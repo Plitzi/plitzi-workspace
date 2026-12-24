@@ -262,6 +262,9 @@ While developing — `NODE_ENV` other than `production` — `devMode` and `liveP
   prints, and the page keeps the last space that authored. A save to the server's own code — `main.ts`, `src/config/`,
   `src/actions/`, `src/connectors/`, `src/functions/`, `src/runtime/` — is `start:dev`'s to restart on; of a plugin,
   only its `declaration.ts` is the space's.
+- **A terminal shows the last save, not every save**: how the space authors is a block at its foot, drawn again in its
+  place — the time, how many saves, the warnings whole and the suggestions by name — and whatever else is printed (your
+  code's own lines) goes above it. A file, a pipe or a container's log gets a line for each message.
 - **A plugin folder added** is registered and the open pages load again; one removed is turned off; a plugin's
   `functions/` changed is loaded again in place. A plugin's component changed is swapped where it is drawn (`livePages`
   with `devMode`). A folder

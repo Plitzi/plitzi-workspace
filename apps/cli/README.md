@@ -141,7 +141,8 @@ when an install fails the CLI says which setting names it.
 - **A live loop.** In client mode a save is a hot module replacement: the space module is swapped and the tree
   remounted, so the page updates without reloading. In server mode `start:dev` authors a saved space again — in a
   process of its own, handing the documents to the server, which serves them from memory — and the open page loads
-  again; it swaps a saved plugin where it is drawn, and restarts only for the server's own code.
+  again; in a terminal what the save was told (its warnings, or why it was refused) is said in one place at the foot,
+  over what the save before was told; it swaps a saved plugin where it is drawn, and restarts only for the server's own code.
 - **A plugin of the project's own.** `src/plugins/StatCard` is a React component the space renders through a
   `custom` element — the one thing about Plitzi a page of built-in elements cannot show. Every folder of
   `src/plugins` is registered by itself, under its name in camelCase, so `plitzi plugin add` is all a new one takes. Its props ARE the

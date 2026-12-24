@@ -1,4 +1,5 @@
-import { clip, wrap } from './monitorCanvas';
+import { clip, wrap } from '@plitzi/sdk-shared/project';
+
 import { raise } from './monitorDialogs';
 import { allowAgents, holdAgents } from '../../../runs/agents/holdAgents';
 import { ensureKeeper } from '../../../runs/agents/keeper';

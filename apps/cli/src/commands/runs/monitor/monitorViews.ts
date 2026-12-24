@@ -1,5 +1,6 @@
+import { clip, textWidth } from '@plitzi/sdk-shared/project';
+
 import { listedTasks, timeOf, withText } from './monitorBoard';
-import { clip, textWidth } from './monitorCanvas';
 import { flowStages } from './monitorFlow';
 import { AGENT_LOOK, roundOf, since, startsLook, TASK_LOOK, toneOf, urgencyOf } from './monitorModel';
 import { keyHint } from './monitorNeeds';

@@ -1,5 +1,6 @@
+import { clip, wrap } from '@plitzi/sdk-shared/project';
+
 import { storyLines, timeOf } from './monitorBoard';
-import { clip, wrap } from './monitorCanvas';
 import { EVENT_TONE, whatOf } from './monitorFeed';
 import { hhmm, TASK_LOOK, toneOf, urgencyOf, VIEWS } from './monitorModel';
 import { keyHint } from './monitorNeeds';

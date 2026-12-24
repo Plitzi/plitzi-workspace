@@ -48,13 +48,14 @@ import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { projectAuthSettings, projectUsers } from './auth';
 import { startupBanner } from './banner';
 import { watchLaterAsks } from './laterAsks';
+import { openLiveScreen } from './liveScreen';
 import { maintainedSpace, projectMaintenance } from './maintenance';
 import { projectPlugins, watchProjectPlugins } from './plugins';
 import { PROJECT_SPACE_ID, projectResolution } from './resolution';
 import { unzonedSchedules } from './schedules';
 import { createSpaceFailure } from './spaceFailure';
 import { projectTenants, readTakenTenants } from './tenants';
-import { watchSpace } from './watchSpace';
+import { SPACE_PART, watchSpace } from './watchSpace';
 import { createCloudAdapters } from '../../adapters/cloudAdapters';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createSpaceAdapters } from '../../adapters/space';
@@ -461,15 +462,23 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     ? { ...(space ? { documents: { schema: space.schema, style: space.style } } : {}) }
     : undefined;
   const spaceFailure = createSpaceFailure();
-  if (failure !== undefined) {
-    spaceFailure.fail(failure);
-    console.error(`[author] ${failure}`);
-    console.error('[author] The server is up: fix the space and save, and the page loads it.');
-  }
   // Said by the process that was started: in production every worker runs this file too, and would say it again.
   const speaks = !isFleetWorker();
-  for (const warning of speaks ? (space?.warnings ?? []) : []) {
-    console.warn(`[author] ${warning.message}`);
+  // In a terminal, how the space authors is said in one place, which each save says again.
+  const screen = developing && speaks && held ? openLiveScreen() : undefined;
+  if (failure !== undefined) {
+    spaceFailure.fail(failure);
+  }
+  const authoring = [
+    ...(failure === undefined
+      ? []
+      : [`[author] ${failure}`, '[author] The server is up: fix the space and save, and the page loads it.']),
+    ...(speaks ? (space?.warnings ?? []) : []).map(warning => `[author] ${warning.message}`)
+  ];
+  if (screen) {
+    screen.show(SPACE_PART, authoring.length === 0 ? [] : ['', ...authoring.flatMap(line => line.split('\n'))]);
+  } else {
+    authoring.forEach(line => (failure === undefined ? console.warn(line) : console.error(line)));
   }
 
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
@@ -757,11 +766,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
                   } else {
                     spaceFailure.fail(why);
                   }
-                }
+                },
+                screen
               )
             ]
           : []),
-        watchProjectPlugins(root, server, plugins),
+        watchProjectPlugins(root, server, plugins, screen),
         // Said only by the process that speaks: a fleet's workers would each say it again.
         ...(speaks ? [watchAgentRuns(root)] : []),
         // `plitzi functions later`: what waits to run later, and one started now, through the queue this server holds.
@@ -774,6 +784,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     await runtime?.close();
     await keptKv?.close();
     await keptJobs?.close();
+    screen?.close();
   };
   // A deploy, a restart or ^C closes the server instead of dropping it: requests in flight are answered, and the jobs
   // it runs finish first. A second ^C exits at once.

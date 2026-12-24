@@ -1,5 +1,7 @@
+import { clip, textWidth, wrap } from '@plitzi/sdk-shared/project';
+
 import { listedTasks } from './monitorBoard';
-import { clip, createCanvas, textWidth, wrap } from './monitorCanvas';
+import { createCanvas } from './monitorCanvas';
 import {
   drawHelp,
   drawNeedsDialog,

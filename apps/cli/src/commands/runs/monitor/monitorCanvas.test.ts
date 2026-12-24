@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { clip, createCanvas, frameUpdate, textWidth } from './monitorCanvas';
+import { clip, textWidth } from '@plitzi/sdk-shared/project';
+
+import { createCanvas, frameUpdate } from './monitorCanvas';
 import { THEMES } from './monitorTheme';
 
 describe("the monitor's canvas", () => {
