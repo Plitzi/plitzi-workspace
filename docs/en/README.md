@@ -33,7 +33,7 @@ Guides for working with the `plitzi-workspace` monorepo.
 | [Improving the CLI from what runs report](./improving-the-cli.md) | For whoever changes the CLI from a run's `feedback.md`: what is Plitzi's to change and what is not, the questions that decide it, and the smallest change when it is |
 | [Space activity](./activity.md) | What happened on a space after a cursor — edits, versions out, actions failing — read off the records the platform keeps and waited for: what `plitzi_activity` and `plitzi space activity --follow` follow a space by |
 | [Sketches](./sketches.md) | Ideas tried apart from a space: the words, where sketches live, their checks, the editor, making a page of one (and a snippet, a flow, a new space), exploring a page of the space in one and writing it back |
-| [Change history](./history.md) | Every save of a space's schema and style — who, from where, what exactly — read in the builder's timeline or over MCP |
+| [Change history](./history.md) | Every save of a space's draft — who, from where, what exactly —, how to go back, and how edits made at once are joined |
 | [Fonts](./fonts.md) | What a space loads type from: the manifest, the four sources, hosting faces yourself, and what a deployment configures |
 | [Motion](./motion.md) | Good practices for animation: what moves cheaply, what stutters while a page loads, and how to keep decoration out of the way |
 

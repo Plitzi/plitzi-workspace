@@ -153,7 +153,7 @@ that share a name agreeing on their shares (`experiment-weights-differ`); a temp
 runs is `experiment-unknown`. By rules: each rule a rule group (`variants-rule`), no variant after one for everybody
 (`variants-unreachable`) and one such at the end (`variants-no-fallback`). `timeWindow()` writes a window, and
 `lintTimeWindows` holds its bounds to instants with their offset (`time-window-bound`) and its end after its start
-(`time-window-empty`). The builder's Space Issues, the MCP and the publish gate say the same.
+(`time-window-empty`). The builder's Space check, the MCP and the publish gate say the same.
 
 ## Measuring it
 

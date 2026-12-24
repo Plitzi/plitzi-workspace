@@ -302,4 +302,4 @@ records — made, deleted, a page made, changed (its latest change, never each o
 
 An `image` with no `src`, no `fallbackSrc` and nothing bound to its picture is an empty frame. It is a warned code that
 declares `holdsPublishing`: authoring writes the page and says it, and `spaceIssues` lists it with the space's errors —
-what Space Issues, the MCP and the publish gate read — so the space is not published until it is set.
+what the Space check, the MCP and the publish gate read — so the space is not published until it is set.

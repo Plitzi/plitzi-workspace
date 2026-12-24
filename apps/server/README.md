@@ -400,6 +400,10 @@ type ServerAdapters = {
   [`@plitzi/sdk-mcp`](../mcp/README.md#adapters).
 - **`metering`** *(optional)* — what this deployment records of the traffic: **`meter`**, each billable request and what
   the deployment decides of it, and:
+  - **What `meter` answers** (`SSRMeterDecision`): `degrade` and `quotaNear` are served and say so, `badge` and `noindex`
+    dress the page, and **`unavailable`** stops it — its words are what the visitor reads. A page is answered 503 with
+    them, and so is a refresh of its data (`/_rsc`, `Cache-Control: no-store`): neither is rendered, resolved or cached,
+    so a page left open spends nothing more. A site past what its plan includes is one use of it.
   - **`cspReport`** *(optional)* — what a page's Content-Security-Policy refused, or would refuse while it reports (`security.cspMode`, `security.trustedTypes`): for the space the report's HOST serves, never one the report names — anyone may post one — and once per space and violation every ten minutes per process, not on every page a visitor opens. Keep them (bounded) to show the space's owner what turning the policy on would stop; without it, the log alone says them.
 
 An adapter given where it used to be — `getSpaceDeployment` beside the space, `action.lookups`, `connectors` — is refused
@@ -577,6 +581,22 @@ What it used to make every deployment declare, each of which it can answer itsel
 | **What a page paints with, first** | The SDK's stylesheets are said in a `103 Early Hints` while the page is still being rendered — the browser has them by the time the HTML arrives — and the head asks for nothing else; the SDK, the plugins and the space's document are asked once the page has painted, so they do not share a phone's network with what the paint waits for. `earlyHints: false` turns the hints off |
 
 A page server therefore needs `port`, `adapters`, and nothing else.
+
+## What fails
+
+Whatever an adapter, a task or a store throws is read in one place, `failureOf` (`@plitzi/sdk-kernel/http`), and answered on
+purpose — by the pages, `/auth`, `/oauth`, `/_rsc`, the webhooks and a space's document alike:
+
+| What was thrown | Answer |
+|---|---|
+| A refusal of yours: an error with a `status` under 500 (or 503), or an `extensions.code` | That status, with its own words |
+| A store out of reach — MySQL, Mongo or Redis away, or hanging | 503 with `Retry-After`, saying to try again |
+| Something made twice, or gone | 409, or 404 |
+| A value no column takes | 400 |
+| Anything else: a defect | 500 with a `reference` alone, the one its log line has; the error's own words go to the log |
+
+So an adapter refuses by throwing an error that carries its `status`, and what it throws by accident never reaches a
+visitor. Call `failureOf(error)` in the routes you mount beside the server, and they answer the same way.
 
 ## Health
 
@@ -1398,7 +1418,7 @@ The server automatically registers `GET /_rsc` when `adapters.space.rscData` is 
 
 **Cache-Control**: `no-store` for the `main` environment; `private, max-age=30` for other environments when `rsc.cacheTtlMs > 0`. Responses also include `X-Cache: HIT` or `X-Cache: MISS` for observability. A request sent with `Cache-Control: no-cache` is resolved again rather than read from the cache, and its answer replaces the cached one — the SDK sends it for a refresh that exists because something changed (a write, `invalidateQueries`, `performQuery`); a `refreshSeconds` timer goes through the cache.
 
-The endpoint returns `400` if `spaceId` is missing or invalid, `500` if `space.rscData` throws, and `501` if the space gives none.
+The endpoint returns `400` if `spaceId` is missing or invalid, `501` if the space gives no `space.rscData`, and `503` with the deployment's own words while `metering.meter` answers `unavailable`. What `space.rscData` throws is answered as every failure is ([What fails](#what-fails)).
 
 ### RSC configuration
 
@@ -2379,6 +2399,9 @@ The function is called once per render (cache misses only). The built-in `templa
 
 What the built-in template does that a custom one has to decide for itself:
 
+- **What it writes in the head from the page is marked `data-plitzi-head`**: the tags of `head` and `structuredData`. The
+  browser writes over the marked ones as the visitor moves from page to page; one that is not marked is written again
+  beside itself, and the first page's stays for all of them.
 - **The space travels beside the page.** The built-in template leaves it out of the payload, names it with
   `spaceDocumentPath` and its bootstrap fetches it before it hydrates. A custom template is handed the space inline in
   `offlineData`, as before.

@@ -516,7 +516,7 @@ After finishing any set of code changes, always run:
   past `rsc.deferAfterMs`) unless the head reads it (`headServerElements`): a new page attribute the server evaluates
   before the page leaves goes into its `PAGE_HEAD_ATTRIBUTES`, or it may read a section the page went without.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
-  `authorSpace`, the MCP, the builder's Space Issues and the publish gate. One test per code (a meta-test enforces it).
+  `authorSpace`, the MCP, the builder's Space check and the publish gate. One test per code (a meta-test enforces it).
 - **A sketch never writes to the space**, and every sketch write — the builder's, the server's, an agent's — goes
   through `applySketchOperations` (`sdk-authoring` `sketch/`): the builder applies a change itself first with the same
   function, so what it shows is what is kept. Its words are one set — sketch, page, layer, object, flow, note,

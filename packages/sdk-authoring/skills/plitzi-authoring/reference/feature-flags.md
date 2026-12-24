@@ -129,7 +129,7 @@ variants({
 
 A variant keeps its `weight` and its `when` whichever way it chooses, so switching loses neither. In the builder its
 settings list the variants with their share or their rule; the canvas shows the one picked there (`builderVariant`, its
-place from 0) while editing, and the preview the visitor chosen in the State Manager's **Visitor** tab.
+place from 0) while editing, and the preview the visitor chosen in the **State** panel's **Visitor** tab.
 
 ## Showing something for a while
 
