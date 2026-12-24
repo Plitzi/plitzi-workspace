@@ -1,4 +1,5 @@
 import { canonicalJson, isRecord } from '@plitzi/sdk-shared/helpers';
+import { sameValue } from '@plitzi/sdk-shared/history';
 
 import type { Space } from '../../helpers';
 import type { Element } from '@plitzi/sdk-shared';
@@ -12,8 +13,6 @@ import type { Element } from '@plitzi/sdk-shared';
 
 const LIMIT = 40;
 const SHOWN = 60;
-
-const same = (before: unknown, after: unknown): boolean => canonicalJson(before) === canonicalJson(after);
 
 const shown = (value: unknown): string => {
   const text = canonicalJson(value);
@@ -41,7 +40,7 @@ const isScalar = (value: unknown): value is string | number | boolean =>
 
 /** Every difference between two values, at its path: a key added, removed or changed, an entry of a named list. */
 const differences = (path: string, before: unknown, after: unknown, out: string[]): void => {
-  if (same(before, after)) {
+  if (sameValue(before, after)) {
     return;
   }
 
@@ -67,7 +66,7 @@ const differences = (path: string, before: unknown, after: unknown, out: string[
 
       if (
         [...was.keys()].join('\n') !== [...is.keys()].join('\n') &&
-        same([...was.keys()].toSorted(), [...is.keys()].toSorted())
+        sameValue([...was.keys()].toSorted(), [...is.keys()].toSorted())
       ) {
         out.push(`${path} reordered`);
       }
@@ -134,7 +133,7 @@ const elementChanges = (id: string, before: Element, after: Element, out: string
   }
 
   // Children added, removed or moved are said of each child; only the same children in another order are said here.
-  if (!same(hadItems, hasItems) && same([...(hadItems ?? [])].toSorted(), [...(hasItems ?? [])].toSorted())) {
+  if (!sameValue(hadItems, hasItems) && sameValue([...(hadItems ?? [])].toSorted(), [...(hasItems ?? [])].toSorted())) {
     out.push(`${id}'s children reordered`);
   }
 

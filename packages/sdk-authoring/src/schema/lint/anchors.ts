@@ -146,7 +146,13 @@ export const elementsByRoot = (ctx: LintContext): Map<string, Element[]> => {
   const byRoot = new Map<string, Element[]>();
   Object.values(ctx.flat).forEach(element => {
     const root = element.definition.rootId;
-    byRoot.set(root, [...(byRoot.get(root) ?? []), element]);
+    const elements = byRoot.get(root);
+    // Added to in place: a list copied per element was the square of a page's size.
+    if (elements) {
+      elements.push(element);
+    } else {
+      byRoot.set(root, [element]);
+    }
   });
 
   return byRoot;

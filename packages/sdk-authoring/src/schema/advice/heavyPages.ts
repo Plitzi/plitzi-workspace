@@ -1,10 +1,8 @@
 import { pageLayouts } from '@plitzi/sdk-shared/schema';
 
-import { declaredClasses } from './declaredClasses';
-import { signaturesOf } from './repeats';
-
+import type { Signatures } from './repeats';
 import type { Suggestion } from './types';
-import type { Element, Schema, Style } from '@plitzi/sdk-shared';
+import type { Element, Schema } from '@plitzi/sdk-shared';
 
 /**
  * A page whose part of the document is heavy — every visitor downloads it before the page is theirs — and the shapes
@@ -43,9 +41,8 @@ const subtreeOf = (flat: Schema['flat'], root: string): string[] => {
   return ids;
 };
 
-export const suggestHeavyPages = (schema: Schema, style: Style): Suggestion[] => {
+export const suggestHeavyPages = (schema: Schema, signatures: ReadonlyMap<string, Signatures>): Suggestion[] => {
   const { flat } = schema;
-  const signatures = signaturesOf(flat, declaredClasses(style));
   const bytesOf = (id: string): number => JSON.stringify(flat[id]).length;
 
   return schema.pages.flatMap(page => {

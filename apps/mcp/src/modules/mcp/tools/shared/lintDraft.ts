@@ -183,12 +183,15 @@ export const lintDraft = (draft: Space, ops: Operation[], before: Space): Valida
   const onTouched = (issue: LintIssue): boolean => issue.elementId !== undefined && touched.has(issue.elementId);
   const elsewhere = (issue: LintIssue): boolean => issue.elementId !== undefined && !touched.has(issue.elementId);
 
+  let read: LintIssue[] | undefined;
+  const issuesBefore = (): LintIssue[] => (read ??= readingOf(before).all);
+
   const candidates = [...structure.errors, ...meaning.errors];
   const elementWarnings = [...structure.warnings, ...meaning.warnings].filter(issue => issue.elementId !== undefined);
   const spaceWarnings = meaning.warnings.filter(issue => issue.elementId === undefined);
   const preExisting =
     candidates.length > 0 || elementWarnings.length > 0 || spaceWarnings.length > 0
-      ? preExistingIn(readingOf(before).all, all)
+      ? preExistingIn(issuesBefore(), all)
       : () => false;
 
   const toError = (issue: LintIssue): ValidationError => ({
@@ -229,8 +232,8 @@ export const lintDraft = (draft: Space, ops: Operation[], before: Space): Valida
   const testsNow = all.filter(issue => issue.code === 'test-unreadable');
   if (testsNow.length > 0) {
     const testsBefore = new Set(
-      readingOf(before)
-        .all.filter(issue => issue.code === 'test-unreadable')
+      issuesBefore()
+        .filter(issue => issue.code === 'test-unreadable')
         .map(issue => issue.message)
     );
     for (const issue of testsNow.filter(each => !testsBefore.has(each.message))) {

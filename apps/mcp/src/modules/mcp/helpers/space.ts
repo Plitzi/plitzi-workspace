@@ -1,6 +1,6 @@
 import { descendants } from '@plitzi/sdk-schema';
 
-import type { AIElementDetail } from '../types';
+import type { AIElementDetail, AIGlobalStyle } from '../types';
 import type { ComponentCatalog } from '@plitzi/sdk-kernel/types';
 import type {
   ActionEntry,
@@ -152,6 +152,9 @@ export interface SpaceIndex {
   /** element id → its memoized detail/version, so a page-skeleton hash, a search hit and a follow-up element read
    *  all resolve the same element once. Populated lazily by `elementView`; dropped whole on `invalidateIndex`. */
   detailCache: Map<string, ElementVersion>;
+  /** element type → the global styles that reach it, for the style they were read off: read once per type, where every
+   *  element of a page asked for them by reading every selector of the space. Dropped with `detailCache`. */
+  globalsCache: Map<string, { style: Style; globals: AIGlobalStyle[] }>;
 }
 
 const buildIndex = (schema: Schema): SpaceIndex => {
@@ -213,7 +216,7 @@ const buildIndex = (schema: Schema): SpaceIndex => {
     }
   }
 
-  return { pageIds, pageElements, layoutIds, layoutElements, pageOf, detailCache: new Map() };
+  return { pageIds, pageElements, layoutIds, layoutElements, pageOf, detailCache: new Map(), globalsCache: new Map() };
 };
 
 const indexCache = new WeakMap<Schema, SpaceIndex>();
@@ -255,6 +258,7 @@ export const indexAddElement = (schema: Schema, el: Element, pageId: string): vo
 
   index.pageOf.set(el.id, pageId);
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** These non-page elements were deleted (an element and its descendants). */
@@ -269,6 +273,7 @@ export const indexRemoveElements = (schema: Schema, els: Element[]): void => {
   }
 
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** A new page element was created. */
@@ -282,6 +287,7 @@ export const indexAddPage = (schema: Schema, page: Element): void => {
   index.pageElements.push(page);
   index.pageOf.set(page.id, page.id);
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** A new layout shell was created. */
@@ -295,6 +301,7 @@ export const indexAddLayout = (schema: Schema, layout: Element): void => {
   index.layoutElements.push(layout);
   index.pageOf.set(layout.id, layout.id);
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** A layout shell and the elements under it (`removed`) were deleted. */
@@ -316,6 +323,7 @@ export const indexRemoveLayout = (schema: Schema, layout: Element, removed: Elem
   }
 
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** A page and its `descendants` (its non-page elements) were deleted. */
@@ -337,6 +345,7 @@ export const indexRemovePage = (schema: Schema, page: Element, descendants: Elem
   }
 
   index.detailCache.clear();
+  index.globalsCache.clear();
 };
 
 /** A move reparented an element within its page: the page map is unchanged, but the moved element's parent and

@@ -1,10 +1,8 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { getPageFullPath, pageTypeOf } from '@plitzi/sdk-shared/navigation';
 
-import { declaredClasses } from './declaredClasses';
-
 import type { Suggestion } from './types';
-import type { Element, Schema, Style } from '@plitzi/sdk-shared';
+import type { Element, Schema } from '@plitzi/sdk-shared';
 
 /**
  * The same thing written more than once — the copies an author made by hand, or by calling a helper per page.
@@ -33,7 +31,7 @@ const MIN_PAIR = 8;
 /** Pages of one folder and one structure, from this many: a record written as a page, again for each. */
 const MIN_RECORD_PAGES = 3;
 
-type Signatures = { exact: string; near: string; shape: string; outside: string; wiring: string; size: number };
+export type Signatures = { exact: string; near: string; shape: string; outside: string; wiring: string; size: number };
 
 /** A key for a value, the same whatever order its object keys were written in. */
 const stable = (value: unknown): string => {
@@ -121,6 +119,21 @@ export const signaturesOf = (flat: Schema['flat'], declared: Set<string>): Map<s
     return value;
   };
 
+  // A signature holds its children's: written out, one near the root repeated everything under it, and comparing them
+  // was reading the whole document again at every level. Each distinct one is given a number, which says the same.
+  const numbers = new Map<string, string>();
+  const numbered = (signature: string): string => {
+    const known = numbers.get(signature);
+    if (known !== undefined) {
+      return known;
+    }
+
+    const number = String(numbers.size);
+    numbers.set(signature, number);
+
+    return number;
+  };
+
   const memo = new Map<string, Signatures>();
   /** The reads of a subtree that leave it: what a copy takes from where it is placed. */
   const leaving = new Map<string, Read[]>();
@@ -203,9 +216,11 @@ export const signaturesOf = (flat: Schema['flat'], declared: Set<string>): Map<s
     const subType: unknown = element.attributes.subType;
     const kind = typeof subType === 'string' && subType !== '' ? `:${subType}` : '';
     const signatures = {
-      exact: `${body}|${classes}(${children.map(child => child.exact).join(',')})`,
-      near: `${body}(${children.map(child => child.near).join(',')})`,
-      shape: `${type}${kind}|${classes}|${flows}|${binds}${serverRendered}(${children.map(child => child.shape).join(',')})`,
+      exact: numbered(`${body}|${classes}(${children.map(child => child.exact).join(',')})`),
+      near: numbered(`${body}(${children.map(child => child.near).join(',')})`),
+      shape: numbered(
+        `${type}${kind}|${classes}|${flows}|${binds}${serverRendered}(${children.map(child => child.shape).join(',')})`
+      ),
       outside,
       wiring: [...wired].sort().join('\n'),
       size: 1 + children.reduce((sum, child) => sum + child.size, 0)
@@ -227,7 +242,7 @@ const named = (ids: string[]): string => {
 };
 
 /** Elements grouped by one of their signatures, the largest trees first. */
-const groupBy = (ids: string[], signatures: Map<string, Signatures>, key: 'exact' | 'near' | 'shape'): string[][] => {
+const groupBy = (ids: string[], signatures: ReadonlyMap<string, Signatures>, key: 'exact' | 'near' | 'shape'): string[][] => {
   const groups = new Map<string, string[]>();
   for (const id of ids) {
     const signature = signatures.get(id);
@@ -245,7 +260,7 @@ const groupBy = (ids: string[], signatures: Map<string, Signatures>, key: 'exact
 
 export const suggestRepeats = (
   schema: Schema,
-  style: Style,
+  signatures: ReadonlyMap<string, Signatures>,
   families: readonly (readonly string[])[] = [],
   ancestorTypes: Readonly<Record<string, string>> = {}
 ): Suggestion[] => {
@@ -266,7 +281,6 @@ export const suggestRepeats = (
       roots.every(root => familyOfPage.get(root) === family)
     );
   };
-  const signatures = signaturesOf(flat, declaredClasses(style));
   const sizeOf = (id: string): number => signatures.get(id)?.size ?? 0;
   /**
    * Whether a block says anything — words, an address, a picture, a value it reads — rather than being shapes alone:

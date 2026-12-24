@@ -510,12 +510,35 @@ const joinPages = (
   );
 };
 
+/** What of a schema a join reads and writes (`HistorySchema`). */
+const JOINED = [
+  'flat',
+  'pages',
+  'pageFolders',
+  'variables',
+  'flags',
+  'settings',
+  'definition',
+  'components',
+  'tests'
+] as const satisfies (keyof HistorySchema)[];
+
 export const joinSchema = <S extends Partial<HistorySchema>>(
   base: Partial<HistorySchema>,
   mine: Partial<HistorySchema>,
   theirs: S,
   keep: KeepSide
 ): Joined<S> => {
+  // Nobody saved anything since it was read — most saves by far: what this side made is the document, with nothing to
+  // join it to.
+  if (JOINED.every(key => sameValue(base[key], theirs[key]) && (mine[key] !== undefined || base[key] === undefined))) {
+    const made: Partial<HistorySchema> = Object.fromEntries(
+      JOINED.flatMap(key => (mine[key] === undefined ? [] : [[key, mine[key]]]))
+    );
+
+    return { document: { ...theirs, ...jsonCopy(made) }, clashes: [] };
+  }
+
   const alone = (entry: { kind: string; id: string }) =>
     entry.kind !== 'element' && entry.kind !== 'component' && !(entry.kind === 'setting' && entry.id === 'pages');
   const others = joinEntries(diffSchema(base, mine).filter(alone), diffSchema(base, theirs).filter(alone), keep);

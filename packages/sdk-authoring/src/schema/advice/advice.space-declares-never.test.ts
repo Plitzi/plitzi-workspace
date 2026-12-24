@@ -45,6 +45,15 @@ describe('suggestions', () => {
       ).suggestions;
     const find = (code: string, extra?: Partial<SpaceSpec>) => declared(extra).find(item => item.code === code);
 
+    // Read off the document as one JSON, the break before a name was the letter `n` stuck to it: \\norphan.
+    it('takes a name written after a line break for the name it is', () => {
+      const customCss = '.x {}\norphan, .y { fill:\nvar(--spare); }';
+      const unused = declared({ customCss });
+
+      expect(unused.find(item => item.code === 'unused-class')?.subjects ?? []).not.toContain('orphan');
+      expect(unused.find(item => item.code === 'unused-token')?.subjects ?? []).not.toContain('spare');
+    });
+
     // The website has 1,900 classes at three widths: every word their rules share was added to a set copied whole each
     // time, 1.2 s a read — and the builder reads it after every save.
     it('reads a space of thousands of classes in a moment', () => {

@@ -247,6 +247,20 @@ export const pageStylesToAI = (schema: Schema, style: Style, pageEl: Element): A
 
 // --- Detail (on demand): one element with its props and style. ---
 
+/** The global styles that reach a type, read off the style once per request (`SpaceIndex.globalsCache`). */
+const globalsOf = (schema: Schema, style: Style, type: string): AIGlobalStyle[] => {
+  const cache = spaceIndex(schema).globalsCache;
+  const cached = cache.get(type);
+  if (cached?.style === style) {
+    return cached.globals;
+  }
+
+  const globals = globalStylesForType(style, type);
+  cache.set(type, { style, globals });
+
+  return globals;
+};
+
 // Inline the CSS of every definition the element attaches (base + slots), so an edit that only needs to see the
 // current style does not have to follow up with a read of each definition. Undefined when none resolve.
 const resolveDefinitions = (
@@ -401,7 +415,7 @@ export const elementDetailToAI = (schema: Schema, el: Element, style?: Style): A
       }
     }
 
-    const globalStyles = globalStylesForType(style, el.definition.type);
+    const globalStyles = globalsOf(schema, style, el.definition.type);
     if (globalStyles.length > 0) {
       detail.globalStyles = globalStyles;
     }

@@ -2,6 +2,7 @@ import { suggestContent } from './content';
 import { suggestCustomCss } from './customCss';
 import { suggestCustomCssSlots } from './customCssSlots';
 import { suggestDeclarations } from './declarations';
+import { declaredClasses } from './declaredClasses';
 import { suggestElementColours } from './elementColors';
 import { suggestHeadingOrder } from './headingOrder';
 import { suggestHeavyLayouts, suggestHeavyPages, suggestManyElements } from './heavyPages';
@@ -11,7 +12,7 @@ import { suggestMain } from './landmarks';
 import { suggestMotion } from './motion';
 import { suggestPluginHosts, suggestUnusedPlugins } from './pluginHosts';
 import { suggestRepeatedExpressions } from './repeatedExpressions';
-import { suggestRepeats } from './repeats';
+import { signaturesOf, suggestRepeats } from './repeats';
 import { suggestResponsive } from './responsive';
 import { suggestStandalonePages } from './standalonePages';
 
@@ -82,9 +83,12 @@ export const suggestSpace = (
     /** The types that only work inside another, and that type (`elementAncestorTypes`): a Variants element's variants. */
     ancestorTypes?: Readonly<Record<string, string>>;
   } = {}
-): Suggestion[] =>
-  withoutQuieted(schema, [
-    ...suggestRepeats(schema, style, families, ancestorTypes),
+): Suggestion[] => {
+  // Read once for both that ask what is written again: it is a reading of every element.
+  const signatures = signaturesOf(schema.flat, declaredClasses(style));
+
+  return withoutQuieted(schema, [
+    ...suggestRepeats(schema, signatures, families, ancestorTypes),
     ...suggestContent(schema, style),
     ...suggestCustomCss(schema, style),
     ...suggestCustomCssSlots(schema),
@@ -98,12 +102,13 @@ export const suggestSpace = (
     ...suggestMain(schema),
     ...suggestStandalonePages(schema),
     ...suggestImages(schema, style),
-    ...suggestHeavyPages(schema, style),
+    ...suggestHeavyPages(schema, signatures),
     ...suggestHeavyLayouts(schema),
     ...suggestManyElements(schema),
     ...suggestResponsive(schema, style),
     ...suggestRepeatedExpressions(schema)
   ]).sort((a, b) => b.saves - a.saves);
+};
 
 /**
  * The suggestions no element they are about quiets — for those read beside the documents, too (authoring's own). Nor

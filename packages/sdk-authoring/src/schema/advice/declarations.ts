@@ -1,3 +1,5 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 import type { Suggestion } from './types';
 import type { Schema, Style, StyleVariableValue } from '@plitzi/sdk-shared';
 
@@ -18,12 +20,50 @@ type Declared = Pick<Style, 'platform' | 'variables' | 'fonts'>;
 const NAME = /[\w-]+/g;
 
 /** Every word the space's documents say outside the declaration being asked about. */
-const wordsOf = (...texts: string[]): Set<string> => new Set(texts.flatMap(text => text.match(NAME) ?? []));
+const wordsOf = (texts: Iterable<string>): Set<string> => {
+  const words = new Set<string>();
+  for (const text of texts) {
+    text.match(NAME)?.forEach(word => words.add(word));
+  }
+
+  return words;
+};
+
+/**
+ * Every text a document holds, its keys included, each once: most of a document is the same few keys and values over
+ * and over, so reading words off these costs a fraction of reading them off the whole of it as one JSON.
+ */
+const textsOf = (value: unknown, into = new Set<string>()): Set<string> => {
+  if (typeof value === 'string') {
+    into.add(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      textsOf(item, into);
+    }
+  } else if (isRecord(value)) {
+    for (const key of Object.keys(value)) {
+      into.add(key);
+      textsOf(value[key], into);
+    }
+  }
+
+  return into;
+};
 
 const TOKEN_USE = /var\(\s*--([\w-]+)/g;
 
-const tokensRead = (...texts: string[]): Set<string> =>
-  new Set(texts.flatMap(text => Array.from(text.matchAll(TOKEN_USE), match => match[1])));
+const tokensRead = (texts: Iterable<string>): Set<string> => {
+  const tokens = new Set<string>();
+  for (const text of texts) {
+    if (text.includes('var(')) {
+      for (const match of text.matchAll(TOKEN_USE)) {
+        tokens.add(match[1]);
+      }
+    }
+  }
+
+  return tokens;
+};
 
 const list = (names: string[], limit = 6): string =>
   `${names
@@ -41,7 +81,7 @@ const classesOf = (style: Declared): { names: Set<string>; namedBy: Map<string, 
   const items = Object.values(style.platform).flatMap(byName => Object.values(byName));
   const namedBy = new Map<string, Set<string>>();
   for (const item of items) {
-    for (const word of wordsOf(JSON.stringify(item.attributes))) {
+    for (const word of wordsOf(textsOf(item.attributes))) {
       // Added to in place: a set copied per word was 1,900 classes × every word they share — 1.2 s on the website.
       const named = namedBy.get(word) ?? new Set<string>();
       named.add(item.name);
@@ -52,13 +92,13 @@ const classesOf = (style: Declared): { names: Set<string>; namedBy: Map<string, 
   return { names: new Set(items.filter(item => item.type === 'class').map(item => item.name)), namedBy };
 };
 
-const unusedClassNames = (schema: Schema, style: Declared): string[] => {
+const unusedClassNames = (schemaTexts: ReadonlySet<string>, style: Declared): string[] => {
   const { names, namedBy } = classesOf(style);
   if (names.size === 0) {
     return [];
   }
 
-  const schemaWords = wordsOf(JSON.stringify(schema));
+  const schemaWords = wordsOf(schemaTexts);
 
   return [...names]
     .filter(name => !schemaWords.has(name) && ![...(namedBy.get(name) ?? [])].some(item => item !== name))
@@ -101,7 +141,11 @@ const normalColour = (text: string): string => {
 const tokensOf = (style: Declared): { name: string; value: StyleVariableValue }[] =>
   Object.values(style.variables).flatMap(group => Object.entries(group).map(([name, value]) => ({ name, value })));
 
-const unusedTokenNames = (schema: Schema, style: Declared, stylesheets: readonly string[] = []): string[] => {
+const unusedTokenNames = (
+  schemaTexts: ReadonlySet<string>,
+  style: Declared,
+  stylesheets: readonly string[] = []
+): string[] => {
   const tokens = tokensOf(style);
   if (tokens.length === 0) {
     return [];
@@ -109,14 +153,11 @@ const unusedTokenNames = (schema: Schema, style: Declared, stylesheets: readonly
 
   // A selector's own variables read tokens too: `--ring: var(--brand)` declared on a class.
   const items = Object.values(style.platform).flatMap(byName => Object.values(byName));
-  const read = tokensRead(
-    JSON.stringify(schema),
-    ...items.map(item => JSON.stringify(item.attributes)),
-    ...items.map(item => JSON.stringify(item.variables ?? {})),
-    JSON.stringify(style.variables),
-    JSON.stringify(style.fonts ?? []),
+  const read = tokensRead([
+    ...schemaTexts,
+    ...textsOf([items.map(item => [item.attributes, item.variables]), style.variables, style.fonts]),
     ...stylesheets
-  );
+  ]);
 
   return tokens
     .map(token => token.name)
@@ -275,11 +316,15 @@ export const unusedDeclarations = (
   style: Declared,
   /** The CSS the pages load besides the space's own — its plugins' stylesheets — whose `var(--…)` read tokens too. */
   stylesheets: readonly string[] = []
-): { classes: string[]; tokens: string[]; components: string[] } => ({
-  classes: unusedClassNames(schema, style),
-  tokens: unusedTokenNames(schema, style, stylesheets),
-  components: unusedComponentIds(schema)
-});
+): { classes: string[]; tokens: string[]; components: string[] } => {
+  const schemaTexts = textsOf(schema);
+
+  return {
+    classes: unusedClassNames(schemaTexts, style),
+    tokens: unusedTokenNames(schemaTexts, style, stylesheets),
+    components: unusedComponentIds(schema)
+  };
+};
 
 export const suggestDeclarations = (
   schema: Schema,

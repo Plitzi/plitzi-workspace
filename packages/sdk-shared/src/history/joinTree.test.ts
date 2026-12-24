@@ -359,3 +359,30 @@ describe('whatever both sides did', () => {
     expect(rounds).toBeGreaterThan(1000);
   });
 });
+
+describe('a save nobody else wrote beside', () => {
+  const read = start();
+  const mine = edited(doc => {
+    add('hero', 'cta')(doc);
+    doc.variables = [{ category: 'color', name: 'brand', type: 'text', subType: 'text', value: '#fff' }];
+  }, read);
+
+  it('is the document as this side made it, asking nothing', () => {
+    const keep = (): JoinSide => {
+      throw new Error('nothing to choose');
+    };
+    const { document, clashes } = joinSchema(read, mine, structuredClone(read), keep);
+
+    expect(clashes).toEqual([]);
+    expect(diffSchema(mine, document)).toEqual([]);
+    // Its own copy: an edit of the joined document never reaches the one it was joined from.
+    expect(document.flat.hero).not.toBe(mine.flat.hero);
+  });
+
+  it('takes out what this side took out whole', () => {
+    const { document } = joinSchema(mine, read, structuredClone(mine), () => 'mine');
+
+    expect(document.flat.cta).toBeUndefined();
+    expect(document.variables ?? []).toEqual([]);
+  });
+});
