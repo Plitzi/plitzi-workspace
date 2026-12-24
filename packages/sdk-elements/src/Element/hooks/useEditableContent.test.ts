@@ -5,14 +5,19 @@ import { describe, expect, it, vi } from 'vitest';
 import useEditableContent, { contentText } from './useEditableContent';
 import { EditedRowContext } from '../EditedRow';
 
+import type { ElementLayout } from '@plitzi/sdk-shared';
 import type { PropsWithChildren } from 'react';
 
-vi.mock('./useElement', () => ({
-  default: () => ({
-    id: 'dish-name',
-    definition: { bindings: { attributes: [{ id: 'b1', to: 'content', source: 'list_menu.item.values.title' }] } }
+const element = vi.hoisted(
+  (): { current: { id: string; definition: object; plitziElementLayout?: ElementLayout } } => ({
+    current: {
+      id: 'dish-name',
+      definition: { bindings: { attributes: [{ id: 'b1', to: 'content', source: 'list_menu.item.values.title' }] } }
+    }
   })
-}));
+);
+
+vi.mock('./useElement', () => ({ default: () => element.current }));
 
 vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/hooks')>()),
@@ -52,5 +57,23 @@ describe('useEditableContent — a bound text with nothing to read yet', () => {
     expect(markIn('placeholder', 'Paella')).toEqual({});
     expect(markIn('row')).toEqual({});
     expect(markIn('none')).toEqual({});
+  });
+});
+
+describe('useEditableContent — whose words are edited where they are', () => {
+  const editableIn = (plitziElementLayout?: ElementLayout): boolean => {
+    element.current = { id: 'title', definition: {}, plitziElementLayout };
+
+    return renderHook(() => useEditableContent('Welcome')).result.current.editable;
+  };
+
+  it('edits the page’s, and its layout’s', () => {
+    expect(editableIn()).toBe(true);
+    expect(editableIn({ slots: [], rootId: 'shell', type: 'layout' })).toBe(true);
+  });
+
+  // The page has no such element: what was typed was drawn, never saved, and gone on the next load.
+  it('only draws those inside an instance of a component', () => {
+    expect(editableIn({ slots: [], rootId: 'card-1', type: 'component' })).toBe(false);
   });
 });

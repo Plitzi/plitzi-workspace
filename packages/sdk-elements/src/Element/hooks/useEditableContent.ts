@@ -36,10 +36,12 @@ const fieldOf = (source: string): string => source.split('.').at(-1) ?? source;
 /**
  * A text element's words: drawn on a page, and edited in place in the builder — double-click, type — each change
  * written back to the element's `content`. Words a binding gives are only drawn (`editable`): typed over, they came
- * back as they were, for what was written is never what is shown. Nor over what the person may not write (`readOnly`).
+ * back as they were, for what was written is never what is shown. Nor over what the person may not write (`readOnly`),
+ * nor inside an instance of a component: its words are the component's, under ids the page has none of, and what was
+ * typed over them was shown and lost. They are edited in the component, or by the props it declares.
  */
 const useEditableContent = (content: unknown) => {
-  const { id, definition } = useElement();
+  const { id, definition, plitziElementLayout } = useElement();
   const {
     settings: { previewMode }
   } = usePlitzi();
@@ -63,7 +65,7 @@ const useEditableContent = (content: unknown) => {
 
   return {
     previewMode,
-    editable: !previewMode && !binding && !builderContext.readOnly,
+    editable: !previewMode && !binding && !builderContext.readOnly && plitziElementLayout?.type !== 'component',
     text,
     handleChange,
     emptyMark: waits ? { 'data-plitzi-waits': fieldOf(binding.source) } : emptyMark(previewMode === true && text === '')

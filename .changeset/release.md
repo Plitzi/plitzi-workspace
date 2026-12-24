@@ -314,6 +314,8 @@ create --from` repeats it.
 
 - **Escape keeps the words typed on the canvas**: it threw them away with nothing asked. The first press ends the
   editing, the second lets go of the element.
+- **The words inside an instance of a component are not typed over on the page**: they were shown changed and never saved.
+  They are edited in the component, or by the props it declares.
 - **A folder is not offered the folders inside it as its parent**: choosing one made a circle, refused on saving.
 - **A site whose page views are used up says it is paused**, until when, and that nobody is charged for it.
 - **The zoom list is eight steps, from 25%**, where it was twenty-six from 50%.
