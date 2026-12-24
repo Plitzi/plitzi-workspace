@@ -1,9 +1,6 @@
 import { QueryBuilderFormatter } from '@plitzi/plitzi-ui/QueryBuilder';
-import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useCallback } from 'react';
 
-import { copyText, NOT_COPIED_REASON } from '@plitzi/sdk-shared/helpers';
-
+import CopyButton from '../CopyButton';
 import VariableValue from './VariableValue';
 
 import type { SchemaVariable } from '@plitzi/sdk-shared';
@@ -15,18 +12,6 @@ export type VariableDetailsProps = {
 };
 
 const VariableDetails = ({ name, subValues = [], type = 'text' }: VariableDetailsProps) => {
-  const { addToast } = useToast();
-
-  const handleClickCopy = useCallback(() => {
-    void copyText(`{{${name}}}`).then(copied =>
-      addToast(copied ? 'Variable copied into the clipboard' : NOT_COPIED_REASON, {
-        appeareance: copied ? 'success' : 'error',
-        autoDismiss: true,
-        placement: 'top-right'
-      })
-    );
-  }, [addToast, name]);
-
   return (
     <div className="flex w-full flex-col gap-2">
       {subValues.length > 0 && (
@@ -46,13 +31,13 @@ const VariableDetails = ({ name, subValues = [], type = 'text' }: VariableDetail
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1">
+        <div className="flex min-w-0 gap-1">
           Token:
           <div className="truncate font-bold" title={name}>
             {`{{${name}}}`}
           </div>
         </div>
-        <i className="fa-solid fa-copy cursor-pointer hover:text-blue-400" onClick={handleClickCopy} title="Copy" />
+        <CopyButton token={`{{${name}}}`} />
       </div>
     </div>
   );

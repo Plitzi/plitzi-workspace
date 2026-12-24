@@ -39,3 +39,20 @@ export const endEditing = (canvas: Document | undefined): boolean => {
 
   return true;
 };
+
+/**
+ * Escape ends the editing of an element's words and keeps them, as clicking away does: it threw away what had been typed,
+ * with nothing asked, and undo is what takes a change back. A name being edited in the builder's own interface is not an
+ * element's words: Escape still cancels it there. Heard before the text's own keys, which is where they were dropped.
+ */
+export const keepWordsOnEscape = (event: KeyboardEvent): void => {
+  const edited = event.key === 'Escape' ? editedTextOf(event.target) : null;
+  // Mid-composition (an accent, an input method) Escape is the composition's.
+  if (!edited?.closest('.plitzi-component') || event.isComposing) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+  edited.blur();
+};

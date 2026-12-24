@@ -95,6 +95,8 @@ create --from` repeats it.
 
 ## Server
 
+- **A refresh of server data is held back when the page would be**: where `metering` answers `unavailable`, `/_rsc` answers
+  503 with its words, uncached, and resolves nothing. A page left open went on spending what its site had no more of.
 - **Without Redis, what needs it is answered 503**, as passing, instead of a 500 (`redisClientOf`).
 - **A MySQL that hangs is answered 503 too**: Prisma's MariaDB adapter keeps why under an error with no code of its own,
   and `failureOf` reads it there.
@@ -310,6 +312,12 @@ create --from` repeats it.
 
 ## Builder
 
+- **Escape keeps the words typed on the canvas**: it threw them away with nothing asked. The first press ends the
+  editing, the second lets go of the element.
+- **A folder is not offered the folders inside it as its parent**: choosing one made a circle, refused on saving.
+- **A site whose page views are used up says it is paused**, until when, and that nobody is charged for it.
+- **The zoom list is eight steps, from 25%**, where it was twenty-six from 50%.
+- **A variable's token is copied with a button**, reached by keyboard. `plitzi-ui` 1.6.56.
 - **The top bar fits every width**: between 1,280 and 1,600 px the View menu was cut in half.
 - **Losing access to a space closes it, saying so**: whoever was removed went on editing what no longer saved.
 - **An edit waits while Plitzi cannot answer** — its database restarting, an update going out — for as long as it takes:

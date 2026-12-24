@@ -172,7 +172,7 @@ const ApiContainer = ({
   const {
     id,
     visible,
-    definition: { label = 'Api Container', runtime, items }
+    definition: { label = 'API Container', runtime, items }
   } = useElement();
   // A server-driven provider gets its data through the RSC payload: the request — and the credential behind it —
   // stays on the server, so neither the token nor the backend URL is ever part of what ships to the browser.

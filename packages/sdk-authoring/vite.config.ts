@@ -64,6 +64,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     reporters: ['default'],
+    setupFiles: ['../sdk-shared/setupTimeouts.ts'],
     // The skill's recipes and the copies a test writes import the package by name, as a project does; in its own tests
     // that name is its source. An alias and not the condition: a copy is written outside the workspace, where there is
     // no `node_modules` to find the package in.

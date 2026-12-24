@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { endEditing, isEditingText, selectWhenEdited } from './editingText';
+import { endEditing, isEditingText, keepWordsOnEscape, selectWhenEdited } from './editingText';
 
 const draw = (html: string): HTMLElement => {
   document.body.innerHTML = html;
@@ -14,6 +14,7 @@ const draw = (html: string): HTMLElement => {
 
 afterEach(() => {
   document.removeEventListener('focusin', selectWhenEdited);
+  document.removeEventListener('keydown', keepWordsOnEscape, true);
   document.body.innerHTML = '';
 });
 
@@ -54,5 +55,40 @@ describe('a text edited in place', () => {
     expect(isEditingText(draw('<input />'))).toBe(true);
     expect(isEditingText(draw('<div contenteditable="false">x</div>'))).toBe(false);
     expect(isEditingText(null)).toBe(false);
+  });
+
+  // The text's own Escape put its first words back, and what had been typed was gone with nothing asked.
+  it('ends on Escape keeping what was typed, before the text hears the key', () => {
+    document.addEventListener('keydown', keepWordsOnEscape, true);
+    const element = draw('<div class="plitzi-component"><div contenteditable="true" tabindex="0">Welcome</div></div>');
+    const text = element.firstElementChild as HTMLElement;
+    const heard = vi.fn();
+    text.addEventListener('keydown', heard);
+    text.focus();
+    text.textContent = 'Welcome home';
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    text.dispatchEvent(escape);
+
+    expect(document.activeElement).not.toBe(text);
+    expect(text.textContent).toBe('Welcome home');
+    expect(escape.defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('leaves Escape to a name edited in the builder’s own interface, which cancels it, and to a finished text', () => {
+    document.addEventListener('keydown', keepWordsOnEscape, true);
+    const heard = vi.fn();
+    for (const html of [
+      '<div contenteditable="true" tabindex="0">Hero</div>',
+      '<div class="plitzi-component" tabindex="0">Welcome</div>'
+    ]) {
+      const drawn = draw(html);
+      drawn.addEventListener('keydown', heard);
+      drawn.focus();
+      drawn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 });

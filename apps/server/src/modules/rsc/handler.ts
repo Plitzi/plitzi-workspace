@@ -12,7 +12,7 @@ import { providersUnavailable } from '../ssr/unavailable';
 
 import type { TtlCache } from '../../helpers/cache';
 import type { SSRPageServerConfig } from '../../types';
-import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
+import type { SSRMeterDecision, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { ActionRunSummary, Environment, SSRRscData } from '@plitzi/sdk-shared';
 import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 
@@ -40,16 +40,17 @@ const meterRsc = async (
   environment: Environment,
   revision: number,
   cached: boolean
-): Promise<void> => {
+): Promise<SSRMeterDecision | undefined> => {
   const meter = config.adapters.metering?.meter;
   if (!meter) {
-    return;
+    return undefined;
   }
 
   try {
-    await meter({ kind: 'rsc_query', cached, req, spaceId, environment, revision });
+    return await meter({ kind: 'rsc_query', cached, req, spaceId, environment, revision });
   } catch {
     // Metering must never fail the read it is measuring.
+    return undefined;
   }
 };
 
@@ -196,7 +197,16 @@ export const handleRsc = async (
   // cache lookup and on both branches, for the same reason page renders are: a response served from cache is
   // still a response served.
   if (!previewing) {
-    await meterRsc(req, config, spaceId, environment, revision, !!cached);
+    const decision = await meterRsc(req, config, spaceId, environment, revision, !!cached);
+    // Held back as a page is: a page left open must not go on spending what its site has no more of.
+    if (decision?.unavailable !== undefined) {
+      res.setStatus(503);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(JSON.stringify({ error: decision.unavailable, reason: 'unavailable' }));
+
+      return;
+    }
   }
 
   if (cached) {

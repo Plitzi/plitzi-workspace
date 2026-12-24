@@ -113,7 +113,7 @@ const declaration = elementDeclaration<ApiContainerAttributes>()({
       gcTime: 300
     },
     definition: {
-      label: 'Api Container',
+      label: 'API Container',
       description:
         'Fetches data from a backend HTTP API (its `query`/`method`/`credentials`) and exposes the response as a data ' +
         'source ITS DESCENDANTS bind to (source `apiContainer_<id>.data`; only elements inside it can consume it). ' +

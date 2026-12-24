@@ -19,7 +19,7 @@ import type { InitialItem, InteractionCallback } from '@plitzi/sdk-shared';
  */
 
 export interface ElementSemantics {
-  /** Human name of the type, e.g. "Api Container". */
+  /** Human name of the type, e.g. "API Container". */
   label: string;
   /** What the type is FOR — so whoever is authoring picks the right one instead of inventing one. */
   description: string;

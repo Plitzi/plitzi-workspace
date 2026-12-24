@@ -674,7 +674,7 @@ export type MeteringAdapter = {
    * actually spends bandwidth on a visitor and the ones a visitor cannot reach around: the browser is told
    * what happened, never asked. Each runs before its cache is consulted, so a cached response still counts.
    *
-   * What comes back shapes the response — degrade the free tier, hand the browser its reporting channel — and
+   * What comes back shapes the response — hold the request back, hand the browser its reporting channel — and
    * a deployment that meters nothing simply omits the adapter. Never throw from here: a metering outage must
    * not take a site down, so failures should degrade to "served, uncounted".
    */
@@ -787,8 +787,8 @@ export interface SSRMeterEvent {
 
 /** What the deployment decided about this request. */
 export type SSRMeterDecision = {
-  /** This space is over the quota its plan allows and the render should say so — the "Made with Plitzi" badge
-   *  on the free tier. Paid plans accrue overage instead and never set this. */
+  /** This space is over what its plan includes and is still served: the render tells its visitors so. One the
+   *  deployment stops serving is `unavailable` instead. */
   degrade?: boolean;
   /**
    * The deployment's "Made with Plitzi" badge on this render — its attribution, on a plan that does not remove it —
@@ -806,9 +806,9 @@ export type SSRMeterDecision = {
    */
   noindex?: boolean;
   /**
-   * The deployment does not serve this page right now, and these are the words its visitor reads instead: the page is
-   * answered 503, never rendered, cached or indexed — an address the deployment holds back, as a free site whose
-   * owner has not confirmed their email.
+   * The deployment does not serve this request right now, and these are the words its visitor reads instead: a page is
+   * answered 503, never rendered, cached or indexed, and a data refresh 503 with them as its error — a site that used
+   * what its plan includes, or one whose owner has not confirmed their email.
    */
   unavailable?: string;
   /** Client reporting channel, injected into the page bootstrap. Omitted → the page reports nothing. Only a

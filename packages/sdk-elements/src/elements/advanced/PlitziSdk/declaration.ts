@@ -30,7 +30,7 @@ const declaration = elementDeclaration<PlitziSdkAttributes>()({
       environment: 'main'
     },
     definition: {
-      label: 'Plitzi Sdk',
+      label: 'Plitzi SDK',
       description:
         'Another space drawn inside this one, as a widget — its home page, no router of its own: by its key, or from its documents (`offlineData`), bound to UI generated on the fly.'
     },

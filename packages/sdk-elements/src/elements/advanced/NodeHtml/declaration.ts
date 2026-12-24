@@ -21,7 +21,7 @@ const declaration = elementDeclaration<NodeHtmlAttributes>()({
       subType: 'div'
     },
     definition: {
-      label: 'Html Node',
+      label: 'HTML Node',
       description: 'A single raw HTML tag with custom attributes.',
       items: []
     },

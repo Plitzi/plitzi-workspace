@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { CANVAS_ZOOMS, FIT_VALUE, fitLabel, zoomOptionsOf } from './zoomOptions';
 
 describe('the zoom list', () => {
-  it('offers the page canvas 50% to 300%, the zoom now picked', () => {
+  it('offers the page canvas 25% to 300%, the zoom now picked', () => {
     const { options, value } = zoomOptionsOf(CANVAS_ZOOMS, 1);
 
-    expect(options.at(0)).toEqual({ label: '50%', value: '0.50' });
+    expect(options.at(0)).toEqual({ label: '25%', value: '0.25' });
     expect(options.at(-1)).toEqual({ label: '300%', value: '3.00' });
     expect(value).toBe('1.00');
   });

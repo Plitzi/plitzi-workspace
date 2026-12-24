@@ -22,6 +22,7 @@ import { folderIssues, PageIssuesContext } from './pageIssues';
 import { folderProtection } from './protection';
 import SiteMark from './SiteMark';
 import { SECTION_ICONS, sectionOfTenant, siteMarkOf } from './sites';
+import foldersToHold from '../../helpers/foldersToHold';
 import useMovePages from '../../hooks/useMovePages';
 
 import type { PagesSection } from './sites';
@@ -177,7 +178,7 @@ const Directory = ({
             <PageFolderForm
               onClose={onClose}
               onSubmit={onSubmit}
-              pageFolders={(pageFolders ?? []).filter(folder => folder.id !== id)}
+              pageFolders={foldersToHold(id, pageFolders ?? [])}
               name={name}
               slug={slug}
               parentId={parentId}

@@ -68,8 +68,10 @@ const QuotaMeter = () => {
       addToast(
         entry.level === 'over' ? (
           <div>
-            <b>{entry.label}</b> is over its limit ({format(entry.used)} of {format(entry.quota)}). You cannot publish
-            until it is back under the limit.
+            <b>{entry.label}</b>{' '}
+            {entry.metric === 'views'
+              ? `are used up (${format(entry.used)} of ${format(entry.quota)}). Visitors read that the site is paused until the period starts again, or until its plan has more. You are not charged for going over.`
+              : `is over its limit (${format(entry.used)} of ${format(entry.quota)}). You cannot publish until it is back under the limit.`}
           </div>
         ) : (
           <div>

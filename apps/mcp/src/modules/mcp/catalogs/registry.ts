@@ -15,7 +15,7 @@ export type TypeSource = 'builtin' | 'plugin' | 'unknown';
 
 export interface TypeInfo {
   count: number;
-  /** Human name of the type (e.g. "Api Container"). */
+  /** Human name of the type (e.g. "API Container"). */
   label?: string;
   /** What the type is FOR — so an agent picks the right one. */
   description?: string;

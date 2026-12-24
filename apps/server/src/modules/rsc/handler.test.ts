@@ -56,7 +56,11 @@ describe('handleRsc', () => {
   });
 
   const answer = async (req: SSRRequest, config: SSRPageServerConfig, cache: TtlCache<string>) => {
-    const sent: { body: string; headers: Record<string, string | string[]> } = { body: '', headers: {} };
+    const sent: { status: number; body: string; headers: Record<string, string | string[]> } = {
+      status: 200,
+      body: '',
+      headers: {}
+    };
     const res: SSRResponseHelpers = {
       status: 200,
       headers: {},
@@ -64,7 +68,9 @@ describe('handleRsc', () => {
         sent.headers[name] = value;
       },
       removeHeader: () => undefined,
-      setStatus: () => undefined,
+      setStatus: status => {
+        sent.status = status;
+      },
       send: body => {
         sent.body = typeof body === 'string' ? body : body.toString('utf-8');
       },
@@ -113,6 +119,20 @@ describe('handleRsc', () => {
     expect(JSON.parse(fresh.body)).toMatchObject({ serverData: { list: 2 } });
     expect(after.headers['X-Cache']).toBe('HIT');
     expect(JSON.parse(after.body)).toMatchObject({ serverData: { list: 2 } });
+  });
+
+  // A page left open must not go on spending what its site has no more of.
+  it('is held back as a page is, resolving nothing and answering nothing kept', async () => {
+    const { config, cache, getRscData } = setup();
+    await answer(live(), config, cache);
+    config.adapters.metering = { meter: () => Promise.resolve({ unavailable: 'Not available for now.' }) };
+
+    const held = await answer(live(), config, cache);
+
+    expect(held.status).toBe(503);
+    expect(held.headers['Cache-Control']).toBe('no-store');
+    expect(JSON.parse(held.body)).toEqual({ error: 'Not available for now.', reason: 'unavailable' });
+    expect(getRscData).toHaveBeenCalledTimes(1);
   });
 
   // The visitor's own data, read with their cookies: a refresh after their write must never answer from before it.

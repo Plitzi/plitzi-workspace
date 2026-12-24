@@ -1,5 +1,5 @@
-/** The page's canvas's zooms: 50% to 300%, by 10. */
-export const CANVAS_ZOOMS: readonly number[] = [...Array(26).keys()].map(i => Number((0.5 + i * 0.1).toFixed(1)));
+/** The page's canvas's zooms: from under what a small window fits a page at, in steps one tells apart. */
+export const CANVAS_ZOOMS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
 /** What the zoom list's value is for the canvas fitted to its room, and for a view that shows everything. */
 export const FIT_VALUE = 'fit';
