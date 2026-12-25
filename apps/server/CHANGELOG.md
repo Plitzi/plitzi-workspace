@@ -1,5 +1,17 @@
 # @plitzi/sdk-server
 
+## 0.40.21
+
+### Patch Changes
+
+- 2f9d3fc: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [2f9d3fc]
+  - @plitzi/plitzi-sdk@0.40.21
+  - @plitzi/sdk-actions@0.40.21
+  - @plitzi/sdk-kernel@0.40.21
+  - @plitzi/sdk-shared@0.40.21
+
 ## 0.40.20
 
 ### Patch Changes
