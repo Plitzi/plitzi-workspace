@@ -1,4 +1,5 @@
 export * from './anchors';
+export * from './areas';
 export * from './guard';
 export * from './layout';
 export * from './limits';

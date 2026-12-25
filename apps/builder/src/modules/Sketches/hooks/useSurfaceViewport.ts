@@ -4,8 +4,8 @@ import { isTyping } from '../helpers/keys';
 import { followPointer } from '../helpers/pointer';
 import { fitViewport, wheelZoomFactor, zoomAround } from '../helpers/viewport';
 
-import type { Box } from '../helpers/snapping';
 import type { Viewport } from '../helpers/viewport';
+import type { SketchArea } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 /** A line of a wheel that counts in lines rather than pixels (Firefox with a mouse), in pixels. */
@@ -30,7 +30,7 @@ export type UseSurfaceViewport = {
   /** Zoom by `factor` around the surface's middle, or a point on screen. */
   zoomBy: (factor: number, origin?: { clientX: number; clientY: number }) => void;
   /** Show `box` (page pixels on the sketch) whole. */
-  fit: (box: Box) => void;
+  fit: (box: SketchArea) => void;
   /** Look at a point of the sketch, at the zoom it is at. */
   centerOn: (x: number, y: number) => void;
   /** The surface's size on screen. */
@@ -199,7 +199,7 @@ const useSurfaceViewport = (
     setViewport(current => zoomAround(current, zoom / current.zoom, point));
   }, []);
 
-  const fit = useCallback((box: Box) => {
+  const fit = useCallback((box: SketchArea) => {
     const rect = surface.current?.getBoundingClientRect();
     if (rect && rect.width > 0 && rect.height > 0) {
       setViewport(fitViewport(box, { width: rect.width, height: rect.height }));

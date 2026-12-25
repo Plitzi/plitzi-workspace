@@ -1,18 +1,12 @@
-import { childrenOf } from '@plitzi/sdk-shared/sketch';
+import { areasOverlap, childrenOf } from '@plitzi/sdk-shared/sketch';
+
+import type { SketchArea } from '@plitzi/sdk-shared/sketch';
 
 /** How many steps from where it was asked a clear spot is looked for, each way. */
 const REACH = 6;
 
 /** How near something else a clear spot may come. */
 const MARGIN = 16;
-
-type Rect = { x: number; y: number; width: number; height: number };
-
-const overlaps = (a: Rect, b: Rect): boolean =>
-  a.x < b.x + b.width + MARGIN &&
-  b.x < a.x + a.width + MARGIN &&
-  a.y < b.y + b.height + MARGIN &&
-  b.y < a.y + a.height + MARGIN;
 
 /**
  * Where something new lands — after Pizarra's `placing.ts`: where it was asked, or the nearest clear spot a few steps
@@ -25,9 +19,9 @@ export const clearSpot = (
   at: { x: number; y: number }
 ): { x: number; y: number } => {
   const taken = childrenOf(page, page.id).map(node => node.box);
-  const fits = (spot: Rect) =>
+  const fits = (spot: SketchArea) =>
     spot.x >= 0 && spot.y >= 0 && spot.x + spot.width <= page.width && spot.y + spot.height <= page.height;
-  const free = (spot: Rect) => fits(spot) && !taken.some(box => overlaps(spot, box));
+  const free = (spot: SketchArea) => fits(spot) && !taken.some(box => areasOverlap(spot, box, MARGIN));
   const step = { x: size.width + MARGIN, y: size.height + MARGIN };
   const asked = { ...size, ...at };
   if (free(asked)) {

@@ -1,9 +1,9 @@
-import { placeNodes } from '@plitzi/sdk-shared/sketch';
+import { boundsOf, placeNodes } from '@plitzi/sdk-shared/sketch';
 
-import { SNAP_DISTANCE, boundsOfBoxes, snapMove, snapResize, stopsOf } from './snapping';
+import { SNAP_DISTANCE, snapMove, snapResize, stopsOf } from './snapping';
 
-import type { Box, Edges, Guide, Stops } from './snapping';
-import type { SketchBox, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { Edges, Guide, Stops } from './snapping';
+import type { SketchArea, SketchBox, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** A drag begun on a page: what it moves, from where, and what it may line up with — all in the page's coordinates. */
 export type DragSession = {
@@ -116,7 +116,7 @@ export type DragResult = {
   guides: Guide[];
 };
 
-const rounded = (box: Box): Box => ({
+const rounded = (box: SketchArea): SketchArea => ({
   x: Math.round(box.x),
   y: Math.round(box.y),
   width: Math.round(box.width),
@@ -147,7 +147,7 @@ export const dragTo = (session: DragSession, pointer: { x: number; y: number }, 
     const from = session.placed[id];
     const own = session.origin[id];
     const { x: sx, y: sy } = session.edges;
-    const pulled: Box = {
+    const pulled: SketchArea = {
       x: sx === 'start' ? from.x + dx : from.x,
       y: sy === 'start' ? from.y + dy : from.y,
       width: sx === 'start' ? from.width - dx : sx === 'end' ? from.width + dx : from.width,
@@ -163,7 +163,11 @@ export const dragTo = (session: DragSession, pointer: { x: number; y: number }, 
     return { boxes, drawn: { ...carry(drawn.x - from.x, drawn.y - from.y), [id]: drawn }, guides };
   }
 
-  const bounds = boundsOfBoxes(ids.map(id => session.placed[id]));
+  const bounds = boundsOf(ids.map(id => session.placed[id]));
+  if (!bounds) {
+    return { boxes: {}, drawn: {}, guides: [] };
+  }
+
   const moved = { ...bounds, x: bounds.x + dx, y: bounds.y + dy };
   const { box, guides } = snapMove(moved, session.stops, reach);
   const shiftX = Math.round(box.x - bounds.x);

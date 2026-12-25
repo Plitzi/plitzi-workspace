@@ -1,6 +1,6 @@
-import { boundsOfBoxes } from './snapping';
+import { boundsOf } from '@plitzi/sdk-shared/sketch';
 
-import type { Box } from './snapping';
+import type { SketchArea } from '@plitzi/sdk-shared/sketch';
 
 /** Where the surface looks: its origin on screen, and how large a page pixel is drawn. */
 export type Viewport = { x: number; y: number; zoom: number };
@@ -48,7 +48,7 @@ export const zoomAround = (viewport: Viewport, factor: number, origin: { x: numb
 const FIT_EDGES = { top: 100, right: 32, bottom: 76, left: 76 };
 
 /** The viewport that shows `content` whole, centred in what a surface of `size` leaves in sight. */
-export const fitViewport = (content: Box, size: { width: number; height: number }): Viewport => {
+export const fitViewport = (content: SketchArea, size: { width: number; height: number }): Viewport => {
   const width = size.width - FIT_EDGES.left - FIT_EDGES.right;
   const height = size.height - FIT_EDGES.top - FIT_EDGES.bottom;
   const zoom = clampZoom(Math.min(width / Math.max(content.width, 1), height / Math.max(content.height, 1), 1));
@@ -60,14 +60,9 @@ export const fitViewport = (content: Box, size: { width: number; height: number 
   };
 };
 
-/** The box around every page of a sketch: what "fit" shows. */
-export const boundsOf = (boxes: readonly Box[]): Box => {
-  if (boxes.length === 0) {
-    return { x: 0, y: 0, width: 1, height: 1 };
-  }
-
-  return boundsOfBoxes(boxes);
-};
+/** What "fit" shows of a sketch: the rectangle around all of it, or its middle while it holds nothing. */
+export const contentBounds = (boxes: readonly SketchArea[]): SketchArea =>
+  boundsOf(boxes) ?? { x: 0, y: 0, width: 1, height: 1 };
 
 /** The dots' spacing at a zoom of 1, as the page's canvas draws them. */
 const DOT_SPACING = 16;

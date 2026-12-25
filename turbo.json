@@ -4,6 +4,7 @@
     "**/.env.*local",
     ".prettierrc",
     "packages/sdk-shared/eslint.config.mjs",
+    "packages/sdk-shared/viteBuild.mjs",
     "packages/sdk-shared/tsconfig.json",
     "packages/sdk-shared/tsconfig.app.json",
     "packages/sdk-shared/tsconfig.node.json"

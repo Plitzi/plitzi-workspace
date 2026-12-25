@@ -15,6 +15,7 @@ import { ViteEjsPlugin } from 'vite-plugin-ejs';
 import mkcert from 'vite-plugin-mkcert';
 
 import { typescriptLibAlias } from './vite.functions-worker.config.ts';
+import { skipUnchangedDts } from '../../packages/sdk-shared/viteBuild.mjs';
 
 import type { Plugin } from 'vite';
 
@@ -91,21 +92,6 @@ function ejsPlugin(devMode?: boolean): Plugin {
     }
   };
 }
-
-/** Skips rewriting a declaration whose content is already on disk. Every build regenerates every `.d.ts`, unchanged
- *  ones included, and replacing hundreds of files at once is what makes the editors holding them open fall over.
- *  Inlined rather than shared: a vite config importing across packages breaks `composite` type-checking (TS6059). */
-const skipUnchangedDts = (filePath: string, content: string) => {
-  try {
-    if (fs.readFileSync(filePath, 'utf8') === content) {
-      return false as const;
-    }
-  } catch {
-    // Not there yet — first build, or a new module. Write it.
-  }
-
-  return undefined;
-};
 
 export default defineConfig(({ mode, command }) => {
   const devMode = mode !== 'production';

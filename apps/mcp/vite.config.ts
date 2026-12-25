@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
 import { shipsAsSource, VIEW_DIR } from './src/modules/mcp/apps/shared/assets.ts';
+import { skipUnchangedDts } from '../../packages/sdk-shared/viteBuild.mjs';
 
 const require = createRequire(import.meta.url);
 const PACKAGE = require('./package.json') as {
@@ -40,21 +41,6 @@ const copyAssets = (): import('vite').Plugin => ({
     }
   }
 });
-
-/** Skips rewriting a declaration whose content is already on disk. Every build regenerates every `.d.ts`, unchanged
- *  ones included, and replacing hundreds of files at once is what makes the editors holding them open fall over.
- *  Inlined rather than shared: a vite config importing across packages breaks `composite` type-checking (TS6059). */
-const skipUnchangedDts = (filePath: string, content: string) => {
-  try {
-    if (fs.readFileSync(filePath, 'utf8') === content) {
-      return false as const;
-    }
-  } catch {
-    // Not there yet — first build, or a new module. Write it.
-  }
-
-  return undefined;
-};
 
 export default defineConfig(({ mode }) => {
   const devMode = mode !== 'production';

@@ -1,10 +1,8 @@
-import { SKETCH_LIMITS, pageFootprint } from '@plitzi/sdk-shared/sketch';
+import { SKETCH_LIMITS, areasOverlap, pageFootprint } from '@plitzi/sdk-shared/sketch';
 
 import { SKETCH_PAGE_GAP } from './operations/defaults';
 
-import type { Sketch, SketchOperation, SketchPage, SketchPageSource } from '@plitzi/sdk-shared/sketch';
-
-type Box = { x: number; y: number; width: number; height: number };
+import type { Sketch, SketchArea, SketchOperation, SketchPage, SketchPageSource } from '@plitzi/sdk-shared/sketch';
 
 type Placing = {
   sketch: Pick<Sketch, 'pageIds' | 'notes' | 'references'>;
@@ -14,11 +12,8 @@ type Placing = {
 /** How far the sketch reaches from its middle, each way. */
 const REACH = SKETCH_LIMITS.surface / 2;
 
-const overlap = (a: Box, b: Box): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /** Every page of the sketch but `leaving`, by what it takes of it. */
-const pagesTaken = ({ sketch, pages }: Placing, leaving?: string): { page: SketchPage; box: Box }[] =>
+const pagesTaken = ({ sketch, pages }: Placing, leaving?: string): { page: SketchPage; box: SketchArea }[] =>
   sketch.pageIds.flatMap(id =>
     id !== leaving && Object.hasOwn(pages, id) ? [{ page: pages[id], box: pageFootprint(pages[id]) }] : []
   );
@@ -37,7 +32,7 @@ export const sketchClearSpot = (
   // How far the page sits inside what it takes: the rest of its space page drawn left of it and above it.
   const inset = source.kind === 'space-part' ? { x: source.x, y: source.y } : { x: 0, y: 0 };
   const pages = pagesTaken(placing, leaving);
-  const taken: Box[] = [...pages.map(each => each.box), ...placing.sketch.notes, ...placing.sketch.references];
+  const taken: SketchArea[] = [...pages.map(each => each.box), ...placing.sketch.notes, ...placing.sketch.references];
   if (taken.length === 0) {
     return inset;
   }
@@ -65,7 +60,7 @@ export const sketchPageOverlaps = (placing: Placing, pageId: string): SketchPage
   const own = pageFootprint(page);
 
   return pagesTaken(placing, pageId)
-    .filter(each => overlap(own, each.box))
+    .filter(each => areasOverlap(own, each.box))
     .map(each => each.page);
 };
 

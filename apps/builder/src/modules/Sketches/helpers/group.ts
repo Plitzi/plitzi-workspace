@@ -1,19 +1,15 @@
+import { areasOverlap, boundsOf } from '@plitzi/sdk-shared/sketch';
+
 import { isLoose } from './landing';
 
 import type { SketchGroup, SketchSelection } from './selection';
-import type { Sketch, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
-
-/** A rectangle on the sketch. */
-export type SketchArea = { x: number; y: number; width: number; height: number };
+import type { Sketch, SketchArea, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** One of the sketch's own things — a page (a loose element is one), a note, a reference — where it is. */
 export type SketchItem = { kind: 'page' | 'note' | 'reference'; id: string; box: SketchArea };
 
 /** How several things are lined up: by their left, centre or right edges, or their top, middle or bottom. */
 export type GroupAlign = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
-
-const touches = (a: SketchArea, b: SketchArea): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Every one of the sketch's own things, in the order they are drawn: pages, then notes, then references. */
 export const itemsOf = (sketch: Pick<Sketch, 'notes' | 'references'>, pages: readonly SketchPage[]): SketchItem[] => [
@@ -94,7 +90,7 @@ export const selectionOfGroup = (
 
 /** What a rectangle dragged over the sketch's ground touches, as a group — added to `to` when ⇧ was held. */
 export const marqueeGroup = (items: readonly SketchItem[], area: SketchArea, to: SketchGroup = EMPTY): SketchGroup => {
-  const touched = items.filter(item => touches(item.box, area));
+  const touched = items.filter(item => areasOverlap(item.box, area));
   const join = (kind: SketchItem['kind'], already: readonly string[]) => [
     ...new Set([...already, ...touched.filter(item => item.kind === kind).map(item => item.id)])
   ];
@@ -104,20 +100,6 @@ export const marqueeGroup = (items: readonly SketchItem[], area: SketchArea, to:
     noteIds: join('note', to.noteIds),
     referenceIds: join('reference', to.referenceIds)
   };
-};
-
-/** The rectangle around several. */
-export const boundsOf = (boxes: readonly SketchArea[]): SketchArea | undefined => {
-  if (boxes.length === 0) {
-    return undefined;
-  }
-
-  const left = Math.min(...boxes.map(box => box.x));
-  const top = Math.min(...boxes.map(box => box.y));
-  const right = Math.max(...boxes.map(box => box.x + box.width));
-  const bottom = Math.max(...boxes.map(box => box.y + box.height));
-
-  return { x: left, y: top, width: right - left, height: bottom - top };
 };
 
 const placed = (item: SketchItem, x: number, y: number): SketchOperation =>

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 
-import { boundsOf } from '../../../../helpers/group';
+import { boundsOf } from '@plitzi/sdk-shared/sketch';
+
 import { SKETCH_UI, followPointer } from '../../../../helpers/pointer';
 import GroupTools from '../../../SelectionTools/components/GroupTools';
 

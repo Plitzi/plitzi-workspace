@@ -1,4 +1,4 @@
-import { childrenOf, resizeFree } from '@plitzi/sdk-shared/sketch';
+import { areasOverlap, childrenOf, resizeFree } from '@plitzi/sdk-shared/sketch';
 
 import { sketchReflowed } from '../reflow';
 
@@ -46,9 +46,6 @@ export const followHolder = (
   to: Size
 ): { page: SketchPage; moved: number } => withBoxes(page, resizeFree(page, holderId, from, to));
 
-const overlaps = (a: SketchBox, b: SketchBox): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /**
  * Whether what each holder of a page holds — the page, and every free layer — still fits it once followed: inside it
  * across, and on nothing it was not on before. What an arranged layer holds, it places.
@@ -74,7 +71,8 @@ const fitsAcross = (before: SketchPage, after: SketchPage): boolean => {
           .slice(index + 1)
           .every(
             other =>
-              !overlaps(member.box, other.box) || overlaps(before.nodes[member.id].box, before.nodes[other.id].box)
+              !areasOverlap(member.box, other.box) ||
+              areasOverlap(before.nodes[member.id].box, before.nodes[other.id].box)
           )
       )
     );

@@ -7,12 +7,11 @@ import { withModifier } from '@pmodules/Keyboard';
 import { FIT_KEYS } from '../../helpers/keys';
 import { minimapSizeOf } from '../../helpers/minimapSize';
 import { followPointer } from '../../helpers/pointer';
-import { boundsOf } from '../../helpers/viewport';
+import { contentBounds } from '../../helpers/viewport';
 
-import type { Box } from '../../helpers/snapping';
 import type { Viewport } from '../../helpers/viewport';
 import type { SketchPeer } from '../../hooks/useSketchPresence';
-import type { Sketch, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { Sketch, SketchArea, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 export type SketchMinimapProps = {
@@ -33,7 +32,7 @@ const MARGIN = 200;
 const STEP = 1.25;
 
 /** What a peer sees of the sketch: from the middle and size they say, else their middle at this view's size. */
-const peerView = (peer: SketchPeer, fallback: { width: number; height: number }): Box | undefined => {
+const peerView = (peer: SketchPeer, fallback: { width: number; height: number }): SketchArea | undefined => {
   const { view } = peer;
   if (!view) {
     return undefined;
@@ -54,7 +53,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
   const svg = useRef<SVGSVGElement>(null);
   const [open, setOpen] = useState(true);
   /** The map's frame while it is dragged on: recomputed, the view dragged past the edge grew it and ran away. */
-  const [held, setHeld] = useState<Box>();
+  const [held, setHeld] = useState<SketchArea>();
   const boxes = useMemo(
     () => [
       // A part's page drawn around it takes its room too: drawn behind the page, fainter.
@@ -80,7 +79,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
 
     return seen ? [{ peer, seen }] : [];
   });
-  const all = boundsOf([...boxes, view, ...others.map(other => other.seen)]);
+  const all = contentBounds([...boxes, view, ...others.map(other => other.seen)]);
   const live = {
     x: all.x - MARGIN,
     y: all.y - MARGIN,
@@ -91,7 +90,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
   const map = minimapSizeOf(size.width);
   const line = Math.max(frame.width / map.width, frame.height / map.height);
 
-  const pointAt = useCallback((clientX: number, clientY: number, on: Box) => {
+  const pointAt = useCallback((clientX: number, clientY: number, on: SketchArea) => {
     const rect = svg.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) {
       return undefined;

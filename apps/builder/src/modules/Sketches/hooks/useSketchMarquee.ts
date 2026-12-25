@@ -4,8 +4,9 @@ import { groupOf, marqueeGroup, selectionOfGroup } from '../helpers/group';
 import { areaBetween } from '../helpers/marquee';
 import { followPointer } from '../helpers/pointer';
 
-import type { SketchArea, SketchItem } from '../helpers/group';
+import type { SketchItem } from '../helpers/group';
 import type { SketchSelection } from '../helpers/selection';
+import type { SketchArea } from '@plitzi/sdk-shared/sketch';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 

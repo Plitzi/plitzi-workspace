@@ -14,7 +14,7 @@ import { NEW_PAGES_KEY, fidelityOf } from '../../helpers/fidelity';
 import { isLoose } from '../../helpers/landing';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
-import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
+import { SKETCH_ZOOMS, contentBounds } from '../../helpers/viewport';
 import useDeleteSelected from '../../hooks/useDeleteSelected';
 import usePageVary from '../../hooks/usePageVary';
 import usePaletteEntry from '../../hooks/usePaletteEntry';
@@ -160,7 +160,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   // Everything on the sketch, a part's page drawn around it included.
   const handleFit = useCallback(
-    () => fit(boundsOf([...ordered.map(pageFootprint), ...(sketch?.notes ?? []), ...(sketch?.references ?? [])])),
+    () => fit(contentBounds([...ordered.map(pageFootprint), ...(sketch?.notes ?? []), ...(sketch?.references ?? [])])),
     [fit, ordered, sketch?.notes, sketch?.references]
   );
 

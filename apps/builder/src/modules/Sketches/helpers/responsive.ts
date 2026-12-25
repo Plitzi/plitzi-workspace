@@ -1,15 +1,17 @@
 import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES, sketchClearSpot, sketchReflowed } from '@plitzi/sdk-authoring';
-import { pageFootprint } from '@plitzi/sdk-shared/sketch';
+import { areasOverlap, pageFootprint } from '@plitzi/sdk-shared/sketch';
 
 import { copiesOf } from './copies';
 import { newSketchNodeId } from './ids';
 
-import type { Sketch, SketchNode, SketchOperation, SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
-
-type Box = { x: number; y: number; width: number; height: number };
-
-const overlap = (a: Box, b: Box): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+import type {
+  Sketch,
+  SketchArea,
+  SketchNode,
+  SketchOperation,
+  SketchPage,
+  SketchPageWidth
+} from '@plitzi/sdk-shared/sketch';
 
 /** The narrower widths a page is tried at beside it: a desktop's at a tablet's and a phone's, a tablet's at a phone's. */
 export const narrowerThan = (breakpoint: SketchPageWidth): SketchPageWidth[] =>
@@ -37,12 +39,12 @@ export const narrowerVersions = (
   const wide = versions.reduce((sum, each) => sum + each.width, 0) + SKETCH_PAGE_GAP * (versions.length - 1);
   const tall = Math.max(...versions.map(each => each.height));
   const beside = { x: page.x + page.width + SKETCH_PAGE_GAP, y: page.y, width: wide, height: tall };
-  const taken: Box[] = [
+  const taken: SketchArea[] = [
     ...state.sketch.pageIds.flatMap(id => (Object.hasOwn(state.pages, id) ? [pageFootprint(state.pages[id])] : [])),
     ...state.sketch.notes,
     ...state.sketch.references
   ];
-  const at = taken.some(box => overlap(box, beside))
+  const at = taken.some(box => areasOverlap(box, beside))
     ? sketchClearSpot(state, { width: wide, height: tall })
     : { x: beside.x, y: beside.y };
 

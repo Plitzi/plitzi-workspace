@@ -2,9 +2,7 @@ import { arrangedHeight, childrenOf, placeNodes } from '@plitzi/sdk-shared/sketc
 
 import { sketchTextHeight } from './measure';
 
-import type { SketchBox, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
-
-type Rect = { x: number; y: number; width: number; height: number };
+import type { SketchArea, SketchBox, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** What is too small to grow or shrink with the page — an icon, a dot, a small shape: kept its size. */
 const SMALL = 64;
@@ -68,9 +66,9 @@ const sizeOn = (node: SketchNode, width: number): number | undefined => {
   return fitting < size ? fitting : undefined;
 };
 
-const areaOf = (box: Rect): number => Math.max(0, box.width) * Math.max(0, box.height);
+const areaOf = (box: SketchArea): number => Math.max(0, box.width) * Math.max(0, box.height);
 
-const overlapOf = (a: Rect, b: Rect): number =>
+const overlapOf = (a: SketchArea, b: SketchArea): number =>
   Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
 
@@ -95,10 +93,10 @@ const hostsOf = (members: readonly Member[]): Map<Member, Member> => {
   return hosts;
 };
 
-type Member = { node: SketchNode; box: Rect };
+type Member = { node: SketchNode; box: SketchArea };
 
 /** What a row is made of: one thing, or a column of several one above another, as wide as they reach. */
-type Item = { box: Rect; node?: SketchNode; members: Member[] };
+type Item = { box: SketchArea; node?: SketchNode; members: Member[] };
 
 /** What a region holds in rows: those beside each other, top to bottom — a row as tall as its tallest reaches. */
 const rowsOf = (members: readonly Member[]): Member[][] => {
@@ -118,7 +116,7 @@ const rowsOf = (members: readonly Member[]): Member[][] => {
   return rows;
 };
 
-const around = (members: readonly Member[]): Rect => {
+const around = (members: readonly Member[]): SketchArea => {
   const x = Math.min(...members.map(member => member.box.x));
   const y = Math.min(...members.map(member => member.box.y));
 

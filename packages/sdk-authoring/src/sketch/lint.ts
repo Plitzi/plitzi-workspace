@@ -16,6 +16,7 @@ import type { Rgba } from '@plitzi/sdk-shared/color';
 import type {
   PlacedBox,
   Sketch,
+  SketchArea,
   SketchNode,
   SketchObject,
   SketchObjectKind,
@@ -72,9 +73,7 @@ const overlap = (a: PlacedBox, b: PlacedBox): number =>
   Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
 
-type Rect = { x: number; y: number; width: number; height: number };
-
-const inside = (inner: Rect, outer: Rect): boolean =>
+const inside = (inner: SketchArea, outer: SketchArea): boolean =>
   inner.x >= outer.x - 0.5 &&
   inner.y >= outer.y - 0.5 &&
   inner.x + inner.width <= outer.x + outer.width + 0.5 &&

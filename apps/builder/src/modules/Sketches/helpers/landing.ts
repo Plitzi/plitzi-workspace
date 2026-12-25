@@ -3,7 +3,7 @@ import { ancestorsOf, childrenOf, descendantsOf, placeNodes } from '@plitzi/sdk-
 import { freeLayer } from './autoLayout';
 import { copiesOf, withInner } from './copies';
 
-import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchArea, SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 type Point = { x: number; y: number };
 
@@ -11,21 +11,18 @@ const contains = (box: SketchBox, point: Point): boolean =>
   point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
 
 /** Whether `box` holds all of `area`, give or take a pixel. */
-const holds = (box: SketchBox, area: Area): boolean =>
+const holds = (box: SketchBox, area: SketchArea): boolean =>
   area.x >= box.x - 1 &&
   area.y >= box.y - 1 &&
   area.x + area.width <= box.x + box.width + 1 &&
   area.y + area.height <= box.y + box.height + 1;
 
-/** Where something is let go on its page: a box, or a point (a box of no size). */
-type Area = { x: number; y: number; width: number; height: number };
-
 /**
  * What something let go over `area` (on the page) lands in: the innermost free layer that holds all of it — so it is
  * never left reaching out of what holds it — of those not being moved nor inside what is; else the page.
  */
-export const containerAt = (page: SketchPage, drop: Point | Area, moving: readonly string[]): string => {
-  const area: Area = 'width' in drop ? drop : { ...drop, width: 0, height: 0 };
+export const containerAt = (page: SketchPage, drop: Point | SketchArea, moving: readonly string[]): string => {
+  const area: SketchArea = 'width' in drop ? drop : { ...drop, width: 0, height: 0 };
   const away = new Set(moving);
   for (const id of moving) {
     const node = page.nodes[id];
