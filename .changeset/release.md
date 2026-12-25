@@ -24,3 +24,9 @@
 
 - **A form sent while its page is still loading keeps what was typed.** Typed before the page was ready and sent as it
   became so, a sign-in answered "This field is required" over two filled fields, or did nothing at all.
+
+## Security
+
+- **A binding can no longer write into what every object inherits.** Its target, or an `arrayMap`'s, named `__proto__`
+  was written there: in a server that draws several spaces, into the objects of them all. Such a path is now no path.
+  Upgrade a server that serves spaces of people you do not know.

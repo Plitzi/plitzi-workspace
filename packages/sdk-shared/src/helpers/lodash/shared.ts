@@ -89,18 +89,19 @@ function parseArrayPath(path: readonly (string | number)[], strict: boolean): st
   return result;
 }
 
+/**
+ * Every object's shared prototype, by the name that reaches it: a path through it is no path. Written to, whatever a
+ * space's binding named there was from then on in every object of the process — every other space's page included.
+ */
+const PROTOTYPE = '__proto__';
+
 export function toPath(path: Path, strict = true): string[] {
   if (!path) {
     return [];
   }
 
-  if (typeof path === 'string') {
-    return parseStringPath(path, strict);
-  }
+  const keys =
+    typeof path === 'string' ? parseStringPath(path, strict) : Array.isArray(path) ? parseArrayPath(path, strict) : [];
 
-  if (Array.isArray(path)) {
-    return parseArrayPath(path, strict);
-  }
-
-  return [];
+  return keys.includes(PROTOTYPE) ? [] : keys;
 }

@@ -85,7 +85,8 @@ export const valueAtKeys = (root: unknown, keys: readonly string[]): unknown => 
 export const setAtKeys = (root: Record<string, unknown>, keys: readonly string[], value: unknown): void => {
   let current = root;
   keys.slice(0, -1).forEach(key => {
-    const existing = current[key];
+    // Its own alone, as `valueAtKeys` reads: a class named `__proto__` reached what every object inherits.
+    const existing = Object.hasOwn(current, key) ? current[key] : undefined;
     const next: Record<string, unknown> = isRecord(existing) ? existing : {};
     current[key] = next;
     current = next;

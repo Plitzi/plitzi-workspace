@@ -29,6 +29,25 @@ const binding = (over: Partial<ElementBinding>): ElementBinding => ({
 });
 
 describe('getBindingsDetails', () => {
+  // One server draws every space's pages: what a binding writes stays in the element it is of.
+  it('writes nothing into what every object inherits, whatever a binding or its transformer names', () => {
+    const element = makeElement({
+      attributes: [
+        binding({ to: '__proto__.reached' }),
+        binding({
+          id: 'b2',
+          source: 'list',
+          to: 'rows',
+          transformers: [{ action: 'arrayMap', params: { keys: '[{"from":"title","to":"__proto__.reached"}]' } }]
+        })
+      ]
+    });
+
+    getBindingsDetails({ variables: 'a value', list: [{ title: 'one' }] }, element);
+
+    expect('reached' in {}).toBe(false);
+  });
+
   it('returns the element untouched when there are no bindings', () => {
     const element = makeElement(undefined, { text: 'original' });
     const result = getBindingsDetails({}, element);
