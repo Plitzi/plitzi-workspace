@@ -96,7 +96,7 @@ const RedirectSettings = () => {
     <ViewPage
       narrow
       title="Redirects"
-      description="Old addresses that still open a page, so saved links and search results keep working. When you change the address of a page or a folder, its redirect is added for you. They go live when you publish."
+      description="Old addresses that still open a page, so saved links and search results keep working. When you change the address of a page or a folder, its redirect is added for you. Your own domain follows them once you publish."
     >
       {editing === 'new' && (
         <ViewSection id="new-redirect" title="New redirect" rows>
