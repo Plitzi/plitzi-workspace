@@ -387,6 +387,15 @@ export const redirectFor = (
   return undefined;
 };
 
+/**
+ * Where a link written to an address of this site goes on to, on the site of whoever follows it — the space's own or a
+ * tenant's; nothing where a page answers there itself, nor where nothing does.
+ */
+export const movedAddress = (space: RedirectingSpace, path: string): RedirectAnswer | undefined =>
+  [false, true].some(underTenant => isPageAddress(space, path, underTenant))
+    ? undefined
+    : (redirectFor(space, path) ?? redirectFor(space, path, { underTenant: true }));
+
 /** What stops a redirect from doing what it says: written wrong, going nowhere, round in a circle — or never reached. */
 export type RedirectProblemCode =
   'redirect-invalid' | 'redirect-target-missing' | 'redirect-circle' | 'redirect-shadowed';

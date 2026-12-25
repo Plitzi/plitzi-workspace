@@ -116,7 +116,8 @@ export const PAGE_CODES = {
   },
   'page-path-unknown': {
     kind: 'warned',
-    means: 'a link or `navigate` to a path no page of the space answers — a page not made yet, or a typo',
+    means:
+      'a link or `navigate` to a path no page of the space answers and no redirect takes on — a page not made yet, or a typo',
     fix: "a path a page answers (its folder and slug), the page's id, or `mode: 'external'` for one the server answers itself"
   },
   'page-target-url': {

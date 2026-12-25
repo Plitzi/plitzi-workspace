@@ -335,6 +335,8 @@ anything: the page renders as written.
 - \`folder-index\` — a page at a folder's address under the folder's name: file it in the folder with \`slug: ""\`; or a
   folder of records (\`insights/:slug\`) with nothing at \`/insights\`: add that page, listing them (see
   \`plitzi://guide/pages\`).
+- \`link-to-moved-address\` — links written to an address a page left: they work, by its redirect. Name the page by its
+  id, which follows it.
 - \`failure-unsaid\` — a page that says "not found" or "nothing yet" of a server provider and never that its data did not
   arrive: words of their own on \`.hasError\` (see \`plitzi://guide/data\`).
 - \`content-attribute\` — a \`button\` or \`link\` whose children are only a \`text\` and/or a \`fontAwesome\`: its words

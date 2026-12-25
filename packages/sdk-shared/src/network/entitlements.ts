@@ -94,8 +94,8 @@ export const isIncluded = (
   capability: string
 ): boolean => entitlements?.capabilities[capability]?.included ?? true;
 
-/** The plan that keeps the space's data, when this one keeps none (`storageBytes: 0`); nothing when it keeps it. */
-export const dataNeedsPlan = (entitlements: TSpaceEntitlements | undefined): TMoreOf | undefined =>
+/** The plan that keeps the space's own files — its data, its functions — when this one keeps none (`storageBytes: 0`). */
+export const storageNeedsPlan = (entitlements: TSpaceEntitlements | undefined): TMoreOf | undefined =>
   entitlements?.storageBytes === 0 ? entitlements.moreStorage : undefined;
 
 /** Whether an answer is a plan refusal — what the CLI and the builder print as its error and its link. */

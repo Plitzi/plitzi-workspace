@@ -216,7 +216,7 @@ up or ask for, for it or for the space's functions — the CDN in the builder's 
   too): a path of plain segments ending in \`.json\`. To change part of one, send only that part:
   \`patchDataFile { path, changes: [{ at: ["posts", { "slug": "a" }, "title"], set: "New" }] }\` (or \`append\`,
   \`remove\`); \`deleteDataFile { path }\` removes one. A newer copy (somebody saved since you read it) refuses the
-  batch — read it again. \`writable: false\` in the listing: the plan keeps none, so tell the person. Files on a
+  batch — read it again. \`writable: false\` in the listing: the plan keeps none — a dry run is refused too — so tell the person. Files on a
   computer go up with the CLI (\`plitzi space push\` sends a project's \`src/data/\`), never through you.
 - **What a provider reads is in the page it renders**: data a page must not carry belongs in a server action, which
   answers only what is shown. The live site reads what the space was last published with, never the draft.

@@ -524,6 +524,10 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     text: 'They differ only in their content. One page that reads its content from data can replace them all.'
   },
   ...DATA_WORDS,
+  'link-to-moved-address': {
+    title: 'Links go to an address that moved',
+    text: 'They work, because a redirect sends visitors on. Point them at the page itself and they no longer depend on it.'
+  },
   'folder-index': {
     title: 'A folder without its main page',
     text: 'To show a page at the folder’s own address, such as /blog, put it inside the folder and leave its address empty.'

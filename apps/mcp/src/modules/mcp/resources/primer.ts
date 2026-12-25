@@ -1,4 +1,4 @@
-import { dataNeedsPlan } from '@plitzi/sdk-shared/network';
+import { storageNeedsPlan } from '@plitzi/sdk-shared/network';
 
 import { connectorSummaries } from './connectors';
 import { envelope } from './envelope';
@@ -152,7 +152,7 @@ const planOf = (entitlements: TSpaceEntitlements) => {
   }
 
   // A count rather than a capability, and none of it is as good as not included: `upsertDataFile` is refused.
-  const dataPlan = dataNeedsPlan(entitlements);
+  const dataPlan = storageNeedsPlan(entitlements);
   if (dataPlan) {
     (notIncluded[dataPlan.requires] ??= []).push('dataFiles');
   }

@@ -53,6 +53,12 @@ export const SUGGESTION_CODES = {
       "a page written at a folder's own address under the folder's name: beside the folder — a page and a folder called alike in the list of pages — or inside it with the same slug, where it answers `/insights/insights` and nothing answers `/insights`; or a folder of records (`/insights/:slug`) with no page at `/insights` at all",
     fix: "the page filed in the folder with an empty slug (`folder: 'insights', slug: ''`), named for what it shows: it answers at the folder's address, as the home does at `/`"
   },
+  'link-to-moved-address': {
+    kind: 'suggested',
+    means:
+      'links and `navigate` steps written to an address a page left: each opens its page, by the redirect that keeps the old address, until that redirect is removed',
+    fix: "the page's new address, or its id, which follows it when it moves again"
+  },
   'failure-unsaid': {
     kind: 'suggested',
     means:

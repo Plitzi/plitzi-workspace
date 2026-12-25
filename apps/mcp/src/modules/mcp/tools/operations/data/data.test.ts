@@ -19,6 +19,18 @@ const withData = (files: Record<string, string> = { 'products.json': '[{"id":1}]
   data: { files, version: 'd1' }
 });
 
+/** A plan that keeps none of the space's own files. */
+const FREE = {
+  tierLabel: 'Free',
+  snapshotsKept: 0,
+  analyticsDays: 7,
+  journeysPerSpace: 1,
+  serverRunsPerMonth: 10,
+  storageBytes: 0,
+  moreStorage: { requires: 'Site', allows: 1, upgradeUrl: 'https://plitzi.com/pricing' },
+  capabilities: {}
+};
+
 const saving = (answer: DataSaveResult) => {
   const saveData = vi.fn<NonNullable<Persisters['saveData']>>(() => Promise.resolve(answer));
   const schema = vi.fn(() => Promise.resolve());
@@ -114,23 +126,48 @@ describe('data file ops', () => {
   });
 
   it('are said not to be writable where the plan keeps none', () => {
-    const entitlements = {
-      tierLabel: 'Free',
-      snapshotsKept: 0,
-      analyticsDays: 7,
-      journeysPerSpace: 1,
-      serverRunsPerMonth: 10,
-      storageBytes: 0,
-      moreStorage: { requires: 'Site', allows: 1, upgradeUrl: 'https://plitzi.com/pricing' },
-      capabilities: {}
-    };
-
     expect(
-      readResource({ ...withData(), entitlements }, { environment: 'main' }, 'plitzi://data/main')?.data
+      readResource({ ...withData(), entitlements: FREE }, { environment: 'main' }, 'plitzi://data/main')?.data
     ).toMatchObject({ available: true, writable: false, reason: expect.stringContaining('Site') as string });
+    // Nothing left to read either: "available" had an agent write the file, and be refused.
+    expect(
+      readResource({ ...withData({}), entitlements: FREE }, { environment: 'main' }, 'plitzi://data/main')?.data
+    ).toMatchObject({ available: false, writable: false });
     expect(readResource(withData(), { environment: 'main' }, 'plitzi://data/main')?.data).not.toHaveProperty(
       'writable'
     );
+  });
+
+  // A dry run said the file would be written, and the same batch was refused as it was saved.
+  it.each([true, false])('are refused by a plan that keeps none, a dry run (%s) as the save', async dryRun => {
+    const { persisters, saveData } = saving({ ok: true, version: 'd2' });
+    const write = (space: Space, content: string) =>
+      apply({ dryRun, operations: [{ type: 'upsertDataFile', path: 'products.json', content }] }, space, persisters);
+    const refused = await write({ ...withData(), entitlements: FREE }, '[]');
+
+    expect(refused).toMatchObject({
+      applied: false,
+      errors: [{ code: 'not-allowed', path: 'data', message: expect.stringContaining('Site plan') as string }]
+    });
+    expect(saveData).not.toHaveBeenCalled();
+    expect((await write({ ...withData(), entitlements: { ...FREE, storageBytes: 100 } }, '[]')).errors).toBeUndefined();
+    expect(
+      (await write({ ...withData({ 'products.json': '[]\n' }), entitlements: FREE }, '[]\n')).errors
+    ).toBeUndefined();
+  });
+
+  it('refuse the functions too where the plan keeps no files', async () => {
+    const space: Space = {
+      ...withData(),
+      functions: { files: {}, version: 'v1', manifest: null, offer: null, sizes: ['small'] },
+      entitlements: FREE
+    };
+    const { errors } = await apply(
+      { dryRun: true, operations: [{ type: 'upsertFunctionFile', path: 'index.ts', content: 'export default {};' }] },
+      space
+    );
+
+    expect(errors).toMatchObject([{ code: 'not-allowed', path: 'functions' }]);
   });
 
   it('keep a file laid out by hand as it was written', async () => {

@@ -98,6 +98,26 @@ describe('a page moved', () => {
     expect(written.redirects).toEqual([{ from: '/offers', to: 'plans' }]);
   });
 
+  // Told of a redirect and, link by link, that a click on it lands on the 404 page, an agent set out to mend links that work.
+  it('says the links to the old address once, as ones that work', async () => {
+    const linked = await saved(await withPlans(), [
+      ...['one', 'two'].map((ref): Operation => ({
+        type: 'upsertElement',
+        pageRef: 'plans',
+        element: { ref, type: 'link', props: { mode: 'page', href: `/offers?from=${ref}`, content: ref } }
+      }))
+    ]);
+    const { answer } = await saved(linked.next, [{ type: 'upsertPage', ref: 'offers', slug: 'deals' }]);
+    const alone = await saved(linked.next, [{ type: 'upsertPage', ref: 'offers', slug: 'deals', redirect: false }]);
+    const about = (lines: string[] = []) => lines.filter(line => line.includes('link-to-moved-address'));
+
+    expect(linked.answer.errors).toBeUndefined();
+    expect(JSON.stringify(answer.warnings)).not.toContain('page-path-unknown');
+    expect(about(answer.suggestions)).toEqual([expect.stringContaining('/offers → /deals ("one", "two")')]);
+    expect(JSON.stringify(alone.answer.warnings)).toContain('page-path-unknown');
+    expect(about(alone.answer.suggestions)).toEqual([]);
+  });
+
   it('takes the redirect away when it goes back', async () => {
     const moved = await saved(await withPlans(), [{ type: 'upsertPage', ref: 'offers', slug: 'deals' }]);
     const { answer, redirects } = await saved(moved.next, [{ type: 'upsertPage', ref: 'offers', slug: 'offers' }]);

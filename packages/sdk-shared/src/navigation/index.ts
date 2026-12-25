@@ -28,6 +28,7 @@ export {
   isRedirectList,
   isRedirectStatus,
   keepAddresses,
+  movedAddress,
   openedByIdAlone,
   pageAddresses,
   REDIRECT_STATUSES,

@@ -1,4 +1,4 @@
-import { dataNeedsPlan } from '@plitzi/sdk-shared/network';
+import { storageNeedsPlan } from '@plitzi/sdk-shared/network';
 
 import { afterPrefix, dataFileUri, dataUri } from '../helpers';
 import { envelope } from './envelope';
@@ -18,11 +18,12 @@ export const readDataResource = (space: Space, env: Env, uri: string): ResourceE
     }
 
     const { files, version } = space.data;
-    const plan = dataNeedsPlan(space.entitlements);
+    const plan = storageNeedsPlan(space.entitlements);
 
     return envelope({
-      available: true,
-      // Read as ever, and nothing new kept: said here, before an agent writes a file only to have it refused.
+      // What a plan left behind is read as ever, and nothing new is kept: said here, before an agent writes a file only
+      // to have it refused. With nothing left to read either, the space has no data at all.
+      available: !plan || Object.keys(files).length > 0,
       ...(plan
         ? {
             writable: false,

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { SUGGESTIONS_NOTE } from '@plitzi/sdk-authoring';
 import { placeKey } from '@plitzi/sdk-shared/branches';
 import { deepEqual } from '@plitzi/sdk-shared/helpers';
+import { storageNeedsPlan } from '@plitzi/sdk-shared/network';
 import { generateCache } from '@plitzi/sdk-style';
 
 import { changedResources, conflictMessage, detectConflicts, resolvedElements } from './writeResult';
@@ -146,6 +147,31 @@ const dataRefusalError = (refusal: DataRefusal, env: Env): ValidationError => {
   }
 };
 
+/**
+ * What the batch would keep that the space's plan keeps none of, refused as saving it is: known from the plan alone, so a
+ * dry run says it too — one answered as if it would be saved, and the agent built the page that reads the file.
+ */
+const planErrors = (space: Space, changed: { functions: boolean; data: boolean }): ValidationError[] => {
+  const plan = storageNeedsPlan(space.entitlements);
+  if (!plan) {
+    return [];
+  }
+
+  const refused = (kept: string, path: string): ValidationError =>
+    storageRefusalError(
+      {
+        status: 402,
+        error: `Keeping ${kept} is included in the ${plan.requires} plan and above — this space is on ${space.entitlements?.tierLabel ?? 'a lower one'}. Upgrade: ${plan.upgradeUrl}`
+      },
+      path
+    );
+
+  return [
+    ...(changed.functions ? [refused('the space’s own functions', 'functions')] : []),
+    ...(changed.data ? [refused('data files', 'data')] : [])
+  ];
+};
+
 export const apply = async (
   input: ApplyInput,
   space: Space,
@@ -189,6 +215,20 @@ export const apply = async (
   const effects = effectsOf(space, draft);
   const warnings = effects.length > 0 ? result.warnings : [NOTHING_CHANGED, ...result.warnings];
 
+  const changesFunctions = outcome.changedFunctions && !unchanged(space.functions?.files, draft.functions?.files);
+  const changesData = outcome.changedData && !unchanged(space.data?.files, draft.data?.files);
+  const overPlan = planErrors(space, { functions: changesFunctions, data: changesData });
+  if (overPlan.length > 0) {
+    return {
+      applied: false,
+      persisted: false,
+      summary: { created: 0, updated: 0, deleted: 0 },
+      changed: [],
+      errors: overPlan,
+      warnings: noWarnings(warnings)
+    };
+  }
+
   // Dry run: everything is applied to the in-memory draft and reported (changed versions + full element detail),
   // but nothing is persisted — the agent inspects the outcome, then re-runs without dryRun to commit.
   if (input.dryRun) {
@@ -208,7 +248,7 @@ export const apply = async (
   // and it has to be before anything else is written, or a refusal here would leave the rest of the batch saved.
   // Every store this batch had something for and no persister: said by name, never only as `persisted: false`.
   const unsaved: string[] = [];
-  if (outcome.changedFunctions && draft.functions && !unchanged(space.functions?.files, draft.functions.files)) {
+  if (changesFunctions && draft.functions) {
     if (persisters?.saveFunctions) {
       const saved = await persisters.saveFunctions(draft.functions.files, space.functions?.version ?? '');
       if (!saved.ok) {
@@ -228,7 +268,7 @@ export const apply = async (
 
   // The data next, for the same reason: what it is checked for as it is saved (a path, the weight, a newer copy) can
   // still refuse the batch, before the documents are written.
-  if (outcome.changedData && draft.data && !unchanged(space.data?.files, draft.data.files)) {
+  if (changesData && draft.data) {
     if (persisters?.saveData) {
       const saved = await persisters.saveData(draft.data.files, space.data?.version ?? '');
       if (!saved.ok) {

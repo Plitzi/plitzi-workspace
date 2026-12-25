@@ -12,6 +12,7 @@ import { suggestShareImage } from './identity';
 import { suggestImages } from './images';
 import { suggestMain } from './landmarks';
 import { suggestMotion } from './motion';
+import { suggestMovedLinks } from './movedLinks';
 import { suggestPluginHosts, suggestUnusedPlugins } from './pluginHosts';
 import { suggestRepeatedExpressions } from './repeatedExpressions';
 import { signaturesOf, suggestRepeats } from './repeats';
@@ -104,6 +105,7 @@ export const suggestSpace = (
     ...suggestMain(schema),
     ...suggestStandalonePages(schema),
     ...suggestFolderIndex(schema),
+    ...suggestMovedLinks(schema),
     ...suggestFailureUnsaid(schema),
     ...suggestImages(schema, style),
     ...suggestHeavyPages(schema, signatures),

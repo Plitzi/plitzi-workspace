@@ -21,6 +21,21 @@ describe('lintSpace — the redirects', () => {
     expect(codesOf([...errors, ...warnings]).filter(code => code.startsWith('redirect-'))).toEqual([]);
   });
 
+  it('is what a link to the old address is followed by, and no page is missing', () => {
+    const linked = (href: string) =>
+      codesOf(
+        lintSpace(
+          withChange(({ schema }) => {
+            schema.flat['to-about'].attributes.href = href;
+            schema.settings.redirects = [{ from: '/us', to: '/about' }];
+          })
+        ).warnings
+      );
+
+    expect(linked('/us?ref=home#team')).not.toContain('page-path-unknown');
+    expect(linked('/uss')).toContain('page-path-unknown');
+  });
+
   it('redirect-invalid', () => {
     expect(codesOf(withRedirects({ from: 'us', to: '/about' }).errors)).toEqual(['redirect-invalid']);
   });

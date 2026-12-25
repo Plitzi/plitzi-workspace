@@ -2,7 +2,14 @@ import { DOCUMENT_SCROLLS, isDocumentScroll } from '@plitzi/sdk-elements/element
 import { FUNCTION_ROUTES_PREFIX, isFunctionRoutePath } from '@plitzi/sdk-shared/actions';
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { isPageType, matchPath, PAGE_TYPE_ATTRIBUTE, PAGE_TYPES, pageTypeOf } from '@plitzi/sdk-shared/navigation';
+import {
+  isPageType,
+  matchPath,
+  movedAddress,
+  PAGE_TYPE_ATTRIBUTE,
+  PAGE_TYPES,
+  pageTypeOf
+} from '@plitzi/sdk-shared/navigation';
 import { collectServerElements, isDeferred } from '@plitzi/sdk-shared/schema';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
@@ -75,7 +82,8 @@ const pagePath = (ctx: LintContext, pageId: string): string | undefined => {
 /**
  * A path in page mode that no page answers — a page not written yet, or a typo — is followed in-app to the 404 page.
  * Not checked: what is not a page's to answer — a file (`/logo.png`, `/data/x.json`), the platform's own (`/_…`), the
- * space's functions (`/fn/…`) — nor anything when a page answers every path but the 404's.
+ * space's functions (`/fn/…`) — nor anything when a page answers every path but the 404's. One a redirect takes on to
+ * where its page is opens that page: it is suggested (`link-to-moved-address`), never warned of.
  */
 const checkPagePath = (
   ctx: LintContext,
@@ -91,7 +99,11 @@ const checkPagePath = (
   }
 
   const routes = [...ctx.pageIds].flatMap(pageId => pagePath(ctx, pageId) ?? []).filter(path => path !== '/*');
-  if (routes.length === 0 || routes.some(route => matchPath(route, pathname))) {
+  if (
+    routes.length === 0 ||
+    routes.some(route => matchPath(route, pathname)) ||
+    movedAddress(ctx.schema, pathname) !== undefined
+  ) {
     return;
   }
 
