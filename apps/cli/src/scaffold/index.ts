@@ -14,6 +14,8 @@ import type { CreateAnswers, ProjectFiles } from './types';
 
 export { SDK_VERSION } from './project';
 
+export { scaffoldPictures } from './shareImage';
+
 export {
   LOCKFILES,
   PACKAGE_MANAGERS,

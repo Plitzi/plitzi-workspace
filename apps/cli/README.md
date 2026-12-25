@@ -220,6 +220,9 @@ in `src/data/products.json` read on the server as a typed source (`public/data/p
 in client mode), a catalog filtered by category, and a page per product — a file per part under `src/space/`. Both go
 with `--source local`.
 
+Whichever it is, the project starts with nothing to fix nor to improve. `public/assets/share.png` is a stand-in for the
+picture a link to the site shows (`settings.shareImage`): replace it with your own, about 1200×630.
+
 ## `browser`
 
 ```bash

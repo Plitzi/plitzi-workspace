@@ -15,7 +15,8 @@ import {
   installCommand,
   machineryFiles,
   runCommand,
-  scaffold
+  scaffold,
+  scaffoldPictures
 } from '../../scaffold';
 import { envFromSpace, projectFromSpace } from '../../scaffold/fromSpace';
 import { CLI_VERSION, packageJson, withSigningSecret } from '../../scaffold/project';
@@ -293,10 +294,15 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
           '.env': envFromSpace(exported, answers, signingSecret)
         }
       : { ...files, '.env': withSigningSecret(files['.env'], signingSecret) };
+  const pictures = scaffoldPictures(answers);
   if (options.dryRun) {
     const wantsInstall = options.install !== false;
     sayDryRun(`plitzi create ${target}`, [
-      ...(await filesWouldWrite(target, [...Object.keys(written), ...Object.keys(fromSpace?.binaries ?? {})])),
+      ...(await filesWouldWrite(target, [
+        ...Object.keys(written),
+        ...Object.keys(pictures),
+        ...Object.keys(fromSpace?.binaries ?? {})
+      ])),
       ...(fromSpace?.downloads ?? []).map(({ url, to }) => `+ ${to} — fetched from ${url}`),
       `+ ${SCAFFOLD_RECORD_FILE} — what the CLI wrote, for \`plitzi upgrade\``,
       ...(exported ? [`+ ${ORIGIN_FILE} — the space it came from, for \`plitzi space pull\` and \`space push\``] : []),
@@ -307,7 +313,7 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
     return;
   }
 
-  await writeFiles(target, written);
+  await writeFiles(target, { ...written, ...pictures });
   const missing = fromSpace ? await writeFromSpace(target, fromSpace) : [];
   // What of the CLI's machinery was written, by digest: what lets `plitzi upgrade` replace a file nobody touched since.
   // One the space gave in its place (`src/main.ts` of a project made from one) is the space's: `plitzi space pull` keeps it.

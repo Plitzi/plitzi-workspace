@@ -36,6 +36,10 @@ unset` told whoever was developing with `devMode: false` to start in production.
 
 - **`plitzi doctor` reads the running server**: what it says to improve is under `server`, with its fix. Every error and
   warning of the doctor now has a `fix`.
+- **A new project starts with nothing to improve**: the welcome space has its maintenance and unavailable pages, and every
+  template a picture for its shared links (`public/assets/share.png`), to replace with your own.
+- **`plitzi create --template catalog` starts again**: since 0.39.44 its copy left out `pages/standalone.ts`, which its
+  space imports. A project made since then needs that file: create another and copy it.
 - **`plitzi page check` and `verify` say how to fix what they found**, each code once under the pages (`fixes` with
   `--json`), and `plitzi explain <code>` the same.
 

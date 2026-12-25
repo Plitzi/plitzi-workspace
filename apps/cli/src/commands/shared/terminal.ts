@@ -196,7 +196,7 @@ export const nearestExisting = async (target: string): Promise<string> => {
 };
 
 /** Every file, by the path under `target` it is written to. */
-export const writeFiles = async (target: string, files: Record<string, string>): Promise<void> => {
+export const writeFiles = async (target: string, files: Record<string, string | Uint8Array>): Promise<void> => {
   await Promise.all(
     Object.entries(files).map(async ([file, contents]) => {
       const destination = path.join(target, file);

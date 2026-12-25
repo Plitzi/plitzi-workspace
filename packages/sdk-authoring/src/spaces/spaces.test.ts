@@ -48,7 +48,8 @@ describe('spaces/blank', () => {
     const { schema } = blankSpace();
 
     // And the page of every address no other page answers, which goes back to it.
-    expect(schema.pages).toEqual(['home', 'not-found']);
+    // And the two that stand in for any: under maintenance, and when the space cannot be served.
+    expect(schema.pages).toEqual(['home', 'not-found', 'maintenance', 'unavailable']);
     expect(Object.keys(schema.flat).length).toBeGreaterThan(10);
   });
 
@@ -156,7 +157,8 @@ describe('the copy handed to a project', () => {
       'src/space/tokens.ts',
       'src/space/theme.ts',
       'src/space/content.ts',
-      'src/space/notFound.ts'
+      'src/space/notFound.ts',
+      'src/space/standalone.ts'
     ]);
     for (const [file, source] of Object.entries(files)) {
       expect(source.split('\n').filter(line => line.trim() !== '').length, file).toBeLessThanOrEqual(400);

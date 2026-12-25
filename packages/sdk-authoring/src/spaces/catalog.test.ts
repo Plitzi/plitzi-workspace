@@ -35,6 +35,15 @@ describe('templates/catalog', () => {
     expect(Object.values(files).filter(source => source.includes('eslint-disable'))).toEqual([]);
   });
 
+  // Listed by hand where they are handed out: one left out is a project that imports a file it has not, and never starts.
+  it('hands a project every file of the template', () => {
+    const template = Object.keys(import.meta.glob('../../templates/catalog/src/**/*.*')).map(file =>
+      file.replace('../../templates/catalog/', '')
+    );
+
+    expect(Object.keys(catalogTemplateFiles()).sort()).toEqual(template.sort());
+  });
+
   it('reads its data on the server, from the project’s own `src/data/` — which nothing serves', () => {
     expect(schema.flat['home-products'].definition.runtime).toBe('server');
     expect(catalogTemplateFiles()['src/space/data.ts']).toContain("from '../data/products.json'");

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { blankTemplateFiles, catalogTemplateFiles, emptyTemplateFiles } from '@plitzi/sdk-authoring';
 
 import { ACTIONS_DIR, AUTHOR_FILE, KV_FILE, PLUGINS_DIR, SPACE_DIR } from './paths';
+import { SHARE_IMAGE } from './shareImage';
 
 import type { CreateAnswers, ProjectFiles } from './types';
 import type { PluginHostOptions } from '@plitzi/sdk-authoring';
@@ -241,14 +242,14 @@ export const spaceFiles = (answers: CreateAnswers): ProjectFiles => {
 
   if (answers.template === 'catalog') {
     return {
-      ...catalogTemplateFiles({ name: answers.name, mode: answers.mode }),
+      ...catalogTemplateFiles({ name: answers.name, shareImage: SHARE_IMAGE, mode: answers.mode }),
       [AUTHOR_FILE]: authorScript()
     };
   }
 
   if (answers.template === 'blank') {
     return {
-      ...emptyTemplateFiles({ name: answers.name, dir: SPACE_DIR }),
+      ...emptyTemplateFiles({ name: answers.name, shareImage: SHARE_IMAGE, dir: SPACE_DIR }),
       [AUTHOR_FILE]: authorScript(),
       // A project with no server keeps its data where the browser fetches it; a server's is `src/data/` (`serverFiles`).
       ...(answers.mode === 'client' ? { 'public/data/.gitkeep': '' } : {})
@@ -256,7 +257,12 @@ export const spaceFiles = (answers: CreateAnswers): ProjectFiles => {
   }
 
   return {
-    ...blankTemplateFiles({ name: answers.name, dir: SPACE_DIR, plugin: pluginHost(answers) }),
+    ...blankTemplateFiles({
+      name: answers.name,
+      shareImage: SHARE_IMAGE,
+      dir: SPACE_DIR,
+      plugin: pluginHost(answers)
+    }),
     [AUTHOR_FILE]: authorScript(),
     // As the project's own formatter writes it — a short list on one line — so its first `format` changes nothing.
     ...(answers.mode === 'client'

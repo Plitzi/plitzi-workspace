@@ -5,6 +5,7 @@ import { space as blankSpaceSpec } from './blank/spec';
 // The declaration's own source, inlined at build time — the copy `plitzi create` writes into a project. Read as
 // text rather than through the filesystem because this package is bundled for the browser too.
 import blankSpecSource from './blank/spec.ts?raw';
+import blankStandaloneSource from './blank/standalone.ts?raw';
 import blankThemeSource from './blank/theme.ts?raw';
 import blankTokensSource from './blank/tokens.ts?raw';
 import emptyNotFoundSource from './empty/notFound.ts?raw';
@@ -19,6 +20,7 @@ import catalogCatalogPage from '../../templates/catalog/src/space/pages/catalog.
 import catalogHomePage from '../../templates/catalog/src/space/pages/home.ts?raw';
 import catalogNotFoundPage from '../../templates/catalog/src/space/pages/notFound.ts?raw';
 import catalogProductPage from '../../templates/catalog/src/space/pages/product.ts?raw';
+import catalogStandalonePages from '../../templates/catalog/src/space/pages/standalone.ts?raw';
 import catalogTokens from '../../templates/catalog/src/space/tokens.ts?raw';
 
 import type { AuthoredSpace, SpaceSpec } from '../schema';
@@ -62,9 +64,18 @@ export const blankSpace = (): AuthoredSpace => authorSpace(blankSpaceSpec);
  * knows that is a caller that breaks silently the day one of them changes. Here the literals are read off
  * `blankSpaceSpec`, so they cannot be out of date, and a rename that finds nothing to replace throws.
  */
-export interface BlankTemplateOptions {
+/** What every template's copy takes, whatever it starts as. */
+export interface TemplateCopyOptions {
   /** The name the copy carries. `permanentUrl` follows it, slugged. */
   name?: string;
+  /**
+   * The picture a link to the site shows, a file the receiver supplies (`/assets/share.png`). The template names none:
+   * Plitzi draws one of the page, and a server of one's own has only what the project carries.
+   */
+  shareImage?: string;
+}
+
+export interface BlankTemplateOptions extends TemplateCopyOptions {
   /** The folder the files are written in, relative to the project: `src/space` unless said. */
   dir?: string;
   /**
@@ -144,7 +155,7 @@ const toSource = (value: unknown): string => {
  * the classes in `theme.ts`, what the page says in `content.ts` — a file per part, as a space is written once it is
  * more than a screen. The plugin a project hosts and the name it carries go in `index.ts`, which holds both.
  */
-export const blankTemplateFiles = ({ name, dir = 'src/space', plugin }: BlankTemplateOptions = {}): Record<
+export const blankTemplateFiles = ({ name, shareImage, dir = 'src/space', plugin }: BlankTemplateOptions = {}): Record<
   string,
   string
 > => {
@@ -155,11 +166,12 @@ export const blankTemplateFiles = ({ name, dir = 'src/space', plugin }: BlankTem
       : toPortableSource(blankSpecSource);
 
   return {
-    [`${dir}/index.ts`]: name === undefined ? entry : renameSpace(entry, name),
+    [`${dir}/index.ts`]: withShareImage(name === undefined ? entry : renameSpace(entry, name), shareImage),
     [`${dir}/tokens.ts`]: toPortableSource(blankTokensSource),
     [`${dir}/theme.ts`]: toPortableSource(blankThemeSource),
     [`${dir}/content.ts`]: toPortableSource(blankContentSource),
-    [`${dir}/notFound.ts`]: toPortableSource(blankNotFoundSource)
+    [`${dir}/notFound.ts`]: toPortableSource(blankNotFoundSource),
+    [`${dir}/standalone.ts`]: toPortableSource(blankStandaloneSource)
   };
 };
 
@@ -168,14 +180,18 @@ export const blankTemplateFiles = ({ name, dir = 'src/space', plugin }: BlankTem
  * for a project about to be something specific, where the welcome tour is the first thing that would be deleted —
  * and the page for an address nothing answers, beside it.
  */
-export const emptyTemplateFiles = ({ name, dir = 'src/space' }: { name?: string; dir?: string } = {}): Record<
-  string,
-  string
-> => {
+export const emptyTemplateFiles = ({
+  name,
+  shareImage,
+  dir = 'src/space'
+}: TemplateCopyOptions & { dir?: string } = {}): Record<string, string> => {
   const portable = toPortableSource(emptySpecSource);
 
   return {
-    [`${dir}/index.ts`]: name === undefined ? portable : renameSpace(portable, name, emptySpaceSpec),
+    [`${dir}/index.ts`]: withShareImage(
+      name === undefined ? portable : renameSpace(portable, name, emptySpaceSpec),
+      shareImage
+    ),
     [`${dir}/notFound.ts`]: toPortableSource(emptyNotFoundSource)
   };
 };
@@ -350,6 +366,31 @@ const renameSpace = (
   const named = replaceLiteral(renamed, 'siteName', spec.settings?.siteName ?? spec.name, name);
 
   return replaceLiteral(named, 'permanentUrl', spec.permanentUrl, slugify(name, 'space'));
+};
+
+/** The line of a template's `settings` the copy's picture is written after. */
+const SHARE_IMAGE_ANCHOR = "    language: 'en'";
+
+/** The copy, naming the picture its receiver supplies — or as it was, given none. */
+const withShareImage = (source: string, shareImage: string | undefined): string => {
+  if (shareImage === undefined) {
+    return source;
+  }
+
+  if (!source.includes(SHARE_IMAGE_ANCHOR)) {
+    throw new Error(
+      "Cannot name the copy's share picture — its settings are not where they were. " +
+        'Update SHARE_IMAGE_ANCHOR in src/spaces/index.ts to match the template.'
+    );
+  }
+
+  return source.replace(SHARE_IMAGE_ANCHOR, () =>
+    [
+      `${SHARE_IMAGE_ANCHOR},`,
+      `    // A stand-in to replace with your own, about 1200×630: \`public${shareImage}\`.`,
+      `    shareImage: ${stringLiteral(shareImage)}`
+    ].join('\n')
+  );
 };
 
 /** Matches an import of this package's own modules — the only kind the copy has to be freed of. */
@@ -532,10 +573,12 @@ const inBrowser = {
  */
 export const catalogTemplateFiles = ({
   name,
+  shareImage,
   mode = 'server'
-}: { name?: string; mode?: 'server' | 'client' } = {}): Record<string, string> => {
+}: TemplateCopyOptions & { mode?: 'server' | 'client' } = {}): Record<string, string> => {
   const client = mode === 'client';
-  const space = name === undefined ? catalogSpace : renameSpace(catalogSpace, name, CATALOG_TEMPLATE_IDENTITY);
+  const named = name === undefined ? catalogSpace : renameSpace(catalogSpace, name, CATALOG_TEMPLATE_IDENTITY);
+  const space = withShareImage(named, shareImage);
   const files: Record<string, string> = {
     'src/space/index.ts': client ? inBrowser.space(space) : space,
     'src/space/tokens.ts': catalogTokens,
@@ -546,6 +589,7 @@ export const catalogTemplateFiles = ({
     'src/space/pages/catalog.ts': catalogCatalogPage,
     'src/space/pages/product.ts': catalogProductPage,
     'src/space/pages/notFound.ts': catalogNotFoundPage,
+    'src/space/pages/standalone.ts': catalogStandalonePages,
     [client ? 'public/data/products.json' : 'src/data/products.json']: catalogProducts
   };
 
