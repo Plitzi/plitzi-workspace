@@ -1,6 +1,6 @@
 import { pickFile, sampleFile } from './sampleFiles';
 
-import type { E2eElement, E2eLocator, E2ePage } from './page';
+import type { E2eElement, E2eLocator, E2ePage, PageWindow } from './page';
 import type { SettlingPage, SettlingRequest } from '../settle';
 
 /**
@@ -59,10 +59,13 @@ export const hiddenAtWidth = (target: string, kind: string): string =>
  * range, set; a file field, given a file — the element itself or the one field of that kind inside it (a form control
  * wraps its own). Serialised.
  */
-export const valueFieldIn = (selector: string): { selector: string; how: 'select' | 'value' | 'file' } | undefined => {
+export const valueFieldIn = (
+  selector: string,
+  view: PageWindow = window
+): { selector: string; how: 'select' | 'value' | 'file' } | undefined => {
   let node: Element | null;
   try {
-    node = document.querySelector(selector);
+    node = view.document.querySelector(selector);
   } catch {
     // A selector only a browser driver reads (`>> nth=1`): typed into as it is.
     return undefined;
@@ -137,15 +140,15 @@ export const giveValue = async (
 };
 
 /** Runs in the page: where along a range its value puts the thumb — its middle for any other element. Serialised. */
-const thumbAlong = (selector: string): number => {
+const thumbAlong = (selector: string, view: PageWindow = window): number => {
   let node: Element | null = null;
   try {
-    node = document.querySelector(selector);
+    node = view.document.querySelector(selector);
   } catch {
     return 0.5;
   }
 
-  if (!(node instanceof HTMLInputElement) || node.type !== 'range') {
+  if (!(node instanceof view.HTMLInputElement) || node.type !== 'range') {
     return 0.5;
   }
 

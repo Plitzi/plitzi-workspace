@@ -40,12 +40,21 @@ export interface E2eLocator extends E2eElement {
   nth(index: number): E2eElement;
 }
 
+/** The window a page is drawn in, as a function run in the page reads it. */
+export type PageWindow = Window & typeof globalThis;
+
 export interface E2ePage extends SettlingPage, RoutingPage {
   setViewportSize(size: { width: number; height: number }): Promise<void>;
   emulateMedia(media: { colorScheme: 'light' | 'dark' }): Promise<void>;
   waitForSelector(selector: string, options?: { timeout?: number }): Promise<unknown>;
   locator(selector: string): E2eLocator;
-  evaluate<R, A>(fn: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
+  /**
+   * A function run in the page. What it reads of the page it reads from `view`, never from a global: a browser driver
+   * sends its text to the page, where `view` is left out and falls back to `window`; a page played from the page around
+   * it (the builder's canvas) calls the function where it is, with the canvas' own window — its text could only be run
+   * there by `eval`, which a content policy refuses. One run on an element has its window from the element.
+   */
+  evaluate<R, A>(fn: (arg: A, view?: PageWindow) => R | Promise<R>, arg: A): Promise<R>;
   keyboard: { press(key: string): Promise<void> };
   mouse: {
     move(x: number, y: number, options?: { steps?: number }): Promise<void>;
@@ -100,7 +109,8 @@ const SETTLE_MS = 3000;
  */
 export const settle = async (page: E2ePage): Promise<void> => {
   await page.evaluate(
-    ({ most, every, still }: { most: number; every: number; still: number }) => {
+    ({ most, every, still }: { most: number; every: number; still: number }, view: PageWindow = window) => {
+      const { document } = view;
       const until = Date.now() + most;
       const animations = Promise.all(
         document
@@ -112,7 +122,7 @@ export const settle = async (page: E2ePage): Promise<void> => {
         [...document.body.querySelectorAll('*')]
           .slice(0, 600)
           .map(node => node.getBoundingClientRect())
-          .filter(box => box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth)
+          .filter(box => box.bottom > 0 && box.top < view.innerHeight && box.right > 0 && box.left < view.innerWidth)
           .map(box => `${String(Math.round(box.left))},${String(Math.round(box.top))},${String(Math.round(box.width))}`)
           .join(' ');
       const stillLayout = async (): Promise<void> => {
@@ -182,12 +192,14 @@ export const pressFailure = (error: unknown): string => {
 
 /** Run in the page: whether an animation that never ends moves the element — on it, inside it or around it. */
 export const endlesslyMovedInPage = (node: Element): boolean =>
-  document.getAnimations().some(animation => {
-    const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+  node.ownerDocument.getAnimations().some(animation => {
+    const effect = animation.effect;
+    const view = node.ownerDocument.defaultView;
+    const target = view && effect instanceof view.KeyframeEffect ? effect.target : null;
 
     return (
       animation.playState === 'running' &&
-      animation.effect?.getComputedTiming().iterations === Infinity &&
+      effect?.getComputedTiming().iterations === Infinity &&
       target !== null &&
       (target === node || node.contains(target) || target.contains(node))
     );

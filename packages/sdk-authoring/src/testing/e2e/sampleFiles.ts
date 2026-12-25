@@ -61,16 +61,17 @@ export const sampleFile = (name: string): SampleFile | { problem: string } => {
  * and says so the way the browser does, `input` then `change`. Serialised: it uses nothing outside it.
  */
 export const pickFile = (node: Element, file: SampleFile): boolean => {
-  if (!(node instanceof HTMLInputElement) || node.type !== 'file') {
+  const view = node.ownerDocument.defaultView;
+  if (!view || !(node instanceof view.HTMLInputElement) || node.type !== 'file') {
     return false;
   }
 
   const bytes = Uint8Array.from(atob(file.base64), char => char.charCodeAt(0));
-  const picked = new DataTransfer();
-  picked.items.add(new File([bytes], file.name, { type: file.type }));
+  const picked = new view.DataTransfer();
+  picked.items.add(new view.File([bytes], file.name, { type: file.type }));
   node.files = picked.files;
-  node.dispatchEvent(new Event('input', { bubbles: true }));
-  node.dispatchEvent(new Event('change', { bubbles: true }));
+  node.dispatchEvent(new view.Event('input', { bubbles: true }));
+  node.dispatchEvent(new view.Event('change', { bubbles: true }));
 
   return true;
 };

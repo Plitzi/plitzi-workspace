@@ -1,6 +1,6 @@
 import { reveal } from '@pmodules/Builder/helpers/reveal';
 
-import type { E2eElement, E2eLocator, E2ePage } from '@plitzi/sdk-authoring';
+import type { E2eElement, E2eLocator, E2ePage, PageWindow } from '@plitzi/sdk-authoring';
 
 /**
  * The builder's canvas as the page an e2e test is played on: the same runner as the CLI's and the server's —
@@ -130,8 +130,8 @@ const optionValue = (node: Element, wanted: string): string | undefined => {
 };
 
 export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: CanvasPageOptions): E2ePage => {
-  const view = (): Window => {
-    const window = iframe.contentWindow;
+  const view = (): PageWindow => {
+    const window = iframe.contentDocument?.defaultView;
     if (!window) {
       throw new Error('the canvas is not drawn');
     }
@@ -139,20 +139,6 @@ export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: Can
     return window;
   };
   const doc = (): Document => view().document;
-  /**
-   * A function made again in the canvas' own window, as a browser driver sends it: what it reads — `document`,
-   * `innerHeight`, `getComputedStyle` — is the canvas', not the editor's around it.
-   */
-  const inCanvas = (fn: (...args: never[]) => unknown): ((...args: unknown[]) => unknown) => {
-    const evalIn: unknown = Reflect.get(view(), 'eval');
-    const made: unknown = typeof evalIn === 'function' ? Reflect.apply(evalIn, view(), [`(${fn.toString()})`]) : fn;
-    if (typeof made !== 'function') {
-      throw new Error('the canvas could not run a step of the test');
-    }
-
-    // A function, as `typeof` just said: called with what `fn` is called with.
-    return made as (...args: unknown[]) => unknown;
-  };
   let pointerAt = { x: 0, y: 0 };
 
   /** Waits for the element to take a press, then makes it — or throws what it waited on, as Playwright does. */
@@ -261,8 +247,7 @@ export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: Can
         throw new Error('locator.evaluate: the element is not on the page');
       }
 
-      // `fn` re-made in the canvas' window, on the node it was asked of: it answers what `fn` answers.
-      return (await Reflect.apply(inCanvas(fn), undefined, [node, arg])) as R;
+      return Promise.resolve(fn(node, arg));
     },
     boundingBox: () => {
       const node = pick();
@@ -334,9 +319,7 @@ export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: Can
     },
     waitForSelector,
     locator,
-    evaluate: async <R, A>(fn: (arg: A) => R | Promise<R>, arg: A): Promise<R> =>
-      // `made` is `fn` itself, re-made from its own source in the canvas' window: it answers what `fn` answers.
-      (await Reflect.apply(inCanvas(fn), undefined, [arg])) as R,
+    evaluate: async <R, A>(fn: (arg: A, view?: PageWindow) => R | Promise<R>, arg: A): Promise<R> => fn(arg, view()),
     keyboard: {
       press: key => {
         const document = doc();

@@ -66,7 +66,9 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   problem as the warning `test-unreadable`, so a test the space no longer answers is said wherever the space was
   changed.
 - **Played**: `runE2eTest` takes the page structurally (`E2ePage`): Playwright's page, or the builder's canvas
-  (`CanvasPage`). Each step is played by `playE2eStep` (`testing/e2e/play.ts`), the one player of a journey's step
+  (`CanvasPage`). What it runs in the page reads the page's window as it is handed (`view`), never a global: the canvas is
+  called from the editor around it, and nothing is run from its text — the page Plitzi serves the builder on refuses
+  `eval`, and the dev server and the e2e serve it with the same policy. Each step is played by `playE2eStep` (`testing/e2e/play.ts`), the one player of a journey's step
   wherever it comes from, which holds the CLI's lessons:
   - a press waits for hydration and is made once (`pressOnce`); a click that takes the page elsewhere did its work;
   - its failure is said from Playwright's log (`pressFailure`);

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
+import { bridge } from '@plitzi/sdk-authoring';
+
 import { createCanvasPage } from './canvasPage';
 
 vi.mock('./reveal', () => ({ reveal: () => undefined }));
@@ -79,5 +81,23 @@ describe('a press on an element that renders a canvas, in the builder’s canvas
         .first()
         .evaluate((node, tag: string) => node.querySelector(tag)?.localName, 'canvas')
     ).toBe('canvas');
+  });
+
+  // The page Plitzi serves the builder on refuses `eval`: every journey failed there at its first step.
+  it('plays with no script run from its text, and reads the canvas’ own window', async () => {
+    const { page } = mapCanvas();
+    const canvas = document.querySelector('iframe:last-of-type');
+    const view = canvas instanceof HTMLIFrameElement ? canvas.contentDocument?.defaultView : undefined;
+    if (!view) {
+      throw new Error('the canvas has no window');
+    }
+
+    view.eval = () => {
+      throw new EvalError('refused by the content policy');
+    };
+    Object.assign(view, { __plitzi: { state: (key: string) => `${key} of the canvas` } });
+    Object.assign(window, { __plitzi: { state: () => 'the editor’s' } });
+
+    expect(await bridge(page, { method: 'state', args: ['basket'] })).toEqual({ answer: 'basket of the canvas' });
   });
 });

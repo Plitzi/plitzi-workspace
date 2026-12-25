@@ -16,7 +16,7 @@ export {
   targetId,
   targetOf
 } from './page';
-export type { E2eElement, E2eLocator, E2ePage } from './page';
+export type { E2eElement, E2eLocator, E2ePage, PageWindow } from './page';
 export { EDGES, parseRelation, relationElements, relationHolds, sidePx } from './position';
 export type { Box, Edge, Relation, RelationSide, RelationSign } from './position';
 export { e2eTestProblems, journeyStartWarnings, testAccountWarnings } from './problems';

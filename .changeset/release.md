@@ -31,6 +31,9 @@
 - What could not be read or done says so, instead of looking empty or done: the inbox's marks, following, webhooks and
   their deliveries, review links, a domain's DNS, and a copy the browser refused.
 
+- **Tests play in the builder again.** Every journey failed at its first step, and Tests opened on *Failed*, wherever
+  the builder is served with a content policy that refuses `eval` — Plitzi's own among them. They run no script from its
+  text any more.
 - **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,
   or only the ones you tick. The form reads a few records and lists their fields, each with a value, so none is typed by
   hand; when the API does not answer, it says what to look at.

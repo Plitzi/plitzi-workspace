@@ -176,7 +176,10 @@ export default defineConfig(({ mode, command }) => {
     server: {
       host: plainHttp ? '127.0.0.1' : 'app.plitzi.local',
       port: Number(process.env.PLITZI_BUILDER_PORT ?? 3000),
-      open: false
+      open: false,
+      // As the page Plitzi serves the builder on, no script is run from its text: `eval` played every journey here, and
+      // none there.
+      headers: { 'Content-Security-Policy': "script-src 'self' 'unsafe-inline' https: http: blob:; object-src 'none'" }
     },
     resolve: {
       alias: {

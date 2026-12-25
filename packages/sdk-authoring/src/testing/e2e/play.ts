@@ -8,7 +8,7 @@ import { openPage } from '../settle';
 import { runUnitTest } from '../unit/run';
 
 import type { Copy } from './act';
-import type { E2ePage } from './page';
+import type { E2ePage, PageWindow } from './page';
 import type { Box } from './position';
 import type { E2eAction, E2eExpectation, E2eStep, Schema, SignedInTestAccount } from '@plitzi/sdk-shared';
 
@@ -69,14 +69,15 @@ function readNodeInPage(
   { attribute, property }: { attribute: string | null; property: string | null }
 ): Omit<ElementRead, 'found'> {
   const rect = node.getBoundingClientRect();
+  const view = node.ownerDocument.defaultView;
 
   return {
     shown:
       node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && rect.width > 0 && rect.height > 0,
     text: node.textContent.replace(/\s+/g, ' ').trim(),
     attribute: attribute === null ? null : node.getAttribute(attribute),
-    style: property === null ? '' : getComputedStyle(node).getPropertyValue(property),
-    box: { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height }
+    style: property === null || !view ? '' : view.getComputedStyle(node).getPropertyValue(property),
+    box: { x: rect.x + (view?.scrollX ?? 0), y: rect.y + (view?.scrollY ?? 0), width: rect.width, height: rect.height }
   };
 }
 
@@ -136,8 +137,8 @@ export const bridge = (
   page: E2ePage,
   call: { method: string; args: unknown[] }
 ): Promise<{ answer: unknown } | 'none'> =>
-  page.evaluate(({ method, args }: { method: string; args: unknown[] }) => {
-    const inspector: unknown = Reflect.get(window, '__plitzi');
+  page.evaluate(({ method, args }: { method: string; args: unknown[] }, view: PageWindow = window) => {
+    const inspector: unknown = Reflect.get(view, '__plitzi');
     const fn: unknown =
       typeof inspector === 'object' && inspector !== null ? Reflect.get(inspector, method) : undefined;
     if (typeof fn !== 'function') {
@@ -151,7 +152,10 @@ export const bridge = (
 
 /** Where the page is: its path and query, as a link to it is written. */
 export const whereNow = (page: E2ePage): Promise<string> =>
-  page.evaluate(() => `${window.location.pathname}${window.location.search}`, undefined);
+  page.evaluate(
+    (_arg: undefined, view: PageWindow = window) => `${view.location.pathname}${view.location.search}`,
+    undefined
+  );
 
 /**
  * The page's visitor signed in as the journey's test account, and the page moved to `path` as a link moves it — where a
@@ -236,11 +240,11 @@ const act = async (page: E2ePage, step: E2eAction, ctx: StepPlay): Promise<StepP
   // wrote `scroll 1500` and `scroll window 0 1500`, and guessed `scroll html` at last).
   if (step.kind === 'scroll' && PAGE_SCROLLER.has(step.element)) {
     const moved = await page.evaluate(
-      ({ dx, dy }) => {
-        const [left, top] = [window.scrollX, window.scrollY];
-        window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+      ({ dx, dy }: { dx: number; dy: number }, view: PageWindow = window) => {
+        const [left, top] = [view.scrollX, view.scrollY];
+        view.scrollBy({ left: dx, top: dy, behavior: 'instant' });
 
-        return window.scrollX !== left || window.scrollY !== top;
+        return view.scrollX !== left || view.scrollY !== top;
       },
       { dx: step.dx ?? 0, dy: step.dy ?? 0 }
     );
