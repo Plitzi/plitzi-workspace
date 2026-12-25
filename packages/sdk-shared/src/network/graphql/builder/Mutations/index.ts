@@ -15,6 +15,7 @@ import SpaceRemoveComponentMutation from './Space/components/SpaceRemoveComponen
 import SpaceUpdateComponentMutation from './Space/components/SpaceUpdateComponentMutation';
 import SpaceAddConnectorMutation from './Space/connectors/SpaceAddConnectorMutation';
 import SpaceRemoveConnectorMutation from './Space/connectors/SpaceRemoveConnectorMutation';
+import SpaceSampleConnectorMutation from './Space/connectors/SpaceSampleConnectorMutation';
 import SpaceUpdateConnectorMutation from './Space/connectors/SpaceUpdateConnectorMutation';
 import SpaceAddCredentialMutation from './Space/credentials/SpaceAddCredentialMutation';
 import SpaceRemoveCredentialMutation from './Space/credentials/SpaceRemoveCredentialMutation';
@@ -168,6 +169,7 @@ import type { TSpaceRemoveComponentMutation } from './Space/components/SpaceRemo
 import type { TSpaceUpdateComponentMutation } from './Space/components/SpaceUpdateComponentMutation';
 import type { TSpaceAddConnectorMutation } from './Space/connectors/SpaceAddConnectorMutation';
 import type { TSpaceRemoveConnectorMutation } from './Space/connectors/SpaceRemoveConnectorMutation';
+import type { TSpaceSampleConnectorMutation } from './Space/connectors/SpaceSampleConnectorMutation';
 import type { TSpaceUpdateConnectorMutation } from './Space/connectors/SpaceUpdateConnectorMutation';
 import type { TSpaceSaveDataMutation } from './Space/data/SpaceSaveDataMutation';
 import type { TSpacePublishFlagsMutation } from './Space/flags/SpacePublishFlagsMutation';
@@ -315,6 +317,7 @@ export type BuilderMutationsMap = {
   SpaceAddConnector: TSpaceAddConnectorMutation;
   SpaceUpdateConnector: TSpaceUpdateConnectorMutation;
   SpaceRemoveConnector: TSpaceRemoveConnectorMutation;
+  SpaceSampleConnector: TSpaceSampleConnectorMutation;
   SpaceAddCredential: unknown;
   SpaceUpdateCredential: unknown;
   SpaceRemoveCredential: unknown;
@@ -469,6 +472,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceAddConnector: SpaceAddConnectorMutation,
   SpaceUpdateConnector: SpaceUpdateConnectorMutation,
   SpaceRemoveConnector: SpaceRemoveConnectorMutation,
+  SpaceSampleConnector: SpaceSampleConnectorMutation,
   SpaceAddCredential: SpaceAddCredentialMutation,
   SpaceUpdateCredential: SpaceUpdateCredentialMutation,
   SpaceRemoveCredential: SpaceRemoveCredentialMutation,

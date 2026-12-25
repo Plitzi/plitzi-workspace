@@ -130,6 +130,20 @@ describe('handleAction', () => {
     expect(JSON.parse(sent.body)).toEqual({ record: { id: 'new1', values: { documentId: 'new1', title: 'Hello' } } });
   });
 
+  it('answers the browser only the fields the connector sends', async () => {
+    const written = { documentId: 'new1', title: 'Hello', authorEmail: 'kept@example.com' };
+    const { res, sent } = buildRes();
+
+    await handleAction(
+      request({ elementId: 'form1', action: 'create', values: { title: 'Hello' } }),
+      res,
+      buildConfig(provider({ connector: 'cms', resource: 'messages' })),
+      lookups(vi.fn().mockResolvedValue(jsonResponse({ data: written })), { fields: { title: 'text' } })
+    );
+
+    expect(JSON.parse(sent.body)).toEqual({ record: { id: 'new1', values: { title: 'Hello' } } });
+  });
+
   it('wraps the payload the way the provider expects', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ data: { documentId: 'n' } }));
     const { res } = buildRes();

@@ -109,6 +109,23 @@ describe('MCP connectors', () => {
     expect(manifest.operators).toEqual({ eq: 'filters[{{field}}][$eq]={{value}}' });
   });
 
+  it('chooses the fields a page receives, and sends every one again with null', async () => {
+    const space = withConnector();
+    const { persisters, saved } = capturing(space);
+    const patch = (fields: { title: 'text' } | null) =>
+      apply(
+        { operations: [{ type: 'patchConnector', ref: 'strapi-blog', connection: { fields } }] },
+        { ...space, connectors: saved().connectors },
+        persisters
+      );
+
+    expect((await patch({ title: 'text' })).applied).toBe(true);
+    expect(saved().connectors[0].manifest.fields).toEqual({ title: 'text' });
+
+    expect((await patch(null)).applied).toBe(true);
+    expect(saved().connectors[0].manifest).not.toHaveProperty('fields');
+  });
+
   it('refuses to patch away the last read endpoint', async () => {
     const space = withConnector();
     const result = await apply(

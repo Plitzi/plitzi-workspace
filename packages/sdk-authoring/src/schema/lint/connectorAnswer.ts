@@ -6,11 +6,16 @@ import { didYouMean } from '../suggest';
 import type { LintContext } from './context';
 import type { ConnectorManifest, Element } from '@plitzi/sdk-shared';
 
-/** What each connector of a space declares of its records, as the linter takes it (`connectorFields`). */
+/**
+ * The fields each connector of a space sends of its records, as the linter takes it (`connectorFields`). One without
+ * `fields` sends them all, so it is left out: nothing is known of what its records hold.
+ */
 export const connectorFieldsOf = (
   connectors: readonly { id: string; manifest: Pick<ConnectorManifest, 'fields'> }[]
 ): Record<string, string[]> =>
-  Object.fromEntries(connectors.map(({ id, manifest }) => [id, Object.keys(manifest.fields ?? {})]));
+  Object.fromEntries(
+    connectors.flatMap(({ id, manifest }) => (manifest.fields ? [[id, Object.keys(manifest.fields)]] : []))
+  );
 
 const PROVIDER = 'apiContainer_';
 const LIST = 'list_';
@@ -84,9 +89,13 @@ const meantPath = (ctx: LintContext, path: string): string | undefined => {
   return key === 'records' ? undefined : `${root}.records`;
 };
 
-/** The value of a record a path reads, and the connector it is of: `list_rows.item.values.price`. */
+/**
+ * The value of a record a path reads, and the connector it is of: `list_rows.item.values.price`,
+ * `apiContainer_shop.records.0.values.price`.
+ */
 const valueRead = (ctx: LintContext, path: string): { connector: string; field: string } | undefined => {
-  const [root, key, part, field] = path.split('.');
+  const [root, key, ...rest] = path.split('.');
+  const [part, field] = key === 'records' ? rest.slice(1) : rest;
   if (part !== 'values' || !field) {
     return undefined;
   }
@@ -94,25 +103,25 @@ const valueRead = (ctx: LintContext, path: string): { connector: string; field: 
   const connector =
     key === 'item' && root.startsWith(LIST)
       ? connectorOfRows(ctx, root.slice(LIST.length))
-      : key === 'record'
+      : key === 'record' || key === 'records'
         ? connectorProvider(ctx, root)?.connector
         : undefined;
 
   return connector === undefined ? undefined : { connector, field };
 };
 
-/** A value the connector declares no field for: it is empty on every record, and the page draws nothing in its place. */
+/** A value the connector keeps on the server: it is empty on every record, and the page draws nothing in its place. */
 const checkField = (ctx: LintContext, path: string, where: string, id?: string): void => {
   const read = valueRead(ctx, path);
   const declared = ctx.catalogs.connectorFields;
-  const fields = read && declared && Object.hasOwn(declared, read.connector) ? declared[read.connector] : [];
-  if (!read || fields.length === 0 || fields.includes(read.field)) {
+  const fields = read && declared && Object.hasOwn(declared, read.connector) ? declared[read.connector] : undefined;
+  if (!read || !fields || fields.includes(read.field)) {
     return;
   }
 
   ctx.warn(
     'connector-field-unknown',
-    `${where} reads \`${path}\`, and the connector "${read.connector}" declares no field "${read.field}"${didYouMean(read.field, fields) || '.'} It declares ${fields.join(', ')}.`,
+    `${where} reads \`${path}\`, which is empty: the connector "${read.connector}" sends only the fields its \`fields\` name, and "${read.field}" is not one${didYouMean(read.field, fields) || '.'} It names ${fields.join(', ') || 'none'}.`,
     id,
     { source: path }
   );

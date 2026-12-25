@@ -31,6 +31,10 @@
 - What could not be read or done says so, instead of looking empty or done: the inbox's marks, following, webhooks and
   their deliveries, review links, a domain's DNS, and a copy the browser refused.
 
+- **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,
+  or only the ones you tick. The form reads a few records and lists their fields, each with a value, so none is typed by
+  hand; when the API does not answer, it says what to look at.
+
 ## SDK
 
 - **A form sent while its page is still loading keeps what was typed.** Typed before the page was ready and sent as it
@@ -41,6 +45,13 @@
   longer install `@plitzi/plitzi-ui`.
 
 ## Security
+
+- **A connector's `fields` decides which fields of a record leave the server.** A list read its records whole, so a
+  field no page showed — an author's email, an internal note — was still in the page's data. With `fields`, only the ones
+  it names are sent, whatever reads them; without it, every one is, as before. **If a connector of yours already has
+  `fields`, look at it**: it only gave each its type, and now a field it leaves out no longer reaches the page. The Space
+  check names the bindings that would be empty, and `plitzi upgrade migrations` the connectors of a project. The answer
+  of a write to the browser follows it too; a server action goes on reading the records whole.
 
 - **A binding can no longer write into what every object inherits.** Its target, or an `arrayMap`'s, named `__proto__`
   was written there: in a server that draws several spaces, into the objects of them all. Such a path is now no path.

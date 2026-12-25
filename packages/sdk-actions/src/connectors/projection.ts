@@ -136,10 +136,10 @@ const projectNode = (value: unknown, node: PathTrie): unknown => {
 /**
  * Narrows a provider slice to what the page reads.
  *
- * A CMS entry routinely carries fields nobody bound — author emails, internal notes, unpublished translations.
- * Those would otherwise land in the client store and in the HTML, so anything unreferenced is dropped here. With no
- * declared paths the slice passes through untouched: an empty projection would blank the page, and shipping too
- * much is a smaller failure than rendering nothing.
+ * Only to send less: a CMS entry routinely carries fields nobody bound. It keeps nothing private — a list bound to the
+ * records whole takes each of them whole — which is the manifest's `fields` alone (`publicRecord`). With no declared
+ * paths the slice passes through untouched: an empty projection would blank the page, and shipping too much is a
+ * smaller failure than rendering nothing.
  */
 export const projectSlice = (slice: unknown, paths: string[]): unknown => {
   if (paths.length === 0 || slice === null || typeof slice !== 'object') {

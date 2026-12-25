@@ -316,7 +316,7 @@ const fixKey = ({ code, elementId }: { code: string; elementId: string | null })
  * (`suggestSpace`). Structure first: suggestions are read only off a document with no error, since on a broken one the
  * copies they compare are not what will be served. `pluginTypes` are the plugins' element types, read as types and not
  * as typos; `stylesheets` the CSS they publish, so a token only a plugin reads is not said unused;
- * `connectorFields` what each connector declares of its records (`connectorFieldsOf`), and `serverData` what its data
+ * `connectorFields` which fields of its records each connector sends (`connectorFieldsOf`), and `serverData` what its data
  * files answer (`dataFilesReader`).
  */
 export const spaceIssues = (

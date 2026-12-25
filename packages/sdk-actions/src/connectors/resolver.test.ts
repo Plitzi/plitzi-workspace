@@ -298,4 +298,38 @@ describe('createConnectorResolver', () => {
 
     expect(JSON.stringify(result)).toContain('kept@example.com');
   });
+
+  describe('the fields a manifest sends', () => {
+    const answer = { data: [{ documentId: 'a1', title: 'First', authorEmail: 'kept@example.com' }] };
+    // How a list is always read, dynamic or not: the records whole, so no field is named anywhere.
+    const readWhole = async (over: Partial<ConnectorManifest>, attributes: Record<string, unknown> = {}) =>
+      createConnectorResolver({
+        getConnector: () => Promise.resolve({ ...manifest, ...over }),
+        fetchImpl: vi.fn().mockResolvedValue(jsonResponse(answer))
+      })(boundContext({ connector: 'cms', resource: 'articles', ...attributes }, 'apiContainer_posts.records'));
+
+    it('are every one, when it names none', async () => {
+      expect(await readWhole({})).toMatchObject({ records: [{ id: 'a1', values: answer.data[0] }] });
+    });
+
+    it('are the ones it names and no other, of a list read whole', async () => {
+      expect(await readWhole({ fields: { title: 'text' } })).toMatchObject({ records: [{ id: 'a1' }] });
+      expect(JSON.stringify(await readWhole({ fields: { title: 'text' } }))).not.toContain('authorEmail');
+    });
+
+    it('are those too in a single record, and with the projection turned off', async () => {
+      const over = { fields: { title: 'text' }, projection: 'full' } as const;
+
+      expect(await readWhole(over, { singleRecord: true })).toMatchObject({
+        record: { id: 'a1', values: { title: 'First' } }
+      });
+      expect(JSON.stringify(await readWhole(over))).not.toContain('kept@example.com');
+    });
+
+    it('are none, the id aside, when it chooses none', async () => {
+      const { records } = (await readWhole({ fields: {} })) as { records: unknown[] };
+
+      expect(records).toEqual([{ id: 'a1', values: {} }]);
+    });
+  });
 });

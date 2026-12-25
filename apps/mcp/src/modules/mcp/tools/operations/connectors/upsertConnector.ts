@@ -51,7 +51,7 @@ export const toManifest = (op: UpsertConnector): ConnectorManifest => {
     ...(connection.pagination === undefined ? {} : { pagination: connection.pagination }),
     ...(connection.operators === undefined ? {} : { operators: connection.operators }),
     ...(connection.mediaBaseUrl === undefined ? {} : { media: { baseUrl: connection.mediaBaseUrl } }),
-    ...(connection.fields === undefined ? {} : { fields: connection.fields }),
+    ...(connection.fields ? { fields: connection.fields } : {}),
     ...(connection.projection === undefined ? {} : { projection: connection.projection })
   };
 };

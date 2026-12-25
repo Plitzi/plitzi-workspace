@@ -2,6 +2,7 @@ export { fetchConnectorRecords, rebaseMedia, writeConnectorRecord } from './engi
 export { createConnectorResolver } from './resolver';
 export { getByPath } from './getByPath';
 export { collectBoundPaths, projectSlice } from './projection';
+export { publicRecord } from './publicFields';
 
 export type { FetchConnectorOptions, WriteConnectorOptions } from './engine';
 export type { ConnectorLookups, ProviderPagination } from './resolver';

@@ -366,8 +366,8 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     text: 'It stays empty on the page. Choose the field again from the list of what the connector gives.'
   },
   'connector-field-unknown': {
-    title: 'It reads a field the service does not have',
-    text: 'It stays empty on the page. Choose one of the fields the connector gives.'
+    title: 'It reads a field the connector does not send',
+    text: 'It stays empty on the page. Choose another field, or add this one to the fields the connector sends to pages.'
   },
   'action-outcome-unread': {
     title: 'It says it worked, even when it did not',

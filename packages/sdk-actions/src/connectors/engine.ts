@@ -21,6 +21,19 @@ type ConnectorConnection = Omit<ConnectorManifest, 'endpoints'>;
 
 const DEFAULT_LIMIT = 10;
 
+/** The provider answered a read, and not with records. */
+export class ConnectorAnswerError extends Error {
+  readonly status: number;
+  readonly path: string;
+
+  constructor(connectorId: string, status: number, path: string) {
+    super(`Connector ${connectorId} responded ${String(status)} for ${path}`);
+    this.name = new.target.name;
+    this.status = status;
+    this.path = path;
+  }
+}
+
 export type FetchConnectorOptions = {
   manifest: ConnectorManifest;
   /** Which read endpoint to execute. Defaults to `list`, the one an element addresses when it names none. */
@@ -294,7 +307,7 @@ export const fetchConnectorRecords = async ({
     outbound
   );
   if (!response.ok) {
-    throw new Error(`Connector ${connection.id} responded ${response.status} for ${url.pathname}`);
+    throw new ConnectorAnswerError(connection.id, response.status, url.pathname);
   }
 
   const payload: unknown = await response.json();

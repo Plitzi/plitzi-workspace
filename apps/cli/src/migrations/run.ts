@@ -5,7 +5,13 @@ import { compareVersions, versionOf } from '../doctor/versions';
 
 import type { Migration, MigrationEdit, MigrationFinding, MigrationProject } from './types';
 
-/** The project's own source: TypeScript and JavaScript under `src/` and `visual/`, never what was installed or built. */
+/** Where a project made from a space keeps its connectors, a JSON manifest each: source, unlike the JSON beside it. */
+const CONNECTORS = path.join('src', 'connectors');
+
+/**
+ * The project's own source: TypeScript and JavaScript under `src/` and `visual/`, and its connectors' manifests — never
+ * what was installed or built.
+ */
 const sourceFiles = async (root: string): Promise<string[]> => {
   const found: string[] = [];
   const walk = async (dir: string): Promise<void> => {
@@ -20,7 +26,10 @@ const sourceFiles = async (root: string): Promise<string[]> => {
       const relative = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         await walk(relative);
-      } else if (/\.(ts|tsx|mts|js|jsx|mjs)$/.test(entry.name)) {
+      } else if (
+        /\.(ts|tsx|mts|js|jsx|mjs)$/.test(entry.name) ||
+        (dir === CONNECTORS && entry.name.endsWith('.json'))
+      ) {
         found.push(relative);
       }
     }

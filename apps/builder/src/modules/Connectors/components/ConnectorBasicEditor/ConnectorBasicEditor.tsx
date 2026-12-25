@@ -12,6 +12,7 @@ import { fieldDocs, paginationDocs } from '../../helpers/manifestDoc';
 import { summarize } from '../../helpers/summarizeManifest';
 import { setAuth, setConnection, setMediaBaseUrl } from '../../helpers/updateManifest';
 import ConnectorEndpointsEditor from '../ConnectorEndpointsEditor';
+import ConnectorFieldsEditor from '../ConnectorFieldsEditor';
 import ConnectorSection from '../ConnectorSection';
 import FieldGrid from '../FieldGrid';
 import FieldHelp from '../FieldHelp';
@@ -192,6 +193,15 @@ const ConnectorBasicEditor = ({ manifest, onChange }: ConnectorBasicEditorProps)
         <KVInput value={manifest.operators ?? {}} label="Operators" size="xs" onChange={handleChangeOperators} />
       </ConnectorSection>
 
+      <ConnectorSection
+        id="fields"
+        title="Fields sent to pages"
+        summary={summarize.fields(manifest)}
+        description={fieldDocs.fields}
+        highlight={manifest.fields !== undefined}
+      >
+        <ConnectorFieldsEditor manifest={manifest} onChange={onChange} />
+      </ConnectorSection>
       <ConnectorSection
         id="media"
         title="Media"

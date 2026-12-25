@@ -8,7 +8,8 @@
 export const ANSWER_BUDGETS = {
   'plitzi://primer': 4300,
   'plitzi://guide': 1050,
-  'plitzi://guide/{topic}': 2650,
+  // Raised from 2,650 for what of a connector's records leaves the server: an agent took a field no page shows as private.
+  'plitzi://guide/{topic}': 2700,
   'plitzi://schema/…/pages/{ref}': 4000,
   'plitzi://schema/…/elements/{ref}': 100,
   'plitzi://definitions': 540,

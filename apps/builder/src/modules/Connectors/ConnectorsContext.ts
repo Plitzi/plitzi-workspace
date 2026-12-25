@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { ConnectorManifestDraft, SpaceConnector } from '@plitzi/sdk-shared';
+import type { ConnectorManifestDraft, ConnectorSample, SpaceConnector } from '@plitzi/sdk-shared';
 
 export type ConnectorsContextValue = {
   connectors: Record<string, SpaceConnector>;
@@ -13,6 +13,12 @@ export type ConnectorsContextValue = {
     manifest: ConnectorManifestDraft
   ) => Promise<SpaceConnector | undefined>;
   removeConnector: (identifier: string) => Promise<boolean>;
+  /** What the records of a manifest hold, asked of its API now: it need not be saved. Refused, it answers nothing. */
+  sampleConnector: (
+    manifest: ConnectorManifestDraft,
+    endpoint: string,
+    resource: string
+  ) => Promise<ConnectorSample | undefined>;
 };
 
 const ConnectorsContext = createContext<ConnectorsContextValue>({
@@ -21,7 +27,8 @@ const ConnectorsContext = createContext<ConnectorsContextValue>({
   error: '',
   addConnector: () => Promise.resolve(undefined),
   updateConnector: () => Promise.resolve(undefined),
-  removeConnector: () => Promise.resolve(false)
+  removeConnector: () => Promise.resolve(false),
+  sampleConnector: () => Promise.resolve(undefined)
 });
 ConnectorsContext.displayName = 'ConnectorsContext';
 

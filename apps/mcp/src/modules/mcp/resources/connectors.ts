@@ -8,7 +8,7 @@ import type { Env, ResourceEnvelope } from '../types';
 import type { ConnectorEntry } from '@plitzi/sdk-shared';
 
 /** What a provider element needs to know about a connector without opening it: which endpoints it can address,
- *  which operators its filters may use, and which fields it publishes. The listing carries this for every
+ *  which operators its filters may use, and which fields it sends (every one, when it names none). The listing carries this for every
  *  connector so choosing one — and wiring an apiContainer to it — takes a single read. */
 const summarize = (entry: ConnectorEntry) => {
   const { manifest } = entry;

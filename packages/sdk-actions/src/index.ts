@@ -1,5 +1,6 @@
 export { fetchConnectorRecords, rebaseMedia, writeConnectorRecord } from './connectors/engine';
 export { createConnectorResolver } from './connectors/resolver';
+export { sampleConnector } from './connectors/sample';
 export { KEPT_CALL_MS, KEPT_CALLS_PER_SPACE } from './engine/jobs/calls';
 export { resumeAfterCodeChange, setAsideByItsCode } from './engine/jobs/codeChanged';
 export { createFileJobQueue } from './engine/jobs/fileQueue';
@@ -36,6 +37,7 @@ export { fleetJobQueue, fleetKv } from './engine/fleet';
 export { credentialsFromEnv } from './engine/runtime/credentials';
 
 export type { ConnectorLookups, ProviderPagination } from './connectors/resolver';
+export type { SampleConnectorOptions } from './connectors/sample';
 export type { ConnectorPageInfo, ConnectorResult } from './connectors/types';
 export type { FileJobQueue, FileJobQueueOptions } from './engine/jobs/fileQueue';
 export type { ActionJobs } from './engine/jobs/jobs';

@@ -120,6 +120,20 @@ describe('validateConnectorManifest', () => {
     expect(messages(validateConnectorManifest(manifest).warnings)).toContain('never sent');
   });
 
+  it('warns of a choice of fields that sends none, and of one named by a path', () => {
+    const none = validateConnectorManifest({ ...strapi(), fields: {} });
+    expect(none.valid).toBe(true);
+    expect(messages(none.warnings)).toContain('No field is chosen');
+
+    const [issue] = validateConnectorManifest({ ...strapi(), fields: { 'title.rendered': 'text' } }).warnings.filter(
+      ({ path }) => path.startsWith('fields')
+    );
+    expect(issue.hint).toBe('Name it "title"');
+    expect(messages(validateConnectorManifest({ ...strapi(), fields: { title: 'text' } }).warnings)).not.toContain(
+      'field'
+    );
+  });
+
   it('rejects an unknown field type', () => {
     const manifest = { ...strapi(), fields: { title: 'paragraph' } };
 

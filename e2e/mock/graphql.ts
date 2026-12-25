@@ -199,6 +199,15 @@ const idOf = (element: Record<string, unknown>): string => (typeof element.id ==
 
 const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string, unknown>) => unknown) | undefined> = {
   InitQuery: initQuery,
+  SpaceSampleConnectorMutation: () => ({
+    data: {
+      SpaceSampleConnector: {
+        fields: [{ name: 'title', type: 'text', sample: 'Opening night', __typename: 'SpaceConnectorSampleField' }],
+        problem: null,
+        __typename: 'SpaceConnectorSample'
+      }
+    }
+  }),
   SpaceConnectorsQuery: () => ({ data: { SpaceConnectors: emptyConnection('SpaceConnectorListType') } }),
   /** The Server view's functions and data, as a space with none answers: the fallback acknowledgement gave each a `true`,
    *  which the client's cache refused field by field into the console of any spec that opened the view. */

@@ -40,6 +40,9 @@ count), \`idPath\` (the record's id), \`valuesPath\` (its fields; left out, the 
 provider nests it: a WordPress title is \`values.title.rendered\`, already HTML). Strapi's \`data\` +
 \`meta.pagination.total\` and Contentful's \`items\` + \`fields\` are the same manifest with different paths.
 
+**Every field of a record leaves the server**, bound or not, unless \`connection.fields\` names the ones that do: set it
+when the user wants the rest private. A binding onto another is then empty (warned \`connector-field-unknown\`).
+
 Two traps the validator will catch for you, both silent at runtime otherwise:
 - An **operator template must render a whole \`key=value\` entry** (\`"eq": "filters[{{field}}][$eq]={{value}}"\`). A
   filter naming an operator the manifest does not declare is **dropped** — the query then returns *unfiltered*

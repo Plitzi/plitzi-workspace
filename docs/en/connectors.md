@@ -49,15 +49,33 @@ Main fields:
 | `pagination` | `offset` \| `page` \| `cursor` |
 | `operators` | Filter templates per operator, e.g. `eq: 'filters[{{field}}][$eq]={{value}}'` |
 | `media` | `baseUrl` to rebase relative media URLs (`/uploads/x.jpg` → absolute) |
-| `fields` | Field names and types; the **only** part of the manifest the browser sees (it feeds typed bindings) |
-| `projection` | `'full'` as the escape hatch: serves the whole slice unprojected |
+| `fields` | Which fields of each record leave the server, each with its type. **Absent = every one** — see *Which fields leave the server* |
+| `projection` | `'full'` sends the records without trimming them to the paths the page binds, for a page that chooses a field at run time. It never sends what `fields` leaves out |
 
 ### Why it is safe
 
 - The manifest is **server state**: it names endpoints and auth schemes and never reaches the browser.
-- The client only receives the connector's `identifier` and its `fields`.
+- The client only receives the connector's `identifier` and its records.
 - The credential is referenced by identifier but resolved on the server.
 - A connector is read-only until its manifest declares `write`; an undeclared action is **refused**, not guessed.
+
+### Which fields leave the server
+
+Every field of a record does, unless somebody chooses: with `fields`, only the ones it names (and the record's `id`),
+whatever reads them — a list, a single record, a plugin, the answer of a write to the browser. `publicRecord`
+(`publicFields.ts`) applies it before anything else sees the records, so a field added later in the CMS stays on the
+server until it is named. `{}` names none: a page receives the ids alone, and the validator warns of it.
+
+What a page binds could not decide this. A list is bound to `records` whole, and so are a dynamic list, a field chosen
+at run time and a plugin's own read: none names a field. The projection only makes the answer smaller.
+
+- A name is a field of the record, whole (`title`), never a path into it (`title.rendered`, warned).
+- A binding onto a field left out is empty, and warned `connector-field-unknown` where the document tells which it is:
+  in authoring, over the MCP and in the builder's Space check.
+- A server action reads the records whole (`connector.read`): it runs on the server, and its `output` is what it sends.
+- In the builder, **Fields sent to pages** offers *All fields* or *Only the ones I choose*, which asks the API for a few
+  records through the form as it stands (`SpaceSampleConnector` → `sampleConnector`) and lists the fields they hold to
+  tick.
 
 ### Why the calls live under `endpoints`, and why they are maps
 
@@ -103,6 +121,7 @@ every field stays editable. An outdated preset is fixed by editing a row, never 
                        ┌──────────────────────────── S E R V E R ────────────────────────────┐
                        │  engine.ts ── fetchConnectorRecords / writeConnectorRecord           │
                        │  resolver.ts ── the element's bridge to the engine                   │
+                       │  publicFields.ts ── keeps the fields the manifest does not send       │
                        │  projection.ts ── trims the slice to what the page binds             │
                        │  resolveRscData.ts ── resolves every runtime:"server" element        │
                        │  rsc/handler.ts ── /_rsc (refresh, ?location=)                       │
@@ -128,8 +147,10 @@ every field stays editable. An outdated preset is fixed by editing a row, never 
 - **`resolver.ts`** — `createConnectorResolver`: reads the element's attributes (`connector`, `resource`,
   `singleRecord`, `filters`, `pagination`, `pageParam`…), resolves manifest + credential on the server and returns the
   slice the element will publish. An element with no connector resolves to `undefined` (a draft, not an error).
+- **`publicFields.ts`** — `publicRecord`: a record with only the fields the manifest's `fields` names.
+- **`sample.ts`** — `sampleConnector`: the fields a few records hold, or why none could be read, for the builder's form.
 - **`projection.ts`** — `collectBoundPaths` + `projectSlice`: reduces the slice to the paths the page actually reads
-  (privacy and size). `pageInfo`, `isEmpty`, `hasError` and `errorMessage` are always kept.
+  (size alone: it keeps nothing private). `pageInfo`, `isEmpty`, `hasError` and `errorMessage` are always kept.
 - **`resolveRscData.ts`** — matches the URL against `schema.pages` (the same matcher as the client router), extracts
   `routeParams` and resolves every `runtime: 'server'` element of the subtree in parallel, with a per-element timeout
   and failure isolation.
@@ -148,7 +169,7 @@ every field stays editable. An outdated preset is fixed by editing a row, never 
   uses an `ssr` credential.
 - **`components/ConnectorForm/`** — name + preset + two modes over the **same document**:
   - **Basic** (`ConnectorBasicEditor`): at the top, the only things that must be filled in — **API URL** and the
-    **credential**; the preset knows the rest. Below, collapsible sections (Endpoints, Auth, Paging, Filters, Media)
+    **credential**; the preset knows the rest. Below, collapsible sections (Endpoints, Auth, Paging, Filters, Fields sent to pages, Media)
     with a **summary in the closed header** (`helpers/summarizeManifest.ts`), so collapsing hides no information.
     **Endpoints** (`ConnectorEndpointsEditor` + `ConnectorEndpointEditor`) lists the read and the write endpoints,
     with add / rename / delete; each carries a name, a verb, a path, query, headers, its own paging (reads) and folds
@@ -210,7 +231,7 @@ modes**, chosen in Settings with **Data source** (`definition.runtime`):
    - **Server**: `useRscData()` reads its own slice of the store, `rsc.data.<elementId>` (the SSR payload or a
      `/_rsc` refresh). It subscribes to its own key only: a partial refresh of another provider does not re-render it.
      The data arrives already resolved by the server (manifest + credential + filters + routeParams + paging +
-     projection).
+     `fields` + projection).
    - **Client**: `queryCompiled` resolves the template with `routeParams`/`queryParams` and `useApi` fetches. The
      response is published as `data` (the parsed body) and `status` (the HTTP status).
 3. **The published slice (the contract)**
@@ -457,7 +478,7 @@ Side panel **Connectors**:
 2. Pick a preset (**REST API**, **Strapi v5**, **WordPress REST**, **Directus**, **Contentful CDA**, **Blank**).
 3. In **Basic**: **API URL** and the credential (the key button). The rest comes from the preset and is collapsed:
    **Endpoints** (add/rename/delete the read and the write ones, each with method, path, query, headers and response
-   mapping), **Auth**, **Paging**, **Filters** and **Media**. Template fields autocomplete tokens; each one's
+   mapping), **Auth**, **Paging**, **Filters**, **Fields sent to pages** (every one, unless you choose) and **Media**. Template fields autocomplete tokens; each one's
    explanation is on hover and, as prose, behind the section's `?`.
 4. **Advanced** holds the same document as JSON, for whatever the form does not cover.
 5. Save (mutation `SpaceAddConnector`). It is validated first: a base URL, at least one read endpoint and a path on
@@ -533,6 +554,8 @@ indexable).
 | Manifest types | `packages/sdk-actions/src/connectors/types.ts` |
 | Engine (read/write) | `packages/sdk-actions/src/connectors/engine.ts` |
 | Resolver (the RSC bridge) | `packages/sdk-actions/src/connectors/resolver.ts` |
+| The fields a manifest sends | `packages/sdk-actions/src/connectors/publicFields.ts` |
+| A sample of its fields | `packages/sdk-actions/src/connectors/sample.ts` |
 | Slice projection | `packages/sdk-actions/src/connectors/projection.ts` |
 | RSC resolution | `apps/server/src/modules/rsc/resolveRscData.ts` |
 | A server `query`: what it is, and another site's | `packages/sdk-shared/src/schema/serverQuery.ts`, `apps/server/src/modules/rsc/externalQueryReader.ts` |
@@ -562,7 +585,8 @@ indexable).
   pages when you publish again, not before.
 - **Slice** → the object the provider publishes; it is the contract List, Pagination and RichText bind to.
 - **`runtime: 'server'`** → the flag shared by the server (what to resolve) and the element (what to expect).
-- **Projection** → the server sends only what the page binds.
+- **`fields`** → which fields of a record leave the server; absent, every one.
+- **Projection** → trims what is sent to what the page binds, to send less.
 - **`/_action`** → the browser names an *element*, never a URL or a credential; the server decides.
 - **`/_rsc`** → the client refresh carries `?location=` so the server knows which page the visitor is on.
 - **`server.ssr.rscPath`** → published by the server that rendered the page; without it there is no RSC in that render,

@@ -36,6 +36,7 @@ const renderWith = (over: Partial<ConnectorsContextValue> = {}) => {
     addConnector: vi.fn().mockResolvedValue(blog),
     updateConnector: vi.fn().mockResolvedValue(blog),
     removeConnector: vi.fn().mockResolvedValue(true),
+    sampleConnector: vi.fn().mockResolvedValue({ fields: [] }),
     ...over
   };
   render(
@@ -53,6 +54,8 @@ const box = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Which sections are open is remembered.
+  localStorage.clear();
   confirm.mockResolvedValue(true);
 });
 
@@ -101,6 +104,48 @@ describe('Connectors', () => {
     press('Guided');
 
     expect(screen.getByText('The basic editor still shows the last valid version.')).toBeTruthy();
+    press('Save');
+    await waitFor(() => expect(updateConnector).toHaveBeenCalledWith('blog', 'Blog CMS', blog.manifest));
+  });
+
+  it('sends pages every field until somebody chooses, and then the ones ticked of those its records hold', async () => {
+    const sampleConnector = vi.fn().mockResolvedValue({
+      fields: [
+        { name: 'title', type: 'text', sample: 'Opening night' },
+        { name: 'authorEmail', type: 'email', sample: 'ana@example.com' }
+      ]
+    });
+    const { updateConnector } = renderWith({ sampleConnector });
+    press(/Blog CMS/);
+    press(/Fields sent to pages/);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /All fields/ }).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('radio', { name: /Only the ones I choose/ }));
+    expect(screen.getByText(/No field is chosen yet/)).toBeTruthy();
+    press('Read its fields');
+    expect(await screen.findByText('ana@example.com')).toBeTruthy();
+    fireEvent.click(box('title'));
+    press('Save');
+
+    await waitFor(() =>
+      expect(updateConnector).toHaveBeenCalledWith('blog', 'Blog CMS', { ...blog.manifest, fields: { title: 'text' } })
+    );
+  });
+
+  it('says why the API’s fields could not be read, takes one by its name, and goes back to all with none left', async () => {
+    const problem = 'The API answered 401 for /api/posts. Check the credential and how it is sent.';
+    const { updateConnector } = renderWith({ sampleConnector: vi.fn().mockResolvedValue({ fields: [], problem }) });
+    press(/Blog CMS/);
+    press(/Fields sent to pages/);
+    fireEvent.click(screen.getByRole('radio', { name: /Only the ones I choose/ }));
+    press('Read its fields');
+    expect(await screen.findByText(problem)).toBeTruthy();
+
+    fireEvent.change(box('Another field, by its name'), { target: { value: ' summary ' } });
+    press('Add');
+    expect(box('summary').checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('radio', { name: /All fields/ }));
     press('Save');
     await waitFor(() => expect(updateConnector).toHaveBeenCalledWith('blog', 'Blog CMS', blog.manifest));
   });

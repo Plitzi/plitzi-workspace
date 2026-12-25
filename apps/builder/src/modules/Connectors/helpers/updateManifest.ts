@@ -104,6 +104,13 @@ export const renameEndpoint = (
   };
 };
 
+/** `undefined` sends every field, so the key goes: left empty it would send none. */
+export const setFields = (
+  manifest: ConnectorManifestDraft,
+  fields: ConnectorManifestDraft['fields']
+): ConnectorManifestDraft =>
+  fields ? { ...manifest, fields } : (omitKey(manifest, 'fields') as ConnectorManifestDraft);
+
 export const setMediaBaseUrl = (manifest: ConnectorManifestDraft, baseUrl: string): ConnectorManifestDraft => {
   if (!baseUrl) {
     return omitKey(manifest, 'media') as ConnectorManifestDraft;

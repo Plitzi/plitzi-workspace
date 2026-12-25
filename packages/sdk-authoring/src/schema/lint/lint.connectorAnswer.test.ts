@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiContainer, authorSpace, lintSpace, list, listItem, text } from '../../index';
+import { apiContainer, authorSpace, connectorFieldsOf, lintSpace, list, listItem, text } from '../../index';
 import { IDENTITY } from '../tests/space';
 
 type Shop = { items: string; name: string; singleRecord?: boolean };
@@ -74,23 +74,35 @@ describe('lintSpace / what a connector answers', () => {
     expect(shop({ items: '', name: 'products.record.values.title', singleRecord: true })).toEqual([]);
   });
 
-  it('connector-field-unknown — a value the connector declares no field for, naming the ones it does', () => {
+  it('connector-field-unknown — a value the connector keeps on the server, naming the ones it sends', () => {
     const declared = { shop: ['title', 'price'] };
     const row = { items: 'products.records', name: 'rows.item.values.prices' };
     const one = { items: '', name: 'products.record.values.prices', singleRecord: true };
 
-    for (const reads of [row, one]) {
+    const first = { items: 'products.records', name: 'products.records.0.values.prices' };
+
+    for (const reads of [row, one, first]) {
       expect(fieldsOf(reads, declared)).toEqual([
         expect.objectContaining({
           elementId: 'name',
-          message: expect.stringContaining('did you mean "price"? It declares title, price.') as string
+          message: expect.stringContaining('did you mean "price"? It names title, price.') as string
         })
       ]);
     }
 
     expect(fieldsOf({ ...row, name: 'rows.item.values.price' }, declared)).toEqual([]);
-    // One that declares none, and a space whose connectors nobody handed in: nothing to hold it to.
-    expect(fieldsOf(row, { shop: [] })).toEqual([]);
+    expect(fieldsOf(row, { shop: [] })).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('It names none.') as string })
+    ]);
+  });
+
+  it('holds nothing to a connector that sends every field, nor to one nobody handed in', () => {
+    const row = { items: 'products.records', name: 'rows.item.values.anything' };
+    const shopSends = (fields?: { title: 'text' }) => connectorFieldsOf([{ id: 'shop', manifest: { fields } }]);
+
+    expect(shopSends()).toEqual({});
+    expect(fieldsOf(row, shopSends())).toEqual([]);
     expect(fieldsOf(row)).toEqual([]);
+    expect(fieldsOf(row, shopSends({ title: 'text' }))).toHaveLength(1);
   });
 });

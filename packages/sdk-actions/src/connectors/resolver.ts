@@ -2,6 +2,7 @@ import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 
 import { fetchConnectorRecords } from './engine';
 import { collectBoundPaths, projectSlice } from './projection';
+import { publicRecord } from './publicFields';
 
 import type { ConnectorCredential, ConnectorFilter, ConnectorManifest } from './types';
 import type { RscElementResolver } from '@plitzi/sdk-kernel/engine';
@@ -98,7 +99,7 @@ export const createConnectorResolver =
     const pageSize = toLimit(limit, singleRecord);
     const page = toPage(queryParams, attributes);
     const pageParam = attributes.pageParam ?? DEFAULT_PAGE_PARAM;
-    const { records, pageInfo } = await fetchConnectorRecords({
+    const { records: read, pageInfo } = await fetchConnectorRecords({
       manifest,
       endpoint,
       credential,
@@ -117,6 +118,8 @@ export const createConnectorResolver =
       fetchImpl,
       outbound
     });
+
+    const records = read.map(record => publicRecord(manifest, record));
 
     // The state flags travel with the data so an empty or failed provider is authorable with the elements that
     // already exist — a container binding its visibility to `isEmpty` needs no new slot mechanism.

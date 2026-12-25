@@ -95,7 +95,9 @@ export const patchConnector = (space: Space, env: Env, op: PatchConnector): OpRe
     manifest.media = { baseUrl: connection.mediaBaseUrl };
   }
 
-  if (connection.fields !== undefined) {
+  if (connection.fields === null) {
+    delete manifest.fields;
+  } else if (connection.fields !== undefined) {
     manifest.fields = connection.fields;
   }
 

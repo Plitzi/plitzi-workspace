@@ -103,10 +103,28 @@ export type ConnectorManifest = {
   operators?: Record<string, string>;
   /** Base for relative media URLs returned by the provider. See `rebaseMedia` for exactly which values it rewrites. */
   media?: { baseUrl?: string };
-  /** Field types, the only part of a connector the browser is allowed to see (it drives typed bindings). */
+  /**
+   * Which fields of a record leave the server, each with its type. Left out, every one does; given, only these (and the
+   * record's `id`), whatever reads them — so a field added later in the CMS stays in until it is named here.
+   */
   fields?: Record<string, CollectionField['type']>;
-  /** Escape hatch for data feeding templates whose bound paths cannot be determined statically. */
+  /** Sends what a page reads without trimming it to the paths it binds, for one that chooses them at run time. */
   projection?: 'full';
+};
+
+/** A field a connector's records hold, as a few of them show it. */
+export type ConnectorSampleField = {
+  name: string;
+  /** What its values look like: the type it is declared with when it is chosen. */
+  type: CollectionField['type'];
+  /** One of its values, short and as text; empty where every record read has none. */
+  sample: string;
+};
+
+/** The fields a connector's records hold, read off a few of them, or why none could be. */
+export type ConnectorSample = {
+  fields: ConnectorSampleField[];
+  problem?: string | null;
 };
 
 /**

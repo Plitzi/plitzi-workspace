@@ -310,9 +310,27 @@ const checkFields = (acum: Collector, value: unknown): void => {
     return;
   }
 
+  if (Object.keys(value).length === 0) {
+    warn(
+      acum,
+      'fields',
+      'No field is chosen, so a page receives the id of each record and nothing else',
+      'Name the fields a page may receive, or leave `fields` out to send every one'
+    );
+  }
+
   for (const [name, type] of Object.entries(value)) {
     if (typeof type !== 'string' || !FIELD_TYPES.includes(type)) {
       error(acum, `fields.${name}`, `"${shown(type)}" is not a field type`, `One of ${FIELD_TYPES.join(', ')}`);
+    }
+
+    if (name.includes('.')) {
+      warn(
+        acum,
+        `fields.${name}`,
+        `"${name}" is a path, and a field is chosen by its own name, whole`,
+        `Name it "${name.split('.')[0]}"`
+      );
     }
   }
 };

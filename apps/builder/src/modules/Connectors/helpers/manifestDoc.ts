@@ -59,6 +59,8 @@ export const fieldDocs = {
   valuesPath: 'Where the fields of each record are, relative to the record. Use . if they are in the record itself.',
   operators:
     'How this provider writes each comparison. The element chooses an operator by name, and this template turns it into a query parameter.',
+  fields:
+    'Which fields of each record leave the server. It holds for every collection this connector reads, whatever a page does with them.',
   mediaBaseUrl:
     'Host to add to the relative image and file URLs that the CMS returns. Only keys ending in url, src or href are changed.',
   writeBodyPath: 'Key to wrap the submitted values in, e.g. data. Leave empty to send them at the root.'

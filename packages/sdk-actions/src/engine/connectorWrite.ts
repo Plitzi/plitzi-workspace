@@ -3,6 +3,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
 import { writeConnectorRecord } from '../connectors/engine';
+import { publicRecord } from '../connectors/publicFields';
 
 import type { ConnectorLookups } from '../connectors/resolver';
 import type { EngineServerConfig } from '../types';
@@ -120,7 +121,7 @@ export const handleAction = async (
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     // Writes must never be cached: the response reflects a mutation the visitor just made.
     res.setHeader('Cache-Control', 'no-store');
-    res.send(JSON.stringify({ record: record ?? null }));
+    res.send(JSON.stringify({ record: record ? publicRecord(manifest, record) : null }));
   } catch (err) {
     serverLog.error('Action', 'connector write failed', err);
     // The provider's own message can carry its URL or internal details, so the browser gets a flat failure.

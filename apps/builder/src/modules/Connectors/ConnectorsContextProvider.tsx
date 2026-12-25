@@ -82,6 +82,12 @@ const ConnectorsContextProvider = ({ children }: ConnectorsContextProviderProps)
     [mutate, mutateNetwork]
   );
 
+  const sampleConnector = useCallback(
+    async (manifest: ConnectorManifestDraft, endpoint: string, resource: string) =>
+      (await mutateNetwork('SpaceSampleConnector', { manifest, endpoint, resource })).result,
+    [mutateNetwork]
+  );
+
   const value = useMemo<ConnectorsContextValue>(
     () => ({
       connectors,
@@ -89,9 +95,10 @@ const ConnectorsContextProvider = ({ children }: ConnectorsContextProviderProps)
       error: error?.message ?? '',
       addConnector,
       updateConnector,
-      removeConnector
+      removeConnector,
+      sampleConnector
     }),
-    [connectors, isLoading, error, addConnector, updateConnector, removeConnector]
+    [connectors, isLoading, error, addConnector, updateConnector, removeConnector, sampleConnector]
   );
 
   return <ConnectorsContext value={value}>{children}</ConnectorsContext>;

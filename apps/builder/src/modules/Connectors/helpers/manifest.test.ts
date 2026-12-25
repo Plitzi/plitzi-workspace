@@ -74,6 +74,10 @@ describe('a section said on its collapsed header', () => {
     expect(summarize.filters(manifest())).toBe('None');
     expect(summarize.media(full)).toBe('https://media.example.com');
     expect(summarize.media(manifest())).toBe('—');
+    expect(summarize.fields(manifest())).toBe('All');
+    expect(summarize.fields(manifest({ fields: {} }))).toBe('None chosen');
+    expect(summarize.fields(manifest({ fields: { title: 'text' } }))).toBe('title');
+    expect(summarize.fields(manifest({ fields: { a: 'text', b: 'text', c: 'text', d: 'text' } }))).toBe('4 chosen');
   });
 
   it('says an endpoint as its request, GET when it names no method', () => {

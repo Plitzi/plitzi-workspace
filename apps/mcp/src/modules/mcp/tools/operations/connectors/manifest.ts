@@ -104,11 +104,15 @@ export const connectorConnection = z
           'file'
         ])
       )
+      .nullable()
       .optional()
-      .describe('Field types published to the builder for typed bindings. The only part a browser ever sees'),
+      .describe(
+        'The fields of a record that leave the server, by top-level name. Omitted: every one. null on a patch: every ' +
+          'one again'
+      ),
     projection: z
       .literal('full')
       .optional()
-      .describe('Send every field instead of only the bound paths. Costs payload size; only for dynamic templates')
+      .describe('Send records untrimmed to the bound paths, for templates that choose a field at run time')
   })
   .describe('Settings that apply to every call this connector makes');

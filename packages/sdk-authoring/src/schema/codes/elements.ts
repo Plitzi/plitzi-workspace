@@ -201,8 +201,9 @@ export const ELEMENT_CODES = {
   },
   'connector-field-unknown': {
     kind: 'warned',
-    means: 'a read of a record’s value under a name its connector declares no field of — it is empty on every record',
-    fix: 'one of the fields the message lists, or the field declared in the connector’s `fields` when the service does send it'
+    means:
+      'a read of a record’s value that its connector keeps on the server: its `fields` name others, so it is empty on every record',
+    fix: 'one of the fields the message lists; or the field added to the connector’s `fields`, when every visitor may read it'
   },
   'path-not-in-data': {
     kind: 'warned',

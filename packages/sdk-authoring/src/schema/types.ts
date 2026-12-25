@@ -885,8 +885,9 @@ export interface AuthorSpaceOptions {
    */
   siteFile?: (address: string) => boolean | undefined;
   /**
-   * The fields each connector of the space declares of its records (`fields` of its manifest), by the connector's id: a
-   * read of a record's value is held to them, and says the ones there are. One that declares none is held to nothing.
+   * The fields each connector of the space sends of its records (`fields` of its manifest), by the connector's id: a
+   * read of a record's value is held to them, and says the ones there are. One left out sends every field, and its
+   * reads are held to nothing (`connectorFieldsOf`).
    */
   connectorFields?: Readonly<Record<string, readonly string[]>>;
 }

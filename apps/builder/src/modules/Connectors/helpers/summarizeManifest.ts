@@ -41,6 +41,18 @@ export const summarize = {
     return names.length <= 3 ? names.join(', ') : `${names.length} operators`;
   },
 
+  fields: (manifest: ConnectorManifestDraft) => {
+    if (!manifest.fields) {
+      return 'All';
+    }
+
+    const names = Object.keys(manifest.fields);
+    if (!names.length) {
+      return 'None chosen';
+    }
+
+    return names.length <= 3 ? names.join(', ') : `${String(names.length)} chosen`;
+  },
   media: (manifest: ConnectorManifestDraft) => manifest.media?.baseUrl || EMPTY
 };
 
