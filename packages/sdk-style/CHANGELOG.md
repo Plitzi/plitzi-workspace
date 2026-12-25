@@ -1,5 +1,16 @@
 # @plitzi/sdk-style
 
+## 0.40.20
+
+### Patch Changes
+
+- d9ea689: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [d9ea689]
+  - @plitzi/sdk-event-bridge@0.40.20
+  - @plitzi/sdk-shared@0.40.20
+  - @plitzi/sdk-variables@0.40.20
+
 ## 0.40.19
 
 ### Patch Changes
