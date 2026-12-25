@@ -1,3 +1,4 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { maintenanceAnswered } from '@plitzi/sdk-shared/maintenance';
 import { withServerCredential } from '@plitzi/sdk-shared/server';
 
@@ -43,9 +44,6 @@ export type Delivery = { status: number; payload: ActionResponse } | { unreachab
 const BAD_GATEWAY = 502;
 
 type Receipt = { jobId: string; ticket: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const receiptOf = (status: number, payload: unknown): Receipt | undefined =>
   status === 202 &&

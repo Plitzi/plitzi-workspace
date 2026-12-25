@@ -1,5 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
-
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
 import { isBranchName, BRANCHES_FROM } from '@plitzi/sdk-shared/branches';
 
 import { refuse } from './types';
@@ -89,13 +88,6 @@ export interface SnapshotPreviewOptions {
     { spaceId: number; security?: Pick<SSRDeploymentSecurity, 'cspMode'>; credentials?: SSRCredential[] } | undefined
   >;
 }
-
-const sameKey = (presented: string, expected: string): boolean => {
-  const a = Buffer.from(presented);
-  const b = Buffer.from(expected);
-
-  return a.length === b.length && timingSafeEqual(a, b);
-};
 
 /** A space's name, as a label can carry it: lowercase letters, digits and single dashes. */
 const labelName = (name: string): string => name.toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -199,7 +191,7 @@ export const snapshotPreview = ({ suffix, keyOf, spaceIdOf, find }: SnapshotPrev
     }
 
     const address: PreviewAddress = { ...what, spaceId };
-    if (!sameKey(key, keyOf(address))) {
+    if (!sameSecret(key, keyOf(address))) {
       return refuse(404, 'Space not found');
     }
 

@@ -1,4 +1,6 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
+
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
 
 /** A space's signatures: made with a key of its own that the server keeps, which its code never holds. */
 export type SpaceSigning = {
@@ -43,12 +45,7 @@ export const createSigning = (secret: string) => {
 
     return {
       sign: value => Promise.resolve(signatureOf(value)),
-      verify: (value, signature) => {
-        const expected = Buffer.from(signatureOf(value));
-        const given = Buffer.from(signature);
-
-        return Promise.resolve(given.length === expected.length && timingSafeEqual(given, expected));
-      },
+      verify: (value, signature) => Promise.resolve(sameSecret(signature, signatureOf(value))),
       seal: value => {
         const iv = randomBytes(12);
         const cipher = createCipheriv('aes-256-gcm', sealing, iv);

@@ -1,3 +1,5 @@
+import { isRecord } from '../data/isRecord';
+
 import type { MysqlConfig } from './config';
 import type { Pool, PoolOptions } from 'mysql2/promise';
 
@@ -38,8 +40,6 @@ const loadDriver = async (): Promise<Driver> => {
 
   return driver;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const isDriver = (value: unknown): value is Driver =>
   isRecord(value) && typeof value.createPool === 'function' && typeof value.createConnection === 'function';

@@ -54,7 +54,8 @@ const BUDGET = {
   // in Redis or a file), and a space's: its stage, its state and the server's page where the space has none.
   // 33: `engine`, values now — what a run wrote of a space's data, said on the page cache bus (`dataChanges`).
   // 34: a visitor's cookies, read by one function (`identity/cookies`) that no malformed one stops.
-  '@plitzi/sdk-kernel': 34,
+  // 35: the one comparison of a secret (`secrets`), which each reader had written for itself.
+  '@plitzi/sdk-kernel': 35,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.

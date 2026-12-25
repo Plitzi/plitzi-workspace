@@ -1,4 +1,5 @@
 import { brandOf, headFieldOf } from './brand';
+import { isRecord } from '../helpers/isRecord';
 
 import type { TenantsContract } from './contract';
 import type { SpaceIdentity } from '../schema/pageHead';
@@ -35,14 +36,11 @@ export const tenantIdentity = (
   };
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** The tenant a page was asked for, as the `tenant` source holds it (`runtime.sources.tenant`) — none where it is empty. */
 export const tenantOfSource = (
   value: unknown
 ): { name: string; brand: Record<string, unknown>; features: string[] } | undefined =>
-  isObject(value) && typeof value.name === 'string' && isObject(value.brand)
+  isRecord(value) && typeof value.name === 'string' && isRecord(value.brand)
     ? {
         name: value.name,
         brand: value.brand,

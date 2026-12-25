@@ -1,3 +1,5 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 /**
  * The chart's arithmetic, apart from React: which rows it draws, the scale's round steps, where each bar, point and
  * slice falls. Pure, so the server's render and the browser's agree to the decimal — a chart drawn on the server is
@@ -5,9 +7,6 @@
  */
 
 export type ChartRow = { label: string; value: number };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const numberOf = (value: unknown): number | undefined => {
   const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;

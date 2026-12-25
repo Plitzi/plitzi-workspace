@@ -1,4 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+
+import { sameSecret } from '../secrets';
 
 import type { ActionWebhookVerification } from '@plitzi/sdk-shared';
 
@@ -27,15 +29,6 @@ const candidates = (header: string): string[] => {
   }
 
   return parts;
-};
-
-/** Constant time, and only for equal-length values: a length comparison leaks nothing an attacker cannot measure
- *  from the encoding anyway, while `timingSafeEqual` throws outright on a mismatch. */
-const matches = (expected: string, received: string): boolean => {
-  const a = Buffer.from(expected);
-  const b = Buffer.from(received);
-
-  return a.length === b.length && timingSafeEqual(a, b);
 };
 
 /**
@@ -88,7 +81,7 @@ export const verifySignature = (
   const hex = createHmac(verification.algorithm, secret).update(signed).digest('hex');
   const base64 = createHmac(verification.algorithm, secret).update(signed).digest('base64');
   const accepted = candidates(signature);
-  const valid = accepted.some(value => matches(hex, value) || matches(base64, value));
+  const valid = accepted.some(value => sameSecret(value, hex) || sameSecret(value, base64));
 
   return valid ? { ok: true } : { ok: false, reason: 'Signature does not match' };
 };

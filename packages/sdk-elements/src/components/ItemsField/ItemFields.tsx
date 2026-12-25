@@ -3,7 +3,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { useCallback, useMemo } from 'react';
 
-import { isRecord } from './items';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import type { ItemField, ItemRecord } from './items';
 import type { ChangeEvent } from 'react';

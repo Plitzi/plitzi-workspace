@@ -1,14 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { debounce } from './debounce';
 
 import type { DebouncedFunction, DebounceOptions } from './debounce';
 
-export function throttle<F extends (...args: any[]) => any>(
-  func: F,
+export function throttle<This, Args extends unknown[], Result>(
+  func: (this: This, ...args: Args) => Result,
   wait = 0,
   options: DebounceOptions = {}
-): DebouncedFunction<F> {
+): DebouncedFunction<This, Args, Result> {
   const leading = options.leading ?? true;
   const trailing = options.trailing ?? true;
 

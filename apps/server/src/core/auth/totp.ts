@@ -1,4 +1,6 @@
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt } from 'node:crypto';
+
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
 
 /**
  * Time-based one-time passwords, RFC 6238, on the standard library.
@@ -105,13 +107,12 @@ export const totpStep = (
   }
 
   const counter = Math.floor(at / 1000 / STEP_SECONDS);
-  const supplied = Buffer.from(candidate);
 
   let matched: number | undefined;
   for (let drift = -window; drift <= window; drift++) {
-    const expected = Buffer.from(codeAt(secret, counter + drift));
+    const expected = codeAt(secret, counter + drift);
     // Not short-circuited: leaving the loop on the first match would leak which step matched through timing.
-    if (timingSafeEqual(expected, supplied)) {
+    if (sameSecret(candidate, expected)) {
       matched = counter + drift;
     }
   }

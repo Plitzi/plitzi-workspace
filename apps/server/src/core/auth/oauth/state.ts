@@ -1,5 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
 import { jsonWebTokens } from '@plitzi/sdk-kernel/tokens';
 
 export interface OAuthFlowState {
@@ -22,13 +23,6 @@ const base64Url = (value: Buffer): string => value.toString('base64url');
 const createCodeVerifier = (): string => base64Url(randomBytes(32));
 
 export const codeChallenge = (verifier: string): string => base64Url(createHash('sha256').update(verifier).digest());
-
-const equals = (a: string, b: string): boolean => {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-
-  return left.length === right.length && timingSafeEqual(left, right);
-};
 
 /**
  * Starts a flow. The whole state is signed into a value the browser holds, and the provider only ever sees the
@@ -76,7 +70,7 @@ export const consumeFlow = (
     return null;
   }
 
-  if (claims.provider !== provider || !equals(claims.nonce, nonce)) {
+  if (claims.provider !== provider || !sameSecret(claims.nonce, nonce)) {
     return null;
   }
 

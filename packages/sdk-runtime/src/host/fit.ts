@@ -1,5 +1,6 @@
 import { DEFAULT_FUNCTION_ASKED_LIMITS } from '@plitzi/sdk-shared/actions';
 import { FUNCTION_SIZES, isFunctionSize } from '@plitzi/sdk-shared/functions';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { invocationFootprintMb } from '../runner/service';
 
@@ -23,9 +24,6 @@ export type SpaceRuntimeFit = {
   /** The memory, in MB, at which its largest function fits beside what it holds empty: the least its size should give. */
   needsMemoryMb: number;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The size an asked `limits` names, or the one an invocation is run at when it names none. */
 const sizeOf = (limits: unknown, otherwise: FunctionSize): FunctionSize =>

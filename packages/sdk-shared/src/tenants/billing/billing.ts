@@ -1,3 +1,4 @@
+import { isRecord } from '../../helpers/isRecord';
 import { BILLING_PROVIDERS, tenantPlanOf } from '../contract';
 import { TENANT_SUSPENSION_REASONS } from '../types';
 
@@ -17,12 +18,9 @@ export const TENANT_BILLING_STATUSES: readonly TenantBillingStatus[] = [
 
 const SOURCES: readonly TenantBillingSource[] = [...BILLING_PROVIDERS, MANUAL_BILLING];
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** A subscription as a store keeps it — or none, when what it holds is not one (a store edited by hand). */
 export const tenantBillingOf = (value: unknown): TenantBilling | null => {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     return null;
   }
 
@@ -59,7 +57,7 @@ export const tenantBillingOf = (value: unknown): TenantBilling | null => {
 
 /** A suspension as a store keeps it — or none, when what it holds is not one. */
 export const tenantSuspensionOf = (value: unknown): TenantSuspension | null => {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     return null;
   }
 

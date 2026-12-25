@@ -1,6 +1,7 @@
 import { createPublicKey } from 'node:crypto';
 
 import { jsonWebTokens } from '@plitzi/sdk-kernel/tokens';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { providerFetch } from '../client';
 import { OAuthFailure } from '../types';
@@ -42,9 +43,6 @@ type SigningAlgorithm = (typeof SIGNING_ALGORITHMS)[number];
 
 const isSigningAlgorithm = (value: unknown): value is SigningAlgorithm =>
   typeof value === 'string' && (SIGNING_ALGORITHMS as readonly string[]).includes(value);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * An endpoint an issuer may name: HTTPS, or plain HTTP on this machine's loopback — a development identity provider,

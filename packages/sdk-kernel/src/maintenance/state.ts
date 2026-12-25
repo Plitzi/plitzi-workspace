@@ -1,9 +1,10 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { isRecord } from '../data/isRecord';
 import { redisPrefixOf } from '../redis/connection';
+import { sameSecret } from '../secrets';
 
 import type { RedisConnection } from '../redis/connection';
 
@@ -208,10 +209,7 @@ export const isBypass = (state: MaintenanceState, token: string | undefined): bo
     return false;
   }
 
-  const given = Buffer.from(hashed(token));
-  const kept = Buffer.from(state.bypass);
-
-  return given.length === kept.length && timingSafeEqual(given, kept);
+  return sameSecret(hashed(token), state.bypass);
 };
 
 /**

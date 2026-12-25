@@ -1,3 +1,5 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 /** One entry of a list's data: a record of fields, or a plain value (`['Mon', 'Tue']`). */
 export type ItemRecord = Record<string, unknown>;
 
@@ -10,9 +12,6 @@ const LONG_TEXT = 60;
 
 /** The fields that name a record to a person, in the order they are looked for. */
 const TITLE_FIELDS = ['title', 'name', 'label', 'heading', 'question', 'text'];
-
-export const isRecord = (value: unknown): value is ItemRecord =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** `firstName`, `first-name` → `First name`. */
 export const fieldLabel = (name: string): string => {

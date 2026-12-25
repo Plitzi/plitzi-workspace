@@ -1,4 +1,7 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import type { JobQueue } from '../../types/jobs';
 import type { Environment, Job, QueuedCallStatus, RunTenant, RunUser, SpaceRevision } from '@plitzi/sdk-shared';
@@ -58,13 +61,6 @@ const jobIdOf = (call: CallToKeep): string =>
         .slice(0, 32)}`
     : `call:${String(call.spaceId)}:${randomUUID()}`;
 
-const sameSecret = (given: string, kept: string): boolean => {
-  const a = Buffer.from(given);
-  const b = Buffer.from(kept);
-
-  return a.length === b.length && timingSafeEqual(a, b);
-};
-
 /**
  * Keeps a call in the queue: answered with its job and the secret its caller reads the answer with, or why it was
  * not kept. A call asked again under the same key is the one already kept — its caller's, never anybody else's.
@@ -122,9 +118,6 @@ export const keepCall = async (
 
   return { jobId, ticket };
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** What a kept call's run answered, as the job keeps it (`result`). */
 export type KeptCallAnswer = {

@@ -1,3 +1,5 @@
+import { isRecord } from '../data/isRecord';
+
 import type { ContentSecurity, ContentSecurityDirective, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 
 /**
@@ -96,9 +98,6 @@ const OWNED_HEADERS: Partial<Record<string, string>> = {
 };
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; problems: string[] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isDirective = (value: string): value is ContentSecurityDirective => Object.hasOwn(DIRECTIVES, value);
 

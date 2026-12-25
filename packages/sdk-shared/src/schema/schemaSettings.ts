@@ -1,11 +1,9 @@
+import { isRecord } from '../helpers/isRecord';
 import { isRedirectList } from '../navigation/redirects';
 
 import type { Schema } from '../types';
 
 type Settings = Schema['settings'];
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** What a setting is written as, in the words its refusal says it with. */
 const SHAPES = {
@@ -18,19 +16,19 @@ const SHAPES = {
   },
   textsByName: {
     said: 'texts by their name',
-    takes: (value: unknown) => isObject(value) && Object.values(value).every(one => typeof one === 'string')
+    takes: (value: unknown) => isRecord(value) && Object.values(value).every(one => typeof one === 'string')
   },
   colour: {
     said: 'a colour, or one per scheme — { light, dark }',
     takes: (value: unknown) =>
       typeof value === 'string' ||
-      (isObject(value) &&
+      (isRecord(value) &&
         Object.entries(value).every(
           ([scheme, one]) => (scheme === 'light' || scheme === 'dark') && typeof one === 'string'
         ))
   },
   redirects: { said: 'a list of { from, to, status? }, its status 301 or 302', takes: isRedirectList },
-  object: { said: 'an object', takes: (value: unknown) => isObject(value) }
+  object: { said: 'an object', takes: (value: unknown) => isRecord(value) }
 } as const;
 
 /**
@@ -108,7 +106,7 @@ export const settingProblems = (settings: unknown): SettingProblem[] => {
     return [];
   }
 
-  if (!isObject(settings)) {
+  if (!isRecord(settings)) {
     return [
       { code: 'setting-value', message: "The space's settings are an object of them by name, and nothing else." }
     ];

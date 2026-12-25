@@ -1,3 +1,4 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { resolveLayoutChain } from '@plitzi/sdk-shared/schema';
 
 import { followPath, isWrongPath, pathSteps, stoppedAt } from '../schema/dataPath';
@@ -53,9 +54,6 @@ const PROVIDER = 'apiContainer_';
 
 /** What of a provider's answer says it failed: an element that reads one, shown, shows the failure. */
 const FAILURE_FIELDS = new Set(['errorMessage', 'hasError', 'status']);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Whether a provider has answered and what it answered can be read: not on its way, and not failed. */
 const failureOf = (answer: Record<string, unknown>): string | undefined => {

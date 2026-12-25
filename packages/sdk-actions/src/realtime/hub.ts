@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { JOIN_TYPE, LEAVE_TYPE, REVOKED_TYPE } from '@plitzi/sdk-shared/realtime';
 
 import { warnRealtime } from './failure';
@@ -86,9 +87,6 @@ const relayReplies = (instance: string): string => `$relay:answers:${instance}`;
 const RELAY_WAIT_MS = 1500;
 /** A connection's token as `connectionFor` makes it: 24 bytes, base64url. Anything else is asked of nobody. */
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const parseJson = (raw: string): unknown => {
   try {

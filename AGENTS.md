@@ -485,6 +485,9 @@ After finishing any set of code changes, always run:
 - **sdk-shared's server folders reach no React, React DOM, nexus or plitzi-ui** (`src/serverSafe.test.ts` lists them):
   they are optional peers of it, which a server does not install. What draws or holds a store goes in a `react` folder
   of its own (`<area>/react`, `react`, `store`), never beside what a server imports from the same barrel.
+- **What a request brings is compared with a secret by `sameSecret`** (`@plitzi/sdk-kernel/secrets`), never `===` nor a
+  `timingSafeEqual` of one's own; and a plain object is told by `isRecord` (`@plitzi/sdk-shared/helpers`; the kernel's
+  and the isolates' code hold theirs, which take nothing from another package).
 - **A built-in element's type is a name plugins share**: a new one takes it from any plugin of that type, whose
   documents the linter then reads as the built-in's (Pizarra's own `countdown` met the core's, and its seed was renamed
   `sessionTimer`). Before naming a built-in, grep the seeds' and examples' plugins for the type.

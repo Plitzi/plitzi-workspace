@@ -1,12 +1,11 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 // `compact` is how a style op says tablet and mobile at once: each is laid over the desktop alone, so a rule meant for
 // everything narrower than a desktop is written twice — or once, here, and expanded before the batch is read, so the
 // validator, the writers and the stored style only ever meet the three breakpoints the document has.
 
 /** The parts of a style input that hold breakpoints of their own, each a record of named parts. */
 const NESTED_PARTS = new Set(['states', 'variants', 'ancestors', 'pseudos', 'conditions', 'slots']);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * A style input with every `compact` laid under its `tablet` and `mobile` — a rule of their own wins, as authoring's

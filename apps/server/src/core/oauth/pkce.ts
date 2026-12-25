@@ -1,4 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+
+import { sameSecret } from '@plitzi/sdk-kernel/secrets';
 
 /** An unguessable, URL-safe identifier for the values this layer hands out (codes, refresh tokens, client ids).
  *  256 bits from the CSPRNG, so they are also unguessable by anyone who collects a few of them. */
@@ -11,8 +13,5 @@ export const verifyChallenge = (verifier: string, challenge: string): boolean =>
     return false;
   }
 
-  const computed = Buffer.from(createHash('sha256').update(verifier).digest('base64url'));
-  const expected = Buffer.from(challenge);
-
-  return computed.length === expected.length && timingSafeEqual(computed, expected);
+  return sameSecret(createHash('sha256').update(verifier).digest('base64url'), challenge);
 };

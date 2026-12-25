@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { isRecord } from '../data/isRecord';
+
 /**
  * Whatever was thrown, as it is answered — the one reading of it for every server and route, so a store out of reach or
  * a value no column takes is said as what it is, and what nobody planned for says so without its words: those go to the
@@ -101,12 +103,10 @@ const TYPED = new Set(['PrismaClientValidationError', 'BSONError', 'BSONRuntimeE
  */
 const MISWRITTEN = /Unknown (?:argument|field)|Argument `[^`]+` is missing/;
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
-
 /** An error that says itself what it answers: a refusal of ours, or a parser's own — with a status under 500, or 503. */
 const saidByItself = (error: Record<string, unknown>, message: string): Failure | undefined => {
-  const extensions = isObject(error.extensions) ? error.extensions : {};
-  const http = isObject(extensions.http) ? extensions.http : {};
+  const extensions = isRecord(error.extensions) ? error.extensions : {};
+  const http = isRecord(extensions.http) ? extensions.http : {};
   const status = [http.status, error.status].find(each => typeof each === 'number');
   const code = typeof extensions.code === 'string' ? extensions.code : undefined;
   if (code !== undefined && code !== 'INTERNAL_SERVER_ERROR') {
@@ -123,14 +123,14 @@ const CAUSES_MOST = 5;
 
 /** What an error was raised for: its `cause` — or, under a Prisma error with no code of its own, its adapter's. */
 const causeOf = (error: Record<string, unknown>): unknown => {
-  const adapter = isObject(error.meta) ? error.meta.driverAdapterError : undefined;
+  const adapter = isRecord(error.meta) ? error.meta.driverAdapterError : undefined;
 
-  return error.cause ?? (isObject(adapter) ? adapter.cause : undefined);
+  return error.cause ?? (isRecord(adapter) ? adapter.cause : undefined);
 };
 
 const knownFailure = (error: unknown): Failure | undefined => {
   let cause: unknown = error;
-  for (let depth = 0; depth < CAUSES_MOST && isObject(cause); depth += 1) {
+  for (let depth = 0; depth < CAUSES_MOST && isRecord(cause); depth += 1) {
     const name = typeof cause.name === 'string' ? cause.name : '';
     const message = typeof cause.message === 'string' ? cause.message : '';
     const code = typeof cause.code === 'string' || typeof cause.code === 'number' ? String(cause.code) : '';

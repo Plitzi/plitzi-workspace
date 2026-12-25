@@ -1,5 +1,6 @@
 import { checkVisitorRoles } from '../auth/visitorRoles';
 import { parseColor } from '../color';
+import { isRecord } from '../helpers/isRecord';
 
 import type { VisitorRoles } from '../auth/visitorRoles';
 
@@ -192,9 +193,6 @@ const FIELD_TYPES = new Set(['color', 'image', 'text', 'font', 'phone', 'email',
 
 /** The types whose value may drive a token: a colour, a typeface, a picture as `url()`, an option's CSS. */
 const TOKEN_TYPES = new Set(['color', 'font', 'image', 'choice']);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const fieldProblem = (key: string, field: Record<string, unknown>): string | undefined => {
   const where = `\`settings.tenants.brand.${key}\``;

@@ -34,3 +34,5 @@
 - **A binding can no longer write into what every object inherits.** Its target, or an `arrayMap`'s, named `__proto__`
   was written there: in a server that draws several spaces, into the objects of them all. Such a path is now no path.
   Upgrade a server that serves spaces of people you do not know.
+- `sameSecret` (`@plitzi/sdk-kernel/secrets`) is the one way a secret, a signature or a code a request brings is compared
+  with the one kept: in constant time, whatever their lengths. Each reader had written its own.

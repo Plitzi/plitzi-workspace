@@ -1,28 +1,23 @@
-/* eslint-disable @typescript-eslint/no-this-alias */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-export interface DebounceOptions {
+export type DebounceOptions = {
   leading?: boolean;
   trailing?: boolean;
   maxWait?: number;
-}
+};
 
-export type DebouncedFunction<F extends (...args: any[]) => any> = {
-  (this: ThisParameterType<F>, ...args: Parameters<F>): ReturnType<F> | undefined;
+export type DebouncedFunction<This, Args extends unknown[], Result> = {
+  (this: This, ...args: Args): Result | undefined;
   cancel: () => void;
-  flush: () => ReturnType<F> | undefined;
+  flush: () => Result | undefined;
   pending: () => boolean;
 };
 
-export function debounce<F extends (...args: any[]) => any>(
-  func: F,
+export function debounce<This, Args extends unknown[], Result>(
+  func: (this: This, ...args: Args) => Result,
   wait = 0,
   options: DebounceOptions = {}
-): DebouncedFunction<F> {
-  let lastArgs: Parameters<F> | undefined;
-  let lastThis: ThisParameterType<F> | undefined;
-  let result: ReturnType<F> | undefined;
+): DebouncedFunction<This, Args, Result> {
+  let lastCall: { self: This; args: Args } | undefined;
+  let result: Result | undefined;
 
   let timerId: ReturnType<typeof setTimeout> | undefined;
   let lastCallTime: number | undefined;
@@ -35,17 +30,14 @@ export function debounce<F extends (...args: any[]) => any>(
   const now = () => Date.now();
 
   function invoke(time: number) {
-    if (!lastArgs) {
+    if (!lastCall) {
       return result;
     }
 
     lastInvokeTime = time;
-    const args = lastArgs;
-    const thisArg = lastThis;
-    lastArgs = undefined;
-    lastThis = undefined;
-
-    result = func.apply(thisArg, args);
+    const { self, args } = lastCall;
+    lastCall = undefined;
+    result = func.apply(self, args);
 
     return result;
   }
@@ -94,21 +86,20 @@ export function debounce<F extends (...args: any[]) => any>(
   function trailingEdge(time: number) {
     timerId = undefined;
 
-    if (trailing && lastArgs) {
+    if (trailing && lastCall) {
       return invoke(time);
     }
 
-    lastArgs = lastThis = undefined;
+    lastCall = undefined;
 
     return result;
   }
 
-  function debounced(this: ThisParameterType<F>, ...args: Parameters<F>): ReturnType<F> | undefined {
+  function debounced(this: This, ...args: Args): Result | undefined {
     const time = now();
     const isInvoking = shouldInvoke(time);
 
-    lastArgs = args;
-    lastThis = this;
+    lastCall = { self: this, args };
     lastCallTime = time;
 
     if (isInvoking) {
@@ -137,7 +128,7 @@ export function debounce<F extends (...args: any[]) => any>(
     }
 
     lastInvokeTime = 0;
-    lastArgs = lastCallTime = lastThis = timerId = undefined;
+    lastCall = lastCallTime = timerId = undefined;
   };
 
   debounced.flush = () => {

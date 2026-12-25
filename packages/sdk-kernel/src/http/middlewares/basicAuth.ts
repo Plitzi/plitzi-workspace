@@ -1,7 +1,8 @@
-import crypto from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 import { TtlCache } from '../../cache/TtlCache';
 import { isRecord } from '../../data/isRecord';
+import { sameSecret } from '../../secrets';
 
 import type { SSRMiddleware } from '../../types';
 
@@ -71,8 +72,7 @@ export const basicAuthMiddleware = (options: BasicAuthOptions = {}): SSRMiddlewa
 
     // What was sent AND what is expected: a password changed is asked again at once, never believed for the rest of
     // the TTL because it once matched the old one.
-    const cacheKey = crypto
-      .createHash('sha256')
+    const cacheKey = createHash('sha256')
       .update([hostname, ...expected.flatMap(({ user, pass }) => [user, pass]), token].join('\0'))
       .digest('hex');
 
@@ -89,15 +89,10 @@ export const basicAuthMiddleware = (options: BasicAuthOptions = {}): SSRMiddlewa
       return;
     }
 
-    const actualUser = Buffer.from(decoded.slice(0, colonIdx));
-    const actualPass = Buffer.from(decoded.slice(colonIdx + 1));
-    const sameAs = (actual: Buffer, wanted: string): boolean => {
-      const expectedBytes = Buffer.from(wanted);
-
-      return actual.length === expectedBytes.length && crypto.timingSafeEqual(actual, expectedBytes);
-    };
+    const actualUser = decoded.slice(0, colonIdx);
+    const actualPass = decoded.slice(colonIdx + 1);
     // Every pair is compared, whichever matches: how long the answer takes says nothing of which one did.
-    const matches = expected.map(({ user, pass }) => sameAs(actualUser, user) && sameAs(actualPass, pass));
+    const matches = expected.map(({ user, pass }) => sameSecret(actualUser, user) && sameSecret(actualPass, pass));
     if (!matches.includes(true)) {
       sendChallenge(res, hostname, realm);
 

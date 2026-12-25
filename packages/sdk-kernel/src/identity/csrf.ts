@@ -1,5 +1,6 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 
+import { sameSecret } from '../secrets';
 import { cookieOf } from './cookies';
 import { appendCookies, sessionCookieParams } from './session';
 
@@ -122,14 +123,6 @@ export const carrierOf = (
   ...(req.cookies && typeof req.cookies === 'object' ? { cookies: req.cookies as Record<string, string> } : {}),
   body: req.body
 });
-
-const equal = (a: string, b: string): boolean => {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-
-  // Length is not secret, and timingSafeEqual throws on a mismatch, so it is checked first and separately.
-  return left.length === right.length && timingSafeEqual(left, right);
-};
 
 const header = (carrier: CsrfCarrier, name: string): string | undefined => {
   const value = carrier.headers[name];
@@ -308,7 +301,7 @@ export const createCsrf = (config: CsrfConfig) => {
      * request that has a session — otherwise an attacker could mint one from their own browser, where they are
      * signed out, and replay it against a victim who is not.
      */
-    if (!equal(signature, sign(nonce, expiresAt, bind(sessionToken)))) {
+    if (!sameSecret(signature, sign(nonce, expiresAt, bind(sessionToken)))) {
       return { ok: false, reason: 'mismatch' };
     }
 
@@ -405,7 +398,7 @@ export const createCsrf = (config: CsrfConfig) => {
       }
 
       const fromCookie = readCookieHeader(carrier, nameFor(carrier.hostname));
-      if (fromCookie !== undefined && !equal(fromCookie, echoed as string)) {
+      if (fromCookie !== undefined && !sameSecret(fromCookie, echoed as string)) {
         return { ok: false, reason: 'mismatch' };
       }
 
