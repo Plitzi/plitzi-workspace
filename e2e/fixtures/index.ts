@@ -4,7 +4,7 @@ import { isCiRun, isMockBackend } from '../backend';
 import { defaultMockSpace, mockBackend } from '../mock';
 import { isOpen, isSelected, skipReason, target } from '../targets';
 import { createCapture } from './capture';
-import { assertNoPageErrors, traceNestedUpdates, watchForPageErrors } from './consoleGuard';
+import { assertNoPageErrors, reportObserverLoops, traceNestedUpdates, watchForPageErrors } from './consoleGuard';
 import { stubExternalRequests } from './offlineNetwork';
 import { createStep } from './step';
 
@@ -41,6 +41,7 @@ export const test = base.extend<PlitziFixtures>({
     async ({ page, allowedConsoleErrors }, use, testInfo) => {
       const problems = watchForPageErrors(page, allowedConsoleErrors);
       await traceNestedUpdates(page);
+      await reportObserverLoops(page);
 
       await use(problems);
 

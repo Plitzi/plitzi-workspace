@@ -60,4 +60,62 @@ describeTarget('builder', subject => {
     await expect(rail.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport();
     expect(await rail.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
   });
+
+  test('is walked and worked from the keyboard, each button seen as it is reached', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
+    const rail = page.getByRole('navigation', { name: 'Panels', exact: true });
+    const buttons = rail.getByRole('button');
+    await expect(buttons.first()).toBeVisible({ timeout: 60_000 });
+
+    await buttons.first().focus();
+    for (const button of await buttons.all()) {
+      await expect(button).toBeFocused();
+      const ring = await button.evaluate(element => {
+        const { outlineStyle, boxShadow } = getComputedStyle(element);
+
+        return outlineStyle !== 'none' || boxShadow !== 'none';
+      });
+      expect(ring, `${(await button.getAttribute('title')) ?? 'a button'} shows it has the focus`).toBe(true);
+      await page.keyboard.press('Tab');
+    }
+
+    const pages = rail.getByRole('button', { name: 'Pages', exact: true });
+    await pages.focus();
+    await page.keyboard.press('Enter');
+    await expect(pages).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Enter');
+    await expect(pages).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('offers a role only what it may do, the lines between groups kept', async ({ page }) => {
+    await page.route(
+      url => /^api\./.test(url.host) && /^\/spaces\/[^/]+\/entitlements$/.test(url.pathname),
+      async route => {
+        const headers = {
+          'access-control-allow-origin': (await route.request().headerValue('origin')) ?? '*',
+          'access-control-allow-credentials': 'true',
+          'access-control-allow-headers': 'plitzi-access-token, content-type'
+        };
+        const body = { access: { role: 'spaceViewer', label: 'Can view', permissions: ['spaceView'] } };
+        await route.fulfill(
+          route.request().method() === 'OPTIONS'
+            ? { status: 204, headers }
+            : { status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) }
+        );
+      }
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(subject.origin, { waitUntil: 'domcontentloaded' });
+    const rail = page.getByRole('navigation', { name: 'Panels', exact: true });
+    await expect(rail.getByRole('button', { name: 'Pages', exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(rail.getByRole('button', { name: 'Settings', exact: true })).toBeHidden();
+
+    expect(await rail.getByRole('button').evaluateAll(all => all.map(one => one.textContent.trim()))).toEqual([
+      'Layers',
+      'Pages',
+      'Usages',
+      'Map'
+    ]);
+  });
 });

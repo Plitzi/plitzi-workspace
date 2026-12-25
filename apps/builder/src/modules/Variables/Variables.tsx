@@ -106,22 +106,32 @@ const Variables = () => {
     };
   }, [styleVariables, filter]);
 
+  const sayTaken = useCallback(
+    (name: string) =>
+      addToast(
+        <span>
+          A variable named <b>{name}</b> already exists
+        </span>,
+        { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
+      ),
+    [addToast]
+  );
+
   // Schema Variables
 
   const handleAddSchemaVariable = useCallback(
     (variable: SchemaVariable) => {
-      if (!schemaVariables.find(variableItem => variableItem.name === variable.name)) {
-        builderHandler('schemaAddVariable', variable);
-      } else {
-        addToast(
-          <span>
-            A variable named <b>{variable.name}</b> already exists
-          </span>,
-          { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
-        );
+      if (schemaVariables.some(variableItem => variableItem.name === variable.name)) {
+        sayTaken(variable.name);
+
+        return false;
       }
+
+      builderHandler('schemaAddVariable', variable);
+
+      return true;
     },
-    [addToast, builderHandler, schemaVariables]
+    [builderHandler, sayTaken, schemaVariables]
   );
 
   const handleUpdateSchemaVariable = useCallback(
@@ -149,18 +159,17 @@ const Variables = () => {
   const handleAddStyleVariable = useCallback(
     (variable: { name: string; category: StyleVariableCategory; value: StyleVariableValue }) => {
       const { name, category, value } = variable;
-      if (!styleVariables[category]?.[name]) {
-        builderHandler('styleAddVariable', category, name, value);
-      } else {
-        addToast(
-          <span>
-            A variable named <b>{name}</b> already exists
-          </span>,
-          { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
-        );
+      if (styleVariables[category]?.[name]) {
+        sayTaken(name);
+
+        return false;
       }
+
+      builderHandler('styleAddVariable', category, name, value);
+
+      return true;
     },
-    [addToast, builderHandler, styleVariables]
+    [builderHandler, sayTaken, styleVariables]
   );
 
   const handleUpdateStyleVariable = useCallback(

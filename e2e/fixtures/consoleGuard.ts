@@ -59,6 +59,19 @@ export const traceNestedUpdates = async (page: Page): Promise<void> => {
   });
 };
 
+/** A `ResizeObserver loop` is an `error` event of the window and no exception, so Playwright's `pageerror` never hears
+ *  it: said in the console, the guard does. It is what observes an element resizing it, or still observing one that has
+ *  left the page (a cleanup in `useEffect`, a paint after the commit that removed it). */
+export const reportObserverLoops = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    window.addEventListener('error', event => {
+      if (event.message.startsWith('ResizeObserver loop')) {
+        console.error(event.message);
+      }
+    });
+  });
+};
+
 /** Reported only when the test would otherwise have passed. A spec that already failed has its own reason, and
  *  burying it under the console noise that failure caused helps nobody. */
 export const assertNoPageErrors = (problems: string[], testInfo: TestInfo): void => {

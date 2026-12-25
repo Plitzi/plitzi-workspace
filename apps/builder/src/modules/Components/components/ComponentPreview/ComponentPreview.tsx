@@ -1,4 +1,4 @@
-import { use, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
@@ -38,7 +38,7 @@ const ComponentPreview = ({ component }: ComponentPreviewProps) => {
 
   // Fitted to what the component draws, not to the desktop it is laid out at: a card is shown as large as the panel
   // holds it, a band across the page scaled down whole — never larger than it is.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = box.current;
     if (!element) {
       return undefined;

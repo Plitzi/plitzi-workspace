@@ -104,7 +104,8 @@ describe('plitzi explain', () => {
     expect(EXPLAIN_KINDS.code).toBe('codes');
   });
 
-  it('says what there is when a name is nothing', async () => {
+  // Past the default 5 s: whichever test runs first reads the whole catalogue from its sources.
+  it('says what there is when a name is nothing', { timeout: 20_000 }, async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await explainCommand('teleport', {});

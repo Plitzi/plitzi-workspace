@@ -323,6 +323,21 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   SpaceActionsQuery: () => ({ data: { SpaceActions: emptyConnection('SpaceActionListType') } }),
   /** Same rule as the actions above, and the panel reads this one at boot too: a space with no credentials still
    *  has to answer with a connection, because `true` is not something `.edges` can be read off. */
+  SpaceAddCredentialMutation: (_space, { name, provider }) => ({
+    data: {
+      SpaceAddCredential: {
+        __typename: 'SpaceCredentialListType',
+        identifier: 'credential-e2e',
+        name,
+        provider,
+        database: null,
+        inUse: false,
+        usedIn: [],
+        createdAt: 1,
+        updatedAt: 1
+      }
+    }
+  }),
   SpaceCredentialsQuery: () => ({ data: { SpaceCredentials: emptyConnection('SpaceCredentialListType') } }),
   /** The Assets panel's CDN providers, read when it opens: a space with none answers a connection too, or reading
    *  `.edges` off `true` takes the builder down. */
@@ -502,6 +517,8 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
       }
     }
   }),
+  // The versions handed over to a client: none yet.
+  SpaceDeliveriesQuery: () => ({ data: { SpaceDeliveries: [] } }),
   // The space's branches: none open. The canvas bar and the preview's Compare tab read them on boot.
   SpaceBranchesQuery: () => ({
     data: {

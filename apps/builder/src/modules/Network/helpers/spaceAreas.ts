@@ -1,10 +1,11 @@
 import type { BuilderQueriesMap, SpaceArea } from '@plitzi/sdk-shared/network';
+import type { PanelId } from '@pmodules/App/panels';
 
 export type SpaceAreaView = {
   /** What the builder reads of the area, by query: read again, wherever it is shown, when the area is written. */
   queries: readonly (keyof BuilderQueriesMap)[];
   /** Where the area is worked on — and the space permission it takes: where who writes it is followed to. */
-  at: { panel: string; section?: string; needs: string };
+  at: { panel: PanelId; section?: string; needs: string };
 };
 
 /** Each thing a space keeps beside its documents, and where the builder shows it. */
@@ -35,7 +36,7 @@ export const SPACE_AREA_VIEWS: Record<SpaceArea, SpaceAreaView> = {
   },
   resources: {
     queries: ['SpaceResources'],
-    at: { panel: 'files', needs: 'spaceContent' }
+    at: { panel: 'assets', section: 'files', needs: 'spaceContent' }
   },
   runtime: {
     queries: ['SpaceRuntime'],

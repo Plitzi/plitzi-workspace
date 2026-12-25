@@ -8,3 +8,19 @@
   and Pages; Assets, Variables and CSS; State and Usages. At the foot, what takes the canvas's place: Map, Sketches and
   Tests; Server, Handover and Settings. Both stay in sight on a small laptop's window.
 - A role that may not use a group of panels no longer sees the ones around it run together, with no line between them.
+- **A credential of your own values can be saved again** (API, CMS or secret): the empty row that adds a value was
+  required by the browser, which refused the whole form. Each value is now kept as it is typed, unseen until you show it,
+  and two of one name, or one with no name, are refused saying which.
+- A connector whose save is refused, and a variable whose name is taken, keep their form with all that was typed.
+- **A class takes a variable of its own again**: the inspector's Variables had lost the button that adds one.
+- Credentials that could not be read say so, instead of "No credentials yet".
+- **A sketch goes on being saved after the network drops for a moment**: one write cut stopped every one after it until
+  the builder was loaded again. What could not be read is read again as the browser is back online.
+- Following someone who uploads files opens Assets at its files; it opened nothing.
+- The canvas is sized with its room in one step as a panel opens or the window changes, and no longer reports a
+  `ResizeObserver loop` error each time.
+
+## SDK
+
+- **A form sent while its page is still loading keeps what was typed.** Typed before the page was ready and sent as it
+  became so, a sign-in answered "This field is required" over two filled fields, or did nothing at all.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import useReconnected from './useReconnected';
 import useSketchFetch from './useSketchFetch';
 import { createSketchAnswer, deleteSketchAnswer, listSketches } from '../helpers/api';
 
@@ -42,6 +43,8 @@ const useSketchList = (): UseSketchList => {
       offRemoved();
     };
   }, [refresh, subscriptionManager]);
+
+  useReconnected(failed, refresh);
 
   const create = useCallback(
     async (title: string) => {

@@ -7,6 +7,7 @@ import { formatBytes } from '@pmodules/App/helpers/bytes';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 import type { SpaceStorageItem } from '@plitzi/sdk-shared';
+import type { PanelId } from '@pmodules/App/panels';
 
 export type StorageItemRowProps = {
   item: SpaceStorageItem;
@@ -22,7 +23,7 @@ export type StorageItemRowProps = {
 };
 
 /** The way to what holds an item, for what holds it in the builder. */
-const PLACES: Record<NonNullable<SpaceStorageItem['place']>, { label: string; panel: string; section?: string }> = {
+const PLACES: Record<NonNullable<SpaceStorageItem['place']>, { label: string; panel: PanelId; section?: string }> = {
   domains: { label: 'Open Domains', panel: 'settings', section: 'domains' },
   reviews: { label: 'Open Reviews', panel: 'reviews' }
 };

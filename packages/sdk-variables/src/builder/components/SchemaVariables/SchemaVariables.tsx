@@ -22,7 +22,8 @@ export type SchemaVariablesProps = {
   onAddingEnd?: () => void;
   /** What shows while there are none — the builder's empty state. */
   empty?: ReactNode;
-  onAdd?: (variable: TSchemaVariable) => void;
+  /** Whether it was added: one that was not — its name is taken — keeps its form, with all that was typed. */
+  onAdd?: (variable: TSchemaVariable) => boolean;
   onUpdate?: (variable: TSchemaVariable) => void;
   onRemove?: (name: string) => void;
 };
@@ -43,8 +44,9 @@ const SchemaVariables = ({
 }: SchemaVariablesProps) => {
   const handleClickAddVariable = useCallback(
     (values: TSchemaVariable) => {
-      onAdd?.(values);
-      onAddingEnd?.();
+      if (onAdd?.(values) !== false) {
+        onAddingEnd?.();
+      }
     },
     [onAdd, onAddingEnd]
   );

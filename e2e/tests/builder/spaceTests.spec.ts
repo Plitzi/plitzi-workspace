@@ -11,10 +11,11 @@ import type { Page } from '@playwright/test';
  * Against the mocked backend, which keeps what a save sends — the runner on the server is held by the server's suite.
  */
 
-const greetingSpace = () =>
+/** `name` apart where a test saves: the backend keeps one set of tests per space, and tests run at the same time. */
+const greetingSpace = (name = 'greeting-flows') =>
   authorSpace({
-    name: 'greeting-flows',
-    permanentUrl: 'greeting-flows',
+    name,
+    permanentUrl: name,
     tests: {
       e2e: [
         e2e.test({
@@ -89,8 +90,8 @@ describeTarget('builder', subject => {
     await capture('unit-test-listed');
   });
 
-  test.describe('flows', () => {
-    test.use({ mockSpace: greetingSpace() });
+  test.describe('a flow saved', () => {
+    test.use({ mockSpace: greetingSpace('greeting-flows-saved') });
 
     test('writes a flow by using the page beside it, plays it there and saves it', async ({ page, capture }) => {
       await openTests(page, subject.origin);
@@ -117,6 +118,10 @@ describeTarget('builder', subject => {
       await expect(panel.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
       await expect(page.getByRole('region', { name: 'Journeys' }).getByText('A visitor is thanked')).toBeVisible();
     });
+  });
+
+  test.describe('flows', () => {
+    test.use({ mockSpace: greetingSpace() });
 
     test('plays a flow up to the step pressed, and holds the page there', async ({ page, capture }) => {
       await openTests(page, subject.origin);

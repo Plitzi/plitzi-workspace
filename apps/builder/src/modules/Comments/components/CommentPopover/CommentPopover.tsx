@@ -8,7 +8,6 @@ import InboxContext from '@pmodules/Notifications/InboxContext';
 
 import CommentsContext from '../../CommentsContext';
 import { elementOf, isPinned, placeOfPopover } from '../../helpers';
-import { COMMENTS_PANEL_ID } from '../../panel';
 import CommentComposer from '../CommentComposer';
 import CommentThreadCard from '../CommentThreadCard';
 
@@ -89,7 +88,7 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
 
   const handleOpenPanel = useCallback(() => {
     if (popover) {
-      openPanel(COMMENTS_PANEL_ID);
+      openPanel('comments');
       focusOn({ elementId: popover });
     }
 

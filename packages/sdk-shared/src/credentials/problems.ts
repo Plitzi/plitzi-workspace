@@ -45,9 +45,14 @@ export const credentialProblems = (
       return [{ key: '', message: 'It holds at least one value, under the name its connector reads it by' }];
     }
 
-    return keys.flatMap(([key, value]) =>
-      typeof value === 'string' && value !== '' ? [] : [{ key, message: `${key} has no value` }]
-    );
+    return keys.flatMap(([key, value]) => {
+      // Left out as it is kept (`credentialData`), it would be a secret typed and gone without a word.
+      if (!key.trim()) {
+        return [{ key: '', message: 'One of its values has no name' }];
+      }
+
+      return typeof value === 'string' && value !== '' ? [] : [{ key, message: `${key} has no value` }];
+    });
   }
 
   const problems = kind.fields.flatMap(field => {

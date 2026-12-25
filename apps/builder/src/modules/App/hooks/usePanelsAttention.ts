@@ -3,8 +3,10 @@ import { use, useMemo } from 'react';
 import { BranchChangesContext } from '@pmodules/Branches';
 import useServerAttention from '@pmodules/Server/useServerAttention';
 
+import type { PanelId } from '../panels';
+
 /** What asks for a look in each of the sidebar's panels, in words: nothing for one that asks for none. */
-const usePanelsAttention = (): Partial<Record<string, string>> => {
+const usePanelsAttention = (): Partial<Record<PanelId, string>> => {
   const { panels } = use(BranchChangesContext);
   const { actions, runtimeErrors } = useServerAttention();
 

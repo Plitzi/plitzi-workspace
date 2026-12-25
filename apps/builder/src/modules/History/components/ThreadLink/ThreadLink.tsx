@@ -2,7 +2,6 @@ import { use, useCallback } from 'react';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
-import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
 
 import type { ReactNode } from 'react';
 
@@ -14,7 +13,7 @@ const ThreadLink = ({ threadId, children, title = 'Open the comment thread' }: T
   const { focusOn } = use(CommentsContext);
 
   const handleClick = useCallback(() => {
-    openPanel(COMMENTS_PANEL_ID);
+    openPanel('comments');
     focusOn({ threadId });
   }, [focusOn, openPanel, threadId]);
 

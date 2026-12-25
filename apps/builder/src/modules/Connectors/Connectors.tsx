@@ -33,13 +33,13 @@ const Connectors = () => {
 
   const handleSubmit = useCallback(
     async (name: string, manifest: ConnectorManifestDraft) => {
-      if (connector) {
-        await updateConnector(connector.identifier, name, manifest);
-      } else {
-        await addConnector(name, manifest);
+      const saved = connector
+        ? await updateConnector(connector.identifier, name, manifest)
+        : await addConnector(name, manifest);
+      // Refused, it answers nothing and a toast says why: the form stays, with everything typed in it.
+      if (saved) {
+        handleCancel();
       }
-
-      handleCancel();
     },
     [connector, updateConnector, addConnector, handleCancel]
   );

@@ -24,8 +24,19 @@ export type SketchFetch = (path: string, init?: { method?: string; body?: unknow
 const isIssue = (value: unknown): value is SketchIssue =>
   isRecord(value) && typeof value.code === 'string' && typeof value.message === 'string';
 
+const bodyOf = (response: Response): Promise<unknown> => response.json().catch(() => undefined);
+
+/**
+ * A request sent, one that reached nobody answered as a refusal like any other: what asks here is told why, and what
+ * queues its writes behind this one goes on with the next.
+ */
+const ask = (fetcher: SketchFetch, ...request: Parameters<SketchFetch>): Promise<Response> =>
+  fetcher(...request).catch(() =>
+    Response.json({ error: 'The server could not be reached. Check your connection and try again.' }, { status: 503 })
+  );
+
 const refusalOf = async (response: Response): Promise<{ ok: false; reason: string; problems: SketchIssue[] }> => {
-  const body: unknown = await response.json().catch(() => undefined);
+  const body: unknown = await bodyOf(response);
   const reason =
     isRecord(body) && typeof body.error === 'string'
       ? body.error
@@ -58,12 +69,12 @@ const pagesOf = (value: unknown): SketchPage[] | undefined => {
 export type SketchList = { sketches: SketchSummary[]; usage: SketchUsageRead };
 
 export const listSketches = async (fetcher: SketchFetch): Promise<Answer<SketchList>> => {
-  const response = await fetcher('');
+  const response = await ask(fetcher, '');
   if (!response.ok) {
     return refusalOf(response);
   }
 
-  const body: unknown = await response.json();
+  const body: unknown = await bodyOf(response);
   if (!isRecord(body) || !Array.isArray(body.sketches) || !isRecord(body.usage)) {
     return unreadable;
   }
@@ -101,12 +112,12 @@ export type SketchRead = {
 };
 
 export const readSketchAnswer = async (fetcher: SketchFetch, sketchId: string): Promise<Answer<SketchRead>> => {
-  const response = await fetcher(`/${encodeURIComponent(sketchId)}`);
+  const response = await ask(fetcher, `/${encodeURIComponent(sketchId)}`);
   if (!response.ok) {
     return refusalOf(response);
   }
 
-  const body: unknown = await response.json();
+  const body: unknown = await bodyOf(response);
   const sketch = isRecord(body) ? readSketch(body.sketch) : undefined;
   const pages = isRecord(body) ? pagesOf(body.pages) : undefined;
   if (!isRecord(body) || !sketch || !pages) {
@@ -140,7 +151,7 @@ const writtenOf = async (response: Response): Promise<Answer<SketchWritten>> => 
     return refusalOf(response);
   }
 
-  const body: unknown = await response.json();
+  const body: unknown = await bodyOf(response);
   const sketch = isRecord(body) ? readSketch(body.sketch) : undefined;
   const pages = isRecord(body) ? pagesOf(body.pages) : undefined;
   if (!isRecord(body) || !sketch || !pages) {
@@ -166,17 +177,19 @@ export const createSketchAnswer = async (
   fetcher: SketchFetch,
   title: string,
   pages: readonly string[] = ['Page 1']
-): Promise<Answer<SketchWritten>> => writtenOf(await fetcher('', { method: 'POST', body: { title, pages } }));
+): Promise<Answer<SketchWritten>> => writtenOf(await ask(fetcher, '', { method: 'POST', body: { title, pages } }));
 
 export const writeSketchAnswer = async (
   fetcher: SketchFetch,
   sketchId: string,
   operations: readonly SketchOperation[]
 ): Promise<Answer<SketchWritten>> =>
-  writtenOf(await fetcher(`/${encodeURIComponent(sketchId)}/operations`, { method: 'POST', body: { operations } }));
+  writtenOf(
+    await ask(fetcher, `/${encodeURIComponent(sketchId)}/operations`, { method: 'POST', body: { operations } })
+  );
 
 export const deleteSketchAnswer = async (fetcher: SketchFetch, sketchId: string): Promise<Answer<undefined>> => {
-  const response = await fetcher(`/${encodeURIComponent(sketchId)}`, { method: 'DELETE' });
+  const response = await ask(fetcher, `/${encodeURIComponent(sketchId)}`, { method: 'DELETE' });
 
   return response.ok ? { ok: true, value: undefined } : refusalOf(response);
 };
@@ -186,12 +199,12 @@ export const keepPictureAnswer = async (
   sketchId: string,
   picture: { data: string; width: number; height: number; preview: string }
 ): Promise<Answer<SketchPicture>> => {
-  const response = await fetcher(`/${encodeURIComponent(sketchId)}/pictures`, { method: 'POST', body: picture });
+  const response = await ask(fetcher, `/${encodeURIComponent(sketchId)}/pictures`, { method: 'POST', body: picture });
   if (!response.ok) {
     return refusalOf(response);
   }
 
-  const body: unknown = await response.json();
+  const body: unknown = await bodyOf(response);
 
   return isRecord(body) &&
     typeof body.id === 'string' &&
@@ -214,12 +227,12 @@ export const newSpaceAnswer = async (
   sketchId: string,
   request: { name: string; pageIds: readonly string[]; takeTries: boolean; components: readonly string[] }
 ): Promise<Answer<SketchNewSpace>> => {
-  const response = await fetcher(`/${encodeURIComponent(sketchId)}/space`, { method: 'POST', body: request });
+  const response = await ask(fetcher, `/${encodeURIComponent(sketchId)}/space`, { method: 'POST', body: request });
   if (!response.ok) {
     return refusalOf(response);
   }
 
-  const body: unknown = await response.json();
+  const body: unknown = await bodyOf(response);
   const space = isRecord(body) && isRecord(body.space) ? body.space : undefined;
   if (!isRecord(body) || !space || typeof space.id !== 'number' || typeof space.name !== 'string') {
     return unreadable;

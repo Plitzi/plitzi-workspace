@@ -32,7 +32,7 @@ describe('activatePanel', () => {
   });
 
   it('leaves alone the ones on show beside it', () => {
-    const popupManager = manager('right', ['elementTools', 'comments']);
+    const popupManager = manager('right', ['element-tools', 'comments']);
 
     activatePanel(popupManager, 'comments');
     expect(popupManager.setActiveMany).not.toHaveBeenCalled();

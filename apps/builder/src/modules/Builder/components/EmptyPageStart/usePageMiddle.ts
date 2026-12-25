@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { frameScaleOf } from '../../helpers/canvasView';
 
@@ -14,7 +14,7 @@ const LOOK_MS = 150;
 const usePageMiddle = (frame: RefObject<HTMLIFrameElement | null>, pageId: string): number | undefined => {
   const [middle, setMiddle] = useState<number>();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let observer: ResizeObserver | undefined;
     const look = window.setInterval(() => {
       const element = frame.current;

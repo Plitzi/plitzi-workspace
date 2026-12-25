@@ -5,6 +5,7 @@ import AppContext from '@pmodules/App/AppContext';
 import CanvasControlsContext from '@pmodules/App/CanvasControlsContext';
 
 import useCanvasView from './useCanvasView';
+import { canvasSizeOf } from '../../helpers/canvasView';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
 import type { ReactNode, RefObject } from 'react';
@@ -53,7 +54,7 @@ const CanvasStage = ({
   const { setView } = use(CanvasControlsContext);
   const view = useCanvasView(room, { displayMode, zoom, fitted });
   const { width, scale = 1 } = view ?? {};
-  const drawn = width === undefined ? undefined : width * scale;
+  const size = fitted ? canvasSizeOf(displayMode, zoom) : undefined;
 
   // Put on again each time the frame loads a document, which replaces the root.
   useLayoutEffect(() => {
@@ -73,10 +74,10 @@ const CanvasStage = ({
   }, [main, scale, setView, width]);
 
   return (
-    <div ref={room} className="flex min-h-0 w-full min-w-0 grow basis-0 flex-col">
+    <div ref={room} className={clsx('flex min-h-0 w-full min-w-0 grow basis-0 flex-col', { '@container': fitted })}>
       <div
         className={clsx('mx-auto flex min-h-0 w-full grow flex-col', { 'mb-2 shadow': !bare })}
-        style={drawn === undefined ? undefined : { maxWidth: header ? Math.max(drawn, HEADER_WIDTH) : drawn }}
+        style={size && { maxWidth: header ? `max(${size.drawn}, ${String(HEADER_WIDTH)}px)` : size.drawn }}
       >
         {header}
         <div
@@ -88,24 +89,19 @@ const CanvasStage = ({
           <div
             className={clsx('flex min-h-0 grow flex-col', {
               // Fitted, it is as wide as its room to the fraction: nothing to scroll, no bar for a rounding.
-              'overflow-hidden': drawn !== undefined && zoom === 'fit',
-              'overflow-x-auto overflow-y-hidden': drawn !== undefined && zoom !== 'fit'
+              'overflow-hidden': size && zoom === 'fit',
+              'overflow-x-auto overflow-y-hidden': size && zoom !== 'fit'
             })}
           >
-            <div
-              className="relative mx-auto h-full w-full shrink-0"
-              style={drawn === undefined ? undefined : { width: drawn }}
-            >
+            <div className="relative mx-auto h-full w-full shrink-0" style={size && { width: size.drawn }}>
               <div
                 className="absolute top-0 left-0 h-full w-full origin-top-left"
                 style={
-                  view === undefined
-                    ? undefined
-                    : {
-                        width,
-                        height: `${String(100 / scale)}%`,
-                        transform: scale === 1 ? undefined : `scale(${String(scale)})`
-                      }
+                  size && {
+                    width: size.width,
+                    height: `calc(100% / ${size.scale})`,
+                    transform: zoom === 1 ? undefined : `scale(${size.scale})`
+                  }
                 }
               >
                 {children}

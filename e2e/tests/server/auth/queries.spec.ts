@@ -64,4 +64,46 @@ describeTarget('auth-server', subject => {
     expect(probes.asked, 'a provider was asked for again with no session to ask with').toEqual([]);
     expect(probes.refused, 'something was refused after the sign-out').toEqual([]);
   });
+
+  // Typed before React listened, sent before the page had hydrated: the send — heard by React, over a state that held
+  // nothing yet — answered "This field is required" over two filled fields.
+  test('a sign-in typed and sent while the page hydrates goes through', async ({ page }) => {
+    await page.addInitScript(() => {
+      const held: (() => void)[] = [];
+      const post = Reflect.get(MessagePort.prototype, 'postMessage') as (this: MessagePort, message: unknown) => void;
+      let holding = true;
+      // React hydrates in the tasks it posts to itself: kept until the test lets them go.
+      MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown) {
+        if (holding) {
+          held.push(() => post.call(this, message));
+        } else {
+          post.call(this, message);
+        }
+      };
+      Object.assign(window, {
+        hydrate: () => {
+          holding = false;
+          held.forEach(send => send());
+        },
+        listening: () => held.length > 0
+      });
+    });
+    let arrive: () => void = () => undefined;
+    const typed = new Promise<void>(resolve => {
+      arrive = resolve;
+    });
+    await page.route('**/plitzi-sdk.js*', async route => {
+      await typed;
+      await route.continue();
+    });
+    await page.goto(`${subject.origin}/login`, { waitUntil: 'commit' });
+    await page.getByLabel('Username').fill(editor.username);
+    await page.getByLabel('Password').fill(editor.password);
+    arrive();
+    await page.waitForFunction('listening()');
+    await page.getByLabel('Password').press('Enter');
+    await page.evaluate('hydrate()');
+
+    await expect(page.getByRole('heading', { name: editor.username })).toBeVisible();
+  });
 });

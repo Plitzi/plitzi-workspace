@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { useConfirm } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
@@ -25,7 +26,7 @@ const DESCRIPTION =
 
 const Credentials = () => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
-  const { data = [], isLoading, mutate } = useGraphQL('SpaceCredentials', data => data?.SpaceCredentials.edges);
+  const { data = [], error, isLoading, mutate } = useGraphQL('SpaceCredentials', data => data?.SpaceCredentials.edges);
   const confirm = useConfirm();
   const [creating, setCreating] = useState(false);
   /** The credential whose values are being replaced. Only its name, identifier and provider are known here. */
@@ -128,7 +129,12 @@ const Credentials = () => {
           />
         </ViewPage>
       )}
-      {!isLoading && !creating && !editing && (
+      {!isLoading && !creating && !editing && error && (
+        <ViewPage title="Credentials">
+          <Notice tone="danger">{`The credentials could not be read: ${error.message}`}</Notice>
+        </ViewPage>
+      )}
+      {!isLoading && !creating && !editing && !error && (
         <ViewPage
           title="Credentials"
           description={data.length > 0 ? DESCRIPTION : undefined}

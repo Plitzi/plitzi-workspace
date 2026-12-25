@@ -1,5 +1,7 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { use, useCallback } from 'react';
+import clsx from 'clsx';
+import { use, useCallback, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { StyleVariables } from '@plitzi/sdk-variables/builder';
@@ -23,26 +25,35 @@ const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
   const { builderHandler } = use(BuilderContext);
   const confirm = useConfirm();
   const { addToast } = useToast();
+  const [adding, setAdding] = useState(false);
+
+  const handleAdd = useCallback(() => setAdding(true), []);
+
+  const handleAddingEnd = useCallback(() => setAdding(false), []);
 
   const handleCollapse = useCallback((isCollapsed: boolean) => onCollapse?.('variables', isCollapsed), [onCollapse]);
 
   const handleAddStyleVariable = useCallback(
     (variable: { name: string; category: StyleVariableCategory; value: StyleVariableValue }) => {
+      const { name, category, value } = variable;
       if (!selector) {
-        return;
+        return false;
       }
 
-      const { name, category, value } = variable;
-      if (!selector.variables?.[category]?.[name]) {
-        builderHandler('styleAddSelectorVariable', displayMode, selector.name, category, name, value);
-      } else {
+      if (selector.variables?.[category]?.[name]) {
         addToast(
           <span>
             Variable with the name <b>{name}</b> already exists
           </span>,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
+
+        return false;
       }
+
+      builderHandler('styleAddSelectorVariable', displayMode, selector.name, category, name, value);
+
+      return true;
     },
     [addToast, builderHandler, displayMode, selector]
   );
@@ -90,13 +101,21 @@ const Variables = ({ isCollapsed, onCollapse }: VariablesProps) => {
 
   return (
     <CategoryContainer title={VARIABLES_KEYS.title} isCollapsed={isCollapsed} onCollapse={handleCollapse}>
-      <div className={WHOLE_ROW}>
+      <div className={clsx(WHOLE_ROW, 'flex flex-col gap-2')}>
         <StyleVariables
           variables={selector.variables}
+          adding={adding}
+          onAddingEnd={handleAddingEnd}
           onAdd={handleAddStyleVariable}
           onUpdate={handleUpdateStyleVariable}
           onRemove={handleRemoveStyleVariable}
         />
+        {!adding && (
+          <Button size="xs" intent="secondary" className="self-start" onClick={handleAdd}>
+            <Button.Icon icon="fa-solid fa-plus" />
+            New variable
+          </Button>
+        )}
       </div>
     </CategoryContainer>
   );

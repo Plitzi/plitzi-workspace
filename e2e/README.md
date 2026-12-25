@@ -226,8 +226,19 @@ test('the whole journey', async ({ page, step }) => {
 Numbered in execution order, so the folder reads as the journey. That is the only way to catch a page that
 renders, passes every assertion and still looks wrong — and it needs no UI open.
 
-They are **artifacts to look at, not baselines to compare against**: there are no committed snapshots, so nothing
-fails because a font rendered half a pixel differently on another machine.
+They are **artifacts to look at, not baselines to compare against**: nothing fails because a font rendered half a pixel
+differently on another machine.
+
+**One spec does compare**: `tests/builder/looks.spec.ts` holds the builder — its rail, a few panels and Settings, light
+and dark, at two sizes — to the pictures kept beside it, for what no assertion on a role or a text notices. The pictures
+are one platform's (each draws letters its own way), so a machine with none of its own skips it and says so: CI does.
+Run it before a release that touches the builder's look, and after changing that look on purpose take them again, look
+at each one that changed, and commit it:
+
+```bash
+yarn e2e --project=builder looks                       # compares
+yarn e2e --project=builder looks --update-snapshots    # takes them again
+```
 
 To watch a run live instead of replaying it: `yarn e2e --headed --project=server tests/server/auth`.
 

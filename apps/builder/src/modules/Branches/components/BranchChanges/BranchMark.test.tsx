@@ -5,9 +5,11 @@ import BranchChangesContext from './BranchChangesContext';
 import BranchMark from './BranchMark';
 import { panelsChanged } from '../../helpers';
 
+import type { PanelId } from '@pmodules/App/panels';
+
 /** Working on a branch, the sidebar marks where its work is: each panel that holds some of what it changes. */
 describe('BranchMark', () => {
-  const marked = (panel: string, panels: ReadonlySet<string>) =>
+  const marked = (panel: PanelId, panels: ReadonlySet<PanelId>) =>
     render(
       <BranchChangesContext value={{ panels }}>
         <BranchMark panel={panel}>

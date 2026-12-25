@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { applySketchOperations } from '@plitzi/sdk-authoring';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import useReconnected from './useReconnected';
 import useSketchFetch from './useSketchFetch';
 import useSketchSpace from './useSketchSpace';
 import { readSketchAnswer, writeSketchAnswer } from '../helpers/api';
@@ -92,6 +93,8 @@ const useSketchDocument = (
   const load = useCallback(async () => {
     const answer = await readSketchAnswer(fetcher, sketchId);
     if (!answer.ok) {
+      // What is on show may not be what is kept: the next write that is, reads it again.
+      missed.current = true;
       setStatus(answer.problems.some(problem => problem.code === 'sketch-page-unknown') ? 'missing' : 'failed');
 
       return;
@@ -118,6 +121,8 @@ const useSketchDocument = (
   useEffect(() => {
     void load();
   }, [load]);
+
+  useReconnected(status === 'failed', load);
 
   // What others wrote: taken as it comes, unless this builder is writing — then the sketch is read again after.
   useEffect(() => {
@@ -211,10 +216,10 @@ const useSketchDocument = (
       setProblems(previous => pagesLinted(previous, after, result.written, result.deleted, space, pictures));
       pending.current += 1;
       queue.current = queue.current.then(async () => {
-        const answer = await writeSketchAnswer(fetcher, sketchId, operations).catch(() => undefined);
+        const answer = await writeSketchAnswer(fetcher, sketchId, operations);
         pending.current -= 1;
-        if (!answer?.ok) {
-          setRefusal(answer ? answer.reason : 'The sketch could not be saved, so its last saved version was loaded.');
+        if (!answer.ok) {
+          setRefusal(answer.reason);
           await load();
 
           return;

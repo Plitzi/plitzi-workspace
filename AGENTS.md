@@ -590,6 +590,9 @@ After finishing any set of code changes, always run:
 - **The builder sets its own type size and leading** (`assets/index.scss`, `1rem`/`1.5`), as it sets its colour: mounted
   in a host page it took the host's — Plitzi's builder page set 24px lines, and every `text-[11px]` stood twice its
   height. A label that needs other leading says it (`leading-*`); never fix one panel against an inherited value.
+- **What observes the canvas's page lets go in `useLayoutEffect`**: a `useEffect` cleanup runs a paint after the commit
+  that took the canvas away, and a `ResizeObserver` still on an element out of the page is a `ResizeObserver loop` error.
+  And nothing sizes the canvas from an observer: it is CSS (`canvasSizeOf`). The e2e guard fails a spec on either.
 - **Every code editor of the builder's panels is `size="xs"`** — plitzi-ui's `CodeMirror` defaults to its largest;
   `apps/builder/src/editorSize.test.ts` fails one written without it (sdk-elements' and sdk-style's panels too).
 - **The Functions panel's lists are the code, read** (`editor/source.ts`, `describeSource`), never a store of their own:
@@ -644,6 +647,12 @@ Academy lessons are seeds, and fail there first (`docs/en/releases.md` § Publis
   (`mentions?: CommentPerson[]`) arrives `null`, and a default parameter (`= []`) does not catch it — read optional
   fields from the API with `??`/`?.`/a check that takes `null`, and test with what the API answers (one message
   without mentions took the whole builder down).
+- The builder's look is compared with kept pictures (`e2e/tests/builder/looks.spec.ts`, macOS only: CI skips it). A change
+  meant to show there takes them again (`--update-snapshots`), each looked at and committed with it.
+- A form's test in jsdom that never presses its submit button in a browser misses the browser's own refusal: an empty
+  `required` field that is not the form's (a row that adds one) kept a credential from ever being saved.
+- The mocked backend keeps one state per `mockSpace`, and specs run at the same time: a test that saves takes a space of
+  its own, or another counts what it saved.
 - `--repeat-each` on specs whose `beforeAll` runs a skip-mode action needs `--workers=1`.
 - A process a test starts through a shell (`spawn(cmd, { shell: true })`) is the shell's CHILD on Linux — `sh` is dash,
   which does not exec into the command as macOS's does: `child.kill()` leaves it running, and the CI's vitest worker

@@ -2,7 +2,6 @@ import { use, useCallback } from 'react';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import ActivityFocusContext from '@pmodules/History/ActivityFocusContext';
-import { ACTIVITY_PANEL_ID } from '@pmodules/History/panel';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -18,7 +17,7 @@ const ThreadChanged = ({ thread, label }: ThreadChangedProps) => {
   const count = thread.changesSince ?? 0;
 
   const handleClick = useCallback(() => {
-    openPanel(ACTIVITY_PANEL_ID);
+    openPanel('activity');
     focusOn({ entityId: thread.elementId, since: thread.createdAt, label: `Changes to “${label}” since the comment` });
   }, [focusOn, label, openPanel, thread.createdAt, thread.elementId]);
 

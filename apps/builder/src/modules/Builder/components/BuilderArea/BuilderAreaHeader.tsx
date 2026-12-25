@@ -22,7 +22,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CanvasPlace from './CanvasPlace';
 import PreviewVisitor from './PreviewVisitor';
-import { ELEMENT_TOOLS_PANEL_ID, ELEMENT_TOOLS_TAB_KEY } from '../../panel';
+import { ELEMENT_TOOLS_TAB_KEY } from '../../panel';
 
 import type { Element } from '@plitzi/sdk-shared';
 
@@ -90,7 +90,7 @@ const BuilderAreaHeader = ({
   const handleClickSettings = useCallback(() => {
     setSelected(baseElementId);
     setElementTool('settings');
-    activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID);
+    activatePanel(popupManager, 'element-tools');
   }, [baseElementId, popupManager, setElementTool, setSelected]);
 
   const fullpath = useMemo(() => {

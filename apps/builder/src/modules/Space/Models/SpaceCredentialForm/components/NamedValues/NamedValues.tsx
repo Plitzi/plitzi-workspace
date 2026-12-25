@@ -2,6 +2,7 @@ import Form from '@plitzi/plitzi-ui/Form';
 import { useCallback } from 'react';
 
 import ValuesInput from './components/ValuesInput';
+import { problemsOf } from './helpers';
 
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from 'react-hook-form';
 
@@ -18,6 +19,7 @@ const NamedValues = () => {
       <ValuesInput
         value={field.value as Record<string, string>} // The form's `data` is a record of strings (its schema).
         error={fieldState.error?.message}
+        problems={problemsOf(fieldState.error)}
         onChange={field.onChange}
       />
     ),

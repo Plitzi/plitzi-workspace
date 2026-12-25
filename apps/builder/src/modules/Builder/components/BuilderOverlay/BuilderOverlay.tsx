@@ -1,5 +1,5 @@
 import { throttle } from '@plitzi/plitzi-ui/helpers';
-import { useCallback, use, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -146,7 +146,9 @@ const BuilderOverlay = ({
     handleProcessContainer(overlayProps.elementDOM);
   }, [handleProcessContainer, overlayProps, element?.definition.initialState?.styleVariant]);
 
-  useEffect(() => {
+  // Let go of as the canvas is taken away: a passive cleanup is a paint late, and the element observed, out of the page
+  // by then, is a `ResizeObserver loop` error.
+  useLayoutEffect(() => {
     const elementDOM = overlayProps.elementDOM;
     if (!elementDOM || !follows) {
       return undefined;

@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { FULL_VIEW_IDS, getPopups } from '@pmodules/App/helpers/utils';
+import { PANEL_IDS, PANELS } from '@pmodules/App/panels';
 
-import { RAIL_GROUPS, RAIL_LABELS, RAIL_NAMES, splitRail } from './helpers';
+import { splitRail } from './helpers';
 
-const { left, right } = getPopups({});
-const panels = [...left, ...right].map(({ id, component, settings: { title } }) => ({
-  id,
-  wholeView: !component,
-  title: typeof title === 'string' ? title : ''
-}));
+const entries = PANEL_IDS.map(id => ({ id }));
+const idsOf = (groups: { id: string }[][]) => groups.map(group => group.map(({ id }) => id));
 
 describe('what the rail shows', () => {
-  const idsOf = (groups: { id: string }[][]) => groups.map(group => group.map(({ id }) => id));
-
   it('keeps what opens beside the page above, and what takes its place at the foot, the settings last', () => {
-    const { panels: shown, foot } = splitRail(panels.slice(0, left.length));
+    const { panels, foot } = splitRail(entries.filter(({ id }) => PANELS[id].side === 'left'));
 
-    expect(idsOf(shown)).toEqual([
+    expect(idsOf(panels)).toEqual([
       ['elements', 'layerManager', 'pages'],
       ['assets', 'variables', 'advanceStyle'],
       ['stateManager', 'usages']
@@ -26,34 +20,30 @@ describe('what the rail shows', () => {
       ['map', 'sketches', 'tests'],
       ['server', 'handover', 'settings']
     ]);
-    expect(idsOf(foot).flat()).toEqual([...FULL_VIEW_IDS]);
   });
 
-  it('puts every panel there is in one group', () => {
-    expect(RAIL_GROUPS.flat().sort()).toEqual(panels.map(({ id }) => id).sort());
+  it('keeps the element’s tools apart from the team’s, on the right', () => {
+    const { panels, foot } = splitRail(entries.filter(({ id }) => PANELS[id].side === 'right'));
+
+    expect(idsOf(panels)).toEqual([['element-tools'], ['comments', 'reviews', 'branches', 'activity']]);
+    expect(foot).toEqual([]);
   });
 
   it('draws no line for a group a role sees nothing of', () => {
-    const viewer = getPopups({ may: () => false }).left.map(({ id, component }) => ({ id, wholeView: !component }));
+    const { panels, foot } = splitRail(
+      entries.filter(({ id }) => PANELS[id].side === 'left' && PANELS[id].needs === undefined)
+    );
 
-    expect(idsOf(splitRail(viewer).panels)).toEqual([['layerManager', 'pages'], ['usages']]);
-    expect(idsOf(splitRail(viewer).foot)).toEqual([['map']]);
-  });
-
-  it('names only panels there are', () => {
-    const ids = new Set(panels.map(({ id }) => id));
-    const named = [...Object.keys(RAIL_LABELS), ...Object.keys(RAIL_NAMES)];
-
-    expect(named.filter(id => !ids.has(id))).toEqual([]);
+    expect(idsOf(panels)).toEqual([['layerManager', 'pages'], ['usages']]);
+    expect(idsOf(foot)).toEqual([['map']]);
   });
 
   it('writes under each icon one word of what the panel is called', () => {
-    panels.forEach(({ id, title }) => {
-      const name = RAIL_NAMES[id] ?? title;
-      const label = RAIL_LABELS[id] ?? title;
+    PANEL_IDS.forEach(id => {
+      const { title, name = title, word = title } = PANELS[id];
 
-      expect(name, id).toContain(label);
-      expect(label, id).not.toContain(' ');
+      expect(name, id).toContain(word);
+      expect(word, id).not.toContain(' ');
     });
   });
 });

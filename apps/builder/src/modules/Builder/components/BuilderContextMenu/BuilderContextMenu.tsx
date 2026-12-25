@@ -20,7 +20,6 @@ import { frameScaleOf } from '../../helpers/canvasView';
 import { REUSE } from '../../helpers/reuse';
 import useDuplicate from '../../hooks/useDuplicate';
 import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
-import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { RefObject } from 'react';
 
@@ -205,7 +204,7 @@ const BuilderContextMenu = ({ width = 250, frame }: BuilderContextMenuProps) => 
   };
 
   const handleClickTools = () => {
-    activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID);
+    activatePanel(popupManager, 'element-tools');
     setShowMenu(false);
   };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPopups, isFullViewId } from './utils';
+import { getPopups } from './panelPopups';
+import { isFullViewId } from '../panels';
 
 // The panels' own modules are not what is under test: only which entries the sidebar has, and how each opens.
 vi.mock('@plitzi/sdk-style', async importOriginal => ({

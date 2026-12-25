@@ -7,19 +7,18 @@ import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useSidePanelRoom from '@pmodules/App/hooks/useSidePanelRoom';
-import { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
+import { NotOnBranch } from '@pmodules/Branches';
 import { BranchChangesProvider } from '@pmodules/Branches';
 import BuilderProvider from '@pmodules/Builder/BuilderProvider';
 import BuilderSearch from '@pmodules/Builder/components/BuilderSearch';
-import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
 import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/CollaboratorPlacesProvider';
-import { COMMENTS_PANEL_ID, CommentsProvider } from '@pmodules/Comments';
+import { CommentsProvider } from '@pmodules/Comments';
 import { useOpenComponent } from '@pmodules/Components';
 import FontPreviews from '@pmodules/Fonts/FontPreviews';
 import Handover from '@pmodules/Handover';
-import { ACTIVITY_PANEL_ID, ActivityFocusProvider } from '@pmodules/History';
+import { ActivityFocusProvider } from '@pmodules/History';
 import InboxProvider from '@pmodules/Notifications/InboxProvider';
-import { REVIEWS_PANEL_ID, ReviewsProvider, SinceLastLooked } from '@pmodules/Reviews';
+import { ReviewsProvider, SinceLastLooked } from '@pmodules/Reviews';
 import ShortcutsProvider, { ShortcutsHelpProvider } from '@pmodules/Shortcuts';
 import Sketches from '@pmodules/Sketches';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -43,9 +42,10 @@ import {
   TAB_PANELS_LEFT_KEY,
   TAB_PANELS_RIGHT_KEY
 } from '../helpers/activeView';
-import { getPopups, isFullViewId } from '../helpers/utils';
+import { getPopups } from '../helpers/panelPopups';
+import { isFullViewId } from '../panels';
 
-import type { FullViewId } from '../helpers/utils';
+import type { FullViewId } from '../panels';
 import type { PopupInstance, PopupPlacement, PopupUpdateState } from '@plitzi/plitzi-ui/Popup';
 import type { EventBridgeEvent } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -56,41 +56,30 @@ export type AppContainerProps = {
 
 const LEFT_PANEL_WIDTH = 335;
 
-const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
-  id === 'map' ? (
-    <ContainerMap />
-  ) : id === 'sketches' ? (
-    // Drawn where the page's canvas is, its sidebars kept: a sketch is commented on, and its activity read, as a page is.
-    <ContainerDefault externalStyle={externalStyle} canvas={<Sketches />} />
-  ) : id === 'tests' ? (
-    <ContainerTests externalStyle={externalStyle} />
-  ) : id === 'server' ? (
+/** What each whole view draws where the canvas is. */
+const FULL_VIEWS: Readonly<Record<FullViewId, (externalStyle: string) => ReactNode>> = {
+  map: () => <ContainerMap />,
+  // Drawn where the page's canvas is, its sidebars kept: a sketch is commented on, and its activity read, as a page is.
+  sketches: externalStyle => <ContainerDefault externalStyle={externalStyle} canvas={<Sketches />} />,
+  tests: externalStyle => <ContainerTests externalStyle={externalStyle} />,
+  server: () => (
     <NotOnBranch what="The server code and the data">
       <ContainerServer />
     </NotOnBranch>
-  ) : id === 'handover' ? (
+  ),
+  handover: () => (
     <div className="bg-ui-panel flex min-h-0 grow basis-0 flex-col">
       <NotOnBranch what="Handing the project over">
         <Handover />
       </NotOnBranch>
     </div>
-  ) : (
+  ),
+  settings: () => (
     <NotOnBranch what="The space's settings">
       <ContainerSettings />
     </NotOnBranch>
-  );
-
-/** The sidebar panels a link may open the builder at (`?panel=<id>`). */
-// Settings too: the console's Domains links to Settings → Domains (`?panel=settings&section=domains`). Server, for its storage and
-// skills.
-const LINKABLE_PANELS = [
-  ACTIVITY_PANEL_ID,
-  COMMENTS_PANEL_ID,
-  REVIEWS_PANEL_ID,
-  BRANCHES_PANEL_ID,
-  'settings',
-  'server'
-];
+  )
+};
 
 const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   const { previewMode } = use(AppContext);
@@ -107,7 +96,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   // The element's tools open the first time, nothing being kept yet; from then on, as the person leaves them.
   const [lastRight, setLastRight] = useStorage<string[]>(
     LAST_PANELS_RIGHT_KEY,
-    [ELEMENT_TOOLS_PANEL_ID],
+    ['element-tools'],
     'localStorage',
     false
   );
@@ -125,7 +114,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   // What replaces the canvas: an entry of the sidebar that is a whole view. An id kept from an older builder names
   // nothing here, and the canvas is drawn.
   const activeView = popupsActiveLeft[0];
-  const fullView = isFullViewId(activeView) ? fullViewOf(activeView, externalStyle) : undefined;
+  const fullView = isFullViewId(activeView) ? FULL_VIEWS[activeView](externalStyle) : undefined;
 
   const handleChangePopups = useCallback(
     (placement: PopupPlacement, _state: PopupUpdateState, popups: Record<PopupPlacement, PopupInstance[]>) => {
@@ -203,7 +192,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
                                     renderRightPopup={false}
                                     renderFloatingPopup={!previewMode}
                                   >
-                                    <SidebarPanelOpener linkable={LINKABLE_PANELS} />
+                                    <SidebarPanelOpener />
                                     <ShortcutsProvider>
                                       <div className="bg-ui-backdrop relative flex max-w-screen grow basis-0 overflow-hidden">
                                         {/* A whole view is not the page previewed: its sidebar stays, the Tests view's canvas in preview. */}

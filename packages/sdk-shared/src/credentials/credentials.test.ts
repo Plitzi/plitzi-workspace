@@ -56,6 +56,12 @@ describe('a credential', () => {
     expect(credentialData('custom', { ' token ': 't', '': 'nameless' })).toEqual({ token: 't' });
   });
 
+  it('refuses a value of the author’s with no name, which would be kept as nothing', () => {
+    expect(credentialProblems('custom', { token: 'a', ' ': 'b' })).toEqual([
+      { key: '', message: 'One of its values has no name' }
+    ]);
+  });
+
   it('is listed in a group the builder offers', () => {
     const groups = new Set(CREDENTIAL_GROUPS.map(group => group.id));
 

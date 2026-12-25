@@ -372,6 +372,17 @@ describe('CollaboratorPlacesProvider', () => {
     expect(openPanel).not.toHaveBeenCalled();
   });
 
+  it('opens the files as an agent followed uploads one, beside the canvas it is still on', () => {
+    mount();
+    join(claude);
+
+    wrote('resources');
+    expect(openPanel).toHaveBeenLastCalledWith('assets', { section: 'files' });
+
+    deliver(RTEvent.ELEMENT, { action: 'selected', rootId: 'home', id: 'hero', instanceId: 'agent-4' });
+    expect(openPanel).toHaveBeenCalledTimes(1);
+  });
+
   it('opens nothing for what someone else writes, nor a panel the person may not open', () => {
     mount();
     join(claude);

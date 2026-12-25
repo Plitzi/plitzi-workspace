@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import SidebarPanelContext from './SidebarPanelContext';
 
+import type { PanelId } from './panels';
 import type { PanelPlace, SidebarPanelRequest } from './SidebarPanelContext';
 import type { ReactNode } from 'react';
 
@@ -12,7 +13,7 @@ const SidebarPanelProvider = ({ children }: SidebarPanelProviderProps) => {
   const [request, setRequest] = useState<SidebarPanelRequest | undefined>();
 
   const openPanel = useCallback(
-    (id: string, at?: PanelPlace) =>
+    (id: PanelId, at?: PanelPlace) =>
       setRequest(previous => ({ id, count: (previous?.count ?? 0) + 1, ...(at ? { at } : {}) })),
     []
   );

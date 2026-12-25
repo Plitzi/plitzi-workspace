@@ -8,6 +8,7 @@ import { panelsChanged } from '../../helpers';
 import useWorkingBranch from '../../useWorkingBranch';
 
 import type { BranchComparison } from '@plitzi/sdk-shared/branches';
+import type { PanelId } from '@pmodules/App/panels';
 import type { ReactNode } from 'react';
 
 const CHANGES = ['change', 'branch'] as const;
@@ -48,7 +49,7 @@ const BranchChangesProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(() => {
     const current = branch && comparison?.branch === branch ? comparison.read : undefined;
 
-    return current ? { comparison: current, panels: panelsChanged(current.kinds) } : { panels: new Set<string>() };
+    return current ? { comparison: current, panels: panelsChanged(current.kinds) } : { panels: new Set<PanelId>() };
   }, [branch, comparison]);
 
   return <BranchChangesContext value={value}>{children}</BranchChangesContext>;

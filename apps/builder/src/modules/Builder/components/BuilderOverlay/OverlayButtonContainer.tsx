@@ -12,7 +12,6 @@ import OverlayButton from './OverlayButton';
 import { REUSE } from '../../helpers/reuse';
 import useDuplicate from '../../hooks/useDuplicate';
 import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
-import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { Element } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
@@ -69,7 +68,7 @@ const OverlayButtonContainer = ({ id = '', element, onHoverRemove }: OverlayButt
     [builderHandler, id, elementSelected, setSelected]
   );
 
-  const handleClickProperties = useCallback(() => activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID), [popupManager]);
+  const handleClickProperties = useCallback(() => activatePanel(popupManager, 'element-tools'), [popupManager]);
 
   const { canDuplicate, duplicate } = useDuplicate();
   const handleClickDuplicate = useCallback(

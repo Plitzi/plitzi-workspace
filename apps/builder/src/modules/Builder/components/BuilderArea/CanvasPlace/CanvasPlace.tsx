@@ -2,7 +2,6 @@ import { use, useCallback } from 'react';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
-import { BRANCHES_PANEL_ID } from '@pmodules/Branches';
 import BranchPill from '@pmodules/Branches/components/BranchPill';
 import { branchUrl } from '@pmodules/Branches/helpers';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
@@ -43,7 +42,7 @@ const CanvasPlace = ({ inside }: CanvasPlaceProps) => {
 
   const handleDraft = useCallback(() => go(branchUrl(window.location.href, undefined)), [go]);
 
-  const handleBranches = useCallback(() => openPanel(BRANCHES_PANEL_ID), [openPanel]);
+  const handleBranches = useCallback(() => openPanel('branches'), [openPanel]);
 
   if (branch === undefined && inside === undefined) {
     return null;

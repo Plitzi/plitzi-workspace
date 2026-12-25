@@ -1,7 +1,6 @@
 import { use, useCallback, useEffect, useState } from 'react';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
-import { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import ActivityFocusContext from '@pmodules/History/ActivityFocusContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -42,7 +41,7 @@ const SinceLastLooked = () => {
 
   const handleSee = useCallback(() => {
     if (since?.since) {
-      openPanel(ACTIVITY_PANEL_ID);
+      openPanel('activity');
       focusOn({ since: since.since, label: 'Changes since you last looked' });
     }
 

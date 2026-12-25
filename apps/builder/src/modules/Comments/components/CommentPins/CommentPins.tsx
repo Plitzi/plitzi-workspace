@@ -1,5 +1,5 @@
 import { throttle } from '@plitzi/plitzi-ui/helpers';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
@@ -8,7 +8,6 @@ import { chainOf } from '@pmodules/Builder/helpers/elementChain';
 import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
 import CommentsContext from '../../CommentsContext';
-import { COMMENTS_PANEL_ID } from '../../panel';
 import CommentPin from './components/CommentPin';
 import { gatherPins, pinCorner, samePlaces } from '../../helpers';
 
@@ -58,7 +57,8 @@ const CommentPins = ({ refIframe, baseElementId }: CommentPinsProps) => {
 
   const follow = useMemo(() => throttle(measure, FOLLOW_MS), [measure]);
 
-  useEffect(() => {
+  // Let go of as the canvas is taken away: a passive cleanup is a paint late, with what is observed out of the page.
+  useLayoutEffect(() => {
     measure();
     const win = refIframe.current?.contentWindow;
     const body = win?.document.body;
@@ -89,7 +89,7 @@ const CommentPins = ({ refIframe, baseElementId }: CommentPinsProps) => {
         revealElement({ id: only, ...chainOf(flat, only) });
         openPopover(only);
       } else {
-        openPanel(COMMENTS_PANEL_ID);
+        openPanel('comments');
         focusOn({ elementIds });
       }
     },

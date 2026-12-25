@@ -12,9 +12,6 @@ import RowAction from '@pmodules/App/components/RowAction';
 import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
-import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
-
-import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { MouseEvent } from 'react';
 
@@ -70,7 +67,7 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
   const handleClickTools = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation();
-      activatePanel(popupManager, ELEMENT_TOOLS_PANEL_ID);
+      activatePanel(popupManager, 'element-tools');
     },
     [popupManager]
   );
@@ -100,7 +97,7 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
     (e: MouseEvent) => {
       e.stopPropagation();
       if (id !== undefined) {
-        openPanel(COMMENTS_PANEL_ID);
+        openPanel('comments');
         focusOn({ elementId: id });
       }
     },

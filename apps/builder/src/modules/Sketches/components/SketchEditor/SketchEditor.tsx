@@ -643,7 +643,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
             Someone deleted this sketch.
           </Notice>
         )}
-        {document.status === 'failed' && (
+        {document.status === 'failed' && !refusal && (
           <Notice tone="danger" className="absolute bottom-3 left-3 z-10">
             The sketch could not be loaded.
           </Notice>

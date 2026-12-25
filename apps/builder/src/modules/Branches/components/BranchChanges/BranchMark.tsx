@@ -4,11 +4,12 @@ import { use } from 'react';
 import BranchChangesContext from './BranchChangesContext';
 import { withoutGlyphSize } from '../../helpers';
 
+import type { PanelId } from '@pmodules/App/panels';
 import type { HTMLAttributes, ReactNode } from 'react';
 
 export type BranchMarkProps = {
   /** The sidebar panel it is the icon of. */
-  panel: string;
+  panel: PanelId;
   children: ReactNode;
 } & HTMLAttributes<HTMLSpanElement>;
 

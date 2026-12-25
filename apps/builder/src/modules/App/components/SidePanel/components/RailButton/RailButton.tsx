@@ -7,7 +7,7 @@ import type { MouseEvent } from 'react';
 export type RailButtonProps = RailEntry & { onToggle: (id: string, beside: boolean) => void };
 
 /** One panel on the rail: its icon over its name, lit while it is open; lower where the window is short, its icon alone where it is narrow. */
-const RailButton = ({ id, icon, label, name, active, attention, onToggle }: RailButtonProps) => {
+const RailButton = ({ id, icon, word, name, active, attention, onToggle }: RailButtonProps) => {
   const handleClick = useCallback((e: MouseEvent) => onToggle(id, e.shiftKey), [id, onToggle]);
 
   return (
@@ -30,7 +30,7 @@ const RailButton = ({ id, icon, label, name, active, attention, onToggle }: Rail
           <span className="ring-ui-panel absolute -top-0.5 right-0.5 size-2 rounded-full bg-amber-500 ring-2" />
         )}
       </span>
-      <span className="text-[11px] leading-3.5 font-medium max-[1440px]:hidden">{label}</span>
+      <span className="text-[11px] leading-3.5 font-medium max-[1440px]:hidden">{word}</span>
     </button>
   );
 };

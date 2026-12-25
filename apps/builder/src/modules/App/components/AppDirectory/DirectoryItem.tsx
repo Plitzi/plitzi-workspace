@@ -13,7 +13,7 @@ import atPlace from '@pmodules/App/helpers/atPlace';
 import useOpenSettings from '@pmodules/App/hooks/useOpenSettings';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
-import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
+import { ReviewsContext } from '@pmodules/Reviews';
 
 import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
@@ -90,7 +90,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
         focusReview(reviewId);
       }
 
-      openPanel(REVIEWS_PANEL_ID);
+      openPanel('reviews');
     },
     [focusReview, openPanel, pagesReview, reviewStatus]
   );

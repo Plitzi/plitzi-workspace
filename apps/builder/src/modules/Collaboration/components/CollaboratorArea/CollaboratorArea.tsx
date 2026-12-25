@@ -1,5 +1,5 @@
 import { omit, throttle } from '@plitzi/plitzi-ui/helpers';
-import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
@@ -198,6 +198,8 @@ const CollaboratorArea = ({
     [baseElementId, instanceId]
   );
 
+  const refResized = useRef<ResizeObserver>(undefined);
+
   // A pointer at rest sends nothing: this canvas resized, it is put again on what it points at.
   useEffect(() => {
     const canvas = trackingContainerRef.current;
@@ -211,9 +213,13 @@ const CollaboratorArea = ({
       }
     });
     resized.observe(canvas);
+    refResized.current = resized;
 
     return () => resized.disconnect();
   }, [realtimeCallbackMouse, trackingContainerRef]);
+
+  // The canvas taken away, it is let go of at once: the cleanup above runs a paint late.
+  useLayoutEffect(() => () => refResized.current?.disconnect(), []);
 
   // A collaborator that leaves (or a debug session that ends) must not leave a stale pointer in the store.
   useEffect(() => {

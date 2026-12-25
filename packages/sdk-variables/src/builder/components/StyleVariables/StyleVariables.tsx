@@ -20,7 +20,8 @@ export type StyleVariablesProps = {
   onAddingEnd?: () => void;
   /** What shows while there are none — the builder's empty state. */
   empty?: ReactNode;
-  onAdd?: (variable: TStyleVariable) => void;
+  /** Whether it was added: one that was not — its name is taken — keeps its form, with all that was typed. */
+  onAdd?: (variable: TStyleVariable) => boolean;
   onUpdate?: (variable: TStyleVariable) => void;
   onRemove?: (category: StyleVariableCategory, name: string) => void;
 };
@@ -44,8 +45,9 @@ const StyleVariables = ({
 }: StyleVariablesProps) => {
   const handleClickAddVariable = useCallback(
     (values: TStyleVariable) => {
-      onAdd?.(values);
-      onAddingEnd?.();
+      if (onAdd?.(values) !== false) {
+        onAddingEnd?.();
+      }
     },
     [onAdd, onAddingEnd]
   );

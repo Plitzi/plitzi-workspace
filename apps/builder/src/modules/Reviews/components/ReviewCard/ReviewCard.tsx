@@ -5,8 +5,6 @@ import { use, useCallback, useEffect, useRef, useState } from 'react';
 import AppContext from '@pmodules/App/AppContext';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
-import { BRANCHES_PANEL_ID } from '@pmodules/Branches/helpers';
-import { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { agoShort } from '@pmodules/Notifications/helpers';
 import InboxContext from '@pmodules/Notifications/InboxContext';
@@ -96,7 +94,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
   const handleShare = useCallback(() => {
     if (branch !== undefined) {
       shareLink(branch);
-      openPanel(COMMENTS_PANEL_ID);
+      openPanel('comments');
 
       return;
     }
@@ -108,7 +106,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
 
   const handleDecided = useCallback(() => setDeciding(false), []);
 
-  const handleToBranch = useCallback(() => openPanel(BRANCHES_PANEL_ID), [openPanel]);
+  const handleToBranch = useCallback(() => openPanel('branches'), [openPanel]);
 
   const menu: HeaderMenuSection[] = [
     {

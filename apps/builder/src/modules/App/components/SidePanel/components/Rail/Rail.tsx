@@ -4,7 +4,8 @@ import { useCallback, useMemo } from 'react';
 
 import usePanelsAttention from '@pmodules/App/hooks/usePanelsAttention';
 
-import { RAIL_LABELS, RAIL_NAMES, splitRail } from '../../helpers';
+import { isPanelId, PANELS } from '../../../../panels';
+import { splitRail } from '../../helpers';
 import RailGroups from '../RailGroups';
 
 import type { RailEntry } from '../../helpers';
@@ -22,19 +23,14 @@ const Rail = ({ placement }: RailProps) => {
   const { panels, foot } = useMemo(
     () =>
       splitRail(
-        popups.map(({ id, component, settings: { icon, title } }): RailEntry => {
-          const name = typeof title === 'string' ? title : id;
+        popups.flatMap(({ id, settings: { icon } }): RailEntry[] => {
+          if (!isPanelId(id)) {
+            return [];
+          }
 
-          return {
-            id,
-            icon: typeof icon === 'string' ? <i className={icon} aria-hidden /> : icon,
-            label: RAIL_LABELS[id] ?? name,
-            name: RAIL_NAMES[id] ?? name,
-            active: popupActiveIds.includes(id),
-            // A whole view is drawn in the canvas's place: it has no panel here (`fullView`).
-            wholeView: !component,
-            attention: attention[id]
-          };
+          const { title, name = title, word = title } = PANELS[id];
+
+          return [{ id, icon, word, name, active: popupActiveIds.includes(id), attention: attention[id] }];
         })
       ),
     [attention, popupActiveIds, popups]

@@ -7,11 +7,10 @@ import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import Notice from '@pmodules/App/components/Notice';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
-import { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
-import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
+import { ReviewsContext } from '@pmodules/Reviews';
 
 import { branchClosed, isBranchClosed } from '../../closedBranches';
 import BranchPill from '../BranchPill';
@@ -129,7 +128,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
   const handleReview = useCallback(() => {
     askFor({ environment: branch.environment, branch: branch.name, revision: branch.seq });
-    openPanel(REVIEWS_PANEL_ID);
+    openPanel('reviews');
   }, [askFor, branch.environment, branch.name, branch.seq, openPanel]);
 
   const handleSeeReview = useCallback(() => {
@@ -137,7 +136,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       focusReview(review.id);
     }
 
-    openPanel(REVIEWS_PANEL_ID);
+    openPanel('reviews');
   }, [focusReview, openPanel, review]);
 
   // Merged and closed, or merged and kept open — to go on, and merge again what it changes next, as in git.
@@ -182,7 +181,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
   const handleShare = useCallback(() => {
     shareLink(branch.name);
-    openPanel(COMMENTS_PANEL_ID);
+    openPanel('comments');
   }, [branch.name, openPanel, shareLink]);
 
   const handleKeep = useCallback(() => setRemoving(false), []);

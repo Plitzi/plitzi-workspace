@@ -5,7 +5,6 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import CommentThreadCard from '@pmodules/Comments/components/CommentThreadCard';
-import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
 
 import { threadsOn } from './helpers';
 import { layerLabelOf } from '../../../../helpers/layers';
@@ -55,7 +54,7 @@ const InspectorComments = ({ page, nodeId, composing }: InspectorCommentsProps) 
 
   const handleSendClick = useCallback(() => void handleSend(), [handleSend]);
 
-  const handleAll = useCallback(() => openPanel(COMMENTS_PANEL_ID), [openPanel]);
+  const handleAll = useCallback(() => openPanel('comments'), [openPanel]);
 
   return (
     <div className="flex flex-col gap-3">

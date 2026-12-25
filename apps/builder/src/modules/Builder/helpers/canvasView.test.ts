@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { displayModeAt } from '@plitzi/sdk-shared/style';
 
-import { CANVAS_WIDTHS, canvasViewOf, frameScaleOf } from './canvasView';
+import { CANVAS_WIDTHS, canvasSizeOf, canvasViewOf, frameScaleOf } from './canvasView';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
 
@@ -30,6 +30,20 @@ describe('how the canvas is drawn in the room the panels leave', () => {
     // Zoomed out with room to spare, more of a wide page is seen.
     expect(canvasViewOf(1408, 'desktop', 0.5)).toEqual({ width: 2816, scale: 0.5 });
     expect(canvasViewOf(693, 'tablet', 1.5)).toEqual({ width: 769, scale: 1.5 });
+  });
+
+  it('is sized by CSS off its room alone, so it never waits for anything to measure it', () => {
+    expect(canvasSizeOf('desktop', 'fit')).toEqual({
+      width: 'max(1280px, 100cqw)',
+      scale: 'min(1, tan(atan2(100cqw, 1280px)))',
+      drawn: '100cqw'
+    });
+    expect(canvasSizeOf('mobile', 'fit').drawn).toBe('min(393px, 100cqw)');
+    expect(canvasSizeOf('desktop', 0.5)).toEqual({
+      width: 'max(1280px, 100cqw / 0.5)',
+      scale: '0.5',
+      drawn: 'calc(max(1280px, 100cqw / 0.5) * 0.5)'
+    });
   });
 
   it('is read off the frame by what is drawn over it, a frame not laid out yet being at its own size', () => {

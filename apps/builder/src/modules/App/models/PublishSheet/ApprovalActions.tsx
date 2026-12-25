@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { use, useCallback } from 'react';
 
-import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
+import { ReviewsContext } from '@pmodules/Reviews';
 import { versionTitle } from '@pmodules/Reviews/helpers';
 
 import AppContext from '../../AppContext';
@@ -40,7 +40,7 @@ const ApprovalActions = ({ environment, revision, domain, served, onClose }: App
 
   const handleAsk = useCallback(() => {
     askFor({ environment, revision });
-    openPanel(REVIEWS_PANEL_ID);
+    openPanel('reviews');
     onClose();
   }, [askFor, environment, onClose, openPanel, revision]);
 

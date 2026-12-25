@@ -8,6 +8,11 @@
  * ticked is put back: hydrating, React sets every field it controls to its state, which starts empty, and the visitor's
  * text was gone.
  *
+ * Taps are kept until React listens; what is typed and sent, until it has all been put back: React hearing a send while
+ * it hydrates runs it over the state it has, and answered "This field is required" over a filled field. In between, a
+ * press of a form's own button is held as well: hydrated and not put back yet, the fields are empty, and the browser
+ * refused the send itself, with no event to hold.
+ *
  * Inlined in the page's module script (`template.ejs`), whose `render` call is preceded by `__plitziListening()`.
  */
 const __plitziTyped = new Map();
@@ -32,6 +37,7 @@ const __plitziSends = [];
 const __plitziHoldSend = event => {
   if (event.isTrusted && event.target instanceof HTMLFormElement) {
     event.preventDefault();
+    event.stopImmediatePropagation();
     __plitziSends.push({ form: event.target, submitter: event.submitter });
   }
 };
@@ -42,6 +48,15 @@ const __plitziKeepTap = event => {
   }
 };
 document.addEventListener('click', __plitziKeepTap, true);
+const __plitziPresses = [];
+const __plitziHoldPress = event => {
+  const button = event.isTrusted && event.target instanceof Element ? event.target.closest('button, input') : null;
+  if (button && button.type === 'submit' && button.form) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    __plitziPresses.push(button);
+  }
+};
 const __plitziActedAlone = target => {
   const native = target.closest('a[href], input, select, textarea, label, summary, [contenteditable], button');
 
@@ -51,15 +66,22 @@ const __plitziActedAlone = target => {
 };
 const __plitziListening = () => {
   document.removeEventListener('click', __plitziKeepTap, true);
-  document.removeEventListener('submit', __plitziHoldSend, true);
-  document.removeEventListener('input', __plitziKeepTyped, true);
-  document.removeEventListener('change', __plitziKeepTyped, true);
+  document.addEventListener('click', __plitziHoldPress, true);
+  const letGo = () => {
+    document.removeEventListener('click', __plitziHoldPress, true);
+    document.removeEventListener('submit', __plitziHoldSend, true);
+    document.removeEventListener('input', __plitziKeepTyped, true);
+    document.removeEventListener('change', __plitziKeepTyped, true);
+  };
   const root = document.getElementById('plitzi');
-  if ((__plitziTaps.length === 0 && __plitziSends.length === 0 && __plitziTyped.size === 0) || !root) {
+  if (!root) {
+    letGo();
+
     return;
   }
 
   const tapAgain = () => {
+    letGo();
     // Told to React even when the field still shows it: React hydrating takes what the field shows as the value it
     // knows, while its state is empty, and an event on a value it knows is no change. So the field is set to
     // something else through React's own tracker first, then to the visitor's through the element's setter, which
@@ -86,9 +108,19 @@ const __plitziListening = () => {
       }
     }
 
+    // Pressed twice while the page got ready, a form is sent once.
+    const sent = new Set();
     for (const { form, submitter } of __plitziSends.splice(0)) {
-      if (form.isConnected) {
+      if (form.isConnected && !sent.has(form)) {
+        sent.add(form);
         form.requestSubmit(submitter?.isConnected && submitter.form === form ? submitter : undefined);
+      }
+    }
+
+    for (const button of __plitziPresses.splice(0)) {
+      if (button.isConnected && !sent.has(button.form)) {
+        sent.add(button.form);
+        button.click();
       }
     }
   };

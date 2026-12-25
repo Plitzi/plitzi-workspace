@@ -1,11 +1,7 @@
-import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
-
 import type { BranchChange, BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { ChangeKind } from '@plitzi/sdk-shared/history';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
-
-/** The Branches panel's id among the sidebar's panels. */
-export const BRANCHES_PANEL_ID = 'branches';
+import type { PanelId } from '@pmodules/App/panels';
 
 /**
  * The builder's address on a branch — or on the draft, for none: this address, its `branch` set or taken out, and any
@@ -723,7 +719,7 @@ export const branchTonesOf = (branches: readonly BranchSummary[]): Record<string
  * draft's); fonts and keyframes the Assets'; a function's files the Server's; settings the
  * Settings'.
  */
-export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
+export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly PanelId[]>> = {
   element: ['pages', 'layerManager'],
   component: ['elements'],
   folder: ['pages'],
@@ -731,9 +727,9 @@ export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
   flag: ['variables'],
   setting: ['settings'],
   test: ['tests'],
-  selector: [ELEMENT_TOOLS_PANEL_ID],
-  globalStyle: [ELEMENT_TOOLS_PANEL_ID],
-  idStyle: [ELEMENT_TOOLS_PANEL_ID],
+  selector: ['element-tools'],
+  globalStyle: ['element-tools'],
+  idStyle: ['element-tools'],
   token: ['variables'],
   font: ['assets'],
   keyframes: ['assets'],
@@ -747,7 +743,7 @@ export const linesOf = (change: Pick<BranchChange, 'lines' | 'linesLeftOut'>): s
   ...(change.linesLeftOut ? [`…and ${String(change.linesLeftOut)} more, in Activity`] : [])
 ];
 
-export const panelsChanged = (kinds: readonly ChangeKind[]): ReadonlySet<string> =>
+export const panelsChanged = (kinds: readonly ChangeKind[]): ReadonlySet<PanelId> =>
   new Set(kinds.flatMap(kind => PANELS_OF_KIND[kind]));
 
 const GLYPH_SIZE = /(^|\s)[hw]-\[1em\](?=\s|$)/g;

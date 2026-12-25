@@ -4,11 +4,9 @@ import { panelAsked } from './SidebarPanelContext';
 
 describe('panelAsked', () => {
   it('reads the panel a link opens the builder at, among the ones that may be linked to', () => {
-    const known = ['activity', 'comments'];
-
-    expect(panelAsked('?panel=activity', known)).toBe('activity');
-    expect(panelAsked('?env=main&panel=comments', known)).toBe('comments');
-    expect(panelAsked('?panel=layers', known)).toBeUndefined();
-    expect(panelAsked('', known)).toBeUndefined();
+    expect(panelAsked('?panel=activity')).toBe('activity');
+    expect(panelAsked('?env=main&panel=comments')).toBe('comments');
+    expect(panelAsked('?panel=layerManager')).toBeUndefined();
+    expect(panelAsked('')).toBeUndefined();
   });
 });

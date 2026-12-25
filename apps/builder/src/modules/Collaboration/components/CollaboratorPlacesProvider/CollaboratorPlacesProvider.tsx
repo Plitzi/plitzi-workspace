@@ -6,6 +6,7 @@ import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import { SKETCH_OPEN_KEY, useInSketch } from '@pmodules/App/helpers/activeView';
+import { isFullViewId } from '@pmodules/App/panels';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import { placeUrl } from '@pmodules/Branches/helpers';
@@ -204,8 +205,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
         return;
       }
 
-      // A panel with sections is a whole view, drawn where the canvas is; any other sits beside it.
-      offCanvas.current = section !== undefined;
+      offCanvas.current = isFullViewId(panel);
       openPanel(panel, section === undefined ? undefined : { section });
     },
     [may, openPanel]

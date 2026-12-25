@@ -7,11 +7,10 @@ import useAnchoredOverlay from '@pmodules/App/components/AppHeader/useAnchoredOv
 import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
-import { BRANCHES_PANEL_ID, useWorkingBranch } from '@pmodules/Branches';
-import { COMMENTS_PANEL_ID, CommentsContext } from '@pmodules/Comments';
-import { ACTIVITY_PANEL_ID } from '@pmodules/History';
+import { useWorkingBranch } from '@pmodules/Branches';
+import { CommentsContext } from '@pmodules/Comments';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
-import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
+import { ReviewsContext } from '@pmodules/Reviews';
 
 import ForYou from './components/ForYou';
 import InboxRow from './components/InboxRow';
@@ -56,7 +55,7 @@ const InboxButton = () => {
   const handleOpenThread = useCallback(
     (threadId: string) => {
       close();
-      openPanel(COMMENTS_PANEL_ID);
+      openPanel('comments');
       focusOn({ threadId });
     },
     [close, focusOn, openPanel]
@@ -65,7 +64,7 @@ const InboxButton = () => {
   const handleOpenReview = useCallback(
     (reviewId: string) => {
       close();
-      openPanel(REVIEWS_PANEL_ID);
+      openPanel('reviews');
       focusReview(reviewId);
     },
     [close, focusReview, openPanel]
@@ -100,7 +99,7 @@ const InboxButton = () => {
       }
 
       if (item.link.panel === 'comments') {
-        openPanel(COMMENTS_PANEL_ID);
+        openPanel('comments');
         if (item.link.threadId) {
           focusOn({ threadId: item.link.threadId });
         }
@@ -109,7 +108,7 @@ const InboxButton = () => {
       }
 
       if (item.link.panel === 'reviews') {
-        openPanel(REVIEWS_PANEL_ID);
+        openPanel('reviews');
         if (item.link.reviewId) {
           focusReview(item.link.reviewId);
         }
@@ -117,7 +116,7 @@ const InboxButton = () => {
         return;
       }
 
-      openPanel(item.link.panel === 'branches' ? BRANCHES_PANEL_ID : ACTIVITY_PANEL_ID);
+      openPanel(item.link.panel === 'branches' ? 'branches' : 'activity');
     },
     [close, focusOn, focusReview, go, markRead, openPanel, webId, workingBranch]
   );

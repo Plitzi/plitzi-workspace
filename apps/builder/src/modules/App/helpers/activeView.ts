@@ -1,8 +1,10 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 
+import { isPanelId, PANELS } from '../panels';
+
 /**
  * The sidebar's open entries on each side in THIS tab — the first on the left, when it is a whole view
- * (`FULL_VIEW_IDS`), is drawn where the page's canvas is. Kept in the tab's session, under a root key of its own: kept
+ * (`wholeView`), is drawn where the page's canvas is. Kept in the tab's session, under a root key of its own: kept
  * where every tab keeps its builder state, another tab opening a panel took this one's view with it — a sketch shown
  * here went back to the canvas, its icon still lit (a `storage` event names the root key alone, whatever it came from).
  */
@@ -20,14 +22,11 @@ export const useInSketch = (): boolean => {
   return left[0] === 'sketches';
 };
 
-/** The whole views that draw no page: a device, a zoom or outlines chosen over them changed nothing one could see. */
-const VIEWS_WITHOUT_CANVAS: ReadonlySet<string> = new Set(['map', 'server', 'handover', 'settings']);
-
 /** Whether this tab shows something the canvas's controls act on: the page, a sketch, a test being run. */
 export const useCanvasShown = (): boolean => {
   const [left] = useStorage<string[]>(TAB_PANELS_LEFT_KEY, [], 'sessionStorage');
 
-  return !left[0] || !VIEWS_WITHOUT_CANVAS.has(left[0]);
+  return !isPanelId(left[0]) || PANELS[left[0]].wholeView?.canvas !== false;
 };
 
 /** Where the sketch the Sketches view shows is kept: what opens one from anywhere in the builder. */

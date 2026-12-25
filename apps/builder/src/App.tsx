@@ -5,48 +5,6 @@ import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
 import { ApolloProvider } from '@apollo/client/react';
 import { getMainDefinition } from '@apollo/client/utilities';
 import { sdkComponents } from '@plitzi/plitzi-sdk';
-import {
-  accordionTheme,
-  alertTheme,
-  badgeTheme,
-  breadcrumbTheme,
-  buttonTheme,
-  cardTheme,
-  checkboxTheme,
-  codeMirrorTheme,
-  colorPickerTheme,
-  containerCollapsableTheme,
-  containerDraggableTheme,
-  containerFloatingTheme,
-  containerFrameTheme,
-  containerResizableTheme,
-  containerTabsTheme,
-  contentEditableTheme,
-  errorMessageTheme,
-  fileUploadTheme,
-  flexTheme,
-  formTheme,
-  headingTheme,
-  iconGroupTheme,
-  iconTheme,
-  inputTheme,
-  kvInputTheme,
-  labelTheme,
-  markdownTheme,
-  menuListTheme,
-  metricInputTheme,
-  modalTheme,
-  popupTheme,
-  queriBuilderTheme,
-  select2Theme,
-  selectTheme,
-  sidebarTheme,
-  switchTheme,
-  textAreaTheme,
-  textTheme,
-  treeCanvasTheme,
-  treeTheme
-} from '@plitzi/plitzi-ui/components';
 import ContainerRoot from '@plitzi/plitzi-ui/ContainerRoot';
 import { omit } from '@plitzi/plitzi-ui/helpers/lodash';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
@@ -83,6 +41,7 @@ import { subscriptionRenewal } from '@pmodules/Network/helpers/subscriptionRenew
 import useInstanceId from '@pmodules/Network/hooks/useInstanceId';
 
 import { getEnvironmentServer } from './config';
+import uiTheme from './uiTheme';
 import packageSettings from '../package.json';
 
 import './assets/index.scss';
@@ -112,49 +71,6 @@ export type AppProps = {
   sdkIconsStylePath?: string;
   /** Where this deployment's docs are (`https://docs.example.org`): the Plitzi menu's help. Absent, it links none. */
   docsUrl?: string;
-};
-
-const components = {
-  Button: buttonTheme,
-  FileUpload: fileUploadTheme,
-  ContentEditable: contentEditableTheme,
-  Card: cardTheme,
-  Form: formTheme,
-  Input: inputTheme,
-  Switch: switchTheme,
-  Checkbox: checkboxTheme,
-  Select: selectTheme,
-  Select2: select2Theme,
-  Heading: headingTheme,
-  Flex: flexTheme,
-  ContainerResizable: containerResizableTheme,
-  ContainerCollapsable: containerCollapsableTheme,
-  Icon: iconTheme,
-  IconGroup: iconGroupTheme,
-  Popup: popupTheme,
-  Sidebar: sidebarTheme,
-  Tree: treeTheme,
-  TreeCanvas: treeCanvasTheme,
-  Accordion: accordionTheme,
-  QueryBuilder: queriBuilderTheme,
-  Alert: alertTheme,
-  Modal: modalTheme,
-  Text: textTheme,
-  Label: labelTheme,
-  TextArea: textAreaTheme,
-  ContainerFrame: containerFrameTheme,
-  KVInput: kvInputTheme,
-  Markdown: markdownTheme,
-  MenuList: menuListTheme,
-  ContainerDraggable: containerDraggableTheme,
-  Breadcrumb: breadcrumbTheme,
-  CodeMirror: codeMirrorTheme,
-  ErrorMessage: errorMessageTheme,
-  ColorPicker: colorPickerTheme,
-  MetricInput: metricInputTheme,
-  ContainerTabs: containerTabsTheme,
-  ContainerFloating: containerFloatingTheme,
-  Badge: badgeTheme
 };
 
 const App = (props: AppProps) => {
@@ -412,7 +328,7 @@ const App = (props: AppProps) => {
       {/* Its own cookie: the builder and the space it edits share an origin, and the editor's theme is not the page's. */}
       <ThemeProvider defaultTheme="dark" cookieName="builder-theme">
         {/* The class is `ThemeProvider`'s: plitzi-ui's provider would otherwise take `dark` off `<html>` as it mounts. */}
-        <Provider components={components} applyColorModeClass={false}>
+        <Provider components={uiTheme} applyColorModeClass={false}>
           <ContainerRoot className={clsx('plitzi-builder flex items-stretch', className)}>
             {!hasBrowserRouter && <BrowserRouter basename={server.basePath ?? ''}>{childrenParsed}</BrowserRouter>}
             {hasBrowserRouter && childrenParsed}
