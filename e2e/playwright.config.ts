@@ -66,6 +66,9 @@ export default defineConfig({
    *  CI runner takes longer than the 5s default — and the failure that produces looks like a broken renderer
    *  rather than a slow one. */
   expect: { timeout: isCI ? 20_000 : 10_000 },
+  /** The same for a whole test: the builder's specs give its first page a minute, which the 30s default cut short — one
+   *  that reads every request it makes goes through each module the dev server hands it, on two busy cores. */
+  timeout: isCI ? 90_000 : 30_000,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   workers: isCI ? 2 : undefined,

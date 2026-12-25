@@ -25,6 +25,9 @@ const SIZES = [
   { name: 'small', width: 1100, height: 640, views: SMALL }
 ];
 
+/** What `--update-snapshots` asks for: anything else — Playwright's own default too — only compares. */
+const TAKES_PICTURES: ReadonlySet<string> = new Set(['all', 'changed', 'missing']);
+
 const pictureOf = (theme: string, size: string, view: string): string =>
   `${theme}-${size}-${view.split(' ')[0].toLowerCase()}.png`;
 
@@ -38,7 +41,7 @@ describeTarget('builder', subject => {
         test.skip(!isMockBackend(), 'the live backend serves a space of its own');
         test.skip(
           !existsSync(testInfo.snapshotPath(pictureOf(theme, name, views[0]))) &&
-            testInfo.config.updateSnapshots === 'missing',
+            !TAKES_PICTURES.has(testInfo.config.updateSnapshots),
           `no pictures of the builder on ${process.platform}: --update-snapshots takes them`
         );
         test.slow();
