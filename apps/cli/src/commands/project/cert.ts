@@ -49,7 +49,9 @@ export const certificateNames = (
   interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>,
   machine: string,
   extra: readonly string[] = []
-): string[] => [...new Set([...LOOPBACK, ...networkAddresses(interfaces), localNetworkName(machine), ...extra])];
+): string[] => [
+  ...new Set([...LOOPBACK, ...networkAddresses(interfaces, { virtual: true }), localNetworkName(machine), ...extra])
+];
 
 const INSTALL_MKCERT: Partial<Record<NodeJS.Platform, string>> = {
   darwin: 'brew install mkcert',

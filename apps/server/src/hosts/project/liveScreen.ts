@@ -73,7 +73,7 @@ export const openLiveScreen = ({
     // The last is kept: it is what the script sums up with.
     return [
       ...rows.slice(0, most - 2),
-      `… ${String(rows.length - most + 1)} more lines: npm run author says them all`,
+      `… ${String(rows.length - most + 1)} more lines: npm run author, plitzi doctor`,
       rows[rows.length - 1]
     ];
   };

@@ -29,7 +29,7 @@ const contractOf = (documents: AuthoredDocuments | undefined): TenantsContract |
  * The tenants the space was taken out of Plitzi with — none when the project was not made from a space, or has none.
  * A file that does not read is said, with what is wrong in it, and serves none: the project still starts.
  */
-export const readTakenTenants = (root: string, warn: (message: string) => void): TakenTenant[] => {
+export const readTakenTenants = (root: string, unread: (problem: string) => void): TakenTenant[] => {
   const file = path.join(root, TAKEN_TENANTS_FILE);
   if (!existsSync(file)) {
     return [];
@@ -39,18 +39,14 @@ export const readTakenTenants = (root: string, warn: (message: string) => void):
   try {
     written = JSON.parse(readFileSync(file, 'utf-8'));
   } catch (error: unknown) {
-    warn(
-      `[tenants] ${TAKEN_TENANTS_FILE} is not JSON (${error instanceof Error ? error.message : String(error)}): no tenant taken out of Plitzi is served. Fix the file, or take it out again with plitzi create --from.`
-    );
+    unread(`is not JSON (${error instanceof Error ? error.message : String(error)})`);
 
     return [];
   }
 
   const checked = checkTakenTenants(written);
   if (!checked.ok) {
-    warn(
-      `[tenants] ${TAKEN_TENANTS_FILE} does not read — ${checked.problem}: no tenant taken out of Plitzi is served. Fix the file, or take it out again with plitzi create --from.`
-    );
+    unread(`does not read — ${checked.problem}`);
 
     return [];
   }

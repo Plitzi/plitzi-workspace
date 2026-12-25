@@ -12,7 +12,15 @@ import { serveCopy } from '../../copies/acceptance';
 import { USAGE_OFF } from '../../core/usage';
 import { projectRun } from '../../scaffold/packageManager';
 import { PROJECT_TMP } from '../../scaffold/paths';
-import { checkAccount, checkRoutes, CHECK_PASSWORD_ENV, CHECK_USER_ENV, reportText, staticPaths } from '../page/check';
+import {
+  checkAccount,
+  checkRoutes,
+  CHECK_PASSWORD_ENV,
+  CHECK_USER_ENV,
+  fixesText,
+  reportText,
+  staticPaths
+} from '../page/check';
 
 import type { ExistingProject } from './existingProject';
 import type { Scheme } from '../../browser';
@@ -65,10 +73,45 @@ const WIDTHS = [1440, 390];
 
 /** The steps the project has a script for, in the order a problem is best fixed in. */
 export const stepsOf = (scripts: Record<string, string>): Step[] => [
-  ...(scripts.author ? [{ name: 'author', command: scripts.author, failsOn: /^\[author\] /m }] : []),
-  ...(scripts['lint:space'] ? [{ name: 'lint:space', command: scripts['lint:space'] }] : []),
-  ...(scripts.typecheck ? [{ name: 'typecheck', command: scripts.typecheck }] : []),
-  ...(scripts.lint ? [{ name: 'lint', command: scripts.lint }] : []),
+  ...(scripts.author
+    ? [
+        {
+          name: 'author',
+          command: scripts.author,
+          failsOn: /^\[author\] /m,
+          fix: 'write what each line says instead: plitzi explain <code> says a code, plitzi element where <id> finds an element'
+        }
+      ]
+    : []),
+  ...(scripts['lint:space']
+    ? [
+        {
+          name: 'lint:space',
+          command: scripts['lint:space'],
+          fix: 'plitzi space lint --fix writes those it can; the rest, as each line says'
+        }
+      ]
+    : []),
+  ...(scripts.typecheck
+    ? [
+        {
+          name: 'typecheck',
+          command: scripts.typecheck,
+          fix: 'correct each line named; plitzi explain <name> says what a name of Plitzi takes'
+        }
+      ]
+    : []),
+  ...(scripts.lint
+    ? [
+        {
+          name: 'lint',
+          command: scripts.lint,
+          ...(scripts.lint.startsWith('eslint')
+            ? { fix: 'npx eslint . --fix writes those it can; the rest, as each line says' }
+            : {})
+        }
+      ]
+    : []),
   // The project's own tests — a plugin's rules, a runtime's routes — which no other step reads.
   ...(scripts.test ? [{ name: 'test', command: scripts.test }] : []),
   // `format` writes; whether there is anything to write is asked of the same formatter without it.
@@ -476,6 +519,7 @@ export const verifyText = (
                     `✗ pages — ${String(pages.failing.length)} of ${String(pages.passing + pages.failing.length)} checks`
                   ),
               ...pages.failing.map(report => reportText(report, { state: false, elements: [] })),
+              ...fixesText(pages.failing),
               ...(pages.unchecked.length > 0 ? [chalk.yellow(uncheckedText(pages))] : []),
               ...(pages.unanswered.length > 0
                 ? [chalk.yellow(`- not checked — nothing answered: ${pages.unanswered.join(', ')}`)]

@@ -354,7 +354,7 @@ export type SSRPageSecurityConfig = SSRSecurityConfig & {
    * The page's Content-Security-Policy kind by kind, beside the page's own address (always) —
    * `{ 'img-src': ['https://cdn.example.com', 'data:'], 'connect-src': ['https://api.example.com'], upgradeInsecureRequests:
    * true }`. Reported or refused as `cspMode` says, none with it off. A kind left out keeps to no list; `script-src` listed
-   * turns the page's scripts into that list (see `cspMode`). A host's own (`SSRDeploymentSecurity.contentSecurity`) are
+   * turns the page's scripts into that list (see `cspMode`), unless all it lists is `'wasm-unsafe-eval'` or `'unsafe-eval'`. A host's own (`SSRDeploymentSecurity.contentSecurity`) are
    * added to these.
    * Checked as the server starts (`checkContentSecurity`).
    */

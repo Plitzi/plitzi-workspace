@@ -4,6 +4,7 @@ import path from 'node:path';
 import { projectMark } from '@plitzi/sdk-shared/project';
 
 import { keptToExpectations, keptToReference, keptToTask } from './apart';
+import { fixesOf, fixesText } from './codes';
 import { checkAt } from './inspect';
 import { logMark, serverLoggedIssues } from './serverLog';
 import { moduleSpace, projectSpace } from './space';
@@ -124,7 +125,13 @@ export const check = async (routes: string[], options: CheckOptions): Promise<vo
   const kept = (await keptToReference(project.root, await keptToTask(project.root, reports))).map(report =>
     expected.size > 0 ? keptToExpectations(report, expected) : report
   );
-  console.log(options.json ? JSON.stringify(kept) : kept.map(report => reportText(report, asked)).join('\n'));
+  console.log(
+    options.json
+      ? JSON.stringify(
+          kept.map(report => (report.issues.length > 0 ? { ...report, fixes: fixesOf([report]) } : report))
+        )
+      : [...kept.map(report => reportText(report, asked)), ...fixesText(kept)].join('\n')
+  );
   const failed = kept.filter(report => !report.ok);
   // Nothing answered where the page was asked: no page was read, so none is said wrong.
   if (

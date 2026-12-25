@@ -121,6 +121,8 @@ export type ServerMessageLogEvent = {
   message: string;
   ok: boolean;
   error?: string;
+  /** Set on something worth changing rather than something that went wrong (`serverLog.advise`): what to change. */
+  advice?: { code: string; fix: string; file?: string };
   timestamp: string;
   /** The trace it was said in, as every other event's. */
   traceId?: string;

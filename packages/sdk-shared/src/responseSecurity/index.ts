@@ -7,7 +7,8 @@
 /**
  * The kinds of content a page's policy may list sources for, each granular. `script-src` listed turns the page's scripts
  * from `'strict-dynamic'` — everything the page's own scripts load — into a list: the render's nonce, the address
- * itself, the origins the server's own scripts come from, and the sources listed. `object-src` and `base-uri` are
+ * itself, the origins the server's own scripts come from, and the sources listed; `'wasm-unsafe-eval'` or `'unsafe-eval'`
+ * alone name no source, and are added to `'strict-dynamic'` instead. `object-src` and `base-uri` are
  * `'none'` until listed.
  */
 export const CONTENT_SECURITY_DIRECTIVES = [

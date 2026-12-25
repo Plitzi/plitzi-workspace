@@ -140,6 +140,16 @@ describe('pageScriptDirectives', () => {
     ]);
   });
 
+  // A plugin that runs WebAssembly needs one word: as a list it would have stopped what the page's scripts load.
+  it('adds a permission alone without making a list of the page’s scripts', () => {
+    expect(pageScriptDirectives('abc', { 'script-src': ["'wasm-unsafe-eval'"] }, ['https://plugins.example'])[0]).toBe(
+      "script-src 'nonce-abc' 'strict-dynamic' 'unsafe-inline' https: 'wasm-unsafe-eval'"
+    );
+    expect(pageScriptDirectives('abc', { 'script-src': ["'wasm-unsafe-eval'", 'https://cdn.example'] }, [])[0]).toBe(
+      "script-src 'nonce-abc' 'self' 'wasm-unsafe-eval' https://cdn.example"
+    );
+  });
+
   // A list instead of 'strict-dynamic': what the server's own scripts load from must be on it, or its plugins stop.
   it('lists the nonce, the address, the server’s own origins and the sources once scripts are listed', () => {
     expect(

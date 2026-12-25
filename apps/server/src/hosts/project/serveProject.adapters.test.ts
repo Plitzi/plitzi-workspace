@@ -134,7 +134,9 @@ describe('serveProject — the deployment’s own adapters', { timeout: 30_000 }
     });
     expect((await fetch(`${own.url}/lola`)).status).toBe(404);
     expect(warnings).toHaveBeenCalledWith(
-      "[tenants] the tenants this space was taken out of Plitzi with (.plitzi/tenants.json) are not served: adapters.tenants in src/config/serverOptions.ts keeps this space's tenants — put them there."
+      expect.stringMatching(
+        /\[tenants\] The tenants this space was taken out of Plitzi with \(\.plitzi\/tenants\.json\) are not served: .* Fix: Put them in the backend adapters\.tenants reads/
+      )
     );
   });
 
@@ -146,7 +148,7 @@ describe('serveProject — the deployment’s own adapters', { timeout: 30_000 }
 
     expect(warnings).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^\[tenants\] \.plitzi\/tenants\.json does not read — tenant 1 \(lola\): its status is none of .* Fix the file, or take it out again with plitzi create --from\.$/
+        /\[tenants\] \.plitzi\/tenants\.json does not read — tenant 1 \(lola\): its status is none of .* Fix: Correct the file, or take it out again with plitzi create --from$/
       )
     );
   });

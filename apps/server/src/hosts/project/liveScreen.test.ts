@@ -131,7 +131,7 @@ describe('openLiveScreen', () => {
     live.show('space', [...many, 'ok · 30 warnings']);
     live.show('space', [...many, 'ok · 30 warnings']);
     expect(screen.lines()).toBe(7);
-    expect(screen.text()).toContain('… 25 more lines: npm run author says them all\nok · 30 warnings');
+    expect(screen.text()).toContain('… 25 more lines: npm run author, plitzi doctor\nok · 30 warnings');
   });
 
   it('breaks a word longer than a row, and strips the colours that would be counted as columns', () => {

@@ -52,6 +52,7 @@ export {
   RUNTIME_BUNDLE,
   RUNTIME_DIR,
   RUNTIME_ENTRY,
+  SERVER_OPTIONS_FILE,
   SERVER_RECORD_ENV,
   STATE_DIR_ENV,
   SPACE_DIR,
@@ -100,9 +101,6 @@ export const AGENT_REPORTS_DIR = `${REPORTS_DIR}/agents`;
 /** The space's server actions, a folder like the space: `index.ts` lists them for the server, one action a file. */
 export const ACTIONS_DIR = 'src/actions';
 export const ACTIONS_ENTRY = `${ACTIONS_DIR}/index.ts`;
-
-/** What the server does besides serving the space: the project's configuration, never its content. */
-export const SERVER_OPTIONS_FILE = 'src/config/serverOptions.ts';
 
 /** What Playwright leaves of a run: traces, failures' pictures. */
 export const VISUAL_OUTPUT = `${PROJECT_TMP}/visual`;

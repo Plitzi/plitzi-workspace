@@ -3,6 +3,7 @@ import { readRawBody } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { cspAdvice, fromExtension } from './cspAdvice';
 import { CSP_REPORT_PATH } from '../../../modules/ssr/contentSecurityPolicy';
 
 import type { BaseContext, Stage } from '@plitzi/sdk-kernel/http';
@@ -16,8 +17,15 @@ type Violation = Pick<SSRCspReport, 'page' | 'blocked' | 'directive' | 'source' 
 
 const dispositionOf = (value: unknown): Violation['disposition'] => (value === 'enforce' ? 'enforce' : 'report');
 
+const MOST_CHARACTERS = 500;
+
+/** Anyone may post a report: its words are cut, and hold nothing a terminal or a log would read as an order. */
 const text = (value: unknown): string =>
-  typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+  typeof value === 'string'
+    ? value.slice(0, MOST_CHARACTERS).replace(/\p{Cc}/gu, ' ')
+    : typeof value === 'number'
+      ? String(value)
+      : '';
 
 /** A browser's report, either way they come: `report-uri`'s `{ "csp-report": … }` or the Reporting API's list. */
 const violationsOf = (body: unknown): Violation[] => {
@@ -56,56 +64,14 @@ const violationsOf = (body: unknown): Violation[] => {
   });
 };
 
-/** A violation said once an hour, a hundred a minute at most: anyone may post a report, and a page reports on every load. */
-const SAY_AGAIN_MS = 60 * 60 * 1000;
-const MAX_PER_MINUTE = 100;
-const MAX_KNOWN = 1000;
-const said = new Map<string, number>();
-let minute = { startedAt: 0, count: 0 };
-
-const pathOf = (page: string): string => {
-  try {
-    const url = new URL(page);
-
-    return `${url.host}${url.pathname}`;
-  } catch {
-    return page;
-  }
-};
-
 const say = (violation: Violation): void => {
-  const now = Date.now();
-  // By what would be refused and where it comes from, not by page: one script of the SDK, refused on every page of every
-  // space, is one thing to say — with the first page it was seen on.
-  const key = `${violation.directive}|${violation.blocked}|${violation.source}`;
-  const last = said.get(key);
-  if (last !== undefined && now - last < SAY_AGAIN_MS) {
-    return;
+  if (!fromExtension(violation)) {
+    serverLog.advise('CSP', cspAdvice(violation));
   }
-
-  if (now - minute.startedAt >= 60_000) {
-    minute = { startedAt: now, count: 0 };
-  }
-
-  minute.count += 1;
-  if (minute.count > MAX_PER_MINUTE) {
-    return;
-  }
-
-  // Bounded, and once full it keeps what it has: past it a violation is said, never forgotten to make room.
-  if (last !== undefined || said.size < MAX_KNOWN) {
-    said.set(key, now);
-  }
-
-  serverLog.warn(
-    'CSP',
-    `A page's Content-Security-Policy ${violation.disposition === 'enforce' ? 'refused' : 'would refuse'} ${violation.blocked || '(an inline script)'} under ${violation.directive || 'its Content-Security-Policy'} (first seen on ${pathOf(violation.page)})` +
-      (violation.source ? `, from ${violation.source}` : '') +
-      (violation.disposition === 'enforce'
-        ? ' — the policy is enforced, and it did not run'
-        : ' — the policy only reports (`cspMode`); enforced, this would not run')
-  );
 };
+
+/** The most violations whose last hand-over is remembered. */
+const MAX_KNOWN = 1000;
 
 /**
  * Each space's violations, handed to the deployment (`metering.cspReport`) once in a while rather than on every

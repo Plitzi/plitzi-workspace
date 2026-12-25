@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { startupBanner } from './banner';
+import { oauthFacts, startupBanner } from './banner';
 
 import type { StartupFacts } from './banner';
 
@@ -37,9 +37,11 @@ describe('what a project server says once it answers', () => {
       facts({ network: ['http://192.168.1.20:8080', 'http://studio.local:8080'], host: '0.0.0.0' })
     );
 
-    expect(lines).toContain(
-      '  - Network:  http://192.168.1.20:8080/, http://studio.local:8080/ — anyone on this network can open it (HOST=0.0.0.0)'
-    );
+    const at = lines.indexOf('  - Network:  http://192.168.1.20:8080/');
+    expect(lines.slice(at + 1, at + 3)).toEqual([
+      '              http://studio.local:8080/',
+      '              anyone on this network can open it (HOST=0.0.0.0)'
+    ]);
   });
 
   it('says how to open it to the network while only this machine reaches it, and nothing when told nothing', () => {
@@ -47,6 +49,29 @@ describe('what a project server says once it answers', () => {
 
     expect(startupBanner(facts({ networkHint: hint }))).toContain(`  - Network:  ${hint}`);
     expect(startupBanner(facts()).some(line => line.includes('Network'))).toBe(false);
+  });
+
+  it('says what serving it as another environment changes, under the mode', () => {
+    const lines = startupBanner(facts({ mode: 'development · served as production', modeHint: 'its pages are kept' }));
+
+    expect(lines[lines.indexOf('  - Mode:     development · served as production') + 1]).toBe(
+      '              its pages are kept'
+    );
+  });
+
+  it('says the address to register with an OAuth provider', () => {
+    const localUrl = 'https://127.0.0.1:8080';
+    const lines = startupBanner(facts({ oauth: oauthFacts(localUrl, { localUrl, network: [] }) }));
+
+    expect(lines).toContain('  - OAuth:    https://127.0.0.1:8080/fn/oauth/callback');
+    expect(lines).toContain('              register it with each provider');
+    expect(oauthFacts(localUrl, { localUrl, network: ['https://192.168.1.20:8080'] }).hint).toContain(
+      'to sign in from another device'
+    );
+    expect(oauthFacts(undefined, { localUrl, network: [] })).toEqual({
+      callback: 'https://<your domain>/fn/oauth/callback',
+      hint: expect.stringContaining('for every domain') as string
+    });
   });
 
   it('counts a slow start in seconds', () => {

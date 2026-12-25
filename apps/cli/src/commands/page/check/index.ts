@@ -54,5 +54,6 @@ export {
 } from './moments';
 export { copiesOf, expectationMissed, meantOnPage, textsInPage, wrappedLabelsInPage } from './expect';
 export { listText, renderedRowsInPage } from './lists';
+export { fixesText } from './codes';
 export { clickedText, reportText } from './text';
 export { check, checkRoutes } from './command';

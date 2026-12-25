@@ -103,6 +103,9 @@ export const DATA_ALIAS = '@data/';
  */
 export const PROJECT_DATA_PREFIX = '/data/';
 
+/** What the server does besides serving the space: the project's configuration, never its content. */
+export const SERVER_OPTIONS_FILE = 'src/config/serverOptions.ts';
+
 /** The project's own server code — the tasks and `/fn/` routes `defineFunctions` declares — built at boot. */
 export const FUNCTIONS_DIR = 'src/functions';
 

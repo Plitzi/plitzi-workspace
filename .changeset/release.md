@@ -18,6 +18,27 @@
 - **Authoring**: `redirects` on the space, kept by `push` and `pull`, and warned of when one goes nowhere, comes round,
   is written twice or is covered by a page. `plitzi space push` says which addresses it left with nothing leading on.
 
+## Self-hosted server
+
+- **A project's terminal says what to improve once, with its fix** (`@plitzi/sdk-server`): a list at its foot — what it is,
+  where, how often, what to change — in place of lines said again and again. Outside a terminal each is one line. Log
+  lines carry the time; `--verbose` adds the trace.
+- **The banner says the rest**: what `served as production` changes and the address to register with OAuth providers were
+  loose lines under it. Each network address is on its own line.
+- **WebAssembly is allowed with one word**: `security.contentSecurity: { 'script-src': ["'wasm-unsafe-eval'"] }` adds it to
+  what the page's scripts may do. It used to turn them into a list, which stopped other scripts.
+- **Fixed**: `UnsupportedWarning: The provided connection header is not valid` on every live stream over HTTPS; the
+  addresses of a virtual machine or a container are neither offered to open nor missed in the certificate; `NODE_ENV is
+unset` told whoever was developing with `devMode: false` to start in production.
+- `serverLog.advise` (`@plitzi/sdk-kernel/log`) for a deployment's own.
+
+## CLI
+
+- **`plitzi doctor` reads the running server**: what it says to improve is under `server`, with its fix. Every error and
+  warning of the doctor now has a `fix`.
+- **`plitzi page check` and `verify` say how to fix what they found**, each code once under the pages (`fixes` with
+  `--json`), and `plitzi explain <code>` the same.
+
 ## Builder
 
 - **Sketches name each shortcut as the keyboard has it** (`@plitzi/plitzi-builder`): on Windows and Linux its menu,

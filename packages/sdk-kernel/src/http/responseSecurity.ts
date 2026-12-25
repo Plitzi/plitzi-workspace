@@ -317,9 +317,13 @@ export const contentSecurityDirectives = (security: ContentSecurity): { listed: 
   upgrade: security.upgradeInsecureRequests === true
 });
 
+/** What lets a script the page already runs do more, naming no source: listed alone, they list no script. */
+const SCRIPT_PERMISSIONS: readonly string[] = ["'unsafe-eval'", "'wasm-unsafe-eval'"];
+
 /**
  * What a page's scripts are held to, with the render's `nonce`: its own scripts and what they load (`'strict-dynamic'`)
- * while `script-src` lists nothing; once it lists sources, those alone beside the nonce, the address itself and
+ * while `script-src` lists no source — a permission alone (`'wasm-unsafe-eval'`, for a plugin that runs WebAssembly) is
+ * added to it; once it lists sources, those alone beside the nonce, the address itself and
  * `ownOrigins` — where the server's own scripts come from (a plugin published elsewhere) — so the page keeps working.
  * `object-src` and `base-uri` are `'none'` until listed. `'unsafe-inline'` and `https:` follow `'strict-dynamic'` for a
  * browser that knows neither, and one that does ignores both.
@@ -332,11 +336,12 @@ export const pageScriptDirectives = (
   const scripts = security['script-src'] ?? [];
   const objects = security['object-src'] ?? [];
   const base = security['base-uri'] ?? [];
+  const permissions = scripts.filter(source => SCRIPT_PERMISSIONS.includes(source));
 
   return [
-    scripts.length > 0
+    scripts.length > permissions.length
       ? `script-src ${[...new Set([`'nonce-${nonce}'`, "'self'", ...ownOrigins, ...scripts])].join(' ')}`
-      : `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
+      : ['script-src', `'nonce-${nonce}'`, "'strict-dynamic'", "'unsafe-inline'", 'https:', ...permissions].join(' '),
     objects.length > 0 ? directiveOf('object-src', objects) : "object-src 'none'",
     base.length > 0 ? directiveOf('base-uri', base) : "base-uri 'none'"
   ];

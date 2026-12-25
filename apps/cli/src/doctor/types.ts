@@ -22,7 +22,8 @@ export const DOCTOR_AREAS = [
   'team',
   'plan',
   'browser',
-  'databases'
+  'databases',
+  'server'
 ] as const;
 
 export type DoctorArea = (typeof DOCTOR_AREAS)[number];
@@ -75,11 +76,27 @@ export type Check = (context: DoctorContext) => Promise<Finding[]>;
 
 type Details = Pick<Finding, 'file' | 'fix' | 'repair'>;
 
-/** Findings of one area, said in one line each: `const say = sayer('packages'); say.error('code', 'message')`. */
+/** What is wrong is never said without what fixes it: an agent reads the report and works from it. */
+type Fixed = Details & { fix: string };
+
+/**
+ * Findings of one area, said in one line each:
+ * `const say = sayer('packages'); say.error('code', 'message', { fix: 'the command, or the change' })`.
+ */
 export const sayer = (area: DoctorArea) => {
   const of =
     (severity: Severity) =>
-    (code: string, message: string, details: Details = {}): Finding => ({ area, severity, code, message, ...details });
+    (code: string, message: string, details: Fixed): Finding => ({ area, severity, code, message, ...details });
 
-  return { error: of('error'), warning: of('warning'), info: of('info') };
+  return {
+    error: of('error'),
+    warning: of('warning'),
+    info: (code: string, message: string, details: Details = {}): Finding => ({
+      area,
+      severity: 'info',
+      code,
+      message,
+      ...details
+    })
+  };
 };

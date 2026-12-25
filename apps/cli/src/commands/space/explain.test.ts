@@ -79,7 +79,7 @@ describe('plitzi explain', () => {
       kind: 'code',
       name: 'flush-edge',
       codeKind: 'error',
-      means: PAGE_CHECK_CODES['flush-edge'],
+      ...PAGE_CHECK_CODES['flush-edge'],
       checkedBy: 'plitzi page check'
     });
   });

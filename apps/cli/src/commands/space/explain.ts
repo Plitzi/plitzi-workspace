@@ -137,9 +137,6 @@ export interface CheckCodeExplanation {
     'plitzi space lint' | 'the project layout' | 'plitzi page check' | 'a command or an MCP tool' | 'a run’s commands';
 }
 
-const PAGE_CHECK_FIX =
-  'what its message says, naming the element (plitzi element where <id> finds it in the source) — plitzi page check --json gives each with its code';
-
 const LAYOUT_FIX =
   'what its message says, naming the file — plitzi doctor says every one, and plitzi doctor --fix makes those with one reading';
 
@@ -160,10 +157,10 @@ const CHECK_CODES: ReadonlyMap<string, CheckCodeExplanation> = new Map([
     name,
     { kind: 'code', name, codeKind: code.level, means: code.means, fix: LAYOUT_FIX, checkedBy: 'the project layout' }
   ]),
-  // A page's problem fails its check: each is an error of `page check`, its fix in the finding, naming the element.
-  ...Object.entries(PAGE_CHECK_CODES).map(([name, means]): [string, CheckCodeExplanation] => [
+  // A page's problem fails its check: each is an error of `page check`, its finding naming the element.
+  ...Object.entries(PAGE_CHECK_CODES).map(([name, { means, fix }]): [string, CheckCodeExplanation] => [
     name,
-    { kind: 'code', name, codeKind: 'error', means, fix: PAGE_CHECK_FIX, checkedBy: 'plitzi page check' }
+    { kind: 'code', name, codeKind: 'error', means, fix, checkedBy: 'plitzi page check' }
   ]),
   // Why a command or a tool did not do what it was asked: the step is the code's, unless its refusal names a better one.
   ...Object.entries(REFUSALS).map(([name, refusal]): [string, CheckCodeExplanation] => [

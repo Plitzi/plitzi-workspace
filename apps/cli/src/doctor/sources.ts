@@ -223,7 +223,10 @@ const walk = async ({ root, manifest }: DoctorContext, { production, entries }: 
         ...messages.map(message => {
           const at = message.location ? `${message.location.file}:${String(message.location.line)}` : undefined;
 
-          return say.error('does-not-build', message.text, { ...(at ? { file: at } : {}) });
+          return say.error('does-not-build', message.text, {
+            ...(at ? { file: at } : {}),
+            fix: 'Correct that line; a package it cannot find is one to install'
+          });
         })
       ],
       exports: new Map()
@@ -287,8 +290,11 @@ const nodeInBrowser = async (root: string): Promise<Finding[]> => {
       found.push(
         say.error(
           'node-in-browser',
-          `${relative} imports @plitzi/sdk-authoring/node, which reads the disk, and this project authors its space in the browser: list its pages in the space and import what it reads (an SVG with \`?raw\`) — pagesIn is for a project with a server.`,
-          { file: relative }
+          `${relative} imports @plitzi/sdk-authoring/node, which reads the disk, and this project authors its space in the browser.`,
+          {
+            file: relative,
+            fix: 'List its pages in the space and import what it reads (an SVG with `?raw`): pagesIn is for a project with a server'
+          }
         )
       );
     }
@@ -325,7 +331,8 @@ export const checkSources: Check = async context => {
     if (exported && !exported.includes(name)) {
       unique.push(
         say.error('export-missing', `${file} exports no ${name === 'default' ? 'default' : `\`${name}\``}: ${why}.`, {
-          file
+          file,
+          fix: `Export it from ${file}: ${name === 'default' ? 'export default …' : `export const ${name} = …`}`
         })
       );
     }
@@ -335,13 +342,10 @@ export const checkSources: Check = async context => {
     const exported = exports.get(file);
     if (exported && !exported.includes('default')) {
       unique.push(
-        say.error(
-          'export-missing',
-          `${file} exports no default: the plugin's declaration, \`export default { type, … }\`.`,
-          {
-            file
-          }
-        )
+        say.error('export-missing', `${file} exports no default: the plugin's declaration.`, {
+          file,
+          fix: 'Write it: export default { type, … }, as plitzi plugin add does'
+        })
       );
     }
   }

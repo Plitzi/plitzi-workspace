@@ -16,6 +16,7 @@ import { checkPackages } from './packages';
 import { checkPlan } from './plan';
 import { checkPlugins } from './plugins';
 import { checkRecords, checkSkills } from './records';
+import { checkServer } from './server';
 import { checkSources } from './sources';
 import { checkTeam } from './team';
 import { DOCTOR_AREAS, sayer } from './types';
@@ -106,7 +107,8 @@ const guarded = async (area: DoctorArea, run: () => Promise<Finding[]>): Promise
     return [
       sayer(area).error(
         'check-failed',
-        `The ${area} check could not finish: ${error instanceof Error ? error.message : String(error)}`
+        `The ${area} check could not finish: ${error instanceof Error ? error.message : String(error)}`,
+        { fix: 'Correct the file it names, if it names one of the project; else tell Plitzi: plitzi feedback' }
       )
     ];
   }
@@ -125,7 +127,8 @@ const CHECKS: readonly [DoctorArea, Check][] = [
   ['team', checkTeam],
   ['plan', checkPlan],
   ['browser', checkBrowser],
-  ['databases', checkDatabases]
+  ['databases', checkDatabases],
+  ['server', checkServer]
 ];
 
 /**

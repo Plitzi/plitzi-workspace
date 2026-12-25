@@ -32,7 +32,7 @@ const jsonChecks = async (root: string, folder: string): Promise<Finding[]> =>
               say.error(
                 'data-invalid-json',
                 `${file} is not JSON: ${error instanceof Error ? error.message : String(error)}.`,
-                { file }
+                { file, fix: 'Correct it where the message says: every file there is read as JSON' }
               )
             ];
           }

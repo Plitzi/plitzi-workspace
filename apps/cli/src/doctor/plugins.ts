@@ -181,7 +181,8 @@ const builds = async (root: string, entry: string, declared: ReadonlySet<string>
       ...said(),
       ...messages.map(message =>
         say.error('plugin-does-not-build', message.text, {
-          file: message.location ? `${message.location.file}:${String(message.location.line)}` : entry
+          file: message.location ? `${message.location.file}:${String(message.location.line)}` : entry,
+          fix: 'Correct that line; a package it cannot find is one to install'
         })
       )
     ];
@@ -196,7 +197,8 @@ const builds = async (root: string, entry: string, declared: ReadonlySet<string>
       ? []
       : [
           say.error('plugin-no-default', `${entry} exports no component by default: what the server renders.`, {
-            file: entry
+            file: entry,
+            fix: "Export the component: export { default } from './<Name>'"
           })
         ])
   ];
@@ -220,7 +222,10 @@ const checkFolder = async (root: string, folder: string, packages: ReadonlySet<s
   if ('problem' in declared) {
     return [
       ...findings,
-      say.error('plugin-declaration-invalid', `${declarationFile} ${declared.problem}.`, { file: declarationFile })
+      say.error('plugin-declaration-invalid', `${declarationFile} ${declared.problem}.`, {
+        file: declarationFile,
+        fix: 'Write it as plitzi plugin add does: export default { type, … }, a value and nothing run'
+      })
     ];
   }
 

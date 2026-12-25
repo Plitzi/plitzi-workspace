@@ -105,7 +105,10 @@ export const hostedOptionsFindings = async (root: string, spaceName: string, run
       say.warning(
         'server-option-above-host',
         `${SERVER_OPTIONS_FILE} sets ${option} to ${String(asked)} ${unit}, and the server hosting ${spaceName} gives ${String(there)}: ${without}.`,
-        { file: SERVER_OPTIONS_FILE }
+        {
+          file: SERVER_OPTIONS_FILE,
+          fix: `Make do with ${String(there)} ${unit}, or lower ${option} to it so both servers behave the same`
+        }
       )
     );
   const ownOnly = HOST_OWN.filter(option => Object.hasOwn(options, option));

@@ -316,7 +316,7 @@ export default defineFunctions({
   site's domain, read from `Host` and `X-Forwarded-Proto`, so a proxy in front must pass the visitor's `Host` and say it was
   HTTPS (Cloudflare, an AWS load balancer and Caddy do; nginx with `proxy_set_header Host $host` and
   `proxy_set_header X-Forwarded-Proto $scheme`; CloudFront only with an origin request policy that forwards `Host`) —
-  or set `PUBLIC_URL`. It says which as it starts — `OAuth providers send visitors back to …` — and
+  or set `PUBLIC_URL`. It says which as it starts — the `OAuth` line of its banner — and
   that is the address to register; a site on several domains registers each. `ctx.oauth.callbackUrl()` answers the same
   to the code, for a page that shows whoever sets up the app what to register: the address its `connect` hands the
   provider, never one worked out again. A sign-in another device starts while developing (a tablet on the Wi-Fi) needs

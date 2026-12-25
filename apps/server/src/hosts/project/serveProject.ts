@@ -1,7 +1,4 @@
-import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { isIP } from 'node:net';
-import { hostname, networkInterfaces } from 'node:os';
 import path from 'node:path';
 
 import { fleetJobQueue, fleetKv } from '@plitzi/sdk-actions';
@@ -9,20 +6,16 @@ import { createFileJobQueue } from '@plitzi/sdk-actions';
 import { credentialsFromEnv } from '@plitzi/sdk-actions';
 import { createFileKv } from '@plitzi/sdk-actions';
 import { loadFunctions } from '@plitzi/sdk-actions/functions';
-import { oauthCallbackUrlOn } from '@plitzi/sdk-actions/functions';
 import { loadRuntime, loadRuntimeModule } from '@plitzi/sdk-actions/runtimes';
 import { serveRuntime } from '@plitzi/sdk-actions/runtimes';
 import { reservePort } from '@plitzi/sdk-kernel/http';
 import { closeOnSignals } from '@plitzi/sdk-kernel/http';
 import { isFleetWorker } from '@plitzi/sdk-kernel/http';
-import { consoleLogger } from '@plitzi/sdk-kernel/log';
+import { consoleLogger, forgetAdvice, onAdvice, readAdvice } from '@plitzi/sdk-kernel/log';
 import { reachOwnServer } from '@plitzi/sdk-kernel/outbound';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import {
   assertProjectLayout,
-  layoutFindingText,
-  localNetworkName,
-  networkAddresses,
   DATA_DIR,
   DEV_SERVER_FILE,
   FUNCTIONS_DIR,
@@ -35,7 +28,6 @@ import {
   RUNTIME_ENTRY,
   SERVER_RECORD_ENV,
   STATE_DIR_ENV,
-  TAKEN_TENANTS_FILE,
   projectMark,
   projectModule,
   projectRoot
@@ -44,19 +36,21 @@ import { RUN_REPORTS_ENV, RUN_STATUS_ENV } from '@plitzi/sdk-shared/runs';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
+import { LOOPBACK, addressesFor, localAddress, oauthCallbackOrigin, reachedBy, tlsFromEnv, urlHost } from './address';
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { projectAuthSettings, projectUsers } from './auth';
-import { startupBanner } from './banner';
+import { oauthFacts, startupBanner } from './banner';
+import { cloudAdapters, cloudSource, environmentFromEnv, environmentText } from './environment';
 import { watchLaterAsks } from './laterAsks';
 import { openLiveScreen } from './liveScreen';
 import { maintainedSpace, projectMaintenance } from './maintenance';
 import { projectPlugins, watchProjectPlugins } from './plugins';
+import { ADVICE_PART, adviceLines, projectLogger } from './projectLog';
 import { PROJECT_SPACE_ID, projectResolution } from './resolution';
-import { unzonedSchedules } from './schedules';
 import { createSpaceFailure } from './spaceFailure';
+import { startupAdvice } from './startupAdvice';
 import { projectTenants, readTakenTenants } from './tenants';
 import { SPACE_PART, watchSpace } from './watchSpace';
-import { createCloudAdapters } from '../../adapters/cloudAdapters';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
@@ -71,9 +65,9 @@ import type { SSRServer } from '../../types';
 import type { FileJobQueue } from '@plitzi/sdk-actions';
 import type { FileKv } from '@plitzi/sdk-actions';
 import type { FunctionsConfig } from '@plitzi/sdk-actions/functions';
-import type { SpaceAdapter, SSRPageAdapters } from '@plitzi/sdk-kernel/types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { ConnectorManifest } from '@plitzi/sdk-shared';
-import type { ActionEntry, Environment } from '@plitzi/sdk-shared';
+import type { ActionEntry } from '@plitzi/sdk-shared';
 
 /** What `serveProject` sets itself, from the project's layout — so never the project's options'. */
 type SetByProject = 'port' | 'health' | 'adapters' | 'plugins' | 'publicDir' | 'dataDir' | 'functions' | 'action';
@@ -210,149 +204,8 @@ export type ServedProject = {
   close: () => Promise<void>;
 };
 
-const ENVIRONMENTS: readonly Environment[] = ['main', 'production', 'staging', 'development'];
-
-const isEnvironment = (value: string): value is Environment => ENVIRONMENTS.some(environment => environment === value);
-
 /** The one space a project's server serves, which is the one it runs the actions on a clock for. */
 const SPACE_ID = PROJECT_SPACE_ID;
-
-/**
- * The space's HOST key — not the public one a published page embeds. They are different credentials on purpose: the
- * public `render` key is readable by anyone who views source, and what keeps a copied one from working is that a
- * browser states the origin it presents from. A server has no such statement to make, so it gets a key whose
- * protection is that it is secret: issued once, never committed, never shipped in a page, revocable on its own.
- */
-/** The environment `PLITZI_ENVIRONMENT` names — refused when it names none — or `fallback`. */
-const environmentFromEnv = (fallback: Environment): Environment => {
-  const environment = process.env.PLITZI_ENVIRONMENT ?? fallback;
-  if (!isEnvironment(environment)) {
-    throw new Error(`PLITZI_ENVIRONMENT is "${environment}": one of ${ENVIRONMENTS.join(', ')}.`);
-  }
-
-  return environment;
-};
-
-const cloudAdapters = (pluginNames: string[]): SSRPageAdapters => {
-  const webKey = process.env.PLITZI_HOST_KEY ?? '';
-  if (!webKey) {
-    throw new Error('Set PLITZI_HOST_KEY in .env — Credentials, in the builder.');
-  }
-
-  const environment = environmentFromEnv('main');
-
-  // `main` is what the builder is editing, read live; a published environment serves its latest release, and
-  // `PLITZI_REVISION` pins one exact version.
-  return createCloudAdapters({
-    webKey,
-    ...(process.env.PLITZI_SERVER_URL ? { serverUrl: process.env.PLITZI_SERVER_URL } : {}),
-    environment,
-    ...(process.env.PLITZI_REVISION ? { revision: Number(process.env.PLITZI_REVISION) } : {}),
-    deployment: { pluginNames }
-  });
-};
-
-const environmentText = (environment: Environment): string =>
-  environment === 'main' ? 'the draft (main)' : environment;
-
-/** What a cloud project reads, as `cloudAdapters` reads it: the environment, a pinned revision, another server. */
-const cloudSource = (): string => {
-  const environment = environmentFromEnv('main');
-  const read = environment === 'main' ? 'the draft (main), live' : `${environment}'s latest release`;
-  const revision = process.env.PLITZI_REVISION ? ` · revision ${process.env.PLITZI_REVISION}` : '';
-  const server = process.env.PLITZI_SERVER_URL ? ` · ${process.env.PLITZI_SERVER_URL}` : '';
-
-  return `cloud · Plitzi${server} · ${process.env.PLITZI_REVISION ? environment : read}${revision}`;
-};
-
-const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
-const ANY_ADDRESS = new Set(['0.0.0.0', '::']);
-
-/**
- * Where OAuth providers send a visitor back (`ctx.oauth`) when the project does not say: `PUBLIC_URL`, the address
- * people reach it at, when it is HTTPS. Else, while developing — a server opened on `localhost`, its loopback and the
- * network — this machine's loopback, the one address every provider takes: never its address on the network, which the
- * router may change and providers refuse (a private IP, a `.local` name), nor `localhost`, refused too (RFC 8252). In
- * production none is fixed: behind its proxy, the address each visitor's request came on — the site's own domain.
- */
-const oauthCallbackOrigin = (
-  publicUrl: string | undefined,
-  localUrl: string,
-  developing: boolean
-): string | undefined => {
-  const reached = publicUrl === undefined ? undefined : new URL(publicUrl);
-  if (reached?.protocol === 'https:') {
-    return reached.origin;
-  }
-
-  return developing ? new URL(localUrl).origin : undefined;
-};
-
-/** An address as a URL writes it: an IPv6 one in brackets. */
-const urlHost = (address: string): string => (address.includes(':') ? `[${address}]` : address);
-
-/** Where this machine reaches a server listening on `host`: its loopback, unless it listens on one address only. */
-const localAddress = (host: string): string =>
-  host === '::1' ? host : LOOPBACK.has(host) || ANY_ADDRESS.has(host) ? '127.0.0.1' : host;
-
-/** Where another device reaches a server listening on `host`: this machine's own network addresses, when it is open. */
-const addressesFor = (host: string): string[] => {
-  if (LOOPBACK.has(host)) {
-    return [];
-  }
-
-  return ANY_ADDRESS.has(host) ? networkAddresses(networkInterfaces()) : [host];
-};
-
-type ProjectTls = NonNullable<ProjectServerOptions['tls']>;
-
-/**
- * HTTPS with no code of the project's: `TLS_CERT` and `TLS_KEY` in `.env`, the PEM certificate and its key — what
- * `plitzi cert` makes, for a tablet on the Wi-Fi, whose browser gives a page served over http no microphone, camera,
- * clipboard or service worker. Relative to the project's root.
- */
-const tlsFromEnv = (root: string): ProjectTls | undefined => {
-  const { TLS_CERT: cert, TLS_KEY: key } = process.env;
-  if (!cert && !key) {
-    return undefined;
-  }
-
-  if (!cert || !key) {
-    throw new Error('Set both TLS_CERT and TLS_KEY in .env — the certificate and its key — or neither.');
-  }
-
-  const read = (name: string, file: string): Buffer => {
-    try {
-      return readFileSync(path.resolve(root, file));
-    } catch {
-      throw new Error(`${name} in .env is "${file}", which cannot be read — \`plitzi cert\` makes the pair.`);
-    }
-  };
-
-  return { cert: read('TLS_CERT', cert), key: read('TLS_KEY', key) };
-};
-
-/**
- * What another device opens this server by, its certificate considered: every network address, and this machine's
- * mDNS name when the certificate names it. The addresses the certificate does not name are said apart — a device that
- * opens one is refused the page, which happens when the router hands this machine a new address.
- */
-const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: string[]; unnamed: string[] } => {
-  // Listening on loopback alone, nothing else on the network reaches it — whatever names its certificate carries.
-  if (!tls || addresses.length === 0) {
-    return { names: addresses, unnamed: [] };
-  }
-
-  const certificate = new X509Certificate(tls.cert);
-  const name = localNetworkName(hostname());
-
-  return {
-    names: [...addresses, ...(certificate.checkHost(name) ? [name] : [])],
-    unnamed: addresses.filter(
-      address => (isIP(address) ? certificate.checkIP(address) : certificate.checkHost(address)) === undefined
-    )
-  };
-};
 
 /** What a run reads of the project's space: its `src/actions/`, `src/connectors/` and credentials. */
 const projectRuns = (
@@ -410,6 +263,9 @@ const spaceToServe = async (
 /** What is served of a space that has not authored yet: nothing — every page answers with why (`spaceFailure`). */
 const NOTHING_AUTHORED: AuthoredDocuments = { schema: EMPTY_SCHEMA.schema, style: EMPTY_STYLE_SCHEMA };
 
+/** The most advice `/health` answers with: past it, what is first is enough to start on. */
+const ADVICE_SAID = 50;
+
 const startProject = async (options: ServeProjectOptions): Promise<ServedProject> => {
   const { actions, connectors = new Map<string, ConnectorManifest>(), serverOptions: given = {} } = options;
   const { onListening, adapters: givenAdapters, auth: givenAuth, spaceMaintenance, ...serverOptions } = given;
@@ -426,11 +282,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   // Laid out where the server would read nothing — a plugin it cannot build, code in a misnamed folder, `.env` in
   // `src/` — it does not start: every error said at once, never a page short of a part, nor a boot that fails on the first.
   const layout = assertProjectLayout(root, { mode: 'server', space: options.space ? 'local' : 'cloud' });
+  // Said once the port answers, each with what to change: kept from here on, beside what the server meets as it runs.
+  forgetAdvice();
+  const advice = startupAdvice();
   // What works and should not stay is said while developing; a deployment's log is not where a project is changed.
   if (developing) {
-    for (const warning of layout) {
-      console.warn(`[layout] ${layoutFindingText(warning)}`);
-    }
+    advice.layout(layout);
   }
 
   // Loopback unless told otherwise: a container publishes a port only from an address it listens on (`HOST=0.0.0.0`).
@@ -464,8 +321,8 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   const spaceFailure = createSpaceFailure();
   // Said by the process that was started: in production every worker runs this file too, and would say it again.
   const speaks = !isFleetWorker();
-  // In a terminal, how the space authors is said in one place, which each save says again.
-  const screen = developing && speaks && held ? openLiveScreen() : undefined;
+  // In a terminal, how the space authors and what to improve are said in one place, each time as they are now.
+  const screen = developing && speaks ? openLiveScreen() : undefined;
   if (failure !== undefined) {
     spaceFailure.fail(failure);
   }
@@ -482,42 +339,28 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   }
 
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
-  const taken = held
-    ? readTakenTenants(root, message => {
-        if (speaks) {
-          console.warn(message);
-        }
-      })
-    : [];
-  if (ownTenants && taken.length > 0 && speaks) {
-    console.warn(
-      `[tenants] the tenants this space was taken out of Plitzi with (${TAKEN_TENANTS_FILE}) are not served: adapters.tenants in src/config/serverOptions.ts keeps this space's tenants — put them there.`
-    );
+  const taken = held ? readTakenTenants(root, advice.takenTenantsUnread) : [];
+  if (ownTenants && taken.length > 0) {
+    advice.takenTenantsUnserved();
   }
+
   const tenants = held
     ? (ownTenants ??
       projectTenants({ stateDir, spaceId: SPACE_ID, environment, documents: () => held.documents, taken }))
     : undefined;
-  // A schedule that names no time zone fires on UTC's clock: said once as the server starts, never refused.
-  if (speaks) {
-    for (const line of unzonedSchedules(actions ?? [])) {
-      console.warn(line);
-    }
+  advice.unzonedSchedules(actions ?? []);
+  if (!held && ownTenants) {
+    advice.tenantsUnused();
   }
-  if (!held && ownTenants && speaks) {
-    console.warn(
-      '[tenants] adapters.tenants in src/config/serverOptions.ts is not used: this space is read from Plitzi, which resolves its tenants itself.'
-    );
-  }
+
   // Its people, with what this server holds for whatever the project did not say: their sessions in `state/`, their
   // keys and secret.
   const people = givenAdapters?.users ? await projectUsers(givenAdapters.users, { stateDir }) : undefined;
   const authSettings = people ? projectAuthSettings(givenAuth, { stateDir, mark: projectMark(root) }) : undefined;
-  if (givenAuth && !people && speaks) {
-    console.warn(
-      '[auth] auth in src/config/serverOptions.ts is not used: it says how the credentials of adapters.users are made, and there is no adapters.users.'
-    );
+  if (givenAuth && !people) {
+    advice.authUnused();
   }
+
   // The space under maintenance while the project says so — refused at start where it cannot be (`maintenance.ts`).
   const maintenance = projectMaintenance(
     spaceMaintenance,
@@ -621,11 +464,17 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
 
   // `name` is what `/health` answers with, and `tmp/dev-server.json` records: how a tool knows it reached THIS project —
   // and `instance`, which copy of it: a run's copies share the name, and one on a port another copy holds reached that.
+  const verbose = process.argv.includes('--verbose');
+  if (screen) {
+    onAdvice(list => screen.show(ADVICE_PART, adviceLines(list)));
+  }
+
   const server = createPlatform(
     {
       // What went wrong and nothing else: `npm start -- --verbose` adds a line for every request.
-      logLevel: process.argv.includes('--verbose') ? 'info' : 'warn',
-      logger: consoleLogger,
+      logLevel: verbose ? 'info' : 'warn',
+      // A deployment's lines are matched across instances by their trace; one person's terminal is read by the clock.
+      logger: developing ? projectLogger({ verbose, adviceShown: screen !== undefined }) : consoleLogger,
       ...serverOptions,
       ...(tls ? { tls } : {}),
       port,
@@ -633,7 +482,16 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
       // `version`, the packages this process runs: `plitzi upgrade` and `doctor` set it beside the ones installed since,
       // and say to restart one that kept the old in memory.
-      health: { name, version: ownVersion(), instance: projectMark(root), check: spaceFailure.health },
+      // `advice`, what it says is worth changing: `plitzi doctor` reads it here, and only while developing.
+      health: {
+        name,
+        version: ownVersion(),
+        instance: projectMark(root),
+        check: () => ({
+          ...spaceFailure.health(),
+          ...(developing ? { advice: readAdvice().slice(0, ADVICE_SAID) } : {})
+        })
+      },
       ...(authSettings ? { auth: authSettings } : {}),
       adapters: {
         ...adapters,
@@ -676,6 +534,10 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     }
   );
 
+  const signsIn = [...functions, ...(runtime?.native ?? [])].some(
+    definition => Object.keys(definition.oauth ?? {}).length > 0
+  );
+
   // Said once the port answers: a tool that waits for the banner — or reads `tmp/dev-server.json` — asks right away.
   await server.listen(port, host);
   reserved?.release();
@@ -697,6 +559,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       network,
       host,
       // Open past this machine — a tablet on the same Wi-Fi: where to point it, and that anyone on that network can too.
+      ...(developing && held && environment !== 'main'
+        ? {
+            modeHint: `its pages are kept (cache.ttlMs), and its kv, jobs and tenants are ${environment}'s, apart from development's`
+          }
+        : {}),
+      ...(signsIn ? { oauth: oauthFacts(callbackOrigin, { localUrl, network }) } : {}),
       ...(developing && LOOPBACK.has(host)
         ? {
             networkHint:
@@ -707,15 +575,11 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     });
     console.log(banner.join('\n'));
   }
-  if (held && environment !== 'main' && speaks) {
-    console.log(
-      `[space] served as ${environment}: its pages are kept (cache.ttlMs), and its kv, jobs and tenants are ${environment}'s — apart from what development (main) keeps`
-    );
-    // Pages another replica kept of the build before, in a store they share, are not this build's.
-    if (serverOptions.redis || serverOptions.cache?.store) {
-      server.cache.invalidate({ spaceId: SPACE_ID, environment });
-    }
+  // Pages another replica kept of the build before, in a store they share, are not this build's.
+  if (held && environment !== 'main' && speaks && (serverOptions.redis || serverOptions.cache?.store)) {
+    server.cache.invalidate({ spaceId: SPACE_ID, environment });
   }
+
   if (speaks && onListening) {
     void Promise.resolve()
       .then(() => onListening({ url: localUrl, server }))
@@ -725,26 +589,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
         );
       });
   }
-  if (speaks) {
-    if ([...functions, ...(runtime?.native ?? [])].some(definition => Object.keys(definition.oauth ?? {}).length > 0)) {
-      console.log(
-        callbackOrigin === undefined
-          ? `OAuth providers send visitors back to the address they asked from — register ${oauthCallbackUrlOn('https://<your domain>')} for each domain the site answers on (PUBLIC_URL fixes one)`
-          : `OAuth providers send visitors back to ${oauthCallbackUrlOn(callbackOrigin)} — the address to register with each`
-      );
-      // Open to the network and coming back to loopback: a sign-in another device starts lands on that device's own.
-      if (callbackOrigin !== undefined && network.length > 0 && callbackOrigin === new URL(localUrl).origin) {
-        console.log(
-          '  a sign-in started on another device (a tablet) comes back to its own loopback: for one, give this server a name providers accept — functions.oauth.callbackOrigin in src/config/serverOptions.ts, or PUBLIC_URL'
-        );
-      }
-    }
+  if (reached.unnamed.length > 0) {
+    advice.unnamedByCertificate(reached.unnamed);
+  }
 
-    if (reached.unnamed.length > 0) {
-      console.warn(
-        `[tls] the certificate does not name ${reached.unnamed.join(', ')}: a device that opens it there is refused — \`plitzi cert\` makes one for this machine as it is now`
-      );
-    }
+  if (speaks) {
+    advice.say();
   }
 
   const watching = developing

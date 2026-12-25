@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
+import https from 'node:https';
 import os, { networkInterfaces } from 'node:os';
 import path from 'node:path';
 
@@ -10,7 +11,7 @@ import { createMemoryKv } from '@plitzi/sdk-actions';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { TEST_CERTIFICATES } from '@plitzi/sdk-kernel/testing';
 import { SPACE_FAILURE_META } from '@plitzi/sdk-shared/devTools';
-import { projectMark } from '@plitzi/sdk-shared/project';
+import { adviceOfHealth, networkAddresses, projectMark } from '@plitzi/sdk-shared/project';
 
 import { alreadyServed, isStartupReport, serveProject } from './serveProject';
 import { clearProjectEnv, kept, titled, writeProject } from './tests/project';
@@ -143,6 +144,19 @@ afterEach(async () => {
  */
 const PROJECT_TEST_TIMEOUT = 30_000;
 
+/** An answer over HTTPS whose certificate is the test's own, which `fetch` would refuse. */
+const secureJson = (url: string): Promise<unknown> =>
+  new Promise((resolve, reject) => {
+    https
+      .get(url, { rejectUnauthorized: false }, response => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk: string) => (body += chunk));
+        response.on('end', () => resolve(JSON.parse(body)));
+      })
+      .on('error', reject);
+  });
+
 describe('serveProject — a space held in the project', { timeout: PROJECT_TEST_TIMEOUT }, () => {
   /** What a refusal leaves of the process: what it printed, and the code it exited with — instead of exiting. */
   const refusal = async (options: Parameters<typeof serveProject>[0]): Promise<{ said: string; code: unknown }> => {
@@ -249,7 +263,7 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     await serve({ space: () => titled('authored at boot') });
 
     expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[layout\] src\/data\/notes\.txt is not JSON: .*\n {2}→ Keep it as JSON/)
+      expect.stringMatching(/ \[layout\] src\/data\/notes\.txt is not JSON.* Fix: Keep it as JSON/)
     );
   });
 
@@ -591,10 +605,8 @@ describe('serveProject — on this machine and on its network', { timeout: PROJE
     served = await serveProject({ space: () => titled('a') });
 
     const lines = said.mock.calls.flat().join('\n');
-    expect(lines).toContain(
-      `OAuth providers send visitors back to https://127.0.0.1:${String(process.env.PORT)}/fn/oauth/callback`
-    );
-    expect(lines).toContain('a sign-in started on another device (a tablet) comes back to its own loopback');
+    expect(lines).toContain(`  - OAuth:    https://127.0.0.1:${String(process.env.PORT)}/fn/oauth/callback`);
+    expect(lines).toContain('to sign in from another device, give this server a name providers accept');
   });
 
   /** Behind its proxy the site's own domain is what each visitor asks from: no loopback of the container's. */
@@ -608,8 +620,7 @@ describe('serveProject — on this machine and on its network', { timeout: PROJE
     await serve({ space: () => titled('a'), serverOptions: { workers: false } });
 
     const lines = said.mock.calls.flat().join('\n');
-    expect(lines).toContain('OAuth providers send visitors back to the address they asked from');
-    expect(lines).not.toContain('OAuth providers send visitors back to http');
+    expect(lines).toContain('  - OAuth:    https://<your domain>/fn/oauth/callback');
   });
 
   it('sends OAuth providers back where the project says, over PUBLIC_URL', async () => {
@@ -625,7 +636,7 @@ describe('serveProject — on this machine and on its network', { timeout: PROJE
     });
 
     expect(said.mock.calls.flat().join('\n')).toContain(
-      'OAuth providers send visitors back to https://aiko.example.test:8443/fn/oauth/callback'
+      '  - OAuth:    https://aiko.example.test:8443/fn/oauth/callback'
     );
   });
 
@@ -635,18 +646,23 @@ describe('serveProject — on this machine and on its network', { timeout: PROJE
     process.env.TLS_KEY = path.join(FIXTURES, 'own.key');
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const addresses = Object.values(networkInterfaces())
-      .flat()
-      .flatMap(entry => (entry && entry.family === 'IPv4' && !entry.internal ? [entry.address] : []));
+    const addresses = networkAddresses(networkInterfaces());
     served = await serveProject({ space: () => titled('a') });
 
     const recorded: unknown = JSON.parse(await fs.readFile(path.join(root, 'tmp/dev-server.json'), 'utf-8'));
     expect(recorded).toMatchObject({
       network: addresses.map(address => `https://${address}:${String(process.env.PORT)}`)
     });
-    const tlsWarnings = warned.mock.calls.flat().filter(said => String(said).startsWith('[tls]'));
+    const tlsWarnings = warned.mock.calls.flat().filter(said => String(said).includes('[tls]'));
     expect(tlsWarnings).toEqual(
-      addresses.length > 0 ? [expect.stringContaining(`does not name ${addresses.join(', ')}`)] : []
+      addresses.length > 0
+        ? [expect.stringMatching(new RegExp(`does not name ${addresses.join(', ')}: .* Fix: plitzi cert`))]
+        : []
+    );
+    // The same list, where `plitzi doctor` reads it.
+    const health: unknown = await secureJson(`${served.url}/health`);
+    expect(adviceOfHealth(health).map(each => each.code)).toEqual(
+      addresses.length > 0 ? ['certificate-names-no-address'] : []
     );
   });
 });

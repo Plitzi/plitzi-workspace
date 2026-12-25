@@ -95,7 +95,10 @@ export const checkFunctions: Check = async ({ root, answers }) => {
   }
 
   const findings = problems.map(problem =>
-    say.error('functions-do-not-build', problem.message, { file: problem.where })
+    say.error('functions-do-not-build', problem.message, {
+      file: problem.where,
+      fix: 'Correct that line: src/functions/ runs apart from the server, with ctx for what it needs (plitzi explain defineFunctions)'
+    })
   );
   // Not needed to serve them — the project's server runs them natively — but the one way to try them within the
   // platform's limits before they go up (`plitzi functions dev`), and a native module to build, so never installed unasked.

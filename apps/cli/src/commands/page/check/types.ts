@@ -101,6 +101,8 @@ export interface CheckReport {
   /** The problems as sentences — each `issues` entry's `message`. */
   problems: string[];
   issues: CheckIssue[];
+  /** With `--json`, what fixes each code of `issues`, once: `plitzi explain <code>` says it too. */
+  fixes?: Partial<Record<CheckIssue['code'], string>>;
   /** Owed, and hidden at this width by a breakpoint on purpose: looked at, and not a problem. */
   hiddenAtWidth: string[];
   /** Owed containers with nothing in them and no size: a shell another part fills — not a problem, said. */

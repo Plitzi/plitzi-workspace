@@ -99,7 +99,12 @@ export const checkPlan: Check = async ({ root, origin }) => {
         say.warning(
           `plan-excludes-${capability}`,
           `The project has ${what}, and ${origin.space.name}'s plan (${entitlements.tierLabel}) does not include ${lacking.label.charAt(0).toLowerCase()}${lacking.label.slice(1)}: ${without}. The ${lacking.requires ?? 'next'} plan includes it.`,
-          { file: where, ...(lacking.upgradeUrl ? { fix: `Upgrade: ${lacking.upgradeUrl}` } : {}) }
+          {
+            file: where,
+            fix: lacking.upgradeUrl
+              ? `Upgrade: ${lacking.upgradeUrl}`
+              : `Ask the space's owner to change its plan, or take ${what} out before plitzi space push`
+          }
         )
       );
     }

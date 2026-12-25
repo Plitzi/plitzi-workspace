@@ -108,7 +108,8 @@ const BUDGET = {
   // 186: what a name reads as in an address (`slugOf`), for a page's and a branch's.
   // 185: what a transformer reads beside its value (`transformerPaths`): a date told as an age reads the page's clock.
   // 187: where an address no page answers leads on (`navigation/redirects`), asked before its 404 is drawn.
-  '@plitzi/sdk-shared': 187,
+  // 188: the kinds of content a policy lists (`responseSecurity`) — a refused script is said with the option that allows it.
+  '@plitzi/sdk-shared': 188,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

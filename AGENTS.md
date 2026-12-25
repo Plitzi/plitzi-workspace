@@ -515,6 +515,10 @@ After finishing any set of code changes, always run:
   server element of the page, for what asks by id. An awaited one can still be sent after the page (`RSC_DEFERRED`,
   past `rsc.deferAfterMs`) unless the head reads it (`headServerElements`): a new page attribute the server evaluates
   before the page leaves goes into its `PAGE_HEAD_ATTRIBUTES`, or it may read a section the page went without.
+- **What works and should be changed is advice, never a warning line** (`serverLog.advise`, `sdk-kernel/log`): a code, what
+  it is and its `fix`, said once and counted. A project's terminal lists it, `/health` answers it while developing and
+  `plitzi doctor` reads it there. A doctor's error or warning without a `fix` does not compile, and neither does a page
+  check's code.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
   `authorSpace`, the MCP, the builder's Space check and the publish gate. One test per code (a meta-test enforces it).
 - **A sketch never writes to the space**, and every sketch write — the builder's, the server's, an agent's — goes

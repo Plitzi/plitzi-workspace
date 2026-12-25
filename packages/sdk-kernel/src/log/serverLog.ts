@@ -1,7 +1,9 @@
+import { keepAdvice } from './advice';
 import { keepLogEvent } from './tail';
 import { currentTrace } from '../trace';
 
-import type { LogLevel, ServerLogEvent, ServerLogger } from '../types';
+import type { Advice } from './advice';
+import type { LogLevel, ServerLogEvent, ServerLogger, ServerMessageLogEvent } from '../types';
 
 /** The trace an event is said in, when the work in hand is part of one: every line of a run carries it. */
 export const traceField = (): { traceId?: string } => {
@@ -60,7 +62,7 @@ const renderReject = (event: Extract<ServerLogEvent, { kind: 'reject' }>): strin
 };
 
 const renderMessage = (event: Extract<ServerLogEvent, { kind: 'message' }>): string =>
-  `[${event.scope}] ${event.message}${event.error ? `: ${event.error}` : ''}`;
+  `[${event.scope}] ${event.message}${event.error ? `: ${event.error}` : ''}${event.advice ? `. Fix: ${event.advice.fix}` : ''}`;
 
 /** One line for any {@link ServerLogEvent}: an HTTP request reads as an access-log line
  *  (`[SSR] 203.0.113.7 GET /pricing 200 12ms ok`), the MCP events as what happened inside one
@@ -71,12 +73,13 @@ const renderMessage = (event: Extract<ServerLogEvent, { kind: 'message' }>): str
  *  reduced a run to its steps; the client IP it does carry is personal data, so a sink that persists these lines
  *  must say so. */
 export const renderLogEvent = (event: ServerLogEvent): string => {
-  const line = renderLine(event);
+  const line = renderLogLine(event);
 
   return event.traceId ? `${line} trace=${event.traceId}` : line;
 };
 
-const renderLine = (event: ServerLogEvent): string => {
+/** {@link renderLogEvent} without the trace: for one person's terminal, where no other instance's line is matched. */
+export const renderLogLine = (event: ServerLogEvent): string => {
   switch (event.kind) {
     case 'request':
       return renderRequest(event);
@@ -122,19 +125,24 @@ export const isLogged = (threshold: LogLevel | 'silent', level: LogLevel): boole
 /** What a server says when the deployment did not choose: what went wrong in production, more while developing. */
 export const defaultLogLevel = (devMode = false): LogLevel => (devMode ? 'info' : 'error');
 
+/** A `SSRServerConfig.logger` that says each event on the console as `render` writes it, at the event's level. */
+export const consoleLoggerOf =
+  (render: (event: ServerLogEvent) => string): ServerLogger =>
+  event => {
+    const line = render(event);
+    const level = logLevelOf(event);
+    if (level === 'error') {
+      console.error(line);
+    } else if (level === 'warn') {
+      console.warn(line);
+    } else {
+      console.log(line);
+    }
+  };
+
 /** A drop-in `SSRServerConfig.logger` for consumers that just want the log on the console. Consumers with their
  *  own logging stack should pass their own sink instead and read the structured event. */
-export const consoleLogger: ServerLogger = event => {
-  const line = renderLogEvent(event);
-  const level = logLevelOf(event);
-  if (level === 'error') {
-    console.error(line);
-  } else if (level === 'warn') {
-    console.warn(line);
-  } else {
-    console.log(line);
-  }
-};
+export const consoleLogger: ServerLogger = consoleLoggerOf(renderLogEvent);
 
 const errorText = (cause: unknown): string =>
   cause instanceof Error ? (cause.stack ?? cause.message) : typeof cause === 'string' ? cause : JSON.stringify(cause);
@@ -169,7 +177,12 @@ export const configureServerLog = (options: {
   slowRunMs = options.slowRunMs ?? SLOW_RUN_MS;
 };
 
-const say = (level: LogLevel, scope: string, message: string, cause?: unknown): void => {
+const say = (
+  level: LogLevel,
+  scope: string,
+  message: string,
+  { cause, advice }: { cause?: unknown; advice?: ServerMessageLogEvent['advice'] } = {}
+): void => {
   const event: ServerLogEvent = {
     kind: 'message',
     level,
@@ -177,6 +190,7 @@ const say = (level: LogLevel, scope: string, message: string, cause?: unknown): 
     message,
     ok: level !== 'error',
     ...(cause === undefined ? {} : { error: errorText(cause) }),
+    ...(advice ? { advice } : {}),
     ...traceField(),
     timestamp: new Date().toISOString()
   };
@@ -189,10 +203,22 @@ const say = (level: LogLevel, scope: string, message: string, cause?: unknown): 
 
 /** The server's own voice: `serverLog.error('RSC', 'element failed to resolve', error)`. Below the threshold, nothing. */
 export const serverLog = {
-  error: (scope: string, message: string, cause?: unknown) => say('error', scope, message, cause),
-  warn: (scope: string, message: string, cause?: unknown) => say('warn', scope, message, cause),
-  info: (scope: string, message: string, cause?: unknown) => say('info', scope, message, cause),
-  debug: (scope: string, message: string, cause?: unknown) => say('debug', scope, message, cause),
+  error: (scope: string, message: string, cause?: unknown) => say('error', scope, message, { cause }),
+  warn: (scope: string, message: string, cause?: unknown) => say('warn', scope, message, { cause }),
+  info: (scope: string, message: string, cause?: unknown) => say('info', scope, message, { cause }),
+  debug: (scope: string, message: string, cause?: unknown) => say('debug', scope, message, { cause }),
+  /**
+   * Something worth changing, with what to change: said once an hour however often it is met, and kept with how often
+   * (`readAdvice`). `level` is `error` for what a production server must hear at its default threshold.
+   */
+  advise: (scope: string, advice: Advice, level: 'warn' | 'error' = 'warn'): void => {
+    if (keepAdvice(advice)) {
+      const { code, message, at, fix, file } = advice;
+      say(level, scope, at === undefined ? message : `${message} — ${at}`, {
+        advice: { code, fix, ...(file === undefined ? {} : { file }) }
+      });
+    }
+  },
   /** Whether a level would be said — to skip building a costly message nobody will read. */
   enabled: (level: LogLevel): boolean => isLogged(state.level, level),
   /** Hands an event to a sink the consumer wired itself (`onRun`, `onReject`) only when the process would say it. */
