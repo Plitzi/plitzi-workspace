@@ -16,6 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [server, client]
+        template: [welcome, blank, catalog]
     steps:
       - uses: actions/checkout@v7
 
@@ -24,7 +25,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Create a project
-        run: npx --yes @plitzi/cli@latest create "$RUNNER_TEMP/project" --mode ${{ matrix.mode }} --source local --package-manager npm
+        run: npx --yes @plitzi/cli@latest create "$RUNNER_TEMP/project" --mode ${{ matrix.mode }} --source local --template ${{ matrix.template }} --package-manager npm
 
       # Moderate and up: the first words of `create` were "10 moderate severity vulnerabilities", one advisory of its
       # tools counted ten times. A new one is moved past in the scaffold (`ADVISED_OVERRIDES`, apps/cli/src/scaffold).
@@ -33,7 +34,7 @@ jobs:
         run: npm audit --audit-level=moderate
 
       # The first thing a newcomer runs, all but its browser. The unit tests hold the scaffold to the packages of this
-      # repository (`scaffold/typechecks.test.ts`); this holds what was published.
+      # repository (`scaffold/{typechecks,healthy}.test.ts`, `e2e/tests/server/created`); this holds what was published.
       - name: Verify it
         working-directory: ${{ runner.temp }}/project
         run: npx plitzi verify --no-pages

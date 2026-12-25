@@ -40,6 +40,12 @@ unset` told whoever was developing with `devMode: false` to start in production.
   template a picture for its shared links (`public/assets/share.png`), to replace with your own.
 - **`plitzi create --template catalog` starts again**: since 0.39.44 its copy left out `pages/standalone.ts`, which its
   space imports. A project made since then needs that file: create another and copy it.
+- **A file the space names and the site does not have is said** (`site-file-missing`): `favicon`, `shareImage`, `seoImage`,
+  an image, a video or a `.json` query naming what `public/` lacks — its capitals too, which macOS forgives and Linux does
+  not. The project's author, its terminal and `plitzi verify` say it; `publicFiles` (`@plitzi/sdk-authoring/node`) reads
+  the folder for a script of your own.
+- **`plitzi doctor` follows the space's imports in a project with no server too**: a file one names and the project does
+  not have is `import-unresolved`, as it was with a server.
 - **`plitzi page check` and `verify` say how to fix what they found**, each code once under the pages (`fixes` with
   `--json`), and `plitzi explain <code>` the same.
 

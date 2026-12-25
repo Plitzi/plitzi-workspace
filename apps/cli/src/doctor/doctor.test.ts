@@ -128,6 +128,33 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
     expect(findingOf(await run(), 'node-in-browser')).toMatchObject({ file: 'src/space/pages.ts', severity: 'error' });
   });
 
+  // The space of a project with no server is imported by path alone: nothing else led to it, and it was found healthy.
+  it('follows what the space imports in a project with no server, one of the bundle’s own as a file', async () => {
+    await create(path.join(home, 'shop'), {
+      mode: 'client',
+      source: 'local',
+      template: 'catalog',
+      packageManager: 'npm',
+      install: false
+    });
+    examine(path.join(home, 'shop'));
+    await install();
+    await write('src/space/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const space = await read('src/space/index.ts');
+    await write('src/space/index.ts', `import './logo.svg?raw';\n${space}`);
+
+    expect(codes(await run())).toEqual([]);
+
+    await write('src/space/index.ts', `import './gone.svg?raw';\n${space}`);
+    await fs.rm(path.join(project, 'src/space/pages/standalone.ts'));
+    const missing = (await run()).findings.filter(({ code }) => code === 'import-unresolved');
+
+    expect(missing.map(({ message }) => /imports (\S+),/.exec(message)?.[1]).sort()).toEqual([
+      './gone.svg?raw',
+      './pages/standalone.ts'
+    ]);
+  });
+
   it('holds each plugin to its folder: an entry, a declaration of the same type, one folder a type', async () => {
     await write('src/plugins/StatCard/declaration.ts', "export default { type: 'statsCard' };\n");
     await write('src/plugins/Legend/declaration.ts', "export default { type: 'legend' };\n");

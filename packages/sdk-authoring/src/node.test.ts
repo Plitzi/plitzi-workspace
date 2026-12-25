@@ -17,7 +17,8 @@ import {
   projectData,
   ProjectSpaceError,
   projectSpaceAt,
-  publicData
+  publicData,
+  publicFiles
 } from './node';
 
 const root = mkdtempSync(path.join(tmpdir(), 'plitzi-public-data-'));
@@ -44,6 +45,35 @@ describe('publicData', () => {
     expect(answer('/../secret.json')).toBeUndefined();
     expect(answer('/data/missing.json')).toBeUndefined();
     expect(answer('/data/broken.json')).toBeUndefined();
+  });
+});
+
+describe('publicFiles', () => {
+  const has = publicFiles(new URL(`file://${path.join(root, 'public')}/`));
+
+  it('says whether the site has the file an address names, its name to the letter', () => {
+    expect(has('/data/plans.json?v=2')).toBe(true);
+    expect(has('/data/gone.png')).toBe(false);
+    expect(has('/data/plans.json/deeper.png')).toBe(false);
+    // Found by macOS, a 404 on the Linux the site is deployed on.
+    expect(has('/Data/Plans.json')).toBe(false);
+    expect(has('/../secret.json')).toBe(false);
+    expect(has('/data/%E0%A4%A.png')).toBe(false);
+  });
+
+  it('cannot tell of what is no file of the site, or what the server answers itself', () => {
+    for (const address of [
+      '',
+      '/about',
+      '//cdn.example.com/a.png',
+      'https://example.com/a.png',
+      '/photos/{{ source.slug }}.jpg',
+      '/_plitzi/favicon.svg',
+      '/sdk-plugins/Chart/icon.png',
+      '/fn/badge.svg'
+    ]) {
+      expect(has(address), address).toBeUndefined();
+    }
   });
 });
 

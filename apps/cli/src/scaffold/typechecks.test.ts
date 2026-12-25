@@ -4,7 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { scaffold } from '.';
+import { CREATE_TEMPLATES, scaffold } from '.';
 
 import type { CreateAnswers } from './types';
 
@@ -45,7 +45,7 @@ const answers = (over: Partial<CreateAnswers>): CreateAnswers => ({
 });
 
 const errorsOf = async (project: CreateAnswers): Promise<string[]> => {
-  const dir = path.join(ROOT, `${project.mode}-${project.source}`);
+  const dir = path.join(ROOT, `${project.mode}-${project.source}-${project.template ?? 'welcome'}`);
   const files = scaffold(project);
   for (const [file, contents] of Object.entries(files)) {
     const to = path.join(dir, file);
@@ -76,13 +76,13 @@ const errorsOf = async (project: CreateAnswers): Promise<string[]> => {
 afterAll(() => fs.rm(ROOT, { recursive: true, force: true }));
 
 describe('a new project', () => {
-  for (const [mode, source] of [
-    ['client', 'local'],
-    ['client', 'cloud'],
-    ['server', 'local']
-  ] as const) {
-    it(`typechecks as it is written — ${mode}, ${source}`, { timeout: 60_000 }, async () => {
-      expect(await errorsOf(answers({ mode, source }))).toEqual([]);
+  const projects: Partial<CreateAnswers>[] = [
+    { mode: 'client', source: 'cloud' },
+    ...(['client', 'server'] as const).flatMap(mode => CREATE_TEMPLATES.map(template => ({ mode, template })))
+  ];
+  for (const project of projects) {
+    it(`typechecks as it is written — ${Object.values(project).join(', ')}`, { timeout: 60_000 }, async () => {
+      expect(await errorsOf(answers(project))).toEqual([]);
     });
   }
 });

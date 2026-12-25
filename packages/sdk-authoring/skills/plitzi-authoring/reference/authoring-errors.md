@@ -325,6 +325,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `server-data-without-rsc` | a `runtime: 'server'` provider — `connector`, `action` or `query` — in a space that turns server data off (`rsc: { enabled: false }`) | drop `rsc: { enabled: false }`: server data is on unless a space turns it off — or no `runtime: 'server'` on a provider the browser can ask (a `query`) |
 | `server-when-unknown` | a server provider's `when` that reads what the browser alone holds — a `state`, a variable, a browser provider — so the page server resolves it whatever it says | wait on what the server knows (`navigation`, `auth`, a server provider’s answer), or ask it from the browser with a `query` |
 | `setting-unknown` | a key under `settings` that is no setting of a space, so nothing reads it | the setting it was meant as, or remove it |
+| `site-file-missing` | a picture, a video, a `.json` query, `favicon`, `shareImage` or `seoImage` naming a file of the site that `public/` does not have, its capitals included | the file added to `public/`, or the address of one there is |
 | `site-language-missing` | no `settings.language` — its pages carry no `lang`, and a screen reader guesses | `settings.language: 'en'` (`es`, `es-MX`) |
 | `site-name-missing` | no `settings.siteName` — a tab and a shared link call the site by a page title alone | `settings.siteName: 'My site'` |
 | `sketch-blurred` | a picture shown larger than it was kept: it blurs | smaller, or a larger picture |

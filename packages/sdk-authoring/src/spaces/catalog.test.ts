@@ -35,7 +35,7 @@ describe('templates/catalog', () => {
     expect(Object.values(files).filter(source => source.includes('eslint-disable'))).toEqual([]);
   });
 
-  // Listed by hand where they are handed out: one left out is a project that imports a file it has not, and never starts.
+  // One left out is a project that imports a file it has not, and never starts.
   it('hands a project every file of the template', () => {
     const template = Object.keys(import.meta.glob('../../templates/catalog/src/**/*.*')).map(file =>
       file.replace('../../templates/catalog/', '')

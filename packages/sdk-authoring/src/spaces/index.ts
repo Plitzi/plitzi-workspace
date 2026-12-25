@@ -1,29 +1,39 @@
 import { authorSpace, slugify } from '../schema';
-import blankContentSource from './blank/content.ts?raw';
-import blankNotFoundSource from './blank/notFound.ts?raw';
 import { space as blankSpaceSpec } from './blank/spec';
-// The declaration's own source, inlined at build time — the copy `plitzi create` writes into a project. Read as
-// text rather than through the filesystem because this package is bundled for the browser too.
-import blankSpecSource from './blank/spec.ts?raw';
-import blankStandaloneSource from './blank/standalone.ts?raw';
-import blankThemeSource from './blank/theme.ts?raw';
-import blankTokensSource from './blank/tokens.ts?raw';
-import emptyNotFoundSource from './empty/notFound.ts?raw';
 import { space as emptySpaceSpec } from './empty/spec';
-import emptySpecSource from './empty/spec.ts?raw';
-import catalogProducts from '../../templates/catalog/src/data/products.json?raw';
-import catalogCard from '../../templates/catalog/src/space/components/productCard.ts?raw';
-import catalogData from '../../templates/catalog/src/space/data.ts?raw';
-import catalogSpace from '../../templates/catalog/src/space/index.ts?raw';
-import catalogLayout from '../../templates/catalog/src/space/layout.ts?raw';
-import catalogCatalogPage from '../../templates/catalog/src/space/pages/catalog.ts?raw';
-import catalogHomePage from '../../templates/catalog/src/space/pages/home.ts?raw';
-import catalogNotFoundPage from '../../templates/catalog/src/space/pages/notFound.ts?raw';
-import catalogProductPage from '../../templates/catalog/src/space/pages/product.ts?raw';
-import catalogStandalonePages from '../../templates/catalog/src/space/pages/standalone.ts?raw';
-import catalogTokens from '../../templates/catalog/src/space/tokens.ts?raw';
 
 import type { AuthoredSpace, SpaceSpec } from '../schema';
+
+/**
+ * Each template's own sources, by path, inlined at build time — the copy `plitzi create` writes into a project. Read as
+ * text rather than through the filesystem because this package is bundled for the browser too, and read as folders: a
+ * file added to a template goes out with it. Listed by hand, the catalog left out one its space imports, and no project
+ * made from it started.
+ */
+const BLANK_SOURCES = import.meta.glob<string>('./blank/*.ts', { query: '?raw', import: 'default', eager: true });
+const EMPTY_SOURCES = import.meta.glob<string>('./empty/*.ts', { query: '?raw', import: 'default', eager: true });
+const CATALOG_SOURCES = import.meta.glob<string>('../../templates/catalog/src/**/*.*', {
+  query: '?raw',
+  import: 'default',
+  eager: true
+});
+
+/** The file of a template of this package's own that declares the space: a project's `index.ts`. */
+const SPEC_FILE = 'spec.ts';
+
+/** A template of this package's own as a project's files in `dir`: its declaration is `index.ts`, the rest as named. */
+const projectSources = (
+  sources: Record<string, string>,
+  dir: string,
+  entry: (source: string) => string
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(sources).map(([file, source]) => {
+      const name = file.slice(file.lastIndexOf('/') + 1);
+
+      return name === SPEC_FILE ? [`${dir}/index.ts`, entry(source)] : [`${dir}/${name}`, toPortableSource(source)];
+    })
+  );
 
 /**
  * The declaration itself, under the name the platform knows it by.
@@ -160,19 +170,15 @@ export const blankTemplateFiles = ({ name, shareImage, dir = 'src/space', plugin
   string
 > => {
   const plugins = plugin === undefined ? [] : Array.isArray(plugin) ? plugin : [plugin];
-  const entry =
-    plugins.length > 0
-      ? withPluginDeclarations(toPortableSource(withPluginHost(blankSpecSource, plugins)), plugins)
-      : toPortableSource(blankSpecSource);
 
-  return {
-    [`${dir}/index.ts`]: withShareImage(name === undefined ? entry : renameSpace(entry, name), shareImage),
-    [`${dir}/tokens.ts`]: toPortableSource(blankTokensSource),
-    [`${dir}/theme.ts`]: toPortableSource(blankThemeSource),
-    [`${dir}/content.ts`]: toPortableSource(blankContentSource),
-    [`${dir}/notFound.ts`]: toPortableSource(blankNotFoundSource),
-    [`${dir}/standalone.ts`]: toPortableSource(blankStandaloneSource)
-  };
+  return projectSources(BLANK_SOURCES, dir, source => {
+    const entry =
+      plugins.length > 0
+        ? withPluginDeclarations(toPortableSource(withPluginHost(source, plugins)), plugins)
+        : toPortableSource(source);
+
+    return withShareImage(name === undefined ? entry : renameSpace(entry, name), shareImage);
+  });
 };
 
 /**
@@ -185,15 +191,11 @@ export const emptyTemplateFiles = ({
   shareImage,
   dir = 'src/space'
 }: TemplateCopyOptions & { dir?: string } = {}): Record<string, string> => {
-  const portable = toPortableSource(emptySpecSource);
+  return projectSources(EMPTY_SOURCES, dir, source => {
+    const portable = toPortableSource(source);
 
-  return {
-    [`${dir}/index.ts`]: withShareImage(
-      name === undefined ? portable : renameSpace(portable, name, emptySpaceSpec),
-      shareImage
-    ),
-    [`${dir}/notFound.ts`]: toPortableSource(emptyNotFoundSource)
-  };
+    return withShareImage(name === undefined ? portable : renameSpace(portable, name, emptySpaceSpec), shareImage);
+  });
 };
 
 /** The one line in the declaration a plugin's element is hung off — the hero, so it lands under its buttons. */
@@ -577,21 +579,23 @@ export const catalogTemplateFiles = ({
   mode = 'server'
 }: TemplateCopyOptions & { mode?: 'server' | 'client' } = {}): Record<string, string> => {
   const client = mode === 'client';
-  const named = name === undefined ? catalogSpace : renameSpace(catalogSpace, name, CATALOG_TEMPLATE_IDENTITY);
-  const space = withShareImage(named, shareImage);
-  const files: Record<string, string> = {
-    'src/space/index.ts': client ? inBrowser.space(space) : space,
-    'src/space/tokens.ts': catalogTokens,
-    'src/space/data.ts': client ? inBrowser.data(catalogData) : catalogData,
-    'src/space/layout.ts': catalogLayout,
-    'src/space/components/productCard.ts': catalogCard,
-    'src/space/pages/home.ts': catalogHomePage,
-    'src/space/pages/catalog.ts': catalogCatalogPage,
-    'src/space/pages/product.ts': catalogProductPage,
-    'src/space/pages/notFound.ts': catalogNotFoundPage,
-    'src/space/pages/standalone.ts': catalogStandalonePages,
-    [client ? 'public/data/products.json' : 'src/data/products.json']: catalogProducts
+  // What of the template is not the same in every copy: its name and picture, and where its data is.
+  const changed: Record<string, (source: string) => string> = {
+    'src/space/index.ts': source => {
+      const named = name === undefined ? source : renameSpace(source, name, CATALOG_TEMPLATE_IDENTITY);
+      const space = withShareImage(named, shareImage);
+
+      return client ? inBrowser.space(space) : space;
+    },
+    'src/space/data.ts': source => (client ? inBrowser.data(source) : source)
   };
 
-  return files;
+  return Object.fromEntries(
+    Object.entries(CATALOG_SOURCES).map(([at, source]) => {
+      const file = at.slice(at.indexOf('src/'));
+      const contents = Object.hasOwn(changed, file) ? changed[file](source) : source;
+
+      return [client ? file.replace(/^src\/data\//, 'public/data/') : file, contents];
+    })
+  );
 };

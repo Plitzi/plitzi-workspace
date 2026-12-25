@@ -104,7 +104,13 @@ const walk = async ({ root, manifest }: DoctorContext, { production, entries }: 
 
         const importer = relative(args.importer);
         if (args.path.startsWith('.') || path.isAbsolute(args.path)) {
-          const target = path.resolve(args.resolveDir, args.path);
+          // What the browser's bundle reads as text (`./logo.svg?raw`) is a file all the same, and nothing to follow.
+          const asText = !production && args.path.includes('?');
+          const target = path.resolve(args.resolveDir, asText ? args.path.split('?')[0] : args.path);
+          if (asText && (await exists(target))) {
+            return { path: args.path, external: true };
+          }
+
           if (!(await exists(target))) {
             const candidate = await meant(target);
             findings.push(
@@ -307,7 +313,9 @@ export const checkSources: Check = async context => {
   const { root, answers } = context;
   const local = answers.source === 'local';
   const declared = await declarations(root);
-  const tooling = await present(root, [...(local ? [AUTHOR_FILE] : []), ...declared]);
+  // With no server the space is read by `author` and the bundle, each by its path: walked as an entry of its own.
+  const ownSpace = local && answers.mode === 'client' ? [SPACE_ENTRY] : [];
+  const tooling = await present(root, [...(local ? [AUTHOR_FILE] : []), ...ownSpace, ...declared]);
   const server =
     answers.mode === 'server'
       ? await present(root, [

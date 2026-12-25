@@ -25,6 +25,7 @@ import { lintQuiet } from './quiet';
 import { lintRedirects } from './redirects';
 import { lintInsecureElements, lintInsecureStyle } from './security';
 import { lintSettings } from './settings';
+import { lintSiteFiles } from './siteFiles';
 import { lintTypeSlots } from './slots';
 import { lintStyle } from './style';
 import { lintComputed } from './templates';
@@ -87,6 +88,7 @@ export const lintSpace = (
   lintInsecureElements(ctx);
   lintTypeSlots(ctx);
   lintDataPaths(ctx);
+  lintSiteFiles(ctx);
   lintActionOutputBindings(ctx);
   lintConnectorAnswerBindings(ctx);
   lintQueryAnswerBindings(ctx);
@@ -112,6 +114,7 @@ export const lintSpace = (
     lintEmbeds(own);
     lintInsecureElements(own);
     lintDataPaths(own);
+    lintSiteFiles(own);
     lintAnchors(own);
     lintLinks(own);
     lintInstances(own);

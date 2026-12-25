@@ -519,6 +519,10 @@ After finishing any set of code changes, always run:
   it is and its `fix`, said once and counted. A project's terminal lists it, `/health` answers it while developing and
   `plitzi doctor` reads it there. A doctor's error or warning without a `fix` does not compile, and neither does a page
   check's code.
+- **A new project starts healthy**: what `plitzi create` writes authors with no warning and no suggestion, and `plitzi
+  doctor` finds nothing in it — each template, each mode (`apps/cli` `scaffold/healthy.test.ts`, `e2e/tests/server/created`,
+  which runs the CLI packed as it is published). A new suggestion or advice a template earns is answered in the template,
+  never hushed; a template's files are read as a folder (`sdk-authoring` `spaces/index.ts`), never listed by hand.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
   `authorSpace`, the MCP, the builder's Space check and the publish gate. One test per code (a meta-test enforces it).
 - **A sketch never writes to the space**, and every sketch write — the builder's, the server's, an agent's — goes

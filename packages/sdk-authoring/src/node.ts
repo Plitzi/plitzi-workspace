@@ -16,11 +16,12 @@
  * await authorProjectSpace();                                       // …and its own space, `src/space/index.ts`
  * ```
  */
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import {
   assertProjectLayout,
@@ -110,6 +111,45 @@ const fileReader = (folder: string | URL, prefix: string): ((query: string) => u
  * and left unchecked. Each file is read once.
  */
 export const publicData = (folder: string | URL): ((query: string) => unknown) => fileReader(folder, '/');
+
+/** The addresses a server answers itself, with no file behind them: the platform's own, its plugins' and functions'. */
+const ANSWERED_PREFIXES = ['/_plitzi/', '/sdk-plugins/', `${FUNCTION_ROUTES_PREFIX}/`];
+
+/**
+ * Whether a folder — a project's `public/` — holds the file an address of the site names, for `authorSpace`'s
+ * `siteFile`. Its name to the letter, as the Linux a site is deployed on reads it: macOS finds `Logo.png` by
+ * `logo.png`, and the picture was missing only once deployed. `undefined` for what is no file of the site: another
+ * site's address, one with `{{tokens}}`, one that names no file, or one the server answers itself.
+ */
+export const publicFiles = (folder: string | URL): ((address: string) => boolean | undefined) => {
+  const root = path.resolve(pathOf(folder));
+
+  return address => {
+    const [asked] = address.split(/[?#]/);
+    const ownFile = asked.startsWith('/') && !asked.startsWith('//') && path.posix.extname(asked) !== '';
+    if (!ownFile || address.includes('{{') || ANSWERED_PREFIXES.some(prefix => asked.startsWith(prefix))) {
+      return undefined;
+    }
+
+    let segments: string[];
+    try {
+      segments = decodeURIComponent(asked).split('/').filter(Boolean);
+    } catch {
+      return false;
+    }
+
+    let at = root;
+    for (const segment of segments) {
+      if (!existsSync(at) || !statSync(at).isDirectory() || !readdirSync(at).includes(segment)) {
+        return false;
+      }
+
+      at = path.join(at, segment);
+    }
+
+    return true;
+  };
+};
 
 /**
  * What a provider's `/data/<file>` query answers from the project's own data — `src/data/`, which its server reads and
@@ -363,6 +403,7 @@ export type ProjectAuthoring = {
   stylesheets: string[];
   serverData?: (query: string) => unknown;
   data: (query: string) => unknown;
+  siteFile: (address: string) => boolean | undefined;
 };
 
 /**
@@ -374,7 +415,8 @@ export type ProjectAuthoring = {
  * - `stylesheets`: its plugins' own CSS, every `.css` under `src/plugins/`, for the tokens they read;
  * - `serverData`: the project's own data, which only its server reads (`src/data/`, `projectData`) — a server-mode
  *   project's; one with no server has no such folder, and its providers read `public/data/` from the browser;
- * - `data`: the JSON files it serves (`public/`, `publicData`).
+ * - `data`: the JSON files it serves (`public/`, `publicData`);
+ * - `siteFile`: whether it serves the file an address names (`public/`, `publicFiles`).
  *
  * A folder the project does not have is nothing to check against. The project is the working directory — its scripts
  * run there, `npm start` and `npm run author` alike — and a process started anywhere else is refused, saying what is
@@ -403,7 +445,8 @@ export const projectAuthoringAt = async (root: string): Promise<ProjectAuthoring
     pluginTypes: builtPluginTypes(path.join(at, VENDOR_PLUGINS_DIR)),
     stylesheets: pluginStylesheets(path.join(at, PLUGINS_DIR)),
     ...(existsSync(serverData) ? { serverData: projectData(serverData) } : {}),
-    data: publicData(path.join(at, PUBLIC_DIR))
+    data: publicData(path.join(at, PUBLIC_DIR)),
+    siteFile: publicFiles(path.join(at, PUBLIC_DIR))
   };
 };
 

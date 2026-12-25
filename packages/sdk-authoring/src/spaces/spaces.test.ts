@@ -152,13 +152,13 @@ describe('the copy handed to a project', () => {
   it('is a file per part, each one short enough to read whole', () => {
     const files = blankTemplateFiles();
 
-    expect(Object.keys(files)).toEqual([
-      'src/space/index.ts',
-      'src/space/tokens.ts',
-      'src/space/theme.ts',
+    expect(Object.keys(files).sort()).toEqual([
       'src/space/content.ts',
+      'src/space/index.ts',
       'src/space/notFound.ts',
-      'src/space/standalone.ts'
+      'src/space/standalone.ts',
+      'src/space/theme.ts',
+      'src/space/tokens.ts'
     ]);
     for (const [file, source] of Object.entries(files)) {
       expect(source.split('\n').filter(line => line.trim() !== '').length, file).toBeLessThanOrEqual(400);
@@ -480,7 +480,7 @@ describe('a new project’s space', () => {
   it('is handed out as files under the project’s name, importing only what the package exports', () => {
     const files = emptyTemplateFiles({ name: 'My Shop' });
 
-    expect(Object.keys(files)).toEqual(['src/space/index.ts', 'src/space/notFound.ts']);
+    expect(Object.keys(files).sort()).toEqual(['src/space/index.ts', 'src/space/notFound.ts']);
     expect(files['src/space/index.ts']).toContain("name: 'My Shop'");
     expect(files['src/space/index.ts']).toContain("siteName: 'My Shop'");
     expect(files['src/space/index.ts']).toContain("permanentUrl: 'my-shop'");

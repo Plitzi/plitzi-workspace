@@ -879,6 +879,12 @@ export interface AuthorSpaceOptions {
    */
   serverData?: (query: string) => unknown;
   /**
+   * Whether the site serves a file at one of its own addresses (`/assets/logo.png`); `publicFiles` from
+   * `@plitzi/sdk-authoring/node` looks in `public/`. A picture, a video or a JSON file the space names and the site does
+   * not have is warned (`site-file-missing`). `undefined` for an address it cannot tell of, which is left unchecked.
+   */
+  siteFile?: (address: string) => boolean | undefined;
+  /**
    * The fields each connector of the space declares of its records (`fields` of its manifest), by the connector's id: a
    * read of a record's value is held to them, and says the ones there are. One that declares none is held to nothing.
    */

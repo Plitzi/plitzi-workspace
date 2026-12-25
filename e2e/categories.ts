@@ -108,7 +108,8 @@ export const categories: Category[] = [
       {
         name: 'fromSpace',
         what: 'A space taken out of Plitzi with plitzi create --from, served whole by the project the CLI wrote'
-      }
+      },
+      { name: 'created', what: 'Every project plitzi create writes, run as published: plitzi doctor finds nothing' }
     ]
   },
   {

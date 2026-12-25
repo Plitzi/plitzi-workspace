@@ -69,6 +69,12 @@ export const SPACE_CODES = {
     means: 'no `settings.language` — its pages carry no `lang`, and a screen reader guesses',
     fix: "`settings.language: 'en'` (`es`, `es-MX`)"
   },
+  'site-file-missing': {
+    kind: 'warned',
+    means:
+      'a picture, a video, a `.json` query, `favicon`, `shareImage` or `seoImage` naming a file of the site that `public/` does not have, its capitals included',
+    fix: 'the file added to `public/`, or the address of one there is'
+  },
   'share-image-missing': {
     kind: 'suggested',
     means:
