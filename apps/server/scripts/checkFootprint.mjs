@@ -107,7 +107,8 @@ const BUDGET = {
   // pure, through the `style` barrel.
   // 186: what a name reads as in an address (`slugOf`), for a page's and a branch's.
   // 185: what a transformer reads beside its value (`transformerPaths`): a date told as an age reads the page's clock.
-  '@plitzi/sdk-shared': 186,
+  // 187: where an address no page answers leads on (`navigation/redirects`), asked before its 404 is drawn.
+  '@plitzi/sdk-shared': 187,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

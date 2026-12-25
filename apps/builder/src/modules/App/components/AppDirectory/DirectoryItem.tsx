@@ -10,6 +10,7 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import atPlace from '@pmodules/App/helpers/atPlace';
+import useOpenSettings from '@pmodules/App/hooks/useOpenSettings';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
@@ -18,6 +19,7 @@ import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
 import { PageIssuesContext } from './pageIssues';
 import { pageMarkOf, REVIEW_MARK, reviewMarkSaid } from './pageMark';
+import { PageRedirectsContext, redirectsSaid } from './pageRedirects';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
 
@@ -38,6 +40,8 @@ export type DirectoryItemProps = {
 const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, path }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
   const issues = use(PageIssuesContext).get(element.id);
+  const redirectsHere = use(PageRedirectsContext).get(element.id);
+  const openSettings = useOpenSettings();
   const { pageStatus, pagesReview, focusReview } = use(ReviewsContext);
   const reviewStatus = pageStatus.get(element.id);
   const { openPanel } = use(SidebarPanelContext);
@@ -90,6 +94,16 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
     },
     [focusReview, openPanel, pagesReview, reviewStatus]
   );
+
+  const handleRedirectsMark = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      openSettings('redirects');
+    },
+    [openSettings]
+  );
+  const redirectsLabel = redirectsHere ? redirectsSaid(redirectsHere) : '';
   const reviewSaid = reviewStatus
     ? reviewMarkSaid(reviewStatus, pagesReview?.environment, pagesReview?.pendingId !== undefined)
     : '';
@@ -152,6 +166,17 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
                 tone={issues.broken ? 'danger' : 'caution'}
                 label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to check here. The list in the header has the details`}
               />
+            )}
+            {redirectsHere && (
+              <button
+                type="button"
+                title={redirectsLabel}
+                aria-label={redirectsLabel}
+                className="hover:bg-ui-active text-ui-fg-subtle flex shrink-0 cursor-pointer items-center rounded p-0.5"
+                onClick={handleRedirectsMark}
+              >
+                <Icon size="xs" intent="custom" icon="fa-solid fa-diamond-turn-right" />
+              </button>
             )}
             {protection && (
               <Icon

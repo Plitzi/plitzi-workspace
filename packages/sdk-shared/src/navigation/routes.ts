@@ -71,7 +71,7 @@ const collapseSlashes = (path: string) => path.replaceAll(/\/+/g, '/');
  * A route-table key: every `{{param}}` becomes the router's `:param`, which only the table reads. Every one — a slug
  * with two (`blog/{{year}}/{{slug}}`) kept its second as literal text, and no address could ever match the page.
  */
-const parsePath = (path: string) => collapseSlashes(path.replace(/{{([a-zA-Z0-9-_:*/]+)}}/gi, ':$1'));
+const routePattern = (path: string): string => collapseSlashes(path.replace(/{{([a-zA-Z0-9-_:*/]+)}}/gi, ':$1'));
 
 /**
  * The folders by id, one index per list: a link and every page's route ask for their folder's path, and each made it
@@ -145,7 +145,7 @@ function getPageFullPath(
   }
 
   if (!folderId && !asString) {
-    return { [parsePath(`/${pageSlug}`)]: pageId, [parsePath(`/${pageId}`)]: pageId };
+    return { [routePattern(`/${pageSlug}`)]: pageId, [routePattern(`/${pageId}`)]: pageId };
   }
 
   if (!folderId && asString) {
@@ -156,7 +156,7 @@ function getPageFullPath(
   if (!pageFolder) {
     return asString
       ? collapseSlashes(`/${pageSlug}`)
-      : { [parsePath(`/${pageSlug}`)]: pageId, [parsePath(`/${pageId}`)]: pageId };
+      : { [routePattern(`/${pageSlug}`)]: pageId, [routePattern(`/${pageId}`)]: pageId };
   }
 
   const pageFoldersObj = foldersById(pageFolders);
@@ -167,7 +167,7 @@ function getPageFullPath(
     return collapseSlashes(`/${path}`);
   }
 
-  return { [parsePath(`/${path}`)]: pageId, [parsePath(`/${pageId}`)]: pageId };
+  return { [routePattern(`/${path}`)]: pageId, [routePattern(`/${pageId}`)]: pageId };
 }
 
 /**
@@ -468,7 +468,7 @@ const getRouteParams = (path: string) => {
 };
 
 /** The params a page's slug declares, in either spelling a slug accepts: `post/{{slug}}` and `:spaceId/update`. */
-const getSlugParams = (slug: string): string[] => getRouteParams(parsePath(slug));
+const getSlugParams = (slug: string): string[] => getRouteParams(routePattern(slug));
 
 /**
  * The home a page made the home replaces: the page that is the home of its site. A space has one home; one serving
@@ -506,5 +506,6 @@ export {
   getSlugParams,
   navigationTarget,
   pageAddress,
-  pageFolderPath
+  pageFolderPath,
+  routePattern
 };

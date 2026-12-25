@@ -1,5 +1,7 @@
 import {
   getSlugParams,
+  isAbsoluteUrl,
+  isRedirectList,
   NOT_FOUND_ROUTE,
   PAGE_TYPE_ATTRIBUTE,
   UNAVAILABLE_WHEN_ATTRIBUTE
@@ -23,7 +25,7 @@ import { componentWhere, layoutAttributes, placeOf, undeclaredFolder } from './v
 import type { SpaceAuthor } from './author';
 import type { PageHandle } from '../handles';
 import type { ComponentSpec, LayoutRef, LayoutSpec, PageFolderSpec, PageSpec } from '../types';
-import type { Element, PageFolder, SpaceComponent } from '@plitzi/sdk-shared';
+import type { Element, PageFolder, SpaceComponent, SpaceRedirect } from '@plitzi/sdk-shared';
 import type { PageType } from '@plitzi/sdk-shared/navigation';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 /**
@@ -274,6 +276,57 @@ const redirectTarget = (author: SpaceAuthor, target: string, where: string): str
   }
 
   return page.id;
+};
+
+/**
+ * The space's redirects as its document keeps them: a page by its id, so the redirect follows it wherever it moves.
+ * Refused when one is no redirect, or names neither a page, an address of the site nor a URL — what else is wrong with
+ * them is `lintSpace`'s to say. Read once every page is written.
+ */
+export const redirectsOfSpace = (author: SpaceAuthor): SpaceRedirect[] => {
+  // Written without the types, it may be anything.
+  const written: unknown = author.spec.redirects ?? [];
+  if (!Array.isArray(written)) {
+    throw new AuthoringError(
+      'redirect-invalid',
+      "`redirects` is a list: `redirects: [{ from: '/pricing', to: 'plans' }]`."
+    );
+  }
+
+  return written.map((redirect: unknown, index) => {
+    if (!isRedirectList([redirect])) {
+      throw new AuthoringError(
+        'redirect-invalid',
+        `redirects[${String(index)}] is ${JSON.stringify(redirect)}: write \`{ from: '/old', to: 'page' }\`, and \`status: 301\` when the page moved for good (left out, 302).`
+      );
+    }
+
+    const [{ from, to, status }] = [redirect].flat() as [SpaceRedirect]; // What `isRedirectList` has just read it as.
+
+    return { from, to: movedToOf(author, to, from), ...(status === undefined ? {} : { status }) };
+  });
+};
+
+/** Where a redirect goes, as the document keeps it: the page's id where a page was named, by its id, slug or address. */
+const movedToOf = (author: SpaceAuthor, to: string, from: string): string => {
+  if (isAbsoluteUrl(to)) {
+    return to;
+  }
+
+  const [target = '', section] = to.split('#', 2);
+  const { page, names } = pageNamed(author, target);
+  if (page) {
+    return section ? `${page.id}#${section}` : page.id;
+  }
+
+  if (to.startsWith('/')) {
+    return to;
+  }
+
+  throw new AuthoringError(
+    'redirect-invalid',
+    `The redirect from "${from}" goes to "${to}", which is no page of this space${didYouMean(target, names)}. Write a page's id or slug, an address of the site (\`/files/menu.pdf\`) or a full URL.`
+  );
 };
 
 /**

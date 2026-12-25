@@ -2,7 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useBuilderStore, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
+import { useBuilderStore, useBuilderStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
 import useWorkingPlace from '@pmodules/App/hooks/useWorkingPlace';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -13,7 +13,7 @@ import type { Element } from '@plitzi/sdk-shared';
 vi.mock('@plitzi/sdk-shared/store', () => ({
   useBuilderStore: vi.fn(),
   useBuilderStoreSync: vi.fn(),
-  useRenderSettings: () => ({ previewMode: false, environment: 'main' })
+  useRenderSettings: vi.fn()
 }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: vi.fn() }));
 
@@ -39,7 +39,11 @@ const told = (path: string): unknown => {
 /** The page the provider told the builder's store it is on. */
 const currentPageId = (): unknown => told('navigation.currentPageId');
 
+const settings = (previewMode: boolean) =>
+  ({ previewMode, environment: 'main' }) as unknown as ReturnType<typeof useRenderSettings>; // What the provider reads.
+
 beforeEach(() => {
+  vi.mocked(useRenderSettings).mockReturnValue(settings(false));
   vi.mocked(useBuilderStoreSync).mockClear();
   vi.mocked(useBuilderStore).mockReturnValue([[[], PAGES, undefined, undefined, []]] as unknown as ReturnType<
     typeof useBuilderStore
@@ -80,6 +84,40 @@ describe("the builder's canvas opens the page its address names", () => {
       </MemoryRouter>
     );
 
+    expect(currentPageId()).toBe('not-found');
+  });
+});
+
+describe('an address a redirect leads on from', () => {
+  const lost = page('not-found', '*');
+  const pages = { ...PAGES, 'not-found': { ...lost, attributes: { ...lost.attributes, pageType: 'notFound' } } };
+
+  const drawAt = (at: string, previewMode: boolean, to = 'page-2') => {
+    vi.mocked(useRenderSettings).mockReturnValue(settings(previewMode));
+    vi.mocked(useBuilderStore).mockReturnValue([
+      [[], pages, undefined, undefined, [], [{ from: '/*', to }]]
+    ] as unknown as ReturnType<typeof useBuilderStore>);
+
+    return render(
+      <MemoryRouter basename={BASE} initialEntries={[`${BASE}${at}`]}>
+        <NavigationProvider>page</NavigationProvider>
+      </MemoryRouter>
+    );
+  };
+
+  it('opens its page in Preview, as the published page does', () => {
+    drawAt('/old', true);
+    expect(currentPageId()).toBe('page-2');
+  });
+
+  it('says where it goes when that is another site', () => {
+    expect(drawAt('/old', true, 'https://other.example/').container.textContent).toContain('https://other.example/');
+  });
+
+  it('is the 404 page to an author editing, or looking at it', () => {
+    drawAt('/old', false);
+    expect(currentPageId()).toBe('not-found');
+    drawAt('/not-found', true);
     expect(currentPageId()).toBe('not-found');
   });
 });

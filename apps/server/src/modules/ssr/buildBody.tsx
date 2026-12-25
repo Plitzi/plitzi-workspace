@@ -74,6 +74,10 @@ export const buildBody = async (
     };
   }
 
+  if (prep.moved) {
+    return { result: prep.moved, cacheable: false, nonce: '' };
+  }
+
   // Drawn as a shell and its branches — or, what was drawn not what `spliceBranches` reads, prepared again as a page
   // that postpones nothing, whose payload carries its providers' answers, and drawn whole.
   if (prep.postponed && prep.cacheable) {
@@ -215,8 +219,9 @@ export const resumeKept = async (
     undefined,
     published
   );
-  // The page's essential provider failed this visit: drawn whole, as the space's unavailable page (`unavailable`).
-  if (!prep.postponed || !prep.cacheable || prep.unavailable) {
+  // The page's essential provider failed this visit: drawn whole, as the space's unavailable page (`unavailable`). One
+  // whose address leads elsewhere now (`moved`) is not drawn at all.
+  if (!prep.postponed || !prep.cacheable || prep.unavailable || prep.moved) {
     return undefined;
   }
 

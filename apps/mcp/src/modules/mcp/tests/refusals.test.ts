@@ -59,6 +59,8 @@ const REFUSED: { [Type in Operation['type']]: Extract<Operation, { type: Type }>
   deleteInteraction: { type: 'deleteInteraction', pageRef: 'home', ref: 'c1', nodeId: 'nope' },
   upsertFlag: { type: 'upsertFlag', name: 'not a name', value: true },
   deleteFlag: { type: 'deleteFlag', name: 'nope' },
+  upsertRedirect: { type: 'upsertRedirect', from: 'pricing', to: 'home' },
+  deleteRedirect: { type: 'deleteRedirect', from: '/nope' },
   patchSettings: { type: 'patchSettings', withheldPage: 'nope' },
   upsertVariable: { type: 'upsertVariable', name: 'not a name', variableType: 'text', value: 'x' },
   deleteVariable: { type: 'deleteVariable', name: 'nope' },

@@ -1,3 +1,5 @@
+import { isRedirectList } from '../navigation/redirects';
+
 import type { Schema } from '../types';
 
 type Settings = Schema['settings'];
@@ -27,6 +29,7 @@ const SHAPES = {
           ([scheme, one]) => (scheme === 'light' || scheme === 'dark') && typeof one === 'string'
         ))
   },
+  redirects: { said: 'a list of { from, to, status? }, its status 301 or 302', takes: isRedirectList },
   object: { said: 'an object', takes: (value: unknown) => isObject(value) }
 } as const;
 
@@ -43,6 +46,7 @@ const SETTING_SHAPES = {
   paintedState: 'texts',
   browserState: 'texts',
   robotsTxt: 'text',
+  redirects: 'redirects',
   securityTxt: 'text',
   llmsTxt: 'text',
   blockAiCrawlers: 'texts',
@@ -84,6 +88,13 @@ export const isSchemaSetting = (key: string): key is keyof typeof SETTING_SHAPES
 
 /** Every setting a space can carry. */
 export const SCHEMA_SETTINGS = Object.keys(SETTING_SHAPES).filter(isSchemaSetting);
+
+/**
+ * What writing a setting asks of a role on the space: managing it, but for its redirects, which whoever may move a page
+ * keeps as they move it.
+ */
+export const settingPermission = (path: string): 'spaceUpdate' | 'spaceManage' =>
+  path === 'redirects' ? 'spaceUpdate' : 'spaceManage';
 
 /** One setting kept that nothing reads (`setting-unknown`) or that what reads it cannot take (`setting-value`). */
 export type SettingProblem = { code: 'setting-unknown' | 'setting-value'; setting?: string; message: string };

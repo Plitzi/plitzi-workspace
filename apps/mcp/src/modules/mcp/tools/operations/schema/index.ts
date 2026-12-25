@@ -22,6 +22,8 @@ export * from './variables/upsertVariable';
 export * from './variables/deleteVariable';
 export * from './flags/upsertFlag';
 export * from './flags/deleteFlag';
+export * from './redirects/upsertRedirect';
+export * from './redirects/deleteRedirect';
 export * from './bindings/upsertBinding';
 export * from './bindings/patchBinding';
 export * from './bindings/deleteBinding';

@@ -208,6 +208,35 @@ describe('a page’s settings and what the page is', () => {
     expect(onUpdate).toHaveBeenCalledWith('slug', 'not-found');
   });
 
+  // At each letter, every half-typed address would have been one the page had, and left a redirect.
+  it('moves the page once its address is written, never at each letter', () => {
+    const onUpdate = vi.fn();
+    drawnIn({ id: 'about', name: 'About', slug: 'about', onUpdate });
+    const field = screen.getByLabelText('Address');
+
+    fireEvent.change(field, { target: { value: 'comp' } });
+    fireEvent.change(field, { target: { value: 'company//team' } });
+    fireEvent.change(field, { target: { value: 'company team' } });
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText(/Press Enter to save the address/)).toBeTruthy();
+
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith('slug', 'company/team');
+  });
+
+  it('keeps the address it had on Escape, and saves nothing as the field is left untouched', () => {
+    const onUpdate = vi.fn();
+    drawnIn({ id: 'about', name: 'About', slug: 'about', onUpdate });
+    const field = screen.getByLabelText('Address');
+
+    fireEvent.change(field, { target: { value: 'company' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    fireEvent.blur(field);
+
+    expect(screen.getByDisplayValue('about')).toBeTruthy();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
   it('says the home is the home, and offers it no other type', () => {
     drawnIn({ id: 'home', name: 'Home', slug: '', default: true });
 

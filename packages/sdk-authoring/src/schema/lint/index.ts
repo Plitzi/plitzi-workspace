@@ -18,6 +18,7 @@ import { lintKeptState } from './keptState';
 import { lintLinks } from './links';
 import { lintMaintenancePage } from './maintenance';
 import { lintMotion } from './motion';
+import { lintMovedAddresses } from './movedAddresses';
 import { lintPages } from './pages';
 import { lintQueryAnswerBindings } from './queryAnswer';
 import { lintQuiet } from './quiet';
@@ -67,6 +68,7 @@ export const lintSpace = (
   const ctx = new LintContext(schema, style, catalogs);
   lintPages(ctx);
   lintRedirects(ctx);
+  lintMovedAddresses(ctx);
   lintMaintenancePage(ctx);
   lintUnavailable(ctx);
   lintComputed(ctx);

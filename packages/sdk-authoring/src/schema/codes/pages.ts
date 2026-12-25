@@ -134,6 +134,27 @@ export const PAGE_CODES = {
     means: 'pages that send a visitor they are not for to each other, or one that sends them to itself',
     fix: 'send them to a page they may see — the sign-in, for one signed out — or to a full URL'
   },
+  'redirect-invalid': {
+    kind: 'refused',
+    means:
+      "one of the space's `redirects` that cannot work: `from` no address of the site or said twice, `to` no page, address or URL, or taking a parameter `from` does not have",
+    fix: "`{ from: '/pricing', to: 'plans' }` — a page's id or slug, `/files/menu.pdf` or a full URL; `{ from: '/blog/{{slug}}', to: '/articles/{{slug}}' }`"
+  },
+  'redirect-target-missing': {
+    kind: 'warned',
+    means: 'a redirect to a page that is not there or is switched off, or to an address no page answers: a 404 still',
+    fix: 'another page, or the redirect removed'
+  },
+  'redirect-circle': {
+    kind: 'warned',
+    means: 'redirects that lead to each other: their visitors get a 404',
+    fix: 'each sent to a page'
+  },
+  'redirect-shadowed': {
+    kind: 'warned',
+    means: 'a redirect from an address a page answers: the page always wins, so it is never used',
+    fix: 'the redirect removed, or the page given another slug'
+  },
   'when-refused-conflict': {
     kind: 'refused',
     means: "a page's `whenRefused: 'notFound'` beside `unauthorizedRedirect`, or on a page nobody is refused",

@@ -23,7 +23,8 @@ import type { ChangeEntry } from '@plitzi/sdk-shared/history';
 import type { UndoableContextValue } from '@pmodules/Undoable/UndoableContext';
 import type { ComponentProps } from 'react';
 
-const { addToast } = vi.hoisted(() => ({ addToast: vi.fn() }));
+const { addToast, working } = vi.hoisted(() => ({ addToast: vi.fn(), working: { branch: '' } }));
+vi.mock('@pmodules/Branches/useWorkingBranch', () => ({ default: () => working.branch || undefined }));
 vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({
   useSpaceAccess: () => ({ may: () => true, access: undefined })
@@ -199,6 +200,71 @@ describe('two builders on one space', () => {
     expect(Object.keys(luis.schema().flat)).toEqual(['home', 'added-1', 'added-1-hero']);
     expect(luis.schema().flat).toEqual(ana.schema().flat);
     expect(ana.schema().flat['added-1']).not.toHaveProperty('initialItems');
+  });
+});
+
+describe('moving a page', () => {
+  const at = (slug: string) => ({ ...pageOf('home'), attributes: { name: 'home', slug } });
+
+  it('keeps its old address leading to it, in every builder, and says so', async () => {
+    const [ana, luis] = [openBuilder('ana', space), openBuilder('luis', space)];
+
+    await ana.emit('schemaUpdateElement', at('start'));
+
+    expect(ana.schema().settings.redirects).toEqual([{ from: '/home', to: 'home' }]);
+    await waitFor(() =>
+      expect(space.writes.map(({ mutation }) => mutation)).toEqual(['SpaceUpdateElement', 'SpaceUpdateSettings'])
+    );
+    // The one who hears of it adds none of their own: theirs arrives with the change.
+    await waitFor(() => expect(luis.schema().flat.home.attributes.slug).toBe('start'));
+    expect(space.writes.every(({ by }) => by === 'ana')).toBe(true);
+    const { props } = addToast.mock.calls.at(-1)?.[0] as { props: { from: string[]; to: string } };
+    expect(props).toMatchObject({ from: ['/home'], to: '/start' });
+  });
+
+  it('takes the redirect back with the move, in one undo', async () => {
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaUpdateElement', at('start'));
+
+    await act(async () => {
+      ana.history().undoableUndo();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+
+    expect(ana.schema().flat.home.attributes.slug).toBe('home');
+    expect(ana.schema().settings.redirects ?? []).toEqual([]);
+  });
+
+  it('leaves none for whoever wants none, and none once the page is back', async () => {
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaUpdateElement', at('start'));
+    const { props } = addToast.mock.calls.at(-1)?.[0] as { props: { onRemove: () => void } };
+    act(props.onRemove);
+    expect(ana.schema().settings.redirects).toBeUndefined();
+
+    await ana.emit('schemaUpdateElement', at('begin'));
+    expect(ana.schema().settings.redirects).toEqual([{ from: '/start', to: 'home' }]);
+    await ana.emit('schemaUpdateElement', at('start'));
+    expect(ana.schema().settings.redirects).toEqual([{ from: '/begin', to: 'home' }]);
+  });
+
+  it('keeps none on a branch, and says its merge will', async () => {
+    working.branch = 'new-prices';
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaUpdateElement', at('start'));
+    working.branch = '';
+
+    expect(ana.schema().flat.home.attributes.slug).toBe('start');
+    expect(ana.schema().settings.redirects).toBeUndefined();
+    expect(addToast.mock.calls.at(-1)?.[0]).toMatch(/^When you merge this branch, \/home will redirect to \/start/);
+  });
+
+  it('adds none as anything else of a page changes', async () => {
+    const ana = openBuilder('ana', space);
+    await ana.emit('schemaUpdateElement', { ...at('home'), attributes: { name: 'Start', slug: 'home' } });
+
+    await waitFor(() => expect(space.writes.map(({ mutation }) => mutation)).toEqual(['SpaceUpdateElement']));
+    expect(ana.schema().settings.redirects).toBeUndefined();
   });
 });
 

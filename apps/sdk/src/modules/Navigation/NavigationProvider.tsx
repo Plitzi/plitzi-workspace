@@ -26,6 +26,7 @@ import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
 import { currentRscLocation, refreshRsc } from '@plitzi/sdk-shared/server';
 import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
 
+import { movedTo, redirectsFirst } from './movedTo';
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
 import useMaintenanceReload from './useMaintenanceReload';
 import useScrollOnNavigation from './useScrollOnNavigation';
@@ -35,6 +36,7 @@ import { SpacePartsContext } from '../Network/spaceParts';
 import type { RedirectedAs } from './redirects';
 import type { CommonState, Element, NavigateHow, NavigationStatus, PageFolder, RouteParams } from '@plitzi/sdk-shared';
 import type { SectionScroll } from '@plitzi/sdk-shared/helpers';
+import type { RedirectAnswer, RedirectingSpace } from '@plitzi/sdk-shared/navigation';
 import type { ReactNode } from 'react';
 import type { Location, NavigateFunction, NavigationType, PathMatch } from 'react-router-dom';
 
@@ -147,16 +149,18 @@ const NavigationCore = ({
   const { renderMode, previewMode, environment, builder, enclosed } = useRenderSettings();
   // The visitor's places in the gradual rollouts, the same the `flags` source resolves with (`useRolloutBuckets`).
   const rollout = useRolloutBuckets();
-  const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance, unavailable]] =
-    useSdkStore([
-      'schema.pageFolders',
-      'pageDefinitions',
-      'schema.variables',
-      'schema.flags',
-      'flags.overrides',
-      'render.maintenance',
-      'render.unavailable'
-    ]);
+  const [
+    [pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance, unavailable, redirects]
+  ] = useSdkStore([
+    'schema.pageFolders',
+    'pageDefinitions',
+    'schema.variables',
+    'schema.flags',
+    'flags.overrides',
+    'render.maintenance',
+    'render.unavailable',
+    'schema.settings.redirects'
+  ]);
   // Written by reference during the SSR render and read back by the server to shape the response; undefined in the
   // browser, where the page has already been sent.
   const ssrResult = server.ssr?.renderResult;
@@ -230,6 +234,30 @@ const NavigationCore = ({
   /** The page a target opens, for what it needs before it is drawn — read when it is asked, not when it was made. */
   const pageAt = useRef<(target: string) => string | undefined>(() => undefined);
   pageAt.current = target => matchRoutePath(paths, pathOf(target), authenticated).pageId;
+  /** What the space's redirects are read against; nothing where it has none. */
+  const redirecting = useMemo<RedirectingSpace | undefined>(
+    () =>
+      redirects?.length
+        ? { flat: pageDefinitions, pages: Object.keys(pageDefinitions), pageFolders, settings: { redirects } }
+        : undefined,
+    [pageDefinitions, pageFolders, redirects]
+  );
+  /** Where an address no page answers goes on to, by the space's redirects: a page always wins over one from its own. */
+  const redirectAt = useCallback(
+    (target: string): RedirectAnswer | undefined => redirecting && movedTo(redirecting, target, underTenant),
+    [redirecting, underTenant]
+  );
+  /** The same, of a link about to be followed: sent where it leads at once, never through a "not found". */
+  const linkRedirect = useRef<(target: string) => RedirectAnswer | undefined>(() => undefined);
+  linkRedirect.current = target => {
+    const path = pathOf(target);
+    const { action, pageId } = matchRoutePath(paths, path, authenticated);
+
+    return action.type === 'notFound' || redirectsFirst(redirecting, path, pageId, underTenant)
+      ? redirectAt(target)
+      : undefined;
+  };
+
   /** A target loaded from the server: what a page whose parts cannot be had here does. */
   const loadFromServer = useCallback(
     (target: string) => {
@@ -336,7 +364,15 @@ const NavigationCore = ({
         return;
       }
 
-      const target = resolveTarget(url);
+      const asked = resolveTarget(url);
+      const moved = store.get('render.maintenance') ? undefined : linkRedirect.current(asked);
+      if (moved?.external) {
+        handleNavigate(moved.location, { external: true, replace });
+
+        return;
+      }
+
+      const target = moved?.location ?? asked;
       const ticket = ++latestNavigation.current;
       // A section of the page on screen: nothing of it is missing, and nothing of it is drawn again. Sent the way a page
       // is, it waited for the page's server data, or a second for a view transition nothing ended — and under
@@ -455,7 +491,8 @@ const NavigationCore = ({
         return;
       }
 
-      const pageId = pageAt.current(resolveTarget(url));
+      const target = resolveTarget(url);
+      const pageId = pageAt.current(linkRedirect.current(target)?.location ?? target);
       if (pageId && !store.get('render.maintenance') && spaceParts.need(pageId) === 'fetch') {
         spaceParts.ensure(pageId).catch(() => undefined);
       }
@@ -636,7 +673,7 @@ const NavigationCore = ({
     }
 
     const here = `${location.pathname}${location.search}`;
-    if (here === delivered.current || store.get('schema.settings.tenants') === undefined) {
+    if (here === delivered.current || store.get('schema.settings.tenants') === undefined || redirectAt(here)) {
       return;
     }
 
@@ -645,7 +682,7 @@ const NavigationCore = ({
     }
 
     loadFromServer(`${here}${location.hash}`);
-  }, [action.type, location, renderMode, store, visitorNow, loadFromServer]);
+  }, [action.type, location, redirectAt, renderMode, store, visitorNow, loadFromServer]);
 
   useSdkStoreSync(
     [
@@ -700,7 +737,34 @@ const NavigationCore = ({
     return children;
   }
 
-  if (action.type === 'notFound' || pageGatedOff) {
+  const unanswered = action.type === 'notFound' || pageGatedOff;
+  const byId = renderMode !== 'widget' && redirectsFirst(redirecting, location.pathname, pageId, underTenant);
+  if (unanswered || byId) {
+    const moved = redirectAt(`${location.pathname}${location.search}${routerLocation?.hash ?? ''}`);
+    if (moved) {
+      if (ssrResult) {
+        ssrResult.redirect = moved.external ? moved.location : `${routerBase}${moved.location}`;
+        ssrResult.status = moved.status;
+
+        return null;
+      }
+
+      // Another site's, or an address of this one the router has no page for — a file, a tenant's — is the browser's: a
+      // space drawn inside another's page moves only its own.
+      const onRouter =
+        !moved.external &&
+        (!ownsAddress || matchRoutePath(paths, pathOf(moved.location), authenticated).action.type !== 'notFound');
+      if (onRouter) {
+        return <Navigate to={moved.location} replace />;
+      }
+
+      window.location.replace(moved.external ? moved.location : `${routerBase}${moved.location}`);
+
+      return null;
+    }
+  }
+
+  if (unanswered) {
     if (ssrResult) {
       ssrResult.status = 404;
     }

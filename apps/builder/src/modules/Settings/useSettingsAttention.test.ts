@@ -12,7 +12,7 @@ vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
 
 const attentionOf = (settings: Partial<Schema['settings']>, accounts = { enabled: false, mailCredential: null }) => {
-  vi.mocked(useBuilderStore).mockReturnValue([[{ customCss: '', ...settings }]] as unknown as ReturnType<
+  vi.mocked(useBuilderStore).mockReturnValue([[{ customCss: '', ...settings }, {}, [], []]] as unknown as ReturnType<
     typeof useBuilderStore
   >);
   vi.mocked(useGraphQL).mockReturnValue({ data: { accounts } } as unknown as ReturnType<typeof useGraphQL>);
@@ -31,5 +31,14 @@ describe('useSettingsAttention', () => {
     expect(attentionOf({}, { enabled: true, mailCredential: null })['sign-in']?.count).toBe(1);
     expect(attentionOf({ debugMode: true }).security?.count).toBe(1);
     expect(attentionOf({ debugMode: true }).advanced?.count).toBe(0);
+  });
+
+  it('marks the redirects that go nowhere', () => {
+    expect(attentionOf({ redirects: [{ from: '/old', to: 'gone' }] }).redirects).toEqual({
+      count: 1,
+      tone: 'caution',
+      label: '1 redirect needs a look'
+    });
+    expect(attentionOf({ redirects: [{ from: '/old', to: 'https://example.com' }] }).redirects?.count).toBe(0);
   });
 });

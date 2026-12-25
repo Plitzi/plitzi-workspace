@@ -8,7 +8,13 @@ import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { flagUserFromSSR, flagValues, resolveFlags } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { cookieFromHeader } from '@plitzi/sdk-shared/helpers';
-import { maintenancePageOf, pageAddress, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
+import {
+  maintenancePageOf,
+  openedByIdAlone,
+  pageAddress,
+  pageTypeOf,
+  unavailablePageFor
+} from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   awaitedServerElements,
@@ -32,6 +38,7 @@ import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 import { cspTemplateParams } from './contentSecurityPolicy';
 import { csrfHintFor } from './csrfHint';
 import { loadPluginComponents } from './loadPluginComponents';
+import { movedAddress } from './movedAddress';
 import { pageEndpointsOf } from './pageEndpoints';
 import { registerExternalPlugins } from './registerExternalPlugins';
 import { reportMissingPlugins } from './reportMissingPlugins';
@@ -71,6 +78,7 @@ import type {
   PluginEntry,
   ServerTenant,
   SpaceMaintenance,
+  SSRRenderResult,
   Style,
   Theme
 } from '@plitzi/sdk-shared';
@@ -126,6 +134,8 @@ export type RenderPrep = {
    * space's A/B tests, their places in its gradual rollouts.
    */
   setCookies?: string[];
+  /** The address is a 404 one of the space's redirects leads on from (`movedAddress`): answered with it, nothing drawn. */
+  moved?: SSRRenderResult;
   /** The page asked for was withheld from this visitor (`access`): sent with 401 or 403, its refusal drawn. */
   refused?: PageWithheld;
   /**
@@ -250,11 +260,22 @@ export const prepareRender = async (
   // What the page asks this host for goes under the tenant's path, so the request names the tenant as the page did.
   const underTenant = (path: string | undefined): string | undefined =>
     path !== undefined && tenantBase !== '' && path.startsWith('/') ? `${tenantBase}${path}` : path;
+  // Only an address that would be a 404, or opened by a page's id: a page always wins over a redirect from its own. Never one looked at by name (the
+  // 404 page's picture), nor while the space is held, whose addresses all show its maintenance.
+  const redirects = held === undefined && req.ctx.unavailableCopy === undefined && req.ctx.draftLook !== true;
+  const movedOn = () =>
+    redirects ? movedAddress(req, schema, { underTenant: deployedTenant !== undefined, base: tenantBase }) : undefined;
+  const unanswered =
+    pageMatch === undefined ||
+    pageTypeOf(schema?.flat[pageMatch.pageId]?.attributes) === 'notFound' ||
+    (schema !== undefined && openedByIdAlone(schema, req.path, pageMatch.pageId, deployedTenant !== undefined));
+  const movedUnasked = unanswered ? movedOn() : undefined;
   const refused = pageMatch ? pageWithheldOf(schema?.flat[pageMatch.pageId]?.attributes) : undefined;
   // Only the explicit `false` is treated as an opt-out here. Whether an ABSENT flag means on or off is the adapter's
   // to decide and the two shipped ones disagree — `resolveRscData` reads it as on, `connectorRscData` as off — so
   // this gate skips on the one answer both of them agree about.
-  const rscEnabled = rscPath !== undefined && schema !== undefined && isServerDataOn(schema);
+  const rscEnabled =
+    rscPath !== undefined && schema !== undefined && isServerDataOn(schema) && movedUnasked === undefined;
   // A `__pt` render exists to be looked at as a picture — a thumbnail, the agent's screenshot, the builder's
   // preview pane. Nobody is at that keyboard to dismiss the dev-tools badge, and it would be baked into the
   // capture, so debugging is off for it however the deployment and the cookie are set — and with it, a tester's
@@ -379,6 +400,8 @@ export const prepareRender = async (
       ? notFoundProvider(serverElements, rscData.serverData, navigation) !== undefined ||
         pageNotFound(schema?.flat[pageMatch.pageId]?.attributes.notFound, pageContext)
       : false;
+  // A record that moved is the same: `/blog/old-name`, which its page's provider no longer knows.
+  const moved = movedUnasked ?? (notFound ? movedOn() : undefined);
 
   const server = buildServerInfo(
     req,
@@ -850,6 +873,7 @@ export const prepareRender = async (
     cacheable: keepable && !(hasTargets && dataTtl <= 0 && postponedIds.length === 0),
     ...(hasTargets && dataTtl > 0 && postponedIds.length === 0 ? { keepForMs: dataTtl } : {}),
     notFound,
+    ...(moved ? { moved } : {}),
     ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
     ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),
     ...(unavailable ? { unavailable: unavailable.facts } : {}),

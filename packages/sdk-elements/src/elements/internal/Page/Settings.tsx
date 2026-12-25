@@ -44,7 +44,7 @@ import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
 import type { UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { PageAccess } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
 
 type SettingsProps = {
   id?: string;
@@ -106,6 +106,9 @@ const Settings = ({
   // What is being typed: kept here until the field is left, so a comma typed before the next name is not tidied away.
   const [permissionsDraft, setPermissionsDraft] = useState(permissions);
   useEffect(() => setPermissionsDraft(permissions), [permissions]);
+  // The address moves once, when the field is left: at each letter it would leave a redirect from every half-typed one.
+  const [slugDraft, setSlugDraft] = useState(slug);
+  useEffect(() => setSlugDraft(slug), [slug]);
   const [[flat, pages, pageFolders, tenants, visitorRoles, userProvider]] = useCommonStore([
     'schema.flat',
     'schema.pages',
@@ -157,14 +160,29 @@ const Settings = ({
     [nameOfPage, flat, pages, id]
   );
 
-  const handleChangeSlug = useCallback(
-    (value: string) => {
-      const pattern = /^[a-zA-Z0-9:*/_-]+$/gim;
-      if (pattern.test(value) || !value) {
-        onUpdate?.('slug', value.replaceAll('//', '/'));
+  const handleChangeSlug = useCallback((value: string) => {
+    if (!value || /^[a-zA-Z0-9:*/_-]+$/.test(value)) {
+      setSlugDraft(value);
+    }
+  }, []);
+
+  const handleSaveSlug = useCallback(() => {
+    const next = slugDraft.replaceAll(/\/{2,}/g, '/');
+    setSlugDraft(next);
+    if (next !== slug) {
+      onUpdate?.('slug', next);
+    }
+  }, [onUpdate, slug, slugDraft]);
+
+  const handleSlugKey = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        handleSaveSlug();
+      } else if (e.key === 'Escape') {
+        setSlugDraft(slug);
       }
     },
-    [onUpdate]
+    [handleSaveSlug, slug]
   );
 
   /** What the page is, changed: one 404 page per place and one maintenance page per space, refused with the way. */
@@ -358,11 +376,22 @@ const Settings = ({
         )}
         {type === 'page' && (
           <div className="flex flex-col gap-1">
-            <Input value={slug} onChange={handleChangeSlug} label="Address" size="xs" />
+            <Input
+              value={slugDraft}
+              onChange={handleChangeSlug}
+              onBlur={handleSaveSlug}
+              onKeyDown={handleSlugKey}
+              label="Address"
+              size="xs"
+            />
             <span className="text-ui-fg-subtle truncate text-xs" title={fullpath}>
               Full address: <span className="text-ui-fg font-semibold">{fullpath}</span>
             </span>
-            <span className="text-ui-fg-subtle text-xs">Letters, numbers and _ - : / *</span>
+            <span className="text-ui-fg-subtle text-xs">
+              {slugDraft === slug
+                ? 'Letters, numbers and _ - : / *'
+                : 'Press Enter to save the address, Escape to keep the old one'}
+            </span>
           </div>
         )}
         <Select2

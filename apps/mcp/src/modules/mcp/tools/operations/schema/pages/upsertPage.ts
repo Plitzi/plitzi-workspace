@@ -19,7 +19,7 @@ import {
   indexAddPage,
   resolveRef
 } from '../../../../helpers';
-import { elementFlag, styleRefs } from '../shared';
+import { elementFlag, keptAddress, styleRefs } from '../shared';
 import { guardNewRef, layoutsUri, pageUri, pagesUri } from '../write';
 import { pageSeoShape, withPageSeo } from './pageSeo';
 
@@ -124,6 +124,7 @@ export const upsertPageOp = z
         'Site of a space that serves tenants (settings.tenants): "required" a tenant\'s, "none" the space\'s ' +
           "own; null for both. Two sites' pages may share a slug — each address draws its own"
       ),
+    redirect: keptAddress.optional(),
     ...pageSeoShape,
     flag: elementFlag.nullable().optional(),
     style: styleRefs

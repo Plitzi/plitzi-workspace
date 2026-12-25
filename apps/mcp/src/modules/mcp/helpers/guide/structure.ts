@@ -143,6 +143,20 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
   \`scroll-margin-top\`; the last on screen at the page's foot), among two or more sections, announced as
   \`aria-current="location"\` and dressed by the same \`current\` state — nothing to bind.
 
+### Redirects
+An address no page answers can lead on to another: \`settings.redirects\` (read \`plitzi://settings/{env}\`), so a link
+kept anywhere still opens what it was to. A page always wins over a redirect from its address.
+- **Moving a page keeps its old address by itself**: an \`upsertPage\` that changes its \`slug\`, \`folder\` or \`default\`, an
+  \`upsertFolder\` that changes a \`slug\` or \`parentId\`, a \`deleteFolder\` — each page moved leaves a redirect behind, and
+  the answer says each in \`warnings\`. \`redirect: 301\` on the op when it moved for good; \`redirect: false\` for none.
+- \`upsertRedirect { from: "/pricing", to: "plans" }\` — \`to\` a page's id (it follows the page when it
+  moves again; \`"plans#yearly"\` for a section), an address (\`"/files/menu.pdf"\`) or a full URL. 302 unless
+  \`status: 301\`. The visitor's \`?query\` goes along.
+- Patterns: \`"/blog/{{slug}}"\` → \`"/articles/{{slug}}"\`; \`"/old/*"\` → \`"https://old.example.com/{{*}}"\`.
+- A branch keeps none: what it moved is redirected as it is merged.
+- \`deleteRedirect { from }\` removes one. Deleting a page leaves its redirects leading nowhere
+  (\`redirect-target-missing\`): send them to another page, or remove them.
+
 Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, name, slug, parentId? }\`; its \`ref\`
 **is its id**, and that id is what a page and a nested folder reference.
 - **Folder slugs PREPEND to the page URL — this is how nested URLs are built.** The full path is each ancestor

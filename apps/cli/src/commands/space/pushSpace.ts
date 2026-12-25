@@ -253,6 +253,7 @@ export const pushSpaceOf = async (
     ok?: boolean;
     changed?: boolean;
     draft?: string;
+    unled?: string[];
     refusal?: { code?: string; error?: string };
     problems?: string[];
     error?: string;
@@ -322,6 +323,14 @@ export const pushSpaceOf = async (
         : `The space’s pages and styles are ${where} now.`
     ) + chalk.dim(' Any builder open on it shows it now.')
   );
+  if (data.unled && data.unled.length > 0) {
+    console.log(
+      chalk.yellow(
+        `No page is at ${data.unled.join(', ')} any more, and links to ${data.unled.length === 1 ? 'it' : 'them'} show the 404 page. ` +
+          'Keep them working with `redirects` on the space: [{ from: "/old-address", to: "page-id" }].'
+      )
+    );
+  }
 
   return { outcome: 'pushed', draft: data.draft };
 };

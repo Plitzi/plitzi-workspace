@@ -11,7 +11,7 @@ import NavigationProvider from './NavigationProvider';
 import { SpacePartsContext } from '../Network/spaceParts';
 
 import type { SpaceParts } from '../Network/spaceParts';
-import type { AuthContextValue, SdkState } from '@plitzi/sdk-shared';
+import type { AuthContextValue, SdkState, SpaceRedirect } from '@plitzi/sdk-shared';
 import type { RefObject } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 
@@ -26,6 +26,7 @@ const spaceStore = (settings: Record<string, unknown>) =>
   createStore<Partial<SdkState>>({
     pageDefinitions: {
       'sign-in': page('sign-in', { slug: 'sign-in' }),
+      'old-name': page('old-name', { slug: 'renamed' }),
       missing: page('missing', { pageType: 'notFound' })
     },
     schema: { pageFolders: [], variables: {}, flags: {}, settings }
@@ -356,5 +357,95 @@ describe('a section of the page on screen', () => {
     go(store, '#plans');
 
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+  });
+});
+
+/** A page that moved: a link kept in the space, or the address typed, opens it where it is now. */
+describe("an address one of the space's redirects leads on from", () => {
+  const At = ({ seen }: { seen: string[] }) => {
+    const { pathname, search, hash } = useLocation();
+    useEffect(() => {
+      seen.push(`${pathname}${search}${hash}`);
+    }, [seen, pathname, search, hash]);
+
+    return null;
+  };
+
+  const drawAt = (at: string, redirects: SpaceRedirect[]) => {
+    const seen: string[] = [];
+    const store = spaceStore({ redirects });
+    const { container } = render(
+      <MemoryRouter initialEntries={[at]}>
+        <StoreProvider store={store}>
+          <NavigationProvider>
+            <At seen={seen} />
+          </NavigationProvider>
+        </StoreProvider>
+      </MemoryRouter>
+    );
+
+    return { seen, store, container };
+  };
+
+  const replace = vi.fn();
+  beforeEach(() => {
+    vi.stubGlobal('location', {
+      href: 'http://localhost/',
+      pathname: '/',
+      search: '',
+      hash: '',
+      assign: vi.fn(),
+      replace
+    });
+  });
+
+  afterEach(() => {
+    replace.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the page where it is now, with the query and the section asked for', () => {
+    expect(drawAt('/login?utm=x#form', [{ from: '/login', to: 'sign-in' }]).seen).toEqual(['/sign-in?utm=x#form']);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('follows a link there at once, never through the old address', async () => {
+    const { seen, store } = drawAt('/sign-in', [{ from: '/login', to: 'sign-in#form' }]);
+    await act(async () => {
+      store.get('navigation.navigate')?.('/login');
+      await Promise.resolve();
+    });
+
+    expect(seen).toEqual(['/sign-in', '/sign-in#form']);
+  });
+
+  it('leaves the router for another site, and for an address of this one it has no page for', () => {
+    drawAt('/docs/a', [{ from: '/docs/*', to: 'https://docs.example/{{*}}' }]);
+    drawAt('/menu', [{ from: '/menu', to: '/files/menu.pdf' }]);
+
+    expect(replace.mock.calls).toEqual([['https://docs.example/a'], ['/files/menu.pdf']]);
+  });
+
+  it('draws the page of an address that has one, whatever a redirect says', () => {
+    expect(drawAt('/sign-in', [{ from: '/sign-in', to: 'https://other.example' }]).seen).toEqual(['/sign-in']);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('opens a page that moved at its address, asked for by the id it shares with the old one', async () => {
+    const renamed = [{ from: '/old-name', to: 'old-name' }];
+    expect(drawAt('/old-name', renamed).seen).toEqual(['/renamed']);
+    expect(drawAt('/old-name', [{ from: '/login', to: 'sign-in' }]).seen).toEqual(['/old-name']);
+
+    const { seen, store } = drawAt('/sign-in', renamed);
+    await act(async () => {
+      store.get('navigation.navigate')?.('/old-name');
+      await Promise.resolve();
+    });
+
+    expect(seen).toEqual(['/sign-in', '/renamed']);
+  });
+
+  it("leaves an address nothing leads from to the space's 404 page", () => {
+    expect(drawAt('/nowhere', [{ from: '/login', to: 'sign-in' }]).seen).toEqual(['/nowhere']);
   });
 });

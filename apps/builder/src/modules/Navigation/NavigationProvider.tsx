@@ -7,7 +7,7 @@ import { useNavigation, getPaths, matchRoutePath, getRouteParams } from '@plitzi
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
 import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { isAbsoluteUrl, navigationTarget } from '@plitzi/sdk-shared/navigation';
+import { isAbsoluteUrl, navigationTarget, redirectFor } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import atPlace from '@pmodules/App/helpers/atPlace';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -22,12 +22,13 @@ export type NavigationProviderProps = {
 };
 
 const NavigationProvider = ({ children }: NavigationProviderProps) => {
-  const [[pageFolders, pageDefinitions, urlTest, journeyOnCanvas, schemaVariables]] = useBuilderStore([
+  const [[pageFolders, pageDefinitions, urlTest, journeyOnCanvas, schemaVariables, redirects]] = useBuilderStore([
     'schema.pageFolders',
     'pageDefinitions',
     'urlTest',
     'journeyOnCanvas',
-    'schema.variables'
+    'schema.variables',
+    'schema.settings.redirects'
   ]);
   const { previewMode, environment } = useRenderSettings();
   const { server } = useBuilderNetwork();
@@ -168,6 +169,45 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
 
     return String(processTwig(action.path, { variables }, false, true));
   }, [action, environment, schemaVariables, testedHostname, testedQueryParams, testedRouteParams]);
+
+  /**
+   * Previewed, an address no page has goes on where the space's redirects say, as the published page does. Never the
+   * 404 page opened by its id: that is the author looking at it, and a redirect from everything (`/*`) would take it.
+   */
+  const moved = useMemo(
+    () =>
+      previewMode && action.type === 'notFound' && pagePath !== `/${currentPageId ?? ''}`
+        ? redirectFor(
+            {
+              flat: pageDefinitions,
+              pages: Object.keys(pageDefinitions),
+              pageFolders,
+              settings: { redirects: redirects ?? [] }
+            },
+            pagePath,
+            { search: location.search, underTenant: underTenant === true }
+          )
+        : undefined,
+    [
+      action.type,
+      currentPageId,
+      location.search,
+      pageDefinitions,
+      pageFolders,
+      pagePath,
+      previewMode,
+      redirects,
+      underTenant
+    ]
+  );
+
+  if (moved?.external) {
+    return `This address redirects visitors to ${moved.location}. That is another site, so it does not open on the canvas.`;
+  }
+
+  if (moved) {
+    return <Navigate to={atPlace(moved.location)} replace />;
+  }
 
   // The space's own "not found" page — a page whose slug is `*` — is a page like any other to edit.
   if (action.type === 'notFound' && !currentPageId) {

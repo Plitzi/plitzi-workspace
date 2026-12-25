@@ -326,6 +326,16 @@ export const assertComputedOnce = (author: SpaceAuthor): void => {
   }
 };
 
+/** The space's redirects, written once too: their pages are named there by id or slug, which `settings` keeps as ids. */
+export const assertRedirectsPlace = (author: SpaceAuthor): void => {
+  if (Object.hasOwn(author.spec.settings ?? {}, 'redirects')) {
+    throw new AuthoringError(
+      'setting-misplaced',
+      '`settings.redirects` is written through `redirects` at the top of the space, not inside `settings`.'
+    );
+  }
+};
+
 /**
  * The channels a space offers, checked where they are written: a pattern a page could never match, or a channel
  * with no access rule, is a channel nobody can use — refused with what to write instead.

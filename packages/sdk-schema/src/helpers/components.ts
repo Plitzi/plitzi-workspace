@@ -1,4 +1,5 @@
 import { jsonCopy } from '@plitzi/sdk-shared/history';
+import { redirectsOf, redirectsRenamed } from '@plitzi/sdk-shared/navigation';
 
 import { isValidElementId, repointIds, uniqueElementId } from './elementId';
 import { descendants } from './elementTree';
@@ -8,7 +9,7 @@ import type { MintElementId } from './elementId';
 import type { Element, Schema, SpaceComponent, SpaceComponentDeclaration } from '@plitzi/sdk-shared';
 
 /** The parts of a schema that hold elements: the pages' tree and every component's. */
-export type ElementDocument = Pick<Schema, 'flat' | 'pages' | 'components'>;
+export type ElementDocument = Pick<Schema, 'flat' | 'pages' | 'components'> & { settings?: Schema['settings'] };
 
 /** One tree of a document: the space's own `flat`, or the one of the component named. */
 export type ElementTree = { flat: Schema['flat']; componentId?: SpaceComponent['id'] };
@@ -135,7 +136,25 @@ export const renameElement = (
     }
   }
 
+  repointSettings(schema.settings, from, to);
+
   return [...new Set(touched)];
+};
+
+/** The pages a space's settings name by their id: the one drawn for a withheld page, and where its redirects go. */
+const repointSettings = (settings: Schema['settings'] | undefined, from: Element['id'], to: Element['id']): void => {
+  if (!settings) {
+    return;
+  }
+
+  if (settings.withheldPage === from) {
+    settings.withheldPage = to;
+  }
+
+  const redirects = redirectsRenamed(redirectsOf({ settings }), from, to);
+  if (redirects) {
+    settings.redirects = redirects;
+  }
 };
 
 /** Why a declaration cannot stand against the tree it declares, or null when it can. */

@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback } from 'react';
 
+import { redirectProblems, redirectsOf } from '@plitzi/sdk-shared/navigation';
 import { pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import BlockCard from '@pmodules/App/components/BlockCard';
@@ -13,7 +14,7 @@ import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import { domainsState, plural, securityState, state } from './helpers';
+import { domainsState, plural, redirectsState, securityState, state } from './helpers';
 import { modeOf, SIGN_IN_MODES } from '../SignInSettings/helpers';
 
 import type { ChecklistStep } from '@pmodules/App/components/Checklist';
@@ -25,7 +26,12 @@ import type { ChecklistStep } from '@pmodules/App/components/Checklist';
  */
 const SettingsOverview = () => {
   const { open } = use(ViewNavContext);
-  const [[settings, flat, pageIds]] = useBuilderStore(['schema.settings', 'schema.flat', 'schema.pages']);
+  const [[settings, flat, pageIds, pageFolders]] = useBuilderStore([
+    'schema.settings',
+    'schema.flat',
+    'schema.pages',
+    'schema.pageFolders'
+  ]);
   const { webId } = useBuilderNetwork();
   const { data: tenancy } = useGraphQL('SpaceTenancy', result => result?.SpaceTenancy);
   const { data: visitors = [] } = useGraphQL('SpaceVisitors', result => result?.SpaceVisitors);
@@ -43,6 +49,7 @@ const SettingsOverview = () => {
   );
   const guarded = pageIds.filter(id => Object.hasOwn(flat, id) && pageAccessOf(flat[id].attributes) !== undefined);
   const roles = Object.keys(settings.visitorRoles ?? {}).length;
+  const redirects = redirectsOf({ settings }).length;
   const channels = Object.keys(settings.channels ?? {}).length;
 
   const handleOpen = useCallback((id: string) => open(id), [open]);
@@ -153,6 +160,16 @@ const SettingsOverview = () => {
             count={ownDomains.length}
             description="Your Plitzi address and your own domains: their DNS, hosting, automation and security."
             state={domainsState(ownDomains)}
+            onOpen={handleOpen}
+          />
+          <BlockCard
+            id="redirects"
+            title="Redirects"
+            icon="fa-solid fa-diamond-turn-right"
+            iconClassName="bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300"
+            count={redirects}
+            description="Old addresses that still open a page, so links to them keep working."
+            state={redirectsState(redirects, redirectProblems({ flat, pages: pageIds, pageFolders, settings }).length)}
             onOpen={handleOpen}
           />
           <BlockCard

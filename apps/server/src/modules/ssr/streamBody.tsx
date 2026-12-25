@@ -65,6 +65,12 @@ export const streamBody = async (
     return;
   }
 
+  if (prep.moved) {
+    applySSRResult(res, prep.moved, renderParamsOf(req.query));
+
+    return;
+  }
+
   // Before a byte of the page: what was drawn for this visitor goes with it.
   if (prep.setCookies) {
     res.setHeader('Set-Cookie', prep.setCookies);

@@ -22,7 +22,8 @@ export const ANSWER_BUDGETS = {
   'plitzi://map/{ref}': 550,
   plitzi_search: 5110,
   'plitzi_search include detail': 8700,
-  plitzi_describe_operation: 230,
+  // Every operation there is, by name: 231 tokens with the two of the redirects.
+  plitzi_describe_operation: 240,
   'plitzi_describe_operation upsertElement': 910,
   plitzi_render: 32,
   // A page of the activity of a space twelve changes old: edits by two writers and an action that failed.

@@ -284,6 +284,22 @@ export type SpaceComponent = {
 /** What a component declares, apart from its tree: the part an update may change. */
 export type SpaceComponentDeclaration = Pick<SpaceComponent, 'label' | 'folder' | 'props' | 'slots'>;
 
+/** How a redirect answers: moved for now (302), or for good (301) — what a search engine moves its listing for. */
+export type RedirectStatus = 301 | 302;
+
+/** An address no page answers any more, and where its visitors go on to. */
+export type SpaceRedirect = {
+  /** The old address, as visitors ask for it: `/pricing`, `/blog/{{slug}}`, `/old/*`. */
+  from: string;
+  /**
+   * A page by its id, which the redirect follows wherever it moves (`plans`, `plans#yearly`); an address of the site
+   * (`/files/menu.pdf`), or another site's. A parameter of the old address is written in: `/articles/{{slug}}`.
+   */
+  to: string;
+  /** Left out, 302: a browser asks again each time, so it may be taken back. */
+  status?: RedirectStatus;
+};
+
 export type Schema = {
   flat: Record<string, Element>;
   definition: { name: string; permanentUrl: string };
@@ -328,6 +344,11 @@ export type Schema = {
      * page (`robots: 'noindex'`): a crawler barred from a page by this file never reads that page's own word.
      */
     robotsTxt?: string;
+    /**
+     * Where the addresses no page answers any more go on to. A page always wins over a redirect from its address. A page
+     * moved in the builder or by an agent leaves one behind on its own (`keepAddresses`).
+     */
+    redirects?: SpaceRedirect[];
     /**
      * The site's `/.well-known/security.txt` (RFC 9116), as a researcher who found a flaw reads it: where to write
      * (`Contact:`), until when the text holds (`Expires:`), and anything else the RFC names. Left out, the address answers

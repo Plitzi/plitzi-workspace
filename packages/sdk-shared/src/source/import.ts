@@ -39,8 +39,11 @@ export type SpaceImport = {
 export type SpaceImportRefusalCode = 'DRAFT_MOVED' | 'DRAFT_NOT_EMPTY' | 'NOT_ON_A_BRANCH';
 
 export type SpaceImportResult =
-  /** Taken: `draft` is what the project knows from now on; `changed` false when it already was the space's draft. */
-  | { ok: true; changed: boolean; draft: string }
+  /**
+   * Taken: `draft` is what the project knows from now on; `changed` false when it already was the space's draft.
+   * `unled`: the addresses pages had before it and that nothing leads from now, for the project to redirect.
+   */
+  | { ok: true; changed: boolean; draft: string; unled?: string[] }
   | { ok: false; refusal: { code: SpaceImportRefusalCode; error: string } }
   /** Not taken: what is wrong with what was sent, each problem where it is. */
   | { ok: false; problems: string[] };

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import { empty, fail, findFolderByRef, pageFoldersOf, slugify } from '../../../../helpers';
+import { keptAddress } from '../shared';
 import { folderUri, foldersUri } from '../write';
 
 import type { Space } from '../../../../helpers';
@@ -21,7 +22,8 @@ export const upsertFolderOp = z
       .enum(PAGE_TENANTS)
       .nullable()
       .optional()
-      .describe("Its pages' site, as upsertPage tenant; null: each says")
+      .describe("Its pages' site, as upsertPage tenant; null: each says"),
+    redirect: keptAddress.optional()
   })
   .describe(
     'Create a sidebar page-folder, or update it when ref already exists. Nest via parentId; slug "" only groups.'

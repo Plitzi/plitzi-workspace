@@ -7,6 +7,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useConfirm } from '@plitzi/sdk-style/builder';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 
+import { PageRedirectsContext, removalWords } from './pageRedirects';
 import { nameOf } from './sites';
 import { SOLE_PAGES } from './solePages';
 import { useSetSolePage } from './useSetSolePage';
@@ -45,6 +46,7 @@ const ItemActions = ({
     'schema.pages'
   ]);
   const { eventBridge } = use(EventBridgeContext);
+  const redirects = use(PageRedirectsContext).get(id);
   const confirm = useConfirm();
   const { addToast } = useToast();
 
@@ -156,10 +158,7 @@ const ItemActions = ({
 
     const response = await confirm({
       title: `Delete the ${type === 'page' ? 'page' : 'layout'} “${nameOf(element)}”?`,
-      body:
-        type === 'page'
-          ? 'Its content goes with it, and links to it will stop working.'
-          : 'The pages that use it will be shown without it.',
+      body: type === 'page' ? removalWords(redirects) : 'The pages that use it will be shown without it.',
       action: 'Delete'
     });
 
@@ -174,7 +173,7 @@ const ItemActions = ({
       void eventBridge.emit('builder', 'builderSetBaseContext', currentPageId);
       void eventBridge.emit('main', 'schemaRemoveElement', id);
     }
-  }, [element, id, defaultPage, confirm, type, addToast, eventBridge, navigate, currentPageId]);
+  }, [element, id, defaultPage, confirm, type, redirects, addToast, eventBridge, navigate, currentPageId]);
 
   const sections = [
     {

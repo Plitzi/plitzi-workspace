@@ -154,7 +154,7 @@ through one needs **\`runtime: "server"\`**.
 slugs prepend the path). A \`:name\` segment (\`"posts/:postId"\`) is a route param, readable as \`{{name}}\` and as the
 source \`navigation.routeParams.name\` → build dynamic pages this way. To move between pages **prefer the \`Link\`
 element** (\`mode\` "page"/"internal"/"external"; its words are its \`content\`, and it can wrap any children too) over
-a \`navigate\` interaction.
+a \`navigate\` interaction. A page moved leaves a redirect at its old address; \`upsertRedirect\` writes any other.
 
 **Feature flags:** what a person switches on (a beta, a rollout) is \`upsertFlag\` plus \`flag: "x"\` / \`"!x"\` on the
 element or page — not \`visible\`. Read anywhere as \`{{ flags.x }}\`. A/B tests (\`variants\`), content for some

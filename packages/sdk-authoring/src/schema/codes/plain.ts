@@ -119,6 +119,22 @@ const PLAIN_WORDS: Partial<Record<AuthoringCode, PlainWords>> = {
     title: 'Pages send visitors round in a circle',
     text: 'Whoever may not see one is sent to another they may not see either. Send them to a page they can open, such as the sign-in.'
   },
+  'redirect-invalid': {
+    title: 'A redirect that cannot work',
+    text: 'Its old address or where it goes is not written right. Correct it in Settings → Redirects.'
+  },
+  'redirect-target-missing': {
+    title: 'A redirect that leads nowhere',
+    text: 'The page it goes to was deleted or switched off, so visitors still find nothing. Choose another page, or remove it.'
+  },
+  'redirect-circle': {
+    title: 'Redirects that go round in a circle',
+    text: 'Each sends visitors to the other, so they never arrive. Send them to a page.'
+  },
+  'redirect-shadowed': {
+    title: 'A redirect that is never used',
+    text: 'A page has that address, and the page always wins. Remove the redirect, or move the page.'
+  },
   'page-slug-catch-all': {
     title: 'A page answers every unknown address',
     text: 'Search engines are told that addresses that do not exist are real pages. Make it a “not found” page instead.'

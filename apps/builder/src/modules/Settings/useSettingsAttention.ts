@@ -1,3 +1,4 @@
+import { redirectProblems } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
@@ -13,15 +14,21 @@ const keyTextOf = (keys: unknown): string => (Array.isArray(keys) ? keys.join(',
 /**
  * What each page of Settings holds that asks for a look, by its id — so its entry in the menu says it, and a warning is
  * never found only by opening the page it is on: a site with no name or language, its own accounts sending no email, a
- * tenants contract that does not read, dev tools left on for visitors or state lists that contradict each other.
+ * tenants contract that does not read, redirects that do not do what they say, dev tools left on for visitors or state lists that contradict each other.
  */
 const useSettingsAttention = (): SettingsAttention => {
-  const [[settings]] = useBuilderStore(['schema.settings']);
+  const [[settings, flat, pages, pageFolders]] = useBuilderStore([
+    'schema.settings',
+    'schema.flat',
+    'schema.pages',
+    'schema.pageFolders'
+  ]);
   const { data: tenancy } = useGraphQL('SpaceTenancy', result => result?.SpaceTenancy);
 
   const identity = [settings.siteName, settings.language].filter(value => !said(value)).length;
   const mailless = tenancy?.accounts.enabled === true && !tenancy.accounts.mailCredential;
   const contract = settings.tenants === undefined ? undefined : checkTenantsContract(settings.tenants);
+  const redirects = redirectProblems({ flat, pages, pageFolders, settings }).length;
   const stateProblems =
     settings.keepState === true
       ? stateKeyProblems({
@@ -34,6 +41,11 @@ const useSettingsAttention = (): SettingsAttention => {
 
   return {
     site: { count: identity, tone: 'caution', label: `${String(identity)} of its name and language not set` },
+    redirects: {
+      count: redirects,
+      tone: 'caution',
+      label: `${String(redirects)} ${redirects === 1 ? 'redirect needs' : 'redirects need'} a look`
+    },
     'sign-in': {
       count: mailless ? 1 : 0,
       tone: 'caution',

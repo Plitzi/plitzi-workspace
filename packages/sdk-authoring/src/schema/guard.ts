@@ -42,6 +42,7 @@ export const SPACE_SPEC_KEYS = [
   'formats',
   'flags',
   'channels',
+  'redirects',
   'settings',
   'rsc',
   'mode',

@@ -30,6 +30,7 @@ import type {
   Schema,
   SchemaVariable,
   SpaceFont,
+  SpaceRedirect,
   Style,
   StyleVariables,
   Snippet,
@@ -615,13 +616,29 @@ export interface SpaceSpec {
    */
   channels?: ChannelDeclarations;
   /**
+   * Where the addresses no page answers any more go on to, so a link kept anywhere still opens what it was to:
+   *
+   * ```ts
+   * redirects: [
+   *   { from: '/pricing', to: 'plans' },
+   *   { from: '/blog/{{slug}}', to: '/articles/{{slug}}', status: 301 },
+   *   { from: '/old/*', to: 'https://old.example.com/{{*}}' }
+   * ]
+   * ```
+   *
+   * `to` is a page's id or slug — the redirect follows it when it moves again —, an address of the site, or a full URL.
+   * 302 unless it says 301, for good. A page always wins over a redirect from its address. Changing a page's `slug` in
+   * code leaves none behind: write it here.
+   */
+  redirects?: SpaceRedirect[];
+  /**
    * Everything else the schema's settings carry — where sign-in posts to, which cookie hints at a session, how
    * state is kept. `customCss` above is the one field of that same object every space sets, and it stays named on
    * its own for that reason; these are the rest, spread over it.
    */
-  // The settings written at the top of the space (`computed`, `channels`) are left out of these: typed here, they
+  // The settings written at the top of the space (`computed`, `channels`, `redirects`) are left out of these: typed here, they
   // compiled and were refused by author (`setting-misplaced`) — a run's dev-2, from a brief that said settings.channels.
-  settings?: Partial<Omit<Schema['settings'], 'customCss' | 'computed' | 'channels'>>;
+  settings?: Partial<Omit<Schema['settings'], 'customCss' | 'computed' | 'channels' | 'redirects'>>;
   /**
    * Server-resolved data for this space's `runtime: 'server'` elements: on unless a space turns it off. Left out,
    * authoring writes `{ enabled: true }` for a space that has a server element; `{ enabled: false }` with one is warned

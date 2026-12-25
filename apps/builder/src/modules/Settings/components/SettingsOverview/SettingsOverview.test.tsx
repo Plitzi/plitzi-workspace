@@ -19,7 +19,8 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
   const store: Record<string, unknown> = {
     'schema.settings': { customCss: '', ...settings },
     'schema.flat': {},
-    'schema.pages': []
+    'schema.pages': [],
+    'schema.pageFolders': []
   };
   vi.mocked(useBuilderStore).mockImplementation(((paths: string[]) => [
     paths.map(path => store[path])
@@ -101,6 +102,19 @@ describe('SettingsOverview', () => {
 
     expect(getByText('CSP enforced on 1 of 2 addresses')).toBeTruthy();
     expect(getByText('1 domain connected')).toBeTruthy();
+  });
+
+  it('says how many old addresses lead on, and those that go nowhere', () => {
+    const { getByText } = renderWith({
+      redirects: [
+        { from: '/old', to: 'gone' },
+        { from: '/shop', to: 'https://example.com' }
+      ]
+    });
+
+    expect(getByText('1 needs a look')).toBeTruthy();
+    fireEvent.click(getByText('Redirects'));
+    expect(open).toHaveBeenCalledWith('redirects');
   });
 
   it('opens a part from its card', () => {

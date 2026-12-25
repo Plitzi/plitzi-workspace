@@ -104,6 +104,13 @@ folder written again per record are said (`pages-of-one-shape`), with the [detai
 is the folder's address, as the home's is `/`. Never a page named as the folder with its slug — beside it, two entries
 of one name; inside it, `/insights/insights` — which is said (`folder-index`).
 
+**An address that moved keeps its links**: `redirects: [{ from: '/pricing', to: 'plans' }]` on the space, `to` a page's
+id (`'plans#yearly'` for a section), an address or a full URL. 302 unless `status: 301`, which browsers and search
+engines remember. `from: '/blog/:slug'` takes a parameter to a page that takes it too, `'/old/*'` a whole subtree. A page
+always wins over a redirect from its address. In code nothing adds one for you: change a slug or a folder of a site that
+is live, and write the old address here
+(`plitzi space push` names the ones left with nothing).
+
 **For search engines**, beside the title: a page's `robots` (`'noindex'`, `'noindex, nofollow'` — left out, it is
 indexed) and its `structuredData`, schema.org's JSON-LD — `{ '@context': 'https://schema.org', '@type': 'SportsEvent',
 name, startDate, location }`, one object or a list, each text a template as `seoTitle` may be (`name: '{{

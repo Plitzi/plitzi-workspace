@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+
 import DirectoryItem from './DirectoryItem';
+import { PageRedirectsContext, removalWords } from './pageRedirects';
 
 import type { Element } from '@plitzi/sdk-shared';
 
@@ -70,5 +73,38 @@ describe('a page that answers many addresses', () => {
   it('is said of no other page', () => {
     drawn(page({}), undefined, '/manage');
     expect(screen.queryByRole('img', { name: /A template/ })).toBeNull();
+  });
+});
+
+describe('a page old addresses lead to', () => {
+  const leading = (count: number) =>
+    Array.from({ length: count }, (_each, index) => ({ from: `/old-${String(index + 1)}`, to: 'manage' }));
+
+  it('says which on its row, and opens them', () => {
+    const openPanel = vi.fn();
+    render(
+      <MemoryRouter>
+        <SidebarPanelContext value={{ openPanel }}>
+          <PageRedirectsContext value={new Map([['manage', leading(5)]])}>
+            <DirectoryItem element={page({})} />
+          </PageRedirectsContext>
+        </SidebarPanelContext>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Receives redirects from \/old-1, \/old-2, \/old-3 and 2 more/ })
+    );
+    expect(openPanel).toHaveBeenCalledWith('settings', { section: 'redirects' });
+  });
+
+  it('is said of no other page', () => {
+    drawn(page({}));
+    expect(screen.queryByRole('button', { name: /Receives redirects/ })).toBeNull();
+  });
+
+  it('is said before the page is deleted', () => {
+    expect(removalWords(leading(1))).toMatch(/So will the redirect from \/old-1, until you send it to another page/);
+    expect(removalWords()).toBe('Its content goes with it, and links to it will stop working.');
   });
 });

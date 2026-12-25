@@ -8,6 +8,7 @@ import Tenants from '@pmodules/Tenants';
 import Visitors from '@pmodules/Visitors';
 
 import AdvancedSettings from './components/AdvancedSettings';
+import RedirectSettings from './components/RedirectSettings';
 import SearchSettings from './components/SearchSettings';
 import SecuritySettings from './components/SecuritySettings';
 import SettingsOverview from './components/SettingsOverview';
@@ -25,6 +26,7 @@ const GROUPS: ViewNavGroup[] = [
       { id: 'site', label: 'Site', icon: 'fa-solid fa-globe', content: <SiteSettings /> },
       { id: 'search', label: 'Search & AI', icon: 'fa-solid fa-magnifying-glass', content: <SearchSettings /> },
       { id: 'domains', label: 'Domains', icon: 'fa-solid fa-link', content: <Domains /> },
+      { id: 'redirects', label: 'Redirects', icon: 'fa-solid fa-diamond-turn-right', content: <RedirectSettings /> },
       { id: 'security', label: 'Security', icon: 'fa-solid fa-shield-halved', content: <SecuritySettings /> }
     ]
   },
@@ -55,7 +57,7 @@ const FOOTER: ViewNavSection[] = [
 
 /**
  * The space's settings, by what a person came to do: how the site introduces itself, what crawlers may read, its
- * domains and what its pages are held to; who signs in, the roles they hold and the tenants it serves; its realtime channels — and, at
+ * domains, where its old addresses lead and what its pages are held to; who signs in, the roles they hold and the tenants it serves; its realtime channels — and, at
  * the foot, what few need.
  */
 const Settings = () => {

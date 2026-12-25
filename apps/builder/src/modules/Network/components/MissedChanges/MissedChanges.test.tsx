@@ -82,6 +82,7 @@ const openBuilder = () => {
   });
   const network = {
     mutate,
+    place: { environment: 'main' },
     query,
     subscriptionManager: { subscribe: () => () => undefined, unsubscribe: () => undefined }
   } as unknown as ComponentProps<typeof NetworkContext>['value'];

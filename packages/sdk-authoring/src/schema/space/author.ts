@@ -17,6 +17,7 @@ import { completeRowNames } from './rowNames';
 import { writtenAt } from '../writtenAt';
 import {
   assertChannels,
+  assertRedirectsPlace,
   assertComputedOnce,
   assertRobotsTxt,
   assertSpaceIdentity,
@@ -38,6 +39,7 @@ import {
   buildPageFolders,
   assertOneNotFoundPerScope,
   homeIndexesOf,
+  redirectsOfSpace,
   withheldPageId,
   writeRedirect
 } from './pages';
@@ -363,6 +365,7 @@ export class SpaceAuthor {
     assertRobotsTxt(this);
     assertSpaceIdentity(this);
     assertChannels(this);
+    assertRedirectsPlace(this);
     assertTransientState(this);
     assertKeptState(this);
     assertPaintedState(this);
@@ -424,6 +427,7 @@ export class SpaceAuthor {
       Object.values(flat).some(element => element.definition.runtime === 'server')
     );
     const withheldPage = withheldPageId(this);
+    const redirects = redirectsOfSpace(this);
     const rsc = this.spec.rsc ?? (serverResolved ? { enabled: true } : undefined);
     const schema: Schema = {
       definition: { name: this.spec.name, permanentUrl: this.spec.permanentUrl },
@@ -437,6 +441,7 @@ export class SpaceAuthor {
         customCss: withNotificationsCss(this.spec.customCss ?? '', this.spec.notifications),
         ...(this.spec.computed ? { computed: this.spec.computed } : {}),
         ...(this.spec.channels ? { channels: this.spec.channels } : {}),
+        ...(redirects.length === 0 ? {} : { redirects }),
         ...(withheldPage === undefined ? {} : { withheldPage })
       },
       ...(rsc ? { rsc } : {}),

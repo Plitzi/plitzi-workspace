@@ -264,6 +264,39 @@ describe('renameElement', () => {
 
     expect(renameElement(schema, 'card', 'badge-root')).toBe(false);
   });
+
+  it('names a page still in the settings that name it', () => {
+    const { flat } = EMPTY_SCHEMA.schema;
+    const document: Schema = {
+      ...EMPTY_SCHEMA.schema,
+      flat: {
+        ...flat,
+        plans: {
+          id: 'plans',
+          attributes: { name: 'Plans', slug: 'plans' },
+          definition: { type: 'page', label: 'Plans', rootId: 'plans', items: [], styleSelectors: { base: '' } }
+        }
+      },
+      pages: ['plans'],
+      settings: {
+        ...EMPTY_SCHEMA.schema.settings,
+        withheldPage: 'plans',
+        redirects: [
+          { from: '/prices', to: 'plans#yearly', status: 301 },
+          { from: '/shop', to: 'https://example.com' }
+        ]
+      }
+    };
+
+    expect(renameElement(document, 'plans', 'pricing')).not.toBe(false);
+    expect(document.settings).toMatchObject({
+      withheldPage: 'pricing',
+      redirects: [
+        { from: '/prices', to: 'pricing#yearly', status: 301 },
+        { from: '/shop', to: 'https://example.com' }
+      ]
+    });
+  });
 });
 
 describe('validating components', () => {

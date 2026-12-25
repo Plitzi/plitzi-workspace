@@ -19,6 +19,8 @@ import { deleteLayoutOp } from './pages/deleteLayout';
 import { deletePageOp } from './pages/deletePage';
 import { upsertLayoutOp } from './pages/upsertLayout';
 import { upsertPageOp } from './pages/upsertPage';
+import { deleteRedirectOp } from './redirects/deleteRedirect';
+import { upsertRedirectOp } from './redirects/upsertRedirect';
 import { patchSettingsOp } from './settings/patchSettings';
 import { deleteVariableOp } from './variables/deleteVariable';
 import { upsertVariableOp } from './variables/upsertVariable';
@@ -41,6 +43,8 @@ export const elementOps = {
   deleteVariable: deleteVariableOp,
   upsertFlag: upsertFlagOp,
   deleteFlag: deleteFlagOp,
+  upsertRedirect: upsertRedirectOp,
+  deleteRedirect: deleteRedirectOp,
   upsertBinding: upsertBindingOp,
   patchBinding: patchBindingOp,
   deleteBinding: deleteBindingOp,

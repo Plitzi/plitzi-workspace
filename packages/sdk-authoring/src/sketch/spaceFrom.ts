@@ -162,7 +162,12 @@ export const sketchSpaceFrom = ({
     }
   }
 
-  const { withheldPage: _theSourceOwn, debugMode: _itsAnswer, ...settings } = source.schema.settings;
+  const {
+    withheldPage: _theSourceOwn,
+    redirects: _itsAddresses,
+    debugMode: _itsAnswer,
+    ...settings
+  } = source.schema.settings;
   const style: Style = {
     ...source.style,
     platform: {

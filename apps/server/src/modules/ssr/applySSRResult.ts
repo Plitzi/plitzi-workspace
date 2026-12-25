@@ -15,6 +15,19 @@ const RENDER_PARAMS = [SPACE_TOKEN_PARAM, PREVIEW_TOKEN_PARAM] as const;
 export const renderParamsOf = (query: Record<string, string>): [string, string][] =>
   RENDER_PARAMS.flatMap((name): [string, string][] => (query[name] ? [[name, query[name]]] : []));
 
+/** A query without the render's own parameters: what may be sent to another site. */
+export const withoutRenderParams = (search: string): string => {
+  const query = new URLSearchParams(search);
+  const carried = RENDER_PARAMS.filter(name => query.has(name));
+  if (carried.length === 0) {
+    return search;
+  }
+
+  carried.forEach(name => query.delete(name));
+
+  return query.size === 0 ? '' : `?${query.toString()}`;
+};
+
 /**
  * `location` with the render's parameters, when it is on this site — a path. An address on another origin is never
  * given them: a space token sent there is a credential handed to somebody else.

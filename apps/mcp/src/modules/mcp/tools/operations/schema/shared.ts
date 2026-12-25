@@ -283,3 +283,11 @@ export const interactionNode = closedObject(
 export type InteractionNodeInput = Omit<z.infer<typeof interactionNode>, 'nodeType'> & {
   nodeType: z.infer<typeof interactionNodeType> | 'task';
 };
+
+/** How a redirect answers: for now, or for good. */
+export const redirectStatus = z.union([z.literal(302), z.literal(301)]).describe('301: moved for good. Default 302');
+
+/** What becomes of a page's old address when the op moves it. */
+export const keptAddress = z
+  .union([z.literal(302), z.literal(301), z.literal(false)])
+  .describe('Moved, its old address redirects here (302); 301 for good, false for none');

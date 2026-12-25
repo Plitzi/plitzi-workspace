@@ -57,6 +57,8 @@ const documentOps = [
   closed(elementOps.deleteVariable),
   closed(elementOps.upsertFlag),
   closed(elementOps.deleteFlag),
+  closed(elementOps.upsertRedirect),
+  closed(elementOps.deleteRedirect),
   closed(elementOps.upsertBinding),
   closed(elementOps.patchBinding),
   closed(elementOps.deleteBinding),

@@ -23,6 +23,29 @@ export {
   unavailablePageOf,
   unavailableWhenOf
 } from './pageTypes';
+export {
+  DEFAULT_REDIRECT_STATUS,
+  isRedirectList,
+  isRedirectStatus,
+  keepAddresses,
+  openedByIdAlone,
+  pageAddresses,
+  REDIRECT_STATUSES,
+  redirectFor,
+  redirectPageOf,
+  redirectProblems,
+  redirectRules,
+  REDIRECTS_LIMIT,
+  redirectsByPage,
+  redirectsFile,
+  redirectsOf,
+  redirectsRenamed,
+  redirectsSetting,
+  redirectStatusOf,
+  redirectTarget,
+  withoutRedirect,
+  withRedirect
+} from './redirects';
 export { SITEMAP_EXCLUSION_WORDS, sitemapExclusion, sitemapPages, sitemapPaths } from './sitemap';
 export {
   getPageFullPath,
@@ -42,5 +65,13 @@ export {
 
 export type { PathMatch, PathPattern } from './matchPath';
 export type { NavigationAccessLevel, NavigationAction, Path } from './routes';
+export type {
+  KeptAddresses,
+  RedirectAnswer,
+  RedirectingSpace,
+  RedirectProblem,
+  RedirectProblemCode,
+  RedirectRule
+} from './redirects';
 export type { PageType, UnavailableFacts, UnavailableScenario } from './pageTypes';
 export type { SitemapExclusion } from './sitemap';

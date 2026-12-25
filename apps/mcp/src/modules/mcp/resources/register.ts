@@ -206,7 +206,7 @@ export const registerResources = (
     [
       'Settings',
       `plitzi://settings/${placeSegment(env)}`,
-      'Space-level settings: global customCss and state/auth configuration'
+      'Space-level settings: global customCss, state/auth configuration and the redirects from old addresses'
     ],
     [
       'Interactions catalog',

@@ -31,8 +31,8 @@ export const SPACE_CODES = {
   },
   'setting-misplaced': {
     kind: 'refused',
-    means: '`settings.computed` or `settings.channels` written inside `settings`',
-    fix: '`computed` and `channels` at the top of the space'
+    means: '`settings.computed`, `settings.channels` or `settings.redirects` written inside `settings`',
+    fix: '`computed`, `channels` and `redirects` at the top of the space'
   },
   'state-key-list': {
     kind: 'refused',

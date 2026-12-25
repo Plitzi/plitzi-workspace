@@ -722,6 +722,16 @@ Every space answers its own `/robots.txt` and `/sitemap.xml`, at the address it 
 Both are read off the space, so they follow it as it changes. A `robots.txt` or `sitemap.xml` in `publicDir` is answered
 first and shadows them for every space this server serves: put none there unless that is the point.
 
+### Moved addresses
+
+An address no page answers is looked up in the space's redirects (`settings.redirects`, a list of
+`{ from, to, status? }`) before its 404 is drawn: one that leads on is answered `302` — `301` where the redirect says so, cached an hour in
+the browser alone — with the query it was asked with. A page always wins at its own address (the id it also answers at
+yields to a redirect), and one switched off, or a 404 its page decides (`notFound`), is looked up too. Several in a row
+are followed here and answered once; one that comes round is the 404. Nothing is configured: `redirectFor`
+(`@plitzi/sdk-shared/navigation`) decides it, for the server and for the SDK's router alike. For a site deployed as
+files, `redirectRules` and `redirectsFile` write them for the host that serves it.
+
 ### Project data
 
 A project with no backend keeps its data as JSON files, and `dataDir` is where they stay off the internet: nothing

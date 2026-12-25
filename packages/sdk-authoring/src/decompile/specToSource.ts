@@ -91,6 +91,7 @@ export const SPACE_FIELDS = [
   'notifications',
   'rsc',
   'pageFolders',
+  'redirects',
   'layouts',
   'components',
   'pages',

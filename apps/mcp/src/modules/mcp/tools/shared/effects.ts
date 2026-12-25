@@ -20,11 +20,11 @@ const shown = (value: unknown): string => {
   return text.length > SHOWN ? `${text.slice(0, SHOWN - 1)}…` : text;
 };
 
-/** Each entry of a list by what names it — its `id`, or its `name` — when every entry has one. */
+/** Each entry of a list by what names it — its `id`, its `name`, a redirect's old address — when every entry has one. */
 const keyedList = (list: unknown[]): Map<string, unknown> | undefined => {
   const keyed = new Map<string, unknown>();
   for (const entry of list) {
-    const key = isRecord(entry) ? (entry.id ?? entry.name) : undefined;
+    const key = isRecord(entry) ? (entry.id ?? entry.name ?? entry.from) : undefined;
     if (typeof key !== 'string' || keyed.has(key)) {
       return undefined;
     }

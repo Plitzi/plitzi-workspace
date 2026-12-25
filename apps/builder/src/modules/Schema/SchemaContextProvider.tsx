@@ -8,7 +8,7 @@ import { EventBridgeContext, useEventBridge } from '@plitzi/sdk-event-bridge';
 import { flatMapOf, fitSnippet, SchemaReducer, SchemaActions } from '@plitzi/sdk-schema';
 import { schemaFromWire } from '@plitzi/sdk-shared/network';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
-import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
+import { EMPTY_SCHEMA, settingPermission } from '@plitzi/sdk-shared/schema';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -17,6 +17,7 @@ import QueueContext from '@pmodules/Queue/QueueContext';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
 
+import useKeptAddresses from './hooks/useKeptAddresses';
 import useReplayedDispatch from './hooks/useReplayedDispatch';
 
 import type {
@@ -63,7 +64,9 @@ const SchemaContextProvider = ({
     }
   ]);
   // An agent's change played on the canvas, and every other change put on once that play is ended.
-  const { dispatchSchema, playAgentChange } = useReplayedDispatch(dispatchToReducer);
+  const { dispatchSchema: dispatchReplayed, playAgentChange } = useReplayedDispatch(dispatchToReducer);
+  // What moves a page keeps its old address leading to it.
+  const dispatchSchema = useKeptAddresses(dispatchReplayed);
   const { mutate, subscriptionManager } = useBuilderNetwork();
   useBuilderStoreSync('schema', schema);
   const getSchema = useBuilderStoreGetter('schema');
@@ -569,7 +572,8 @@ const SchemaContextProvider = ({
       schemaRemoveVariable: allowed('spaceUpdate', schemaRemoveVariable),
       schemaSetFlag: allowed('spaceUpdate', schemaSetFlag),
       schemaRemoveFlag: allowed('spaceUpdate', schemaRemoveFlag),
-      schemaUpdateSettings: allowed('spaceManage', schemaUpdateSettings)
+      schemaUpdateSettings: (value: SchemaSettingValue, path: string = '', fromSubscriptions = false) =>
+        allowed(settingPermission(path), schemaUpdateSettings)(value, path, fromSubscriptions)
     }),
     [
       allowed,

@@ -39,10 +39,12 @@ const executeRooted = (space: Space, env: Env, op: Operation): OpResult => {
   };
 };
 
-/** What a branch does not carry — each environment's flags, the code, the data — refused there, never written to the draft. */
+/** What a branch does not carry — each environment's flags, the redirects, the code, the data — refused there, never written to the draft. */
 const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
   'upsertFlag',
   'deleteFlag',
+  'upsertRedirect',
+  'deleteRedirect',
   'upsertConnector',
   'patchConnector',
   'deleteConnector',
@@ -97,6 +99,10 @@ const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
       return schema.upsertFlag(space, env, op);
     case 'deleteFlag':
       return schema.deleteFlag(space, env, op);
+    case 'upsertRedirect':
+      return schema.upsertRedirect(space, env, op);
+    case 'deleteRedirect':
+      return schema.deleteRedirect(space, env, op);
     case 'upsertBinding':
       return schema.upsertBinding(space, env, op);
     case 'patchBinding':

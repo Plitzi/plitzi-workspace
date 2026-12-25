@@ -76,7 +76,8 @@ and go on with the tools you have meanwhile.
 - \`plitzi://keyframes/{env}\` — the space's **@keyframes**, each frame by its offset, and the names still hand-written in \`customCss\`.
 - \`plitzi://schema-variables/{env}\` — space-level values referenced in props as \`{{name}}\`.
 - \`plitzi://flags/{env}\` — the space's **feature flags**, each a default and its rules (see \`plitzi://guide/flags\`).
-- \`plitzi://settings/{env}\` — space-level settings: the global \`customCss\` and the state/auth (user-provider) config.
+- \`plitzi://settings/{env}\` — space-level settings: the global \`customCss\`, the state/auth (user-provider) config and the
+  \`redirects\` from old addresses.
 - \`plitzi://interactions/{env}\` — interaction **actions** observed in this space (grouped by node type): the
   vocabulary for interaction flows.
 - \`plitzi://data-sources/{env}\` — data-source **paths** and binding targets observed in this space: the

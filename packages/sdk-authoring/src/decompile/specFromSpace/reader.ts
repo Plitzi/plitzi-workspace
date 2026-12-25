@@ -139,8 +139,8 @@ export class SpecReader {
 
     const classes = classesSpec(this, style.mode);
     // `customCss` is read above — what is left of it once the rules a class can hold have moved into their classes.
-    // `computed` and `channels` too: a space declares them at its top, where authoring reads them, not in `settings`.
-    const { computed, channels, ...settings } = readSettings(
+    // `computed`, `channels` and `redirects` too: a space declares them at its top, where authoring reads them, not in `settings`.
+    const { computed, channels, redirects, ...settings } = readSettings(
       this,
       Object.fromEntries(Object.entries(schema.settings).filter(([key]) => key !== 'customCss'))
     );
@@ -167,6 +167,7 @@ export class SpecReader {
       ...(isEmpty(notifications) ? {} : { notifications }),
       ...(schema.rsc ? { rsc: schema.rsc } : {}),
       ...(pageFolders.length > 0 ? { pageFolders } : {}),
+      ...(redirects && redirects.length > 0 ? { redirects } : {}),
       ...(layouts.length > 0 ? { layouts } : {}),
       ...(components.length > 0 ? { components } : {}),
       pages

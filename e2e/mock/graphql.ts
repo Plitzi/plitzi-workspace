@@ -389,6 +389,14 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
 
     return { data: { SpaceUpdateElement: asElement(idOf(element), element) } };
   },
+  SpaceUpdateSettingsMutation: (space, { path, value }) => ({
+    data: {
+      SpaceUpdateSettings: {
+        settings: typeof path === 'string' && path !== '' ? { ...space.schema.settings, [path]: value } : value,
+        __typename: 'SpaceSchema'
+      }
+    }
+  }),
   SpaceUpdateElementsMutation: (_space, variables) => {
     const elements = Array.isArray(variables.elements) ? variables.elements.filter(isRecord) : [];
 

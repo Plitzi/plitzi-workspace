@@ -1,4 +1,5 @@
 import { expandOperations } from './expandOperations';
+import { keepMovedPages } from './keepMoved';
 import { fixTouched, lintDraft } from './lintDraft';
 import { newSuggestions } from './newSuggestions';
 import { normalizeOperations } from './normalizeOperations';
@@ -41,7 +42,7 @@ const saidAgain = (line: string, readings: readonly string[]): boolean => {
  * In order: the sugar ops expanded; what has one reading read that way (`normalizeOperations`, said in `warnings`);
  * what was already wrong with the elements the batch touches fixed where it has one
  * reading (`fixTouched`, each fix said in `warnings`); each op checked against the input it takes; the batch applied to
- * the copy; and the copy read by `lintDraft` — structure and meaning, the same reading every other writer gets. The
+ * the copy; the old addresses of the pages it moved kept (`keepMovedPages`); and the copy read by `lintDraft` — structure and meaning, the same reading every other writer gets. The
  * first stage to refuse ends it; the space handed in is never touched.
  */
 export const draftBatch = (
@@ -68,9 +69,11 @@ export const draftBatch = (
     return { ok: false, errors: outcome.errors, warnings: [...notes, ...prepared.fixed, ...validation.warnings] };
   }
 
+  const moved = keepMovedPages(prepared.space, draft, env, ops, outcome);
   const reading = lintDraft(draft, ops, prepared.space);
   const warnings = [
     ...notes,
+    ...moved,
     ...prepared.fixed,
     ...validation.warnings.filter(line => !saidAgain(line, reading.warnings)),
     ...reading.warnings

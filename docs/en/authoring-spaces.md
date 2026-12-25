@@ -128,6 +128,16 @@ one list of pages (id, slug, title, summary, order) that the menu, the page titl
 and the page's content. This site's own docs are built that way: sixteen pages that used to carry the whole sidebar
 each (some 900 elements) are one layout, one list and sixteen calls.
 
+### Redirects
+
+`redirects: [{ from: '/pricing', to: 'plans' }]` on the space keeps an old address leading to its page. The list names
+the page by its id, never its address, so a page moved twice leaves two redirects to one place and no chain. The builder
+and the MCP add one as they move a page (`keepAddresses`, `@plitzi/sdk-shared/navigation`), because a space's own address
+serves its draft: an address is live as soon as it is saved. Code adds none, since it is the whole space each time and
+says nothing of what was there. What is wrong with one is said by the linter (`redirect-invalid`,
+`redirect-target-missing`, `redirect-circle`, `redirect-shadowed`), from the same `redirectProblems` the builder's
+Settings → Redirects reads. The default is 302: a browser asks again, so its owner may take it back.
+
 ### Components
 
 A block placed many times with different content — a product card, a testimonial — is a **component**: declared once
