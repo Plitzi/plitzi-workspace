@@ -6,7 +6,7 @@ import NodeHeader from './NodeHeader';
 import NodeMetadata from './NodeMetadata';
 import NodeWhen from './NodeWhen';
 
-import type { RuleGroup, RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup, RuleValue } from '@plitzi/sdk-shared/conditions';
 
 export type InteractionNodeProps = {
   className?: string;

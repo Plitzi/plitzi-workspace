@@ -1,8 +1,8 @@
-import { get, debounce } from '@plitzi/plitzi-ui/helpers';
 import useDidUpdateEffect from '@plitzi/plitzi-ui/hooks/useDidUpdateEffect';
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
+import { get, debounce } from '@plitzi/sdk-shared/helpers';
 import EmptyState from '@pmodules/App/components/EmptyState';
 
 import { findNodeDefinition, summarizeFlow } from './helpers/nodeWarnings';

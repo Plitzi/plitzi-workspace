@@ -1,11 +1,10 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo, use, useCallback, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { AuthContext } from '@plitzi/sdk-auth';
 import { useNavigation, getPaths, matchRoutePath, getRouteParams } from '@plitzi/sdk-navigation';
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
-import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
+import { sectionScrollState, get } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget, redirectFor } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';

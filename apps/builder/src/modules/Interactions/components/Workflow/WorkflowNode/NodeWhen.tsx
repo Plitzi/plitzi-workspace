@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 
-import type { Field, RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { Field, RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type NodeWhenProps = {
   when?: RuleGroup;

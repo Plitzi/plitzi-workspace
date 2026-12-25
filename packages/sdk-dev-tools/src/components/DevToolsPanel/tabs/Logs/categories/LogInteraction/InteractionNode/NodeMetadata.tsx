@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { syntaxHighlight } from '@plitzi/sdk-shared/helpers';
 import { ownHtml } from '@plitzi/sdk-shared/security';
 
-import type { RuleGroup, RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup, RuleValue } from '@plitzi/sdk-shared/conditions';
 
 export type NodeMetadataProps = {
   className?: string;

@@ -1,4 +1,3 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { use, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 
@@ -6,7 +5,7 @@ import { StoreContext } from '@plitzi/nexus/react';
 import { InteractionsContext } from '@plitzi/sdk-interactions';
 import { liveSources } from '@plitzi/sdk-shared/dataSource';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
-import { isRecord, emptyObject } from '@plitzi/sdk-shared/helpers';
+import { isRecord, emptyObject, get } from '@plitzi/sdk-shared/helpers';
 
 import useElementInteractions from './useElementInteractions';
 import useFocusInteractions from './useFocusInteractions';

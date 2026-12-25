@@ -1,6 +1,6 @@
-import { omit, throttle } from '@plitzi/plitzi-ui/helpers';
 import { memo, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { omit, throttle } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import BuilderOverlay from '@pmodules/Builder/components/BuilderOverlay';

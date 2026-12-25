@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { useCallback, use } from 'react';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import { WARNING_ICON } from './helpers/nodeWarnings';
 import WorkflowContext from './WorkflowContext';

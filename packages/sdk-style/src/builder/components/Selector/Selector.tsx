@@ -1,9 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import ContainerFloating, { useFloating } from '@plitzi/plitzi-ui/ContainerFloating';
-import { get, omit } from '@plitzi/plitzi-ui/helpers';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import clsx from 'clsx';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
+
+import { get, omit } from '@plitzi/sdk-shared/helpers';
 
 import { inStylesheetOrder, overrideNote, overriddenProperties, selectorFormatter } from './SelectorHelper';
 import SelectorItem from './SelectorItem';

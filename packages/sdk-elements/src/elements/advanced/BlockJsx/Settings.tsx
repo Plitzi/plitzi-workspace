@@ -2,9 +2,9 @@ import Alert from '@plitzi/plitzi-ui/Alert';
 import Button from '@plitzi/plitzi-ui/Button';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import Heading from '@plitzi/plitzi-ui/Heading';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useState } from 'react';
 
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useNetwork } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';

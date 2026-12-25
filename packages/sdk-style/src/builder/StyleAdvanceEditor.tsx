@@ -1,8 +1,8 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
-import { get, debounce } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react';
 
+import { get, debounce } from '@plitzi/sdk-shared/helpers';
 import { useNetwork } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';

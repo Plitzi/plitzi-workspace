@@ -1,5 +1,4 @@
-import { set } from '@plitzi/plitzi-ui/helpers';
-
+import { set } from '@plitzi/sdk-shared/helpers';
 import { styleTargetProblem } from '@plitzi/sdk-shared/style';
 
 import processSelector from '../../helpers/processSelector';

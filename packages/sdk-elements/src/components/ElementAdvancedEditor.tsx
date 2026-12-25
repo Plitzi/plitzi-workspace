@@ -1,11 +1,11 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import ContainerFloating from '@plitzi/plitzi-ui/ContainerFloating';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { useCallback, use, useMemo } from 'react';
 
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useNetwork } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';

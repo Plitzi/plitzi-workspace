@@ -1,6 +1,6 @@
-import { set, has } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
+import { set, has } from '@plitzi/sdk-shared/helpers';
 import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { stepSchema } from '@plitzi/sdk-shared/history';
 import { homeReplacedBy } from '@plitzi/sdk-shared/navigation';

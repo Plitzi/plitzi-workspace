@@ -1,9 +1,9 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import atPlace from '@pmodules/App/helpers/atPlace';
 

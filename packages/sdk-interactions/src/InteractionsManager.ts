@@ -1,8 +1,6 @@
-import { get, set } from '@plitzi/plitzi-ui/helpers';
-
 import EventBridge from '@plitzi/sdk-event-bridge';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
-import { INTERVAL_TRIGGER, intervalOf, KEY_TRIGGER } from '@plitzi/sdk-shared/helpers';
+import { INTERVAL_TRIGGER, intervalOf, KEY_TRIGGER, get, set } from '@plitzi/sdk-shared/helpers';
 
 import { flowTrigger } from './InteractionsHelper';
 

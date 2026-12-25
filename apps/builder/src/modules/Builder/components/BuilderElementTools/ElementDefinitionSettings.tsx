@@ -1,10 +1,10 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import KVInput from '@plitzi/plitzi-ui/KVInput';
 import { useCallback, useMemo, useState } from 'react';
 
 import { slugifyElementId } from '@plitzi/sdk-schema';
+import { get } from '@plitzi/sdk-shared/helpers';
 import ToolGroup, { ToolButton } from '@pmodules/App/components/ToolGroup';
 
 import type { Element } from '@plitzi/sdk-shared';

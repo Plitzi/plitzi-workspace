@@ -1,7 +1,6 @@
-import { set, pick, cloneDeep, get } from '@plitzi/plitzi-ui/helpers';
-
 import { ancestorTypeOf } from '@plitzi/sdk-elements/elements/declarations';
 import { documentIds, randomElementId } from '@plitzi/sdk-schema';
+import { set, pick, cloneDeep, get } from '@plitzi/sdk-shared/helpers';
 import { initialItemType } from '@plitzi/sdk-shared/plugins';
 
 import type { ComponentDefinition, Element, InitialItem, Schema } from '@plitzi/sdk-shared';

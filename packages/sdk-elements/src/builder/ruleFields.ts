@@ -1,7 +1,7 @@
 import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
 
-import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { QueryParams, RouteParams } from '@plitzi/sdk-shared';
+import type { Field } from '@plitzi/sdk-shared/conditions';
 
 const ENVIRONMENTS = ['main', 'development', 'staging', 'production'];
 

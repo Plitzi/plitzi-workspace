@@ -1,7 +1,8 @@
 import ErrorMessage from '@plitzi/plitzi-ui/ErrorMessage';
 import Form from '@plitzi/plitzi-ui/Form';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import type { SourceMeta } from '@plitzi/sdk-shared';
 

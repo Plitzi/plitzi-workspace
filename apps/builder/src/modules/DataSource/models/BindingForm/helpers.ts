@@ -1,4 +1,4 @@
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 /**
  * A binding's condition as the query builder takes it: a group with its rules, or none. A binding written without one

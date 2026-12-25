@@ -1,4 +1,4 @@
-import { omit } from '@plitzi/plitzi-ui/helpers';
+import { omit } from '@plitzi/sdk-shared/helpers';
 
 import type { AuthContextValue, SignedInTestAccount } from '@plitzi/sdk-shared';
 

@@ -1,9 +1,8 @@
-import { cloneDeep } from '@plitzi/plitzi-ui/helpers';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, useRef } from 'react';
 
 import { SchemaActions, SchemaReducer } from '@plitzi/sdk-schema';
-import { isUserEdit } from '@plitzi/sdk-shared/helpers';
+import { isUserEdit, cloneDeep } from '@plitzi/sdk-shared/helpers';
 import { keepAddresses, pageAddresses, redirectsSetting, withoutRedirect } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';

@@ -1,6 +1,4 @@
-import { get, omit } from '@plitzi/plitzi-ui/helpers';
-
-import { fetchManifest } from '@plitzi/sdk-shared/helpers';
+import { fetchManifest, get, omit } from '@plitzi/sdk-shared/helpers';
 
 import manifestAssetToAsset from './helpers/manifestAssetToAsset';
 

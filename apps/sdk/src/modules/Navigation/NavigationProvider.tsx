@@ -1,4 +1,3 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useMemo, useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
@@ -17,7 +16,7 @@ import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { flagValues, passesFlagGate, resolveFlags, flagUserFrom } from '@plitzi/sdk-shared/flags';
 import { useRolloutBuckets } from '@plitzi/sdk-shared/flags/react';
-import { sectionScrollOf, sectionScrollState } from '@plitzi/sdk-shared/helpers';
+import { sectionScrollOf, sectionScrollState, get } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { isAbsoluteUrl, maintenancePageOf, navigationTarget, unavailablePageOf } from '@plitzi/sdk-shared/navigation';

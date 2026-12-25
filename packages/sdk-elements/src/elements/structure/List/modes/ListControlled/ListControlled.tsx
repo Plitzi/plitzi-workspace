@@ -1,10 +1,9 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { use, useCallback, useMemo, useRef } from 'react';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
-import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
+import { getPathsFromObject, get } from '@plitzi/sdk-shared/helpers';
 import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 

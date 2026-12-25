@@ -1,4 +1,3 @@
-import { get, set } from '@plitzi/plitzi-ui/helpers';
 import useDidUpdateEffect from '@plitzi/plitzi-ui/hooks/useDidUpdateEffect';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Icon from '@plitzi/plitzi-ui/Icon';
@@ -9,6 +8,7 @@ import { produce } from 'immer';
 import { use, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { get, set } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import { canonicalCondition, isParentAncestor } from '@plitzi/sdk-shared/style';
 

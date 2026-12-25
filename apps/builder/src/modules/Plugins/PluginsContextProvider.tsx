@@ -1,8 +1,8 @@
-import { get, set, omit, cloneDeep } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useEffect, useMemo, useRef, useState, useReducer } from 'react';
 
 import { getStyle, pluginParseDefinition, getLocalCustomStyle } from '@plitzi/sdk-plugins';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get, set, omit, cloneDeep } from '@plitzi/sdk-shared/helpers';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import {
   ElementRegistryContext,

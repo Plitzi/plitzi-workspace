@@ -1,6 +1,6 @@
-import { hastText } from './hastText';
+import { hastText } from '@plitzi/sdk-shared/markdown';
 
-import type { HastNode } from './hastText';
+import type { HastNode } from '@plitzi/sdk-shared/markdown';
 
 const elementsOf = (node: HastNode | undefined, tagName: string): HastNode[] =>
   (node?.children ?? []).filter(child => child.type === 'element' && child.tagName === tagName);

@@ -1,10 +1,9 @@
-import { debounce } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
-import { elementOf } from '@plitzi/sdk-shared/helpers';
+import { elementOf, debounce } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import { dropPositionAt, flowOf } from '../../helpers/dropPosition';

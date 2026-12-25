@@ -1,6 +1,5 @@
 import Alert from '@plitzi/plitzi-ui/Alert';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
-import { get, pick } from '@plitzi/plitzi-ui/helpers';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import Select2 from '@plitzi/plitzi-ui/Select2';
@@ -8,6 +7,7 @@ import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
+import { get, pick } from '@plitzi/sdk-shared/helpers';
 import {
   attributesAsType,
   isPageType,

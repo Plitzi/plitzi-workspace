@@ -1,10 +1,10 @@
-import { get, set } from '@plitzi/plitzi-ui/helpers';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { produce } from 'immer';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get, set } from '@plitzi/sdk-shared/helpers';
 import { styleTargetRules } from '@plitzi/sdk-shared/style';
 
 import Background from './categories/Background';

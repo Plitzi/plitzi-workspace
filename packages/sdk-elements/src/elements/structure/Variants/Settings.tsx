@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { pick } from '@plitzi/plitzi-ui/helpers';
 import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { use, useCallback, useMemo } from 'react';
@@ -15,6 +14,7 @@ import {
   variantAt
 } from '@plitzi/sdk-shared/experiments';
 import { hasConditions } from '@plitzi/sdk-shared/flags';
+import { pick } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useCommonStore } from '@plitzi/sdk-shared/store';
 import { VARIANT_ITEM_TYPE } from '@plitzi/sdk-shared/variants';
 

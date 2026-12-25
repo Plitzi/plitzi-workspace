@@ -1,4 +1,3 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useEffect, useMemo, useRef } from 'react';
 
 import { AuthContext } from '@plitzi/sdk-auth';
@@ -6,7 +5,7 @@ import { CONSENT_CATEGORIES, CONSENT_LABELS, consentSource } from '@plitzi/sdk-s
 import { evaluateComputed } from '@plitzi/sdk-shared/dataSource';
 import { flagValues, undeclaredFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { useFlagResolution } from '@plitzi/sdk-shared/flags/react';
-import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
+import { getPathsFromObject, get } from '@plitzi/sdk-shared/helpers';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useCommonStore, useCommonStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';

@@ -1,8 +1,7 @@
 import { CombinedGraphQLErrors } from '@apollo/client/core';
-import { cloneDeep } from '@plitzi/plitzi-ui/helpers';
 
 import { repointIds, SchemaActions, SchemaReducer, uniqueElementId } from '@plitzi/sdk-schema';
-import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { isRecord, cloneDeep } from '@plitzi/sdk-shared/helpers';
 import { diffSchema, diffStyle } from '@plitzi/sdk-shared/history';
 import { StyleActions, StyleReducer } from '@plitzi/sdk-style';
 

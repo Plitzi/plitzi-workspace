@@ -24,6 +24,10 @@
 
 - **A form sent while its page is still loading keeps what was typed.** Typed before the page was ready and sent as it
   became so, a sign-in answered "This field is required" over two filled fields, or did nothing at all.
+- `@plitzi/sdk-shared` is where the generic helpers live (`pick`, `isEmpty`, `debounce`, `throttle`, `snakeCase`,
+  `upperFirst` and `cloneDeep` join `@plitzi/sdk-shared/helpers`), and what is read of a Markdown document
+  (`@plitzi/sdk-shared/markdown`). `sdk-auth`, `sdk-interactions`, `sdk-navigation`, `sdk-plugins` and `sdk-schema` no
+  longer install `@plitzi/plitzi-ui`.
 
 ## Security
 

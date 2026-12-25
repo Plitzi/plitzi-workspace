@@ -64,10 +64,10 @@ below hold it.
   `createWorker` and `createActionsModule` the actions and functions; the server-only types left `sdk-shared`, which
   keeps what the browser also reads. The CLI's `upgrade` migrates a project's server file.
 - **D13 — `sdk-shared` is cheap to depend on**: no plitzi-ui; React, React DOM and Apollo optional peers (the page brings
-  its one copy); nexus a dependency, half a megabyte the server packages install and never load; the generic
-  helpers copied into a server-safe folder, and the rule evaluator copied with Plitzi reading only its own
-  (`evaluateRuleGroup`, `@plitzi/sdk-shared/conditions`) so the preview and the server never decide one condition two
-  ways. `src/serverSafe.test.ts` holds the server-safe folders to none of them.
+  its one copy); nexus a dependency, half a megabyte the server packages install and never load. What both a server and
+  the UI read has its one home here, in a server-safe folder — the generic helpers (`helpers/lodash`), the conditions and
+  their evaluator (`conditions`), what is read of a Markdown document (`markdown`) — and plitzi-ui takes it from here:
+  the dependency goes that way, never back. `src/serverSafe.test.ts` holds the server-safe folders to none of the peers.
 - **D14 — Protocols are `major.minor` and tolerate additions**, because the processes no longer ship together: a
   major not spoken is refused naming both versions and the side to upgrade. The same for the remote render resolver and
   `/_stats`' document. **Deploy order: runners, then workers, then page servers.**

@@ -1,12 +1,12 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useFormContext, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import { get, set } from '@plitzi/plitzi-ui/helpers';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import Switch from '@plitzi/plitzi-ui/Switch';
 import { produce } from 'immer';
 import { useCallback, useRef } from 'react';
 
 import utility from '@plitzi/sdk-shared/dataSource/utility';
+import { get, set } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import { transformerOptionsFor } from './helpers';

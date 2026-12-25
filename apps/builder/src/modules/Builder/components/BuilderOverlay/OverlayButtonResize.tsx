@@ -1,6 +1,7 @@
-import { debounce } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { memo, useState, useEffect, useCallback, useMemo } from 'react';
+
+import { debounce } from '@plitzi/sdk-shared/helpers';
 
 import type { RefObject } from 'react';
 

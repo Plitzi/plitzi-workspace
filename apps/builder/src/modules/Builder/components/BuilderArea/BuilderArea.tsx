@@ -1,13 +1,12 @@
 import ContainerFrame from '@plitzi/plitzi-ui/ContainerFrame';
 import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { memo, useCallback, use, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { useScrollToHash } from '@plitzi/sdk-navigation';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
-import { sectionScrollOf } from '@plitzi/sdk-shared/helpers';
+import { sectionScrollOf, get } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@plitzi/sdk-shared/react';

@@ -1,5 +1,6 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useMemo } from 'react';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import NodeBodyParam from './NodeBodyParam';
 

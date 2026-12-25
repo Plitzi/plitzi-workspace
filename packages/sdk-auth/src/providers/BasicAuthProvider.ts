@@ -1,6 +1,5 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
-
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { underTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import AuthProvider from '../AuthProvider';

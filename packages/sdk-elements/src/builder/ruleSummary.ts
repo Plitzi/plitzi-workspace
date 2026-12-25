@@ -1,6 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { Field } from '@plitzi/sdk-shared/conditions';
 
 const OPERATOR_WORDS: Readonly<Record<string, string>> = {
   '=': 'is',

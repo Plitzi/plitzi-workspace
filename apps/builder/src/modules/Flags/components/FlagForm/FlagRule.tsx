@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 
 import { EMPTY_WHEN, isRuleGroup } from './ruleGroup';
 
-import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { Field } from '@plitzi/sdk-shared/conditions';
 
 export type FlagRuleProps = {
   index: number;

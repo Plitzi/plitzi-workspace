@@ -4,8 +4,8 @@ import { WHILE_RUNNING_MODES } from '@plitzi/sdk-shared/types';
 import { AuthoringError } from './codes';
 
 import type { StepSpec, StepVocabulary } from './types';
-import type { Rule, RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { ElementInteraction, WhileRunning } from '@plitzi/sdk-shared';
+import type { Rule, RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 /**
  * Public because a step's `when` is one: a project that exports a flow or an action — and so emits declarations for it

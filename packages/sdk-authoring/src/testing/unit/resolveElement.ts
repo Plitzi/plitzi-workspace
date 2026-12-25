@@ -2,8 +2,8 @@ import { evaluateComputed, getBindingsDetails } from '@plitzi/sdk-shared/dataSou
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { hasValidToken, processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
-import type { RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { Element, Schema, UnitGiven } from '@plitzi/sdk-shared';
+import type { RuleValue } from '@plitzi/sdk-shared/conditions';
 
 /**
  * A space's logic checked without a browser (unit tests): what one element of the document resolves to for a

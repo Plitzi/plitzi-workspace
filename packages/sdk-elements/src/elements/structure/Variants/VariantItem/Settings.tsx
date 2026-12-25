@@ -17,7 +17,7 @@ import { isChooseBy } from '@plitzi/sdk-shared/variants';
 
 import { audienceRuleFields } from '../../../../builder/ruleFields';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 const NO_RULES: RuleGroup = { combinator: 'and', rules: [] };
 

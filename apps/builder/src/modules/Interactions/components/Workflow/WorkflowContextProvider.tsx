@@ -1,8 +1,8 @@
-import { get, set, omit } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { positionalElementId } from '@plitzi/sdk-schema';
+import { get, set, omit } from '@plitzi/sdk-shared/helpers';
 
 import WorkflowContext from './WorkflowContext';
 

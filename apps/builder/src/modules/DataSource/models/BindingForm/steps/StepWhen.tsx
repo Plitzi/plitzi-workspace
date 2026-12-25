@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 
 import { ruleGroupOf } from '../helpers';
 
-import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { SourceField } from '@plitzi/sdk-shared';
+import type { Field } from '@plitzi/sdk-shared/conditions';
 
 export type StepWhenProps = {
   dataSourceFields?: Record<string, SourceField[]>;

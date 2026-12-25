@@ -1,6 +1,6 @@
-import { cloneDeep } from '@plitzi/plitzi-ui/helpers';
 import { describe, it, expect } from 'vitest';
 
+import { cloneDeep } from '@plitzi/sdk-shared/helpers';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import FlatMap from './FlatMap';

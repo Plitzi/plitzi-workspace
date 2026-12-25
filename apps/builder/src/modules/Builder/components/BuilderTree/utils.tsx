@@ -1,6 +1,5 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
-
 import { variantAt } from '@plitzi/sdk-shared/experiments';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { builderVariantOf, chooseByOf, VARIANT_ITEM_TYPE, VARIANTS_TYPE } from '@plitzi/sdk-shared/variants';
 
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';

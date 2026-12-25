@@ -1,6 +1,6 @@
-import { set } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
+import { set } from '@plitzi/sdk-shared/helpers';
 import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { mergeSnippetStyle } from '@plitzi/sdk-shared/style';
 

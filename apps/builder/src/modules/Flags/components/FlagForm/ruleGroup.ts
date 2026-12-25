@@ -1,6 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 /** What a new rule starts as: no conditions yet. */
 export const EMPTY_WHEN: RuleGroup = { combinator: 'and', rules: [] };

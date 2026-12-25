@@ -1,7 +1,7 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo } from 'react';
 
+import { get } from '@plitzi/sdk-shared/helpers';
 import { resolveLayoutChain } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';

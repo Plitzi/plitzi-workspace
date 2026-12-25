@@ -1,6 +1,5 @@
 import ContainerFrame from '@plitzi/plitzi-ui/ContainerFrame';
 import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { useCallback, use, useMemo, useRef } from 'react';
 
@@ -9,6 +8,7 @@ import { GlobalSources } from '@plitzi/sdk-elements/dataSource';
 import { InteractionsSourcesProvider } from '@plitzi/sdk-interactions';
 import { evaluateRuleGroup } from '@plitzi/sdk-shared/conditions';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { EnclosingSpaceContext, siteAddressesInCss, SiteOriginContext } from '@plitzi/sdk-shared/react';
 import { MOTION_SEEN_CSS } from '@plitzi/sdk-shared/schema';

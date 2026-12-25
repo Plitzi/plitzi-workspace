@@ -1,10 +1,11 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useMemo, use } from 'react';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import { nodeOptionGroups, nodeOptionValue, selectedNodeOption } from '../helpers/nodeOptions';
 import { WARNING_ICON, getNodeWarnings, worstLevel } from '../helpers/nodeWarnings';

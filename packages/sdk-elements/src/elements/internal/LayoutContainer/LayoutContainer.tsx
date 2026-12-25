@@ -1,7 +1,7 @@
-import { throttle } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { useCallback, useEffect } from 'react';
 
+import { throttle } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import { boxOf, chromeSides, MASK_ATTRIBUTE, MASK_PROPERTIES, MASK_SIDES, maskFrameOf, maskHoleOf } from './mask';

@@ -1,6 +1,5 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
-
 import utility from '@plitzi/sdk-shared/dataSource/utility';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import type { BindingTransformer } from '@plitzi/sdk-shared';
 

@@ -1,5 +1,4 @@
 import Card from '@plitzi/plitzi-ui/Card';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import useOverlayEscape from '@plitzi/plitzi-ui/hooks/useOverlayEscape';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
@@ -7,7 +6,7 @@ import { memo, useCallback, use, useEffect, useLayoutEffect, useMemo, useRef, us
 
 import { isInstance } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
-import { elementOf } from '@plitzi/sdk-shared/helpers';
+import { elementOf, get } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';

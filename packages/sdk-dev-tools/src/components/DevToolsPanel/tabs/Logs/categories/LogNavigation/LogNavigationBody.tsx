@@ -1,7 +1,7 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo } from 'react';
 
 import { formatDate } from '@plitzi/sdk-shared/dates';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
 export type LogNavigationBodyProps = {

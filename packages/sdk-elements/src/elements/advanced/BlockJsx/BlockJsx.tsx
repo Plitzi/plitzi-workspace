@@ -1,6 +1,7 @@
-import { omit } from '@plitzi/plitzi-ui/helpers/lodash';
 import clsx from 'clsx';
 import { useEffect, useState, useCallback, useMemo } from 'react';
+
+import { omit } from '@plitzi/sdk-shared/helpers';
 
 import withElement from '../../../Element/hocs/withElement';
 import useElement from '../../../Element/hooks/useElement';

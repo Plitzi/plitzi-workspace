@@ -1,8 +1,9 @@
-import { omit } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { createElement } from 'react';
 
-import { hastText } from './hastText';
+import { omit } from '@plitzi/sdk-shared/helpers';
+import { codeLanguage, fencedCode, hastText } from '@plitzi/sdk-shared/markdown';
+
 import { highlightedCode } from './syntaxHighlighter';
 import CodeBlock from '../components/CodeBlock';
 
@@ -44,8 +45,6 @@ const HEADING_PARTS: Record<Heading, MarkdownPart> = {
   h6: 'heading6'
 };
 
-const LANGUAGE = /language-(\w+)/;
-
 /** A tag as Markdown writes it, with the class of its part beside whatever class it already has. */
 const tagged =
   <Tag extends Tagged>(tag: Tag, partClass: string | undefined) =>
@@ -83,21 +82,13 @@ export const markdownComponents = (options: MarkdownComponentsOptions): Componen
         {children}
       </pre>
     );
-    const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code');
-    if (!code || code.type !== 'element') {
+    const fenced = fencedCode(node);
+    if (!fenced) {
       return pre;
     }
 
-    const codeClassNames = code.properties.className;
-    const language = Array.isArray(codeClassNames)
-      ? codeClassNames
-          .map(String)
-          .map(name => LANGUAGE.exec(name)?.[1])
-          .find(Boolean)
-      : undefined;
-
     return (
-      <CodeBlock language={language} code={hastText(code).replace(/\n$/, '')} classNames={classNames}>
+      <CodeBlock language={fenced.language} code={fenced.code} classNames={classNames}>
         {pre}
       </CodeBlock>
     );
@@ -105,12 +96,12 @@ export const markdownComponents = (options: MarkdownComponentsOptions): Componen
 
   const Code = ({ children, className, ...rest }: ComponentProps<'code'> & ExtraProps) => {
     const attributes = omit(rest, ['node']);
-    const match = LANGUAGE.exec(className || '');
+    const language = codeLanguage(className);
     // The block's own attributes stay with the `pre` around it: the highlighter draws only its text.
-    if (match) {
+    if (language) {
       return highlightedCode({
         code: typeof children === 'string' ? children.replace(/\n$/, '') : '',
-        language: match[1],
+        language,
         wrapLines,
         showLineNumbers
       });

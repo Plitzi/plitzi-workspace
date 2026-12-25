@@ -1,4 +1,3 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import clsx from 'clsx';
@@ -6,7 +5,7 @@ import { use, useCallback, useMemo } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { getBindingsDetails } from '@plitzi/sdk-shared/dataSource';
-import { emptyObject } from '@plitzi/sdk-shared/helpers';
+import { emptyObject, get } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import RowAction from '@pmodules/App/components/RowAction';
 import { activatePanel } from '@pmodules/App/components/SidebarPanelOpener/helpers';

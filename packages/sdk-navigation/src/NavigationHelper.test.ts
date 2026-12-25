@@ -1,5 +1,6 @@
-import { pick } from '@plitzi/plitzi-ui/helpers';
 import { describe, it, expect } from 'vitest';
+
+import { pick } from '@plitzi/sdk-shared/helpers';
 
 import { getPageFullPath, getPaths } from './NavigationHelper';
 import { pageFolders, pages, schemaFlat } from './tests/NavigationHelper';

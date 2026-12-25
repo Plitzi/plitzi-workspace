@@ -1,6 +1,6 @@
-import { throttle } from '@plitzi/plitzi-ui/helpers';
 import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { throttle } from '@plitzi/sdk-shared/helpers';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import { collaboratorAnchorSelector, readCursorAnchor } from '@pmodules/Collaboration/CollaborationHelper';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';

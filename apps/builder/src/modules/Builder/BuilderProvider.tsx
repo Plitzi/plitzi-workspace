@@ -1,4 +1,3 @@
-import { get, pick, set } from '@plitzi/plitzi-ui/helpers';
 import useStateMemo from '@plitzi/plitzi-ui/hooks/useStateMemo';
 import { produce } from 'immer';
 import { useCallback, use, useMemo, useState, useEffect } from 'react';
@@ -7,7 +6,7 @@ import { EventBridgeContext, EventBridgeTypesPerModule, useEventBridge } from '@
 import { FlatMap } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
-import { isInViewport } from '@plitzi/sdk-shared/helpers';
+import { isInViewport, get, pick, set } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import { generateCache } from '@plitzi/sdk-style';
 import useCollaboratorElements from '@pmodules/Collaboration/hooks/useCollaboratorElements';

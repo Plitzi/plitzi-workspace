@@ -1,6 +1,5 @@
-import { get, set } from '@plitzi/plitzi-ui/helpers';
-
 import { isStyleVariableValue } from '@plitzi/sdk-shared';
+import { get, set } from '@plitzi/sdk-shared/helpers';
 import { isFrameSelector, isKeyframesName, SDK_KEYFRAMES_PREFIX } from '@plitzi/sdk-shared/style';
 
 import processSelector from '../helpers/processSelector';

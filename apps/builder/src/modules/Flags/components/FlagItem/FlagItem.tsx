@@ -5,8 +5,8 @@ import { useCallback, useState } from 'react';
 import FlagPreviewToggle from './FlagPreviewToggle';
 import FlagForm from '../FlagForm';
 
-import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { SchemaFlag } from '@plitzi/sdk-shared';
+import type { Field } from '@plitzi/sdk-shared/conditions';
 import type { FlagResolution } from '@plitzi/sdk-shared/flags';
 
 export type FlagItemProps = {

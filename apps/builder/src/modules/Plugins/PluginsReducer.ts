@@ -1,4 +1,4 @@
-import { omit } from '@plitzi/plitzi-ui/helpers';
+import { omit } from '@plitzi/sdk-shared/helpers';
 
 import type { ComponentDefinition } from '@plitzi/sdk-shared';
 

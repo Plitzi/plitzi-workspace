@@ -1,9 +1,8 @@
 import { CombinedGraphQLErrors } from '@apollo/client/core';
-import { get, debounce } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 
 import { SchemaActions } from '@plitzi/sdk-schema';
-import { delay as delayFunction } from '@plitzi/sdk-shared/helpers';
+import { delay as delayFunction, get, debounce } from '@plitzi/sdk-shared/helpers';
 import { StyleActions } from '@plitzi/sdk-style';
 
 import {

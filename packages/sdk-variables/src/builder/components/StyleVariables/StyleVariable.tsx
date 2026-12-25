@@ -1,7 +1,7 @@
-import { omit } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useState } from 'react';
 
 import { StyleVariableCategory } from '@plitzi/sdk-shared';
+import { omit } from '@plitzi/sdk-shared/helpers';
 
 import VariableActions from '../VariableActions';
 import VariableDetails from './VariableDetails';

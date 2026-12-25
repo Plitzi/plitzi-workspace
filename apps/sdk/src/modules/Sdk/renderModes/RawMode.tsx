@@ -1,8 +1,8 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo, memo } from 'react';
 
 import { PluginManager } from '@plitzi/sdk-elements';
 import { Page } from '@plitzi/sdk-elements/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { useSdkStore } from '@plitzi/sdk-shared/store';
 import { RUNTIME_STYLE_ID } from '@plitzi/sdk-shared/style';

@@ -1,8 +1,8 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { useCallback, useMemo } from 'react';
 
 import { getDurationMs } from '@plitzi/sdk-shared/dates';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import ExecutionTreeNode from './ExecutionTreeNode';
 

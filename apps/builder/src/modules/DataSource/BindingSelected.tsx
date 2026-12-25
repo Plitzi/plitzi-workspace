@@ -1,14 +1,15 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import getBindingWarnings, { WARNING_ICON, worstLevel } from './helpers/getBindingWarnings';
 import transformerString from './helpers/transformerString';
 import whenString from './helpers/whenString';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { BindingTransformer, SourceField, SourceMeta, BindingCategory } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type BindingSelected = {
   id?: string;

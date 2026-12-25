@@ -1,6 +1,7 @@
-import { get, set } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 import { useCallback, useMemo } from 'react';
+
+import { get, set } from '@plitzi/sdk-shared/helpers';
 
 import getInteractions from '../helpers/getInteractions';
 

@@ -4,13 +4,14 @@ import { useMemo } from 'react';
 import markdownTree from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+import { rehypeHeadingAnchors } from '@plitzi/sdk-shared/markdown';
+
 import { markdownComponents } from './helpers/markdownComponents';
-import { rehypeHeadingAnchors } from './helpers/rehypeHeadingAnchors';
 import { rehypeTableLabels } from './helpers/rehypeTableLabels';
 import { keptByText } from '../../Element/helpers/keptByText';
 
 import type { MarkdownClassNames } from './helpers/markdownParts';
-import type { HeadingAnchor } from './helpers/rehypeHeadingAnchors';
+import type { HeadingAnchor } from '@plitzi/sdk-shared/markdown';
 import type { ReactElement } from 'react';
 
 export type MarkdownDocumentProps = {
@@ -69,7 +70,7 @@ const anchorKey = (anchor: HeadingAnchor | undefined): string => {
 
 /**
  * A Markdown source (GitHub-flavoured) as HTML, inside a `div.markdown`, each part of it with the class the consumer
- * gives it — the SDK's own copy of plitzi-ui's `Markdown`, which ships GitHub's stylesheet for a library's consumers:
+ * gives it — not plitzi-ui's `Markdown`, which ships GitHub's stylesheet for a library's consumers:
  * here the space dresses every part, and a stylesheet of its own would win over what the space writes.
  */
 const MarkdownDocument = ({

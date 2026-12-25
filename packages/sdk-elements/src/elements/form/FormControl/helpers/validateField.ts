@@ -1,4 +1,4 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import { fieldText } from './fieldText';
 import { isBlankValue } from './isBlankValue';

@@ -1,8 +1,8 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { use, useCallback } from 'react';
 
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import type { ElementUsage } from '../../../../helpers/usageIndex';
 

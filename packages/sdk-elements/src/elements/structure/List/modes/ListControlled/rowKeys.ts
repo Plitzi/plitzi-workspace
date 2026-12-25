@@ -1,4 +1,4 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 /** The field of every record that names it, when each has one and no two share it. */
 const keysBy = (items: unknown[], field: string): string[] | undefined => {

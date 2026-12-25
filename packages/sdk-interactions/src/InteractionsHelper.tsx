@@ -1,15 +1,13 @@
-import { get, omit } from '@plitzi/plitzi-ui/helpers';
-
 import { evaluateRuleGroup } from '@plitzi/sdk-shared/conditions';
 import { ruleValuesOf } from '@plitzi/sdk-shared/conditions';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { flowStarted } from '@plitzi/sdk-shared/devTools/running';
+import { get, omit } from '@plitzi/sdk-shared/helpers';
 import { resolveStepParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { coerceDeclaredParams } from './helpers/coerceDeclaredParams';
 import utility from './utility';
 
-import type { RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
 import type {
   ElementInteraction,
   InteractionCallback,
@@ -19,6 +17,7 @@ import type {
   InteractionStatus,
   PostCallbackNode
 } from '@plitzi/sdk-shared';
+import type { RuleValue } from '@plitzi/sdk-shared/conditions';
 
 const processParams = (
   type: InteractionCallback['type'],

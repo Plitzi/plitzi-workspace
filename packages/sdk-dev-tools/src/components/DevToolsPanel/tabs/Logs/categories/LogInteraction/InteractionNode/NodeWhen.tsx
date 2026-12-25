@@ -1,7 +1,7 @@
 import { QueryBuilderFormatter } from '@plitzi/plitzi-ui/QueryBuilder';
 import { useMemo } from 'react';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type NodeWhenProps = {
   when?: RuleGroup;

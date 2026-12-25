@@ -1,10 +1,10 @@
 import ContentEditable from '@plitzi/plitzi-ui/ContentEditable';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { memo, use, useCallback, useMemo } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import ItemIcon from './ItemIcon';
 

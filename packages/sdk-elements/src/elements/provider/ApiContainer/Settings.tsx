@@ -1,6 +1,5 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Input from '@plitzi/plitzi-ui/Input';
 import KVInput from '@plitzi/plitzi-ui/KVInput';
 import QueryBuilder from '@plitzi/plitzi-ui/QueryBuilder';
@@ -8,7 +7,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import Switch from '@plitzi/plitzi-ui/Switch';
 import { useCallback, useMemo, useState } from 'react';
 
-import { emptyObject } from '@plitzi/sdk-shared/helpers';
+import { emptyObject, get } from '@plitzi/sdk-shared/helpers';
 import { useSdkStore, useBuilderStore, useCommonStore } from '@plitzi/sdk-shared/store';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 
@@ -17,8 +16,8 @@ import FiltersInput from './components/FiltersInput';
 
 import type { ConnectorFilterValue } from './components/FiltersInput';
 import type { AutoComplete } from '@plitzi/plitzi-ui/CodeMirror';
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { ElementRuntime } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 import type { ChangeEvent } from 'react';
 
 const emptyFilters: ConnectorFilterValue[] = [];

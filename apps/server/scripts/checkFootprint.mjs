@@ -109,7 +109,9 @@ const BUDGET = {
   // 185: what a transformer reads beside its value (`transformerPaths`): a date told as an age reads the page's clock.
   // 187: where an address no page answers leads on (`navigation/redirects`), asked before its 404 is drawn.
   // 188: the kinds of content a policy lists (`responseSecurity`) — a refused script is said with the option that allows it.
-  '@plitzi/sdk-shared': 188,
+  // 194: the generic helpers plitzi-ui had copies of have their home in `helpers/lodash`, and the six it lacked — `pick`,
+  // `isEmpty`, `snakeCase`, `upperFirst`, `debounce`, `throttle` — come with the `helpers` barrel, a few lines each.
+  '@plitzi/sdk-shared': 194,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

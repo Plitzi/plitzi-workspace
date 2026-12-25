@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { isEmpty } from '@plitzi/plitzi-ui/helpers/lodash';
 import useDisclosure from '@plitzi/plitzi-ui/hooks/useDisclosure';
 import Input from '@plitzi/plitzi-ui/Input';
 import Modal from '@plitzi/plitzi-ui/Modal';
@@ -9,6 +8,7 @@ import { useCallback, use, useMemo, useState, memo } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { isEmpty } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import StyleSelectorTag from './StyleSelectorTag';

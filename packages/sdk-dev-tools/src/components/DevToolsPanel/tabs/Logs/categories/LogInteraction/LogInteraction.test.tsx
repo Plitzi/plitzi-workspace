@@ -6,13 +6,13 @@ import { StoreProvider } from '@plitzi/nexus/react';
 
 import LogInteraction from './LogInteraction';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type {
   ElementInteraction,
   InteractionFlowParams,
   InteractionNode,
   InteractionNodeStatus
 } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 import type { ReactElement } from 'react';
 
 const step = (id: string, title: string, afterNode: string, when?: RuleGroup): ElementInteraction => ({

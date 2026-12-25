@@ -1,5 +1,4 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
-
+import { get } from '@plitzi/sdk-shared/helpers';
 import { VARIABLE_REGEX } from '@plitzi/sdk-shared/schema';
 
 import type { ColorScheme, StyleCategory, StyleValue, StyleVariables } from '@plitzi/sdk-shared';

@@ -9,8 +9,8 @@ import Notice from '@pmodules/App/components/Notice';
 import FlagRule from './FlagRule';
 import { EMPTY_WHEN, isRuleGroup } from './ruleGroup';
 
-import type { Field, RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { SchemaFlag } from '@plitzi/sdk-shared';
+import type { Field, RuleGroup } from '@plitzi/sdk-shared/conditions';
 import type { MouseEvent } from 'react';
 
 const flagFormSchema = z.object({

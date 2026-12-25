@@ -46,7 +46,6 @@
     "react-dom": "^19"
   },
   "dependencies": {
-    "@plitzi/plitzi-ui": "^1.6.56",
     "@plitzi/sdk-shared": "workspace:*"
   }
 }

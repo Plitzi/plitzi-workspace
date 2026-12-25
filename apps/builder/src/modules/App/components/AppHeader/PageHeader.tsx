@@ -1,6 +1,6 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, memo, use } from 'react';
 
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 

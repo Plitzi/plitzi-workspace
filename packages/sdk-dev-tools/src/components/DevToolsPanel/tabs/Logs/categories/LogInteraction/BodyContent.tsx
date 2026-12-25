@@ -1,6 +1,7 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import ExecutionTree from './ExecutionTree';
 import InteractionNode from './InteractionNode';

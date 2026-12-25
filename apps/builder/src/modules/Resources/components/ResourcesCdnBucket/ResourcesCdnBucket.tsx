@@ -1,9 +1,9 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
+import { get } from '@plitzi/sdk-shared/helpers';
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useConfirm } from '@plitzi/sdk-style/builder';
 import RowAction from '@pmodules/App/components/RowAction';

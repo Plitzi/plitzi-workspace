@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import { capitalize } from '@plitzi/plitzi-ui/helpers/lodash';
 import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
+
+import { capitalize } from '@plitzi/sdk-shared/helpers';
 
 import type { ComponentPluginWithHOC } from '@plitzi/sdk-shared';
 

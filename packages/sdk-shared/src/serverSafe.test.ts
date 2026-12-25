@@ -21,6 +21,7 @@ const SERVER_SAFE = [
   'functions',
   'helpers',
   'history',
+  'markdown',
   'network',
   'project',
   'realtime',

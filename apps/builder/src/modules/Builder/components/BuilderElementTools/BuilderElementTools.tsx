@@ -1,4 +1,3 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import clsx from 'clsx';
 import { use, useMemo, useCallback } from 'react';
@@ -6,6 +5,7 @@ import { use, useMemo, useCallback } from 'react';
 import { elementIdConflict } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { selectorsAtWidth } from '@plitzi/sdk-style';
 import { StyleInspector } from '@plitzi/sdk-style/builder';

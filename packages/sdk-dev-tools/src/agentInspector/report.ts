@@ -1,11 +1,9 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
-
 import { getBindingsDetails } from '@plitzi/sdk-shared/dataSource';
 import { sightOf, sightText } from '@plitzi/sdk-shared/devTools/sight';
-import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { isRecord, get } from '@plitzi/sdk-shared/helpers';
 
-import type { RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { Element } from '@plitzi/sdk-shared';
+import type { RuleValue } from '@plitzi/sdk-shared/conditions';
 
 /** An element as it is asked about — by the panel, by `window.__plitzi.element()` and through it `plitzi page check`. */
 export type ElementReport = {

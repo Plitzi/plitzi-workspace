@@ -1,6 +1,6 @@
-import { throttle } from '@plitzi/plitzi-ui/helpers';
 import { use, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 
+import { throttle } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import { processContainer } from '@pmodules/Builder/components/BuilderOverlay/BuilderOverlayHelper';

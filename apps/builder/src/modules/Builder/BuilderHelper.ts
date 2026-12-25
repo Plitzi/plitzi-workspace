@@ -1,7 +1,7 @@
-import { get, set, pick } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
 import { fitSnippet } from '@plitzi/sdk-schema';
+import { get, set, pick } from '@plitzi/sdk-shared/helpers';
 import { generateCache, makeSelector } from '@plitzi/sdk-style';
 import { generateStyleSelector } from '@plitzi/sdk-style/helpers';
 import { makeIdMinter } from '@pmodules/Elements/ElementHelper';

@@ -1,4 +1,4 @@
-import { get } from '@plitzi/plitzi-ui/helpers';
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import type { CommitEntry, Element, PropChange, RenderPhase, TracingTree } from '@plitzi/sdk-shared';
 import type { CSSProperties } from 'react';

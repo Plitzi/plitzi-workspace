@@ -1,6 +1,4 @@
-import { omit } from '@plitzi/plitzi-ui/helpers';
-
-import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { isRecord, omit } from '@plitzi/sdk-shared/helpers';
 import { isStyleRules, setAtKeys, styleTargetKeys, valueAtKeys } from '@plitzi/sdk-shared/style';
 
 import { isStyleObject } from './isValueValid';

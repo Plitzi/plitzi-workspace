@@ -15,8 +15,8 @@ import { omitKeys } from '../helpers/omitKeys';
 import parseStyleSelectors from '../helpers/parseStyleSelectors';
 
 import type { PathOf, StoreApi } from '@plitzi/nexus';
-import type { RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { CommonState, Element, InternalPropsSTG1 } from '@plitzi/sdk-shared';
+import type { RuleValue } from '@plitzi/sdk-shared/conditions';
 import type { ShapedGlobalSource } from '@plitzi/sdk-shared/dataSource';
 import type { KeepEmptyTokens } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import type { ReactNode } from 'react';

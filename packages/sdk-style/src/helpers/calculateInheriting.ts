@@ -1,5 +1,4 @@
-import { get, pick } from '@plitzi/plitzi-ui/helpers';
-
+import { get, pick } from '@plitzi/sdk-shared/helpers';
 import { DISPLAY_MODE_MIN_WIDTH, DISPLAY_MODES, inheritableAttributesBase } from '@plitzi/sdk-shared/style';
 
 import type {

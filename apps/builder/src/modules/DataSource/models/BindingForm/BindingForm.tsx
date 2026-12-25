@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
+
+import { get } from '@plitzi/sdk-shared/helpers';
 
 import { keptCondition, missingField } from './helpers';
 import StepPreview from './steps/StepPreview';

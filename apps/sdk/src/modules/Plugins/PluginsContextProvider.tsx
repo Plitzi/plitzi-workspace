@@ -1,10 +1,10 @@
 import { Helmet } from '@dr.pogodin/react-helmet';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useMemo, useState } from 'react';
 
 import { useIsomorphicLayoutEffect } from '@plitzi/nexus/react';
 import { getStyle, getLocalCustomStyle } from '@plitzi/sdk-plugins';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import { get } from '@plitzi/sdk-shared/helpers';
 import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import {
   createElementRegistry,

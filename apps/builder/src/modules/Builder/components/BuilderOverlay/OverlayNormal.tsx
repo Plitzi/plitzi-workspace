@@ -1,10 +1,10 @@
 import ContentEditable from '@plitzi/plitzi-ui/ContentEditable';
-import { get, set } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
 import { produce } from 'immer';
 import { useCallback, use, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { get, set } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { makeSelector } from '@plitzi/sdk-style';
 

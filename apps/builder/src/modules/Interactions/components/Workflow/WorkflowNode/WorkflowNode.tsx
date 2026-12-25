@@ -12,7 +12,6 @@ import NodePreview from './NodePreview';
 import NodeWhen from './NodeWhen';
 import NodeWhileRunning from './NodeWhileRunning';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type {
   ElementInteraction,
   InteractionCallbackParam,
@@ -20,6 +19,7 @@ import type {
   InteractionCallbackType,
   WhileRunning
 } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type WorkflowNodeProps = {
   id?: string;

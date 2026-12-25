@@ -43,9 +43,9 @@ import useRscData from '../../../Element/hooks/useRscData';
 import RootElement from '../../../Element/RootElement';
 
 import type { ProviderPagination } from './hooks/useProviderPagination';
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { InteractionsContextValue } from '@plitzi/sdk-interactions';
 import type { InteractionCallback } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 import type { ReactNode, RefObject } from 'react';
 
 export type ApiContainerProps = {

@@ -7,8 +7,8 @@ import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
 
 import VariableValue from './VariableValue';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { Environment, QueryParams, RouteParams, SchemaVariable } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type VariableSubValueProps = {
   valueType?: SchemaVariable['type'];

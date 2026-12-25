@@ -1,15 +1,15 @@
 import { useFormContext, useFormWatch } from '@plitzi/plitzi-ui/Form';
-import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo } from 'react';
 
+import { get } from '@plitzi/sdk-shared/helpers';
 import { CATEGORY_NAMES } from '@pmodules/DataSource/helpers/categoryNames';
 import whenString from '@pmodules/DataSource/helpers/whenString';
 
 import transformerString from '../../../helpers/transformerString';
 
 import type { BindingSchema } from '../BindingForm';
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { BindingCategory, SourceField, SourceMeta } from '@plitzi/sdk-shared';
+import type { RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 export type StepPreviewProps = {
   category: BindingCategory;
