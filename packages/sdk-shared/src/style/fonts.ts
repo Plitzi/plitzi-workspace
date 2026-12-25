@@ -258,8 +258,11 @@ const GENERIC_FAMILIES = new Set([
  * has it. So does one built from a variable — what `var(--font-heading)` resolves to is a fact about the
  * variables, and the variable's own value is scanned in its place.
  */
-export const familiesInCss = (css: string): string[] => {
-  const families = new Set<string>();
+export const familiesInCss = (css: string): string[] => [...familyUsesInCss(css).keys()];
+
+/** How many of a stylesheet's declarations choose each family, read as {@link familiesInCss} reads them. */
+export const familyUsesInCss = (css: string): Map<string, number> => {
+  const uses = new Map<string, number>();
 
   for (const match of css.matchAll(/font-family\s*:\s*([^;}]+)/g)) {
     const value = match[1];
@@ -269,11 +272,11 @@ export const familiesInCss = (css: string): string[] => {
 
     const lead = primaryFamily(value);
     if (lead && !GENERIC_FAMILIES.has(lead.toLowerCase())) {
-      families.add(lead);
+      uses.set(lead, (uses.get(lead) ?? 0) + 1);
     }
   }
 
-  return [...families];
+  return uses;
 };
 
 type ResolvedFace = { weight: number; style: string; format: 'woff2' | 'woff'; url: string; unicodeRange?: string };

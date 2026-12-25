@@ -3,6 +3,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useEffect, useState } from 'react';
 
 import { SPACE_EVENT_KINDS } from '@plitzi/sdk-shared/notifications';
+import CopyButton from '@pmodules/App/components/CopyButton';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
@@ -29,10 +30,12 @@ const Integrations = () => {
   const [events, setEvents] = useState<SpaceEventKind[]>([...SPACE_EVENT_KINDS]);
   const [secret, setSecret] = useState<string | undefined>();
   const [refused, setRefused] = useState<string | undefined>();
+  const [failed, setFailed] = useState(false);
   const manages = may('spaceManage');
 
   const refresh = useCallback(async () => {
     const answer = await query('SpaceIntegrations', {}, 'network-only', true);
+    setFailed(!answer.result);
     if (answer.result) {
       setWebhooks(answer.result.SpaceIntegrations.webhooks);
       setSlack(answer.result.SpaceIntegrations.slack);
@@ -80,18 +83,21 @@ const Integrations = () => {
     [mutate]
   );
 
-  const handleCopy = useCallback(() => {
-    if (secret) {
-      void navigator.clipboard.writeText(secret);
-    }
-  }, [secret]);
-
   const handleHide = useCallback(() => setSecret(undefined), []);
 
   if (!manages) {
     return (
       <ViewPage title="Webhooks & Slack">
         <Notice tone="info">Only people who manage the space can choose where its events are sent.</Notice>
+      </ViewPage>
+    );
+  }
+
+  // Read once, a later read that fails leaves what is shown — a new webhook's secret too, which is shown only once.
+  if (failed && slack === undefined) {
+    return (
+      <ViewPage title="Webhooks & Slack">
+        <Notice tone="danger">Where the events are sent could not be loaded. Close this and open it again.</Notice>
       </ViewPage>
     );
   }
@@ -106,12 +112,11 @@ const Integrations = () => {
         <Notice tone="success" onClose={handleHide}>
           The webhook&apos;s secret, shown only once. Each request carries <code>X-Plitzi-Signature</code>, the
           HMAC-SHA256 of its body signed with this secret: <code className="break-all">{secret}</code>{' '}
-          <button type="button" className="cursor-pointer underline" onClick={handleCopy}>
-            Copy
-          </button>
+          <CopyButton value={secret} label="Copy" title="Copy the webhook’s secret" />
         </Notice>
       )}
       <ViewSection
+        id="webhooks"
         title="Webhooks"
         description="Each event you choose is sent to an https address as signed JSON. If the address does not answer with a 2xx, it is retried for several hours."
       >
@@ -135,6 +140,7 @@ const Integrations = () => {
         </Button>
       </ViewSection>
       <ViewSection
+        id="slack-channel"
         title="Slack"
         description="Create an incoming webhook for the channel in Slack (Apps → Incoming Webhooks) and paste it here."
       >

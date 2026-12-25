@@ -167,4 +167,16 @@ describe('CommentsProvider', () => {
     expect(held().threads).toEqual([]);
     expect(held().pending.size).toBe(0);
   });
+
+  it('knows the review links it could not read from there being none', async () => {
+    draw();
+    await waitFor(() => expect(held().loading).toBe(false));
+    network.query.mockResolvedValue({ success: false, error: new Error('Down') });
+    act(() => held().refreshLinks());
+    await waitFor(() => expect(held().linksFailed).toBe(true));
+
+    network.query.mockResolvedValue({ success: true, result: { SpaceReviewLinks: [] } });
+    act(() => held().refreshLinks());
+    await waitFor(() => expect(held().linksFailed).toBe(false));
+  });
 });

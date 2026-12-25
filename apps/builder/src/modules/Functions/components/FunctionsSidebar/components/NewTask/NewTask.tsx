@@ -10,6 +10,8 @@ import type { KeyboardEvent } from 'react';
 export type NewTaskProps = {
   /** The namespace the others use, offered first: a space's tasks usually share one. */
   namespace: string;
+  /** The tasks there are, by name: two of one name are one a step could not tell from the other. */
+  taken: readonly string[];
   onCreate: (task: NewTaskSpec) => void;
   onCancel: () => void;
 };
@@ -18,12 +20,14 @@ export type NewTaskProps = {
  * A new task, named where the list is: its namespace and action — what a step calls it, `orders.sync` — and its title.
  * Written into `defineFunctions` for you, with a `run` to start from.
  */
-const NewTask = ({ namespace: usual, onCreate, onCancel }: NewTaskProps) => {
+const NewTask = ({ namespace: usual, taken, onCreate, onCancel }: NewTaskProps) => {
   const id = useId();
   const [namespace, setNamespace] = useState(usual);
   const [action, setAction] = useState('');
   const [title, setTitle] = useState('');
-  const valid = isTaskWord(namespace) && isTaskWord(action);
+  const name = `${namespace}.${action}`;
+  const written = isTaskWord(namespace) && isTaskWord(action);
+  const valid = written && !taken.includes(name);
 
   const handleCreate = useCallback(() => {
     if (valid) {
@@ -72,7 +76,8 @@ const NewTask = ({ namespace: usual, onCreate, onCancel }: NewTaskProps) => {
         onChange={setTitle}
       />
       <span className="text-ui-fg-subtle text-[11px]">
-        {valid ? `A step called ${namespace}.${action}` : 'Lowercase words and dashes: orders, sync-week'}
+        {!written && 'Lowercase words and dashes: orders, sync-week'}
+        {written && (valid ? `A step called ${name}` : `There is already a task called ${name}`)}
       </span>
       <div className="flex justify-end gap-1.5">
         <Button size="xs" intent="secondary" onClick={onCancel}>

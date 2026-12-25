@@ -61,9 +61,14 @@ const useInbox = () => {
 
   const markRead = useCallback(
     async (ids?: string[]) => {
-      await mutate('InboxMarkRead', ids ? { ids } : {}, true);
+      // Read as what they are about was opened, a refusal is not worth a word: they stay unread, and are asked again.
+      const answer = await mutate('InboxMarkRead', ids ? { ids } : {}, ids !== undefined);
+      if (!answer.success) {
+        return;
+      }
+
       setItems(list => list.map(item => (!ids || ids.includes(item.id) ? { ...item, read: true } : item)));
-      setUnread(count => (ids ? Math.max(0, count - ids.length) : 0));
+      setUnread(count => (ids ? Math.max(0, count - (answer.result ?? ids.length)) : 0));
     },
     [mutate]
   );

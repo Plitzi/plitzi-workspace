@@ -121,6 +121,21 @@ export const headerRowsOf = (headers: ResponseHeaders): HeaderRow[] =>
 export const headersOfRows = (rows: readonly HeaderRow[]): ResponseHeaders =>
   Object.fromEntries(rows.filter(row => row.name.trim() !== '').map(row => [row.name.trim(), row.value]));
 
+/**
+ * What of the form's headers would not be kept as it reads: a value with no name, or a name written twice — a header has
+ * one value, and the last would win unseen.
+ */
+export const headerRowsProblem = (rows: readonly HeaderRow[]): string | undefined => {
+  if (rows.some(row => row.name.trim() === '' && row.value.trim() !== '')) {
+    return 'A value has no header name. Name its header, or remove the row.';
+  }
+
+  const names = rows.map(row => row.name.trim().toLowerCase()).filter(Boolean);
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+
+  return twice && `“${twice}” is there twice. A header has one value: keep one of them.`;
+};
+
 /** What each kind keeps to while its field is empty: what Plitzi sends, said in the field. */
 export const DIRECTIVE_EMPTY_WORDS: Record<ContentSecurityDirective, string> = {
   'script-src': 'Plitzi’s: the site’s own and what they load',

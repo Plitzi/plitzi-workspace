@@ -78,18 +78,23 @@ const REPORT = (page: string): SpaceCspReport => ({
   times: 3
 });
 
-const renderWith = (targets: SpaceTarget[], security: Partial<SpaceSecurity> = {}) => {
+const renderWith = (
+  targets: SpaceTarget[],
+  security: Partial<SpaceSecurity> = {},
+  catalog: Partial<SpaceTargets> = {},
+  lists: Record<string, unknown> = {}
+) => {
   vi.mocked(useSpaceTargets).mockReturnValue({
-    targets: { targets, providers: [], targetFields: [] } as unknown as SpaceTargets,
+    targets: { targets, providers: [], targetFields: [], ...catalog } as unknown as SpaceTargets,
     loading: false,
     refresh
   });
-  // Only Security's words are read here: a list the form asks for (credentials, CDNs) is none, as with no key.
+  // Security's words, and the lists the hosting form asks for (credentials, CDNs): none unless a test has some.
   vi.mocked(useGraphQL).mockImplementation(((query: string | null) => ({
     data:
       query === 'SpaceSecurity'
         ? { plitziCspMode: 'enforce', serverCspMode: 'report-only', reports: [], ...security }
-        : undefined,
+        : lists[query ?? ''],
     mutate: vi.fn()
   })) as unknown as typeof useGraphQL);
   vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
@@ -389,5 +394,114 @@ describe('Domains', () => {
     const again = render(<Domains />);
     expect(again.queryByRole('region', { name: 'DNS records' })).toBeNull();
     expect(again.getByRole('list', { name: 'Your domains' })).toBeTruthy();
+  });
+
+  // The record that is missing decides: a CNAME nobody could ask for is not one that is not there.
+  it('says the DNS could not be asked, never that a record is missing, and why a check failed', async () => {
+    const check = (ownership: object, routing: object) => ({
+      success: true,
+      result: { domain: {}, verification: { ownership, routing }, grace: null }
+    });
+    const found = { ok: true, outcome: 'found', expected: '', found: [] };
+    const { getByRole, getByText } = renderWith([target('shop.example', { verified: false })]);
+    await click(getByRole('button', { name: /^shop\.example/ }));
+
+    mutate.mockResolvedValue(check(found, { ...found, ok: false, outcome: 'unknown' }));
+    await click(getByRole('button', { name: 'Check DNS now' }));
+    expect(getByText(/could not be checked right now/)).toBeTruthy();
+
+    mutate.mockResolvedValue(check(found, { ...found, ok: false, outcome: 'absent' }));
+    await click(getByRole('button', { name: 'Check DNS now' }));
+    expect(getByText(/does not point to Plitzi yet/)).toBeTruthy();
+
+    mutate.mockResolvedValue({ success: false, error: new Error('Too many checks. Wait a minute.') });
+    await click(getByRole('button', { name: 'Check DNS now' }));
+    expect(getByRole('alert').textContent).toContain('Too many checks');
+  });
+
+  it('protects a domain, and shows its deploy hook’s address until it is copied', async () => {
+    const { getByRole, getByLabelText, getByText } = renderWith([target('shop.example', { mode: 'static' })]);
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    mutate.mockResolvedValue({ success: true, result: { hook: { url: 'https://plitzi.test/hook/secret' } } });
+    await click(getByRole('button', { name: 'Create one' }));
+    expect(mutate).toHaveBeenLastCalledWith('SpaceTargetAutomation', { domain: 'shop.example', hook: 'create' }, true);
+
+    // Shown the once: protecting the domain right after took it from who had not copied it.
+    mutate.mockResolvedValue({ success: true, result: { protected: true } });
+    await click(getByLabelText('Protected'));
+    expect(mutate).toHaveBeenLastCalledWith('SpaceTargetAutomation', { domain: 'shop.example', protected: true }, true);
+    expect(getByText('https://plitzi.test/hook/secret')).toBeTruthy();
+
+    mutate.mockResolvedValue({ success: false, error: new Error('Only who manages the space may.') });
+    await click(getByLabelText('Protected'));
+    expect(getByRole('alert').textContent).toContain('Only who manages');
+  });
+
+  it('serves it from a provider with its own settings, and keeps what the save answered', async () => {
+    const provider = {
+      id: 'pages',
+      label: 'Pages',
+      description: 'A host of files',
+      modes: ['static'],
+      atomic: false,
+      signIn: { kind: 'credential', credential: 'pages' },
+      fields: [{ key: 'project', label: 'Project', required: true, example: 'cafe' }]
+    };
+    const { getByRole, rerender } = renderWith(
+      [target('shop.example')],
+      {},
+      { providers: [provider] as unknown as SpaceTargets['providers'] },
+      { SpaceCredentials: [{ identifier: 'cred-1', name: 'Main account' }] }
+    );
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const hosting = within(getByRole('region', { name: 'Where it is served' }));
+    fireEvent.click(hosting.getByRole('radio', { name: /HTML on your own host/ }));
+    expect(hosting.getByText(/may get a mix of old and new files/)).toBeTruthy();
+    fireEvent.change(hosting.getByLabelText('Project'), { target: { value: 'cafe' } });
+    mutate.mockResolvedValue({ success: true, result: { message: 'Saved. Publish to deploy it.' } });
+    await click(hosting.getByRole('button', { name: 'Save' }));
+
+    expect(mutate).toHaveBeenCalledWith(
+      'SpaceSetTarget',
+      { domain: 'shop.example', mode: 'static', provider: 'pages', config: { project: 'cafe' }, credential: 'cred-1' },
+      true
+    );
+    // The domain read again in its new mode: what was said of the save stays.
+    vi.mocked(useSpaceTargets).mockReturnValue({
+      targets: {
+        targets: [
+          target('shop.example', {
+            mode: 'static',
+            provider: 'pages' as SpaceTarget['provider'],
+            config: { project: 'cafe' },
+            credential: { identifier: 'cred-1', name: 'Main account' }
+          })
+        ],
+        providers: [provider],
+        targetFields: []
+      } as unknown as SpaceTargets,
+      loading: false,
+      refresh
+    });
+    rerender(<Domains />);
+    expect(hosting.getByText('Saved. Publish to deploy it.')).toBeTruthy();
+    expect(hosting.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+  });
+
+  it('never drops a header unsaid: one with no name, or one written twice', async () => {
+    const { getByRole } = renderWith([target('shop.example')]);
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const headers = within(getByRole('region', { name: 'Response headers' }));
+    fireEvent.click(headers.getByRole('button', { name: 'Add header' }));
+    fireEvent.change(headers.getByLabelText('Header value'), { target: { value: 'noindex' } });
+    await click(headers.getByRole('button', { name: 'Save' }));
+    expect(headers.getByRole('alert').textContent).toContain('no header name');
+
+    fireEvent.change(headers.getByLabelText('Header name'), { target: { value: 'X-Robots-Tag' } });
+    fireEvent.click(headers.getByRole('button', { name: 'Add header' }));
+    fireEvent.change(headers.getAllByLabelText('Header name')[1], { target: { value: 'x-robots-tag' } });
+    await click(headers.getByRole('button', { name: 'Save' }));
+    expect(headers.getByRole('alert').textContent).toContain('“x-robots-tag” is there twice');
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

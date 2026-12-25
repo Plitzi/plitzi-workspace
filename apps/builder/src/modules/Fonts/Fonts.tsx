@@ -5,7 +5,7 @@ import { use, useCallback, useMemo, useState } from 'react';
 import { workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
+import { familyUsesInCss } from '@plitzi/sdk-shared/style';
 import { useConfirm } from '@plitzi/sdk-style/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
@@ -59,11 +59,7 @@ const Fonts = () => {
    * the space, and dropping one that is in use does not break those rules — it drops them to their fallback, which
    * is worth saying out loud before it happens.
    */
-  const uses = useMemo(() => {
-    const named = familiesInCss(cache).map(family => primaryFamily(family));
-
-    return named.reduce<Record<string, number>>((acum, family) => ({ ...acum, [family]: (acum[family] ?? 0) + 1 }), {});
-  }, [cache]);
+  const uses = useMemo(() => familyUsesInCss(cache), [cache]);
 
   const declared = useMemo(() => fonts.map(font => font.family), [fonts]);
 
@@ -159,6 +155,13 @@ const Fonts = () => {
           </span>,
           { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
         );
+      } catch {
+        addToast(
+          <span>
+            <b>{family}</b> could not be copied: Plitzi did not answer. Try it again.
+          </span>,
+          { appeareance: 'error', autoDismiss: true, placement: 'top-right' }
+        );
       } finally {
         setMirroring(undefined);
       }
@@ -168,12 +171,12 @@ const Fonts = () => {
 
   const handleRemove = useCallback(
     async (family: string) => {
-      const used = uses[family] ?? 0;
+      const used = uses.get(family) ?? 0;
       const response = await confirm({
         title: `Stop loading ${family}?`,
         body:
           used > 0
-            ? `${String(used)} rule${used === 1 ? '' : 's'} still use this font. They will show their fallback font instead, because this one will no longer be loaded.`
+            ? `${String(used)} ${used === 1 ? 'rule still uses' : 'rules still use'} this font. They will show their fallback font instead, because this one will no longer be loaded.`
             : 'It is not used in this space.',
         action: 'Stop loading it'
       });
@@ -200,7 +203,7 @@ const Fonts = () => {
           <FontRow
             key={font.family}
             font={font}
-            uses={uses[font.family] ?? 0}
+            uses={uses.get(font.family) ?? 0}
             canMirror
             mirroring={mirroring === font.family}
             onRemove={handleRemove}

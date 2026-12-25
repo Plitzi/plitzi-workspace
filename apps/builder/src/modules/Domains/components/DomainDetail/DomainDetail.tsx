@@ -47,7 +47,7 @@ const DomainDetail = ({ target, catalog, onBack, onChanged, onRemoved }: DomainD
     >
       {target.ownAddress && <OwnAddress policy={security?.plitziCspMode} />}
       {own && <DomainDns target={target} onChecked={onChanged} />}
-      {own && <DomainHosting key={target.mode} target={target} catalog={catalog} onSaved={onChanged} />}
+      {own && <DomainHosting target={target} catalog={catalog} onSaved={onChanged} />}
       {own && (
         <DomainAutomation target={target} lockedBy={locked('deployAutomation')?.requires} onChanged={onChanged} />
       )}

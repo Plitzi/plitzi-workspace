@@ -19,11 +19,11 @@ export type WebhookCardProps = {
 /** One webhook: where it sends, how its last send went, and what to do with it — test, turn its secret, switch, remove. */
 const WebhookCard = ({ webhook, onChanged, onSecret }: WebhookCardProps) => {
   const { query, mutate } = useBuilderNetwork();
-  const [deliveries, setDeliveries] = useState<WebhookDelivery[] | undefined>();
+  const [deliveries, setDeliveries] = useState<WebhookDelivery[] | 'failed' | undefined>();
 
   const handleEnabled = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
-      await mutate('SpaceWebhookUpdate', { id: webhook.id, enabled: e.target.checked }, true);
+      await mutate('SpaceWebhookUpdate', { id: webhook.id, enabled: e.target.checked });
       onChanged();
     },
     [mutate, onChanged, webhook.id]
@@ -37,23 +37,23 @@ const WebhookCard = ({ webhook, onChanged, onSecret }: WebhookCardProps) => {
     }
 
     const answer = await query('SpaceWebhookDeliveries', { webhookId: webhook.id }, 'network-only', true);
-    setDeliveries(answer.result?.SpaceWebhookDeliveries ?? []);
+    setDeliveries(answer.result?.SpaceWebhookDeliveries ?? 'failed');
   }, [deliveries, query, webhook.id]);
 
   const handlePing = useCallback(async () => {
-    await mutate('SpaceWebhookPing', { id: webhook.id }, true);
+    await mutate('SpaceWebhookPing', { id: webhook.id });
     onChanged();
   }, [mutate, onChanged, webhook.id]);
 
   const handleTurn = useCallback(async () => {
-    const answer = await mutate('SpaceWebhookTurnSecret', { id: webhook.id }, true);
+    const answer = await mutate('SpaceWebhookTurnSecret', { id: webhook.id });
     if (answer.result) {
       onSecret(answer.result);
     }
   }, [mutate, onSecret, webhook.id]);
 
   const handleRemove = useCallback(async () => {
-    await mutate('SpaceWebhookRemove', { id: webhook.id }, true);
+    await mutate('SpaceWebhookRemove', { id: webhook.id });
     onChanged();
   }, [mutate, onChanged, webhook.id]);
 
@@ -92,8 +92,13 @@ const WebhookCard = ({ webhook, onChanged, onSecret }: WebhookCardProps) => {
           Remove
         </Button>
       </span>
-      {deliveries && deliveries.length === 0 && <span className="text-ui-fg-subtle">Nothing sent yet.</span>}
-      {deliveries && deliveries.length > 0 && (
+      {deliveries === 'failed' && (
+        <span className="text-red-700 dark:text-red-400">The deliveries could not be loaded.</span>
+      )}
+      {Array.isArray(deliveries) && deliveries.length === 0 && (
+        <span className="text-ui-fg-subtle">Nothing sent yet.</span>
+      )}
+      {Array.isArray(deliveries) && deliveries.length > 0 && (
         <ul className="flex flex-col gap-0.5">
           {deliveries.map(delivery => (
             <li key={delivery.id} className="flex gap-2">

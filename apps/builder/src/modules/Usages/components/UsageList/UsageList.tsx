@@ -186,7 +186,7 @@ const UsageList = ({ category, items }: UsageListProps) => {
         ))}
         {hidden > 0 && (
           <Button className="mt-1 w-full" size="xs" intent="secondary" onClick={handleMore}>
-            Show {Math.min(hidden, PAGE_SIZE)} more of {hidden}
+            {`Show ${String(Math.min(hidden, PAGE_SIZE))} more of ${String(hidden)}`}
           </Button>
         )}
       </div>

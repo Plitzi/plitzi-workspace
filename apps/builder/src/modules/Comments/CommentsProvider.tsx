@@ -63,6 +63,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [popover, setPopover] = useState<string | undefined>();
   const [links, setLinks] = useState<ReviewLink[]>([]);
   const [linksAsked, setLinksAsked] = useState(0);
+  const [linksFailed, setLinksFailed] = useState(false);
 
   const openPopover = useCallback((elementId: string) => setPopover(elementId), []);
 
@@ -272,7 +273,12 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   useEffect(() => {
     let live = true;
     void query('SpaceReviewLinks', {}, 'network-only', true).then(answer => {
-      if (live && answer.result) {
+      if (!live) {
+        return;
+      }
+
+      setLinksFailed(!answer.result);
+      if (answer.result) {
         setLinks(answer.result.SpaceReviewLinks);
       }
     });
@@ -469,6 +475,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setVisibility,
       setMessageInternal,
       links,
+      linksFailed,
       refreshLinks,
       makeLink,
       revokeLink,
@@ -502,6 +509,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       focus,
       focusOn,
       links,
+      linksFailed,
       loading,
       makeLink,
       open,

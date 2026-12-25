@@ -60,7 +60,8 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
         source: 'google',
         family: entry.family,
         fallback: FALLBACK_BY_CATEGORY[entry.category] ?? 'system-ui, sans-serif',
-        weights: selectedWeights.length > 0 ? selectedWeights : [400],
+        // A family is never asked for a weight it does not have: Google answers that with an error, and none of it loads.
+        weights: selectedWeights.length > 0 ? selectedWeights : [entry.weights.includes(400) ? 400 : entry.weights[0]],
         styles: withItalic ? ['normal', 'italic'] : ['normal'],
         display: 'swap',
         subsets: entry.subsets
@@ -117,7 +118,7 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
                       intent={selectedWeights.includes(weight) ? 'primary' : 'secondary'}
                       onClick={() => handleToggleWeight(weight)}
                     >
-                      {weight}
+                      {String(weight)}
                     </Button>
                   ))}
                   {entry.styles.includes('italic') && (
@@ -131,7 +132,7 @@ const AddGoogleFont = ({ declared, onAdd }: AddGoogleFontProps) => {
                   )}
                 </Flex>
                 <Button size="xs" onClick={() => handleAdd(entry)}>
-                  Add {entry.family}
+                  {`Add ${entry.family}`}
                 </Button>
               </Flex>
             )}

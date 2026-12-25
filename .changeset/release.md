@@ -19,6 +19,16 @@
 - Following someone who uploads files opens Assets at its files; it opened nothing.
 - The canvas is sized with its room in one step as a panel opens or the window changes, and no longer reports a
   `ResizeObserver loop` error each time.
+- **Fonts**: the weights of a Google font, and the button that adds it, say what they are — they were drawn blank. A
+  family without a 400 is no longer asked for one, which loaded none of it; a file uploaded twice for the same weight
+  takes the place of the first; and a font counts every rule that uses it.
+- **Trying a task takes a list again**: a new line, or a comma between elements, vanished as it was typed. A `number`
+  param has its field, and a choice with none made says so. A new task cannot take the name of one there is.
+- **A deploy hook's address stays on screen until you leave the domain**; protecting the domain took it away. Two
+  response headers of one name, or a value with no name, are refused instead of dropped.
+- A notice about a branch's thread opens it on its branch.
+- What could not be read or done says so, instead of looking empty or done: the inbox's marks, following, webhooks and
+  their deliveries, review links, a domain's DNS, and a copy the browser refused.
 
 ## SDK
 

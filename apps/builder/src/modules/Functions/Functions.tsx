@@ -1,4 +1,5 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
@@ -8,6 +9,7 @@ import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
 import ReadFailed from '@pmodules/App/components/ReadFailed';
+import useCopy from '@pmodules/App/hooks/useCopy';
 import { SERVER_SECTION_KEY } from '@pmodules/App/hooks/useOpenSettings';
 import useData from '@pmodules/Data/useData';
 import { SAVED_MEANWHILE, SavedElsewhere, saveState, useSaveKey, useWorkingFiles } from '@pmodules/FileTree';
@@ -67,6 +69,8 @@ const Functions = () => {
   const { functionsWorkerUrl } = use(AppContext);
   const { draft, failed, isLoading, refresh, save, install, remove, tryTask } = useFunctions();
   const confirm = useConfirm();
+  const { addToast } = useToast();
+  const copy = useCopy();
   const { resolvedTheme } = useTheme();
   const saved = draft?.files ?? EMPTY_FILES;
   const manifest = draft?.manifest ?? null;
@@ -132,11 +136,17 @@ const Functions = () => {
     (edit: SourceEdit | undefined) => {
       if (edit) {
         setFiles(current => ({ ...current, [edit.file]: edit.code }));
+      } else {
+        addToast('Nothing was written: the code is not in a shape the panel can change. Change it in the editor.', {
+          appeareance: 'warning',
+          autoDismiss: true,
+          placement: 'top-right'
+        });
       }
 
       return Boolean(edit);
     },
-    [setFiles]
+    [addToast, setFiles]
   );
 
   useEffect(() => {
@@ -206,24 +216,27 @@ const Functions = () => {
     }
   }, []);
 
-  const handleLens = useCallback((kind: SourceMarkKind, name: string, part: LensPart) => {
-    if (part === 'copy') {
-      void navigator.clipboard.writeText(routeParts(name, FUNCTION_ROUTES_PREFIX).path);
+  const handleLens = useCallback(
+    (kind: SourceMarkKind, name: string, part: LensPart) => {
+      if (part === 'copy') {
+        void copy(routeParts(name, FUNCTION_ROUTES_PREFIX).path, 'Address copied');
 
-      return;
-    }
+        return;
+      }
 
-    if (kind === 'job') {
-      setPickedJob(name);
+      if (kind === 'job') {
+        setPickedJob(name);
 
-      return;
-    }
+        return;
+      }
 
-    jumps.current += 1;
-    setPicked(name);
-    setPickedJob('');
-    setInspectorFocus({ part, key: jumps.current });
-  }, []);
+      jumps.current += 1;
+      setPicked(name);
+      setPickedJob('');
+      setInspectorFocus({ part, key: jumps.current });
+    },
+    [copy]
+  );
 
   const handleOpenAction = useCallback(
     (identifier: string) => {

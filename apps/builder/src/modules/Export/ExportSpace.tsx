@@ -1,8 +1,8 @@
-import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import Notice from '@pmodules/App/components/Notice';
+import useCopy from '@pmodules/App/hooks/useCopy';
 
 import ExportLocked from './components/ExportLocked';
 import ExportToolbar from './components/ExportToolbar';
@@ -21,7 +21,7 @@ import useExportSession from './hooks/useExportSession';
 const ExportSpace = () => {
   const session = useExportSession();
   const { resolvedTheme } = useTheme();
-  const { addToast } = useToast();
+  const copy = useCopy();
   const { content, spaceExport, changeFormat } = session;
 
   const handleCopy = useCallback(async () => {
@@ -29,9 +29,8 @@ const ExportSpace = () => {
       return;
     }
 
-    await navigator.clipboard.writeText(content);
-    addToast('Copied to the clipboard', { appeareance: 'success', autoDismiss: true, placement: 'top-right' });
-  }, [addToast, content]);
+    await copy(content, 'Copied to the clipboard');
+  }, [content, copy]);
 
   const pickJson = useCallback(() => changeFormat('json'), [changeFormat]);
 

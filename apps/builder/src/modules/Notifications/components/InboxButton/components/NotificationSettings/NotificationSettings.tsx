@@ -28,6 +28,7 @@ const NotificationSettings = () => {
   const [space, setSpace] = useState<SpaceMode>('none');
   const [slackId, setSlackId] = useState('');
   const [slackRefused, setSlackRefused] = useState<string | undefined>();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -39,14 +40,15 @@ const NotificationSettings = () => {
         return;
       }
 
-      if (read.result) {
-        setPrefs(read.result.NotificationPrefs);
-        setSlackId(read.result.NotificationPrefs.slackId ?? '');
+      if (!read.result || !follows.result) {
+        setFailed(true);
+
+        return;
       }
 
-      if (follows.result) {
-        setSpace(spaceModeOf(follows.result.SpaceFollows));
-      }
+      setPrefs(read.result.NotificationPrefs);
+      setSlackId(read.result.NotificationPrefs.slackId ?? '');
+      setSpace(spaceModeOf(follows.result.SpaceFollows));
     });
 
     return () => {
@@ -61,7 +63,7 @@ const NotificationSettings = () => {
         return;
       }
 
-      const answer = await mutate('SetNotificationPrefs', { email: { [kind]: e.target.checked } }, true);
+      const answer = await mutate('SetNotificationPrefs', { email: { [kind]: e.target.checked } });
       if (answer.result) {
         setPrefs(answer.result);
       }
@@ -75,7 +77,7 @@ const NotificationSettings = () => {
         return;
       }
 
-      const answer = await mutate('SetNotificationPrefs', { digest: value }, true);
+      const answer = await mutate('SetNotificationPrefs', { digest: value });
       if (answer.result) {
         setPrefs(answer.result);
       }
@@ -101,13 +103,21 @@ const NotificationSettings = () => {
   const handleSpace = useCallback(
     async (value: string) => {
       const mode = value === 'follow' || value === 'mute' ? value : undefined;
-      const answer = await mutate('SpaceFollow', { kind: 'space', ...(mode ? { mode } : {}) }, true);
+      const answer = await mutate('SpaceFollow', { kind: 'space', ...(mode ? { mode } : {}) });
       if (answer.result) {
         setSpace(spaceModeOf(answer.result));
       }
     },
     [mutate]
   );
+
+  if (failed) {
+    return (
+      <Notice tone="danger" className="p-3">
+        Your settings could not be loaded. Close this and open it again.
+      </Notice>
+    );
+  }
 
   if (!prefs) {
     return <p className="text-ui-fg-subtle p-3">Loading your settings…</p>;

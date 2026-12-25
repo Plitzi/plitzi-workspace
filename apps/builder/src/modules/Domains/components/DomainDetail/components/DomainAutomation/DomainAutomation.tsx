@@ -41,7 +41,11 @@ const DomainAutomation = ({ target, lockedBy, onChanged }: DomainAutomationProps
       }
 
       const { hook } = response.result;
-      setHookUrl(hook && 'url' in hook ? hook.url : undefined);
+      // Its address is shown the once: another setting changed meanwhile never takes it from who has not copied it.
+      if (asked.hook) {
+        setHookUrl(hook && 'url' in hook ? hook.url : undefined);
+      }
+
       onChanged();
     },
     [mutate, onChanged, target.domain]

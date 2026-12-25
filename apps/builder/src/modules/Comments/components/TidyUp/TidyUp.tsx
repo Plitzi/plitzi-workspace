@@ -41,7 +41,10 @@ const TidyUp = () => {
 
     setBusy(true);
     for (const thread of [...addressed, ...detached]) {
-      await setStatus(thread.id, 'resolved');
+      // Refused, it was said: the next would be refused as well, and said once each.
+      if (!(await setStatus(thread.id, 'resolved'))) {
+        break;
+      }
     }
 
     setBusy(false);

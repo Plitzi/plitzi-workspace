@@ -49,7 +49,8 @@ export const otherSpaceUrl = (pathname: string, item: InboxItem): string | undef
  * as a mail's link asks them. None when it is where the builder works now.
  */
 export const elsewhereUrl = (href: string, item: InboxItem, workingBranch: string | undefined): string | undefined => {
-  if (item.link.branch === workingBranch) {
+  // The API answers the draft's as `null`.
+  if ((item.link.branch ?? undefined) === workingBranch) {
     return undefined;
   }
 

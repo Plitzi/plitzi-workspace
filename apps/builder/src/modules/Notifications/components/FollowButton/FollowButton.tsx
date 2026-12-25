@@ -29,11 +29,11 @@ const FollowButton = ({ target }: FollowButtonProps) => {
   }, [query, target.id, target.kind]);
 
   const handleToggle = useCallback(async () => {
-    const answer = await mutate(
-      'SpaceFollow',
-      { kind: target.kind, id: target.id, ...(following ? {} : { mode: 'follow' }) },
-      true
-    );
+    const answer = await mutate('SpaceFollow', {
+      kind: target.kind,
+      id: target.id,
+      ...(following ? {} : { mode: 'follow' })
+    });
     if (answer.result) {
       setFollowing(!following);
     }

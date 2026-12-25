@@ -6,7 +6,7 @@ import ViewSection from '@pmodules/App/components/ViewSection';
 import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
-import { headerRowsOf, headersOfRows } from '../../../../security';
+import { headerRowsOf, headerRowsProblem, headersOfRows } from '../../../../security';
 import HeaderField from '../HeaderField';
 
 import type { HeaderRow } from '../../../../security';
@@ -29,7 +29,8 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; words: string }>();
   const asked = headersOfRows(rows);
-  const changed = JSON.stringify(asked) !== JSON.stringify(kept);
+  const problem = headerRowsProblem(rows);
+  const changed = problem !== undefined || JSON.stringify(asked) !== JSON.stringify(kept);
 
   const handleChange = useCallback((next: HeaderRow) => {
     setRows(current => current.map(row => (row.id === next.id ? next : row)));
@@ -46,6 +47,12 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
   }, []);
 
   const handleSave = useCallback(async () => {
+    if (problem) {
+      setSaid({ tone: 'danger', words: problem });
+
+      return;
+    }
+
     setSaving(true);
     setSaid(undefined);
     const response = await mutate('SpaceSetDomainSecurity', { domain, headers: asked }, true, false);
@@ -57,7 +64,7 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
     } else {
       setSaid({ tone: 'danger', words: messageOf(response.error, 'They could not be saved.') });
     }
-  }, [asked, domain, mutate, onSaved]);
+  }, [asked, domain, mutate, onSaved, problem]);
 
   const handleSaveClick = useCallback(() => void handleSave(), [handleSave]);
 

@@ -68,7 +68,8 @@ export const paramDefaults = (task: FunctionTaskManifest | undefined): Record<st
   Object.fromEntries(
     Object.entries(task?.params ?? {}).map(([name, param]) => [
       name,
-      param.defaultValue ?? (param.type === 'boolean' ? false : param.type === 'elements' ? [] : '')
+      param.defaultValue ??
+        (param.type === 'boolean' ? false : param.type === 'elements' || param.type === 'list' ? [] : '')
     ])
   );
 

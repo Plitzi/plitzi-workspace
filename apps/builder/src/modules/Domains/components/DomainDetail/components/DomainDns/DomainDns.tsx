@@ -22,13 +22,15 @@ const checkWords = (verification: SpaceDomainVerification): { tone: 'success' | 
     return { tone: 'success', words: 'Both records were found. The domain is connected.' };
   }
 
+  const missing = verification.ownership.ok ? verification.routing : verification.ownership;
+  if (missing.outcome === 'unknown') {
+    return { tone: 'caution', words: 'The DNS could not be checked right now. Try again in a minute.' };
+  }
+
   if (!verification.ownership.ok) {
     return {
       tone: 'caution',
-      words:
-        verification.ownership.outcome === 'unknown'
-          ? 'The DNS could not be checked right now. Try again in a minute.'
-          : 'The TXT record was not found yet. Records can take a few minutes, or sometimes hours, to appear.'
+      words: 'The TXT record was not found yet. Records can take a few minutes, or sometimes hours, to appear.'
     };
   }
 

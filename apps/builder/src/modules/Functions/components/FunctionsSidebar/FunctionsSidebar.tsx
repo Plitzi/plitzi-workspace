@@ -85,6 +85,7 @@ const FunctionsSidebar = ({
   const shownJobs = useMemo(() => jobs.filter(job => matchesQuery(query, job.name)), [jobs, query]);
   const shownFiles = useMemo(() => files.filter(file => matchesQuery(query, file)), [files, query]);
   const rows = useMemo(() => fileRows(shownFiles, 'index.ts'), [shownFiles]);
+  const taken = useMemo(() => tasks.map(taskNameOf), [tasks]);
   const nothingFound = searching && shownTasks.length + shownRoutes.length + shownJobs.length + shownFiles.length === 0;
 
   const handleStartTask = useCallback(() => setIsAddingTask(true), []);
@@ -127,7 +128,12 @@ const FunctionsSidebar = ({
         onAction={canCreateTask ? handleStartTask : undefined}
       >
         {isAddingTask && (
-          <NewTask namespace={usualNamespace(tasks)} onCreate={handleCreateTask} onCancel={handleStopTask} />
+          <NewTask
+            namespace={usualNamespace(tasks)}
+            taken={taken}
+            onCreate={handleCreateTask}
+            onCancel={handleStopTask}
+          />
         )}
         {tasks.length === 0 && unreadableTasks === 0 && !isAddingTask && (
           <span className="text-ui-fg-subtle px-1 text-xs">None yet. A task is a step that any action can run.</span>

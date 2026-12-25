@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availableFonts,
   familiesInCss,
+  familyUsesInCss,
   fontFamilyStack,
   fontsToHead,
   fontUrlResolver,
@@ -342,7 +343,9 @@ describe('familiesInCss', () => {
   });
 
   it('reports a family once however many rules use it', () => {
-    expect(familiesInCss('.a{font-family:Lato;}.b{font-family:Lato;}')).toEqual(['Lato']);
+    const css = '.a{font-family:Lato;}.b{font-family:Lato;}';
+    expect(familiesInCss(css)).toEqual(['Lato']);
+    expect(familyUsesInCss(css)).toEqual(new Map([['Lato', 2]]));
   });
 });
 

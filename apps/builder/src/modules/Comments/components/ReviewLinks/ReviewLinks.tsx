@@ -4,6 +4,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useEffect, useState } from 'react';
 
 import CopyButton from '@pmodules/App/components/CopyButton';
+import Notice from '@pmodules/App/components/Notice';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 
@@ -23,7 +24,7 @@ export type ReviewLinksProps = {
  * whenever it is needed; revoked, it opens nothing more, and its threads are kept for the team or deleted with it.
  */
 const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
-  const { plan, links, refreshLinks, makeLink, share } = use(CommentsContext);
+  const { plan, links, linksFailed, refreshLinks, makeLink, share } = use(CommentsContext);
   // On a branch, a link is to the branch: its client sees it as it is now, and comments on it — nothing else is made
   // from inside a branch. On the draft, a link is to the draft or to any open branch, chosen here: what a branch's
   // card asks for (`share`) comes chosen.
@@ -129,7 +130,10 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
           </ul>
         </div>
       )}
-      {links.length === 0 && included && (
+      {linksFailed && (
+        <Notice tone="danger">The links could not be loaded. Close this and open it again to see them.</Notice>
+      )}
+      {links.length === 0 && included && !linksFailed && (
         <p className="text-ui-fg-subtle text-[11px]">No open links yet. The links you create appear here.</p>
       )}
     </section>

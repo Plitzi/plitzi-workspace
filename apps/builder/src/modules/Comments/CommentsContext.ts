@@ -87,6 +87,8 @@ export type CommentsContextValue = {
   setMessageInternal: (threadId: string, messageId: string, internal: boolean) => Promise<boolean>;
   /** The space's review links, each with its address and what is on it: read as the builder opens, and on asking. */
   links: ReviewLink[];
+  /** The links could not be read: none is known, which is not that there are none. */
+  linksFailed: boolean;
   refreshLinks: () => void;
   /** A review link made for a client: the link, or none when refused (said to the person). */
   /** A review link for a client: to the draft, or to a branch (`branch`, by name) — its threads that branch's. */
@@ -144,6 +146,7 @@ const CommentsContext = createContext<CommentsContextValue>({
   setVisibility: nothing,
   setMessageInternal: nothing,
   links: [],
+  linksFailed: false,
   refreshLinks: () => undefined,
   makeLink: () => Promise.resolve(undefined),
   revokeLink: nothing,

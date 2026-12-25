@@ -69,7 +69,9 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
 
   const handleUpload = useCallback(async () => {
     const file = inputRef.current?.files?.[0];
-    if (!file || !family) {
+    if (!file) {
+      setError('Choose a font file to upload: a .woff2 or a .woff.');
+
       return;
     }
 
@@ -82,14 +84,19 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
         return;
       }
 
-      const declared = fonts.find(item => item.family === family);
+      const name = family.trim();
+      const declared = fonts.find(item => item.family === name);
+      const added = { weight: Number(weight), style, format: face.format, path: face.path };
+      // Another file of the same weight and slant takes the place of the one before: a page would load both to draw one.
       const files = [
-        ...(declared?.source === 'hosted' ? declared.files : []),
-        { weight: Number(weight), style, format: face.format, path: face.path }
+        ...(declared?.source === 'hosted'
+          ? declared.files.filter(item => item.weight !== added.weight || item.style !== added.style)
+          : []),
+        added
       ];
       const font = parseSpaceFont({
         source: 'hosted',
-        family,
+        family: name,
         fallback,
         weights: files.map(item => item.weight),
         styles: [...new Set(files.map(item => item.style))],
@@ -98,7 +105,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
       });
 
       if (declared) {
-        onUpdate(family, font);
+        onUpdate(name, font);
       } else {
         onAdd(font);
       }
@@ -134,7 +141,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
         <span className="text-ui-fg-subtle text-[11px]">Shown until the font has loaded.</span>
       </Flex>
       <input ref={inputRef} type="file" accept=".woff2,.woff,font/woff2,font/woff" className="text-xs" />
-      <Button size="xs" className="ml-auto" loading={busy} disabled={!family || busy} onClick={handleUpload}>
+      <Button size="xs" className="ml-auto" loading={busy} disabled={!family.trim() || busy} onClick={handleUpload}>
         Upload font file
       </Button>
       {error && <Notice tone="danger">{error}</Notice>}

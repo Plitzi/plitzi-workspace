@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import useCopy from '@pmodules/App/hooks/useCopy';
+
 import InspectorSection from '../InspectorSection';
 import ActionLink from './components/ActionLink';
 import TaskSize from './components/TaskSize';
@@ -76,11 +78,13 @@ const FunctionInspector = ({
 
   // The name a step runs it by, copied: what an action's step is given. Said copied for that name only.
   const [copied, setCopied] = useState('');
+  const copy = useCopy();
 
-  const handleCopy = useCallback(() => {
-    void navigator.clipboard.writeText(name);
-    setCopied(name);
-  }, [name]);
+  const handleCopy = useCallback(async () => {
+    if (await copy(name, `${name} copied`)) {
+      setCopied(name);
+    }
+  }, [copy, name]);
 
   const handleLimit = useCallback((cpuMs: number | undefined) => onLimitsChange(task, cpuMs), [onLimitsChange, task]);
 

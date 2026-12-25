@@ -18,6 +18,7 @@ const InboxQuery = /* GraphQL */ `
           threadId
           reviewId
           elementId
+          branch
         }
         at
         read
