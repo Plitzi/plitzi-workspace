@@ -120,6 +120,10 @@ types its renderer with.
 createServer({ adapters }, { screenshot: { serviceUrl, renderBaseUrl }, proxy: { secret } });
 ```
 
+A deployment that plays a space's journeys on its server (`plitzi_test run`, the authoring adapter's `runE2eTests`) does
+it through the same service: `createJourneyPlayer({ preview, serviceUrl, renderBaseUrl })` plays those it is handed on a
+draft and answers their results, or why they were not run ([A space's own tests](../../docs/en/space-tests.md)).
+
 ## Tools
 
 | Tool                                                                                                                | Access | What it does                                                                                                                                                                                                                                                                            |

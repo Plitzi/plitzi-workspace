@@ -122,6 +122,7 @@
     "react-dom": "^19"
   },
   "devDependencies": {
+    "@plitzi/sdk-authoring": "workspace:*",
     "@plitzi/sdk-runtime": "workspace:*",
     "@types/ejs": "^3.1.5",
     "@types/jsonwebtoken": "^9.0.10",

@@ -1,4 +1,4 @@
-import { reveal } from './reveal';
+import { reveal } from '@plitzi/sdk-authoring';
 
 /** How long an element just placed is waited for: the canvas draws it after the store has it. */
 const WAIT_MS = 2000;

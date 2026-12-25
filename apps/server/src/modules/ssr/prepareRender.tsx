@@ -857,6 +857,7 @@ export const prepareRender = async (
       // The authorization, not what was drawn: see `debugAuthorized` above.
       debugMode: debugAuthorized,
       ssrOnly: config.ssrOnly === true,
+      ...(inspector ? { testFrame: true } : {}),
       // The page listens for what changes under it (`updatePages`, `reloadPages`): only when asked for — a draft for its
       // own changes alone, by the token it was resolved from.
       livePages: config.livePages === true,

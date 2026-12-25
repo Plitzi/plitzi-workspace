@@ -3,6 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <title><%= locals.title || '' %></title>
+    <% if (locals.testFrame) { %>
+    <script<%- locals.nonce ? ` nonce="${locals.nonce}"` : '' %>>
+<%- inline('testFrame.js') %>
+    </script>
+    <% } %>
     <% if (locals.tenantBase) { %>
     <meta name="plitzi-tenant-base" content="<%= locals.tenantBase %>" />
     <% } %>

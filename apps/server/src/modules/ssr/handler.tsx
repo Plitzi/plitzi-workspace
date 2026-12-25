@@ -103,6 +103,12 @@ const drawRequest = async (
 
   if (draft?.inspected) {
     req.ctx.inspectedDraft = true;
+    // Drawn in the server's own test page (`handleTestPage`), whoever else may frame the space's pages.
+    req.ctx.spaceDeployment = {
+      ...req.ctx.spaceDeployment,
+      frameAncestors: [...new Set(["'self'", ...(req.ctx.spaceDeployment?.frameAncestors ?? [])])]
+    };
+    res.removeHeader('X-Frame-Options');
   }
 
   if (draft && !draft.reusable) {

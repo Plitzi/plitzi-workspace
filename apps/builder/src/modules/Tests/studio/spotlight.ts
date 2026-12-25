@@ -1,4 +1,4 @@
-import { reveal } from '@pmodules/Builder/helpers/reveal';
+import { reveal } from '@plitzi/sdk-authoring';
 
 /**
  * What a step of a test is about, lit in the canvas while it is played: a ring around its element — the builder's

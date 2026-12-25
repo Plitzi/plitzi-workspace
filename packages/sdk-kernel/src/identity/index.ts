@@ -8,7 +8,7 @@ export { createKvSessions } from './kvSessions';
 export { createMemorySessionKv } from './memoryKv';
 export { accountsProblems, flatAccounts } from './users';
 export { hashPassword, verifyPassword, generateToken } from './passwords';
-export { PREVIEW_TOKEN_PARAM, PREVIEW_COOKIE, readDraftToken } from './previewToken';
+export { PREVIEW_TOKEN_PARAM, PREVIEW_COOKIE, readDraftToken, TEST_PAGE_PATH } from './previewToken';
 export { SCOPES, OFF_BROWSER_SPACE_SCOPES, authFailureMessage } from './scopes';
 export {
   isLocalHost,

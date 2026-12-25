@@ -12,18 +12,20 @@ import type { SSRTemplateFn } from '../../types';
  * that bundled this package into its own files moved the module and left the files: they are found in the package as
  * it is installed, through its own name.
  */
-const viewsDir = (): string => {
+export const viewsDir = (): string => {
   const beside = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'views');
-  if (fs.existsSync(path.join(beside, 'template.ejs'))) {
-    return beside;
-  }
 
+  return fs.existsSync(path.join(beside, 'template.ejs')) ? beside : installedViewsDir();
+};
+
+/** The views as they are in the package as it is installed: built, whatever program runs this. */
+export const installedViewsDir = (): string => {
   const installed = path.resolve(
     path.dirname(fileURLToPath(import.meta.resolve('@plitzi/sdk-server'))),
     'chunks/views'
   );
   if (!fs.existsSync(path.join(installed, 'template.ejs'))) {
-    throw new Error(`The page template is neither beside ${beside} nor in the installed package (${installed})`);
+    throw new Error(`The page's views are not in the installed package (${installed})`);
   }
 
   return installed;

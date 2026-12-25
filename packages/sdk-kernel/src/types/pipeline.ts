@@ -139,6 +139,8 @@ export type SSRTemplateProps = {
   reactCompilerRuntime?: string;
   /** When true the client-side <script> block is omitted — useful for inspecting raw SSR HTML. */
   ssrOnly?: boolean;
+  /** The page says its window to the test page around it, before any script of its own (`handleTestPage`). */
+  testFrame?: boolean;
   /** The page listens for what the server tells it changed — with `livePages` on (`updatePages`, `reloadPages`). */
   livePages?: boolean;
   /** The draft the page shows (`?__pt=<id>`), named in its listening address so it hears its own changes alone. */

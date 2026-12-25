@@ -34,7 +34,7 @@ export default tsEslint.config(
     }
   },
   {
-    files: ['src/testing/e2e/**/*.ts'],
+    files: ['src/testing/{e2e,frame}/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-globals': [

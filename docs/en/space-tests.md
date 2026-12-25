@@ -9,7 +9,7 @@ read them with the same functions of `@plitzi/sdk-authoring`. A snapshot and a p
 | | Element checks — `tests.unit` | Journeys — `tests.e2e` |
 | --- | --- | --- |
 | What | One element of a page resolved for a state and its sources: whether it shows, an attribute, a style, a class's variant, a key of its state | What a visitor does on a page, from start to end — clicks, typing, keys, pages — and what must show as they go |
-| Played | In node, no browser: `runUnitTests`, `resolveElement` | In a browser page: `runE2eTest(page, test, { origin })` |
+| Played | In node, no browser: `runUnitTests`, `resolveElement` | In a browser page: `runE2eTest(page, test, { origin })` — the builder's canvas and the server's test page with Plitzi's own player, the CLI with Playwright |
 | When | On every save (the builder's view, `plitzi test --unit`), and at a snapshot | On asking: the builder's canvas, `plitzi test`, `plitzi_test run`, a publish |
 
 A journey is not an interaction's flow (`flows: [[onClick(), …]]`): a flow is what an element does, and a journey is what
@@ -65,8 +65,8 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   clocks. A page answered by the space's own 404 page (`type: 'notFound'`) counts as answered. `lintSpace` raises each
   problem as the warning `test-unreadable`, so a test the space no longer answers is said wherever the space was
   changed.
-- **Played**: `runE2eTest` takes the page structurally (`E2ePage`): Playwright's page, or the builder's canvas
-  (`CanvasPage`). What it runs in the page reads the page's window as it is handed (`view`), never a global: the canvas is
+- **Played**: `runE2eTest` takes the page structurally (`E2ePage`): Playwright's page in the CLI, or a page in a frame,
+  played by Plitzi itself (`createFramePage`, `testing/frame/` — below). What it runs in the page reads the page's window as it is handed (`view`), never a global: the canvas is
   called from the editor around it, and nothing is run from its text — the page Plitzi serves the builder on refuses
   `eval`, and the dev server and the e2e serve it with the same policy. Each step is played by `playE2eStep` (`testing/e2e/play.ts`), the one player of a journey's step
   wherever it comes from, which holds the CLI's lessons:
@@ -87,6 +87,22 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - `beforeStep` and `signal` let a player pause, step and stop;
   - `space` is the document the journey's element checks are read from — each player passes its own: the builder's as
     edited, the server's draft, the project's space as authored.
+- **Plitzi's own player** (`testing/frame/`), with no browser driver: it acts on a page in a frame of the same origin, by
+  the events a visitor's hand makes, and does what a browser does by itself only for its own — an event a script makes
+  tells the page and nothing more.
+  - `createFramePage(driver)` is the page to act on; what differs between places is the driver: the builder's canvas
+    (`Tests/studio/canvasPage.ts`), and `createFrameVisit`, a frame that goes from page to page.
+  - The pointer (`pointer.ts`, `dragged.ts`, `capture.ts`): over, out, enter and leave as it moves, the focus a press
+    gives, a range's thumb, HTML drag and drop, a pointer captured. CSS `:hover` (`hoverStyles.ts`): each rule that reads
+    it is written again reading a mark, put on what the pointer is over.
+  - Keys (`keys.ts`): Tab and Shift+Tab move the focus, Enter and Space press, characters are written, Escape closes a
+    dialog.
+  - A visit also holds the clock (`clock.ts`: `Date`, timers and frames of every page it opens), answers in the
+    server's place (`network.ts`), loads again and goes back. Each page says its window before any script of its own
+    runs (`testFrame.js`, inlined by the server for a tests' session alone).
+  - Its limit is the platform's: what asks for a trusted gesture (the clipboard, full screen, a file dialog) is refused
+    to it, and a page of another origin is not entered. `e2e/tests/server/preview/testPage.spec.ts` plays it in a real
+    browser.
 - **In words, the same for every surface.** `E2E_STEP_USAGE`, `parseE2eStep(s)` and `e2eStepText`
   (`testing/e2e/stepText.ts`) write a journey's steps as text — `click map 30%,60%; expect-text cart-count = 1` — and
   read them back as the same records. `plitzi test` and the builder's failures say a step in those words; the MCP and
@@ -124,9 +140,8 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - Problems:
     - Read in the builder (`useTestProblems`), against the document as edited.
     - Said calmly where they are fixed: the tab, the row, the field (where it starts, its device), the step.
-  - The canvas plays what a page does by itself: a hover is its events, not CSS `:hover`; a key is its events, and
-    Enter in a form's field submits it. What a real browser alone does — a held clock, answered actions, a reload —
-    goes to **Run on the server**, shown live as it plays: each journey's pill, and a card with the step and the page
+  - The canvas is the page as it is edited, never loaded again: a held clock, answered actions and a reload
+    go to **Run on the server**, shown live as it plays: each journey's pill, and a card with the step and the page
     after it.
 - **The CLI.**
   - `plitzi test [id…] [--unit|--e2e] [--tag <tags>] [--url] [--json]`.
@@ -142,10 +157,14 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
 - **The server** (`plitzi-sdk-server`):
   - `SpaceTests`, `SpaceSetTests` and `SpaceRunE2eTests`.
   - A snapshot is refused with `SPACE_TESTS_FAILED` while an element check fails or a test is written wrong.
-  - A publish plays the journeys first in Playwright's Chromium on the draft (`runE2eOnDraft`). A server with no
-    browser says they were not run, and why.
-  - The page the runner plays is the draft's preview session minted for tests (`mode: 'tests'`, `DraftEntry.inspected`):
-    the SDK puts the state bridge on it with no panel or badge (`DevToolsContainer`'s `inspector`), so a starting state,
+  - Played with no browser installed where the server runs (`createJourneyPlayer`, `@plitzi/sdk-mcp`; a publish plays
+    them first through `runE2eOnDraft`): it mints a preview session of the draft for tests (`mode: 'tests'`,
+    `DraftEntry.inspected`), and the browser service — the one that takes the pictures — opens the page server's **test
+    page** for it (`/_plitzi/tests`, `apps/server` `modules/ssr/testPage`; `404` without such a session) and passes on
+    what it says of each step (`POST /play`). The test page holds the player and the space's document, and plays the
+    draft's pages in a frame, which its own server alone may frame. A journey that could not be played, or did not end,
+    is not run, with why — never passed.
+  - On the pages of that session the SDK puts the state bridge on it with no panel or badge (`DevToolsContainer`'s `inspector`), so a starting state,
     `setState` and `expectCheck` play there as in the builder. A person's preview session never carries it.
   - A play asked for — **Run on the server**, `plitzi_test run` — is told step by step on the space's channel
     (`SPACE_TESTS_PLAYING`: the run, the journey, how far, the page after the step): every builder open on the space

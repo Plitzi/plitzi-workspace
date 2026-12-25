@@ -17,6 +17,7 @@ import { sitemapXmlStage } from './sitemapXml';
 import { spaceDocumentStage } from './spaceDocument';
 import { notFoundStage, ssrStage } from './ssr';
 import { styleSheetStage } from './styleSheet';
+import { testPageStage } from './testPage';
 import { cspReportStage } from '../http/stages/cspReport';
 import { defaultFaviconStage } from '../http/stages/defaultFavicon';
 import { fontAssetsStage } from '../http/stages/fontAssets';
@@ -109,6 +110,7 @@ export const buildPagePipeline = (
   if (services.ssr) {
     stages.push(spaceDocumentStage);
     stages.push(styleSheetStage);
+    stages.push(testPageStage);
     stages.push(iconFacesStage);
     stages.push(robotsTxtStage);
     stages.push(shareImageStage);

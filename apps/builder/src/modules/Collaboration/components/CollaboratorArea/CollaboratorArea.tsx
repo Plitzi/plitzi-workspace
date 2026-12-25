@@ -1,10 +1,10 @@
 import { memo, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { reveal } from '@plitzi/sdk-authoring';
 import { omit, throttle } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import BuilderOverlay from '@pmodules/Builder/components/BuilderOverlay';
-import { reveal } from '@pmodules/Builder/helpers/reveal';
 import {
   cursorAnchorOf,
   resolveCursorPosition,

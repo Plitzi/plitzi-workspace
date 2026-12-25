@@ -9,6 +9,12 @@ import type { SSRRequest } from '../types';
 export const PREVIEW_TOKEN_PARAM = '__pt';
 
 /**
+ * The page a draft's journeys are played in, served for a session minted for a test runner alone. Beside the token that
+ * opens it: the page server answers it, and what asks a browser to open it lives in another package.
+ */
+export const TEST_PAGE_PATH = '/_plitzi/tests';
+
+/**
  * Where a REUSABLE draft token is remembered for the rest of the visit.
  *
  * The query param alone previews one URL, which is all a screenshot ever needed. A person iterating does more than

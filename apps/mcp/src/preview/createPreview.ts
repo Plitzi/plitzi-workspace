@@ -156,8 +156,9 @@ export const createPreview = async (
   const env = read.place;
   const revision = env.environment === 'main' ? 0 : (body.revision ?? 0);
 
-  // Operations are applied to the document whole, as an edit reads it; a render alone reads what a page needs.
-  const edits = body.operations !== undefined && body.operations.length > 0;
+  // Operations are applied to the document whole, as an edit reads it, and a test runner's session holds its tests and
+  // every element they name; a render alone reads what a page needs.
+  const edits = body.mode === 'tests' || (body.operations !== undefined && body.operations.length > 0);
   const documentOf = (edits ? config.adapters.space.editableDocument : undefined) ?? config.adapters.space.document;
   const offlineData = await documentOf(body.spaceId, env, revision);
   if (!offlineData) {

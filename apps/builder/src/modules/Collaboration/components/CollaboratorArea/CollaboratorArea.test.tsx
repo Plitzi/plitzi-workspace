@@ -13,7 +13,10 @@ import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/context
 import type { ReactNode } from 'react';
 
 const reveal = vi.hoisted(() => vi.fn());
-vi.mock('@pmodules/Builder/helpers/reveal', () => ({ reveal }));
+vi.mock('@plitzi/sdk-authoring', async original => ({
+  ...(await original<typeof import('@plitzi/sdk-authoring')>()),
+  reveal
+}));
 vi.mock('@pmodules/Builder/components/BuilderOverlay', () => ({ default: () => null }));
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStoreSetter: () => vi.fn() }));
 

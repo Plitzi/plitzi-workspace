@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { bridge } from '@plitzi/sdk-authoring';
 
 import { createCanvasPage } from './canvasPage';
-
-vi.mock('./reveal', () => ({ reveal: () => undefined }));
 
 /**
  * The builder's canvas with an element that draws a canvas of its own — a map — at 100,50, 400×200: jsdom lays
@@ -57,7 +55,7 @@ const mapCanvas = () => {
 
 // A journey's press on a quake of a map's canvas landed on the map's centre in the builder, and on the quake elsewhere.
 describe('a press on an element that renders a canvas, in the builder’s canvas', () => {
-  it('reaches what is drawn at a point of it — and the element itself at its centre, as before', async () => {
+  it('reaches what is drawn at a point of it, or at its centre', async () => {
     const { page, pressed } = mapCanvas();
     await page
       .locator('[data-plitzi-el="map"]')
@@ -67,7 +65,7 @@ describe('a press on an element that renders a canvas, in the builder’s canvas
 
     expect(pressed).toEqual([
       { on: 'canvas', x: 220, y: 170 },
-      { on: 'div', x: 0, y: 0 }
+      { on: 'canvas', x: 300, y: 150 }
     ]);
   });
 

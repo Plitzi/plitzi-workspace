@@ -47,6 +47,9 @@ const response = () => {
       setHeader: (name: string, value: string | string[]) => {
         headers[name] = value;
       },
+      removeHeader: (name: string) => {
+        Reflect.deleteProperty(headers, name);
+      },
       send: () => undefined
     } as unknown as SSRResponseHelpers
   };

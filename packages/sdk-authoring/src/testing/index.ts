@@ -49,3 +49,5 @@ export type { ElementPatch } from './variants';
 export { e2eStepProblems, readSpaceTests } from './tests';
 export * from './unit';
 export * from './e2e';
+export { createFramePage, createFrameVisit, reveal, waitForSelectorIn } from './frame';
+export type { FrameDriver, FrameVisit, FrameVisitOptions } from './frame';

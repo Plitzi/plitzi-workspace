@@ -24,6 +24,7 @@ export * from './clientOnly';
 export * from './flags';
 export * from './flowReads';
 export * from './fromSpace';
+export * from './journeys';
 export * from './keptState';
 export * from './keys';
 export * from './livePages';

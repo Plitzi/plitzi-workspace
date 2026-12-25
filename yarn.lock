@@ -2874,6 +2874,7 @@ __metadata:
   dependencies:
     "@plitzi/plitzi-sdk": "workspace:*"
     "@plitzi/sdk-actions": "workspace:*"
+    "@plitzi/sdk-authoring": "workspace:*"
     "@plitzi/sdk-kernel": "workspace:*"
     "@plitzi/sdk-runtime": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"

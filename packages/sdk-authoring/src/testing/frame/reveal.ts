@@ -40,6 +40,7 @@ const distance = (box: { top: number; height: number }, frame: { top: number; he
     : box.top - frame.top - (frame.height - box.height) / 2;
 };
 
+/** An element brought into view in what scrolls around it and in its page, and in nothing outside its frame. */
 export const reveal = (node: Element, behavior: ScrollBehavior = 'smooth'): void => {
   const document = node.ownerDocument;
   const box = node.getBoundingClientRect();

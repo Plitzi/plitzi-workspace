@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import react from '@vitejs/plugin-react';
-import { transformSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
@@ -41,6 +41,29 @@ const copyViews = (): import('vite').Plugin => ({
   }
 });
 
+/**
+ * The test page's player (`modules/ssr/testPage/client.ts`) and all it needs as one script beside the template, which
+ * the server writes in that page: a browser runs it, so nothing of it is a dependency of the server.
+ */
+const bundleTestPage = (): import('vite').Plugin => ({
+  name: 'bundle-test-page',
+  apply: 'build',
+  closeBundle() {
+    buildSync({
+      entryPoints: [path.resolve(root, 'src/modules/ssr/testPage/client.ts')],
+      outfile: path.resolve(root, 'dist/chunks/views/testPage.js'),
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      platform: 'browser',
+      target: 'esnext',
+      charset: 'utf8',
+      legalComments: 'none',
+      define: { 'process.env.NODE_ENV': '"production"' }
+    });
+  }
+});
+
 export default defineConfig(({ mode }) => {
   const devMode = mode !== 'production';
 
@@ -51,13 +74,19 @@ export default defineConfig(({ mode }) => {
         include: ['src', 'package.json'],
         entryRoot: 'src',
         // `views/inline` holds scripts written into the page as text: nothing imports them, and they have no types.
-        exclude: ['**/*.(test|bench).(ts|tsx)', '**/tests/**', 'src/modules/ssr/views/inline/**'],
+        exclude: [
+          '**/*.(test|bench).(ts|tsx)',
+          '**/tests/**',
+          'src/modules/ssr/views/inline/**',
+          'src/modules/ssr/testPage/client.ts'
+        ],
         tsconfigPath: './tsconfig.app.json',
         // The declarations are written against the other packages' declarations, as a consumer reads them.
         compilerOptions: { customConditions: [] },
         beforeWriteFile: skipUnchangedDts
       }),
-      copyViews()
+      copyViews(),
+      bundleTestPage()
     ],
     // Nothing defined at build time: a server reads `NODE_ENV` from the process it runs in (baked in, the published build
     // always believed it ran in production), and its own version from its manifest (`helpers/ownVersion.ts`), which a
