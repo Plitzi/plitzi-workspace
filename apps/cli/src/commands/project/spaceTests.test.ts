@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { spaceTestsText, testsChosen } from './spaceTests';
+import { spaceTestsText, suggestedTestsText, testsChosen } from './spaceTests';
 
 describe('the project’s tests, as plitzi test and plitzi verify say them', () => {
   it('says the tests written wrong first, and nothing run', () => {
@@ -40,6 +40,30 @@ describe('the project’s tests, as plitzi test and plitzi verify say them', () 
       '  ✗ lost-title shown — it is not on the page',
       '1 passed, 1 failed'
     ]);
+  });
+});
+
+describe('the tests a space lacks, as plitzi test --suggest says them', () => {
+  it('says why each, and its source to go in the spec', () => {
+    const lines = suggestedTestsText([
+      {
+        about: 'pages',
+        why: 'No test opens /about yet.',
+        test: {
+          id: 'pages-open',
+          title: 'About opens',
+          page: '/about',
+          steps: [{ kind: 'expectPage', path: '/about' }]
+        }
+      }
+    ]);
+
+    expect(lines.slice(0, 3)).toEqual([
+      'About opens',
+      '  No test opens /about yet.',
+      "  e2e.test({ id: 'pages-open', title: 'About opens', page: '/about', steps: [{ kind: 'expectPage', path: '/about' }] })"
+    ]);
+    expect(suggestedTestsText([])).toHaveLength(1);
   });
 });
 

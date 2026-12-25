@@ -50,7 +50,7 @@ const JourneyTags = ({ tags = [], known, locked, onChange }: JourneyTagsProps) =
       className="text-ui-fg-muted flex flex-wrap items-center gap-1.5 text-xs"
       role="group"
       aria-label="Tags"
-      title="Use tags to filter the list of journeys"
+      title="Use tags to filter the list of tests"
     >
       <i className="fa-solid fa-tag text-ui-fg-subtle text-[11px]" />
       {tags.map(tag => (

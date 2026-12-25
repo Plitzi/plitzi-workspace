@@ -112,7 +112,9 @@ const BUDGET = {
   // 188: the kinds of content a policy lists (`responseSecurity`) — a refused script is said with the option that allows it.
   // 194: the generic helpers plitzi-ui had copies of have their home in `helpers/lodash`, and the six it lacked — `pick`,
   // `isEmpty`, `snakeCase`, `upperFirst`, `debounce`, `throttle` — come with the `helpers` barrel, a few lines each.
-  '@plitzi/sdk-shared': 194,
+  // 195: what a person calls an element by (`schema/elementName`), read by the builder's tests and by authoring's
+  // suggestions, in the `schema` barrel beside the rest that reads an element.
+  '@plitzi/sdk-shared': 195,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

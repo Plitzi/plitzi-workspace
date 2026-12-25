@@ -5,6 +5,14 @@ import { isAbsoluteUrl } from '@plitzi/sdk-shared/navigation';
 /** What of the builder's address says where it works (`useWorkingPlace`), apart from the page open. */
 const PLACE_PARAMS = ['environment', 'branch'] as const;
 
+/** A page's own query — `?q=tea`, or nothing — apart from what names the place the builder works on. */
+export const withoutPlace = (search: URLSearchParams): string => {
+  const own = new URLSearchParams(search);
+  PLACE_PARAMS.forEach(name => own.delete(name));
+
+  return own.size > 0 ? `?${own.toString()}` : '';
+};
+
 /**
  * A page's address, at the place the builder works on: the environment and the branch its address names go with it from
  * page to page. Left behind, a reload or the browser's Back read the draft off the address, and the edits meant for a

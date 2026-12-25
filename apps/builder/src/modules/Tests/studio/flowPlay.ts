@@ -1,11 +1,9 @@
 import { isExpectation } from '@plitzi/sdk-authoring';
 
-import { checkTitleOf, sentenceText } from './sentences';
-import { elementNameOf } from '../helpers';
-
-import type { FlowState, PlayLogLine, StepPlay } from './TestStudioContext';
+import type { PlayedTest, StepPlay } from './TestStudioContext';
 import type { E2eResult, E2eRunOptions } from '@plitzi/sdk-authoring';
-import type { E2eStep, E2eTest, Schema, UnitTest } from '@plitzi/sdk-shared';
+import type { E2eStep, E2eTest, Schema } from '@plitzi/sdk-shared';
+import type { TSpaceE2eResult } from '@plitzi/sdk-shared/network';
 
 /** What a play in the Tests area is made of, without the area: devices, how a step and a flow stand, the lit tone. */
 
@@ -18,28 +16,46 @@ export const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 /** A played step as the area shows it. */
 export const playOf = (step: { ok: boolean; ms: number; read?: string }): StepPlay =>
-  step.ok ? { state: 'passed', ms: step.ms } : { state: 'failed', read: step.read ?? '' };
+  step.ok ? { state: 'passed', ms: step.ms } : { state: 'failed', read: step.read ?? 'it did not hold' };
 
 /** What only a browser of its own plays — the space's actions answered by the flow, a held clock — said, or none. */
 export const needsServer = (flow: E2eTest): string | undefined =>
   flow.clock ? "it holds the page's clock" : flow.answers ? "it answers the space's actions itself" : undefined;
 
-/** Where a flow stands once played. */
-export const stateOf = (result: E2eResult): FlowState => {
-  if (result.stopped) {
-    return { state: 'stopped' };
+/** How a test went, wherever it was played: where it stands, each of its steps, and what came of it in a sentence. */
+export const playedOf = (result: E2eResult | TSpaceE2eResult, on?: 'server'): PlayedTest => {
+  const plays = result.steps.map((step): StepPlay => (step.notRun ? { state: 'notRun' } : playOf(step)));
+  const where = on ? { on } : {};
+  if ('stopped' in result && result.stopped) {
+    return {
+      state: { state: 'stopped' },
+      plays,
+      outcome: { ok: false, said: 'Stopped. The page shows the result of the last step.' }
+    };
   }
 
   if (result.ok) {
-    return { state: 'passed', ms: result.ms, steps: result.steps.length };
+    return {
+      state: { state: 'passed', ms: result.ms, steps: result.steps.length, ...where },
+      plays,
+      outcome: {
+        ok: true,
+        said: `Passed ${String(result.steps.length)} steps in ${seconds(result.ms)}${on ? ' on the server' : ''}.`
+      }
+    };
   }
 
   const at = result.steps.findIndex(step => !step.ok && step.notRun !== true);
-  const failed = result.steps.at(at);
+  const read = result.problem ?? result.steps.at(at)?.read ?? 'it did not hold';
 
-  return result.problem
-    ? { state: 'failed', read: result.problem }
-    : { state: 'failed', read: failed ? `${failed.said} — ${failed.read ?? ''}` : 'it did not hold', at };
+  return {
+    state: { state: 'failed', read, ...(result.problem ? {} : { at }), ...where },
+    plays,
+    outcome: {
+      ok: false,
+      said: result.problem ?? `Failed at step ${String(at + 1)}${on ? ' on the server' : ''}.`
+    }
+  };
 };
 
 /** The canvas' document, once it has one. */
@@ -53,25 +69,6 @@ const CHECK_MS = 3000;
 
 /** What a play is handed by whoever runs it: its stop, and what it says before and after each step. */
 export type PlayHooks = Pick<E2eRunOptions, 'beforeStep' | 'onStep'> & { signal: AbortSignal };
-
-/** A step played, as a line of the log: in the words a person reads it, and what it read when it did not hold. */
-export const logLineOf = (
-  played: E2eTest,
-  index: number,
-  step: { ok: boolean; read?: string },
-  started: number,
-  flat: Parameters<typeof elementNameOf>[0],
-  checks: readonly UnitTest[]
-): PlayLogLine => {
-  const said = sentenceText(played.steps[index], target => elementNameOf(flat, target), checkTitleOf(checks));
-
-  return {
-    at: Date.now() - started,
-    flow: played.title || played.id,
-    text: step.ok ? said : `${said} — ${step.read ?? ''}`,
-    ok: step.ok
-  };
-};
 
 /** A play's hooks that show the canvas as its first step is reached (`settling`). */
 export const shownFromFirstStep = (hooks: PlayHooks, show: () => void): PlayHooks => ({

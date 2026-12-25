@@ -1,21 +1,26 @@
-import type { E2ePoint, E2eStep } from '@plitzi/sdk-shared';
+import { CONTROL } from '@plitzi/sdk-authoring';
+
+import type { E2ePoint, E2eStep, ElementInteraction } from '@plitzi/sdk-shared';
+
+/** What the recorder reads of the space's document: which elements do something when pressed. */
+export type RecordedFlat = Partial<
+  Record<string, { definition: { interactions?: Record<string, ElementInteraction | undefined> } }>
+>;
 
 // The canvas is an iframe: its nodes are not instances of this window's `Element`, so they are told by their node type.
-const isElement = (target: EventTarget | null): target is Element =>
+export const isElement = (target: EventTarget | null): target is Element =>
   target !== null && 'nodeType' in target && target.nodeType === Node.ELEMENT_NODE;
 
-/** The element of the space an event happened in, the closest one that carries its id. */
-const spaceElementOf = (event: Event): Element | undefined =>
-  isElement(event.target) ? (event.target.closest('[data-plitzi-el]') ?? undefined) : undefined;
+/** The element of the space a node is drawn by: the closest one that carries its id. */
+export const spaceElementOf = (node: Element): Element | undefined => node.closest('[data-plitzi-el]') ?? undefined;
 
 /**
- * The element a visitor's event is about, as a step names it: its id — and, for one a list draws more than once, which
- * copy (`row:3`, from one). None for an event on nothing of the space's.
+ * An element of the page as a step names it: its id — and, for one a list draws more than once, which copy (`row:3`,
+ * from one).
  */
-export const targetOfEvent = (event: Event): string | undefined => {
-  const node = spaceElementOf(event);
-  const id = node?.getAttribute('data-plitzi-el');
-  if (!node || !id) {
+export const targetOf = (node: Element): string | undefined => {
+  const id = node.getAttribute('data-plitzi-el');
+  if (!id) {
     return undefined;
   }
 
@@ -24,20 +29,8 @@ export const targetOfEvent = (event: Event): string | undefined => {
   return copies.length > 1 ? `${id}:${String(copies.indexOf(node) + 1)}` : id;
 };
 
-/** The words an element shows, as an expectation holds them: its text, its spaces as one, cut at 80. */
-export const shownTextOf = (event: Event): string =>
-  (spaceElementOf(event)?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-
-/**
- * Where in its element a press on a canvas landed, in percent of the element's box: what a canvas draws — a quake on a
- * map — has no element of its own, and a press played on the centre would miss it. None for a press on anything else.
- */
-const canvasPointOf = (event: Event): E2ePoint | undefined => {
-  const node = spaceElementOf(event);
-  if (!node || !isElement(event.target) || event.target.localName !== 'canvas' || !('clientX' in event)) {
-    return undefined;
-  }
-
+/** Where in an element an event landed, in percent of its box. */
+const pointIn = (node: Element, event: Event): E2ePoint | undefined => {
   const box = node.getBoundingClientRect();
   const x: unknown = Reflect.get(event, 'clientX');
   const y: unknown = Reflect.get(event, 'clientY');
@@ -51,40 +44,163 @@ const canvasPointOf = (event: Event): E2ePoint | undefined => {
   return { x: percent(x, box.left, box.width), y: percent(y, box.top, box.height) };
 };
 
-/** The step a click is: a press — on a canvas, at the point it landed — or, while checking, what the element shows. */
-export const clickStep = (event: Event, checking: boolean): E2eStep | undefined => {
-  const element = targetOfEvent(event);
-  if (element === undefined) {
+/** The controls an element draws itself — a plugin's own buttons — apart from those of the elements inside it. */
+const ownControls = (node: Element): Element[] =>
+  [...node.querySelectorAll(CONTROL)].filter(control => spaceElementOf(control) === node);
+
+/** Whether an element does something when it is pressed: a flow of the space starts on its click. */
+const startsOnClick = (flat: RecordedFlat, node: Element): boolean =>
+  Object.values(flat[node.getAttribute('data-plitzi-el') ?? '']?.definition.interactions ?? {}).some(
+    interaction => interaction?.type === 'trigger' && interaction.action === 'onClick'
+  );
+
+/** The closest element around a node, itself included, whose press does something — or the closest one there is. */
+const pressedAround = (flat: RecordedFlat, node: Element): Element | undefined => {
+  const closest = spaceElementOf(node);
+  for (let each = closest; each; each = each.parentElement ? spaceElementOf(each.parentElement) : undefined) {
+    if (startsOnClick(flat, each)) {
+      return each;
+    }
+  }
+
+  return closest;
+};
+
+// What changes by being given a value is recorded by its change: the click that opened it says nothing more.
+const GIVEN =
+  'select, option, input[type="range"], input[type="color"], input[type="date"], input[type="time"], input[type="file"]';
+
+/**
+ * The step a press is: the button, link or field pressed — never the icon or the words inside it — else the element
+ * around that does something when pressed. On a canvas, or in an element that draws several buttons of its own, the
+ * point it landed on goes with it: its centre is another. None for a press on nothing of the space's.
+ */
+export const clickStep = (event: Event, flat: RecordedFlat = {}): E2eStep | undefined => {
+  const { target } = event;
+  if (!isElement(target)) {
     return undefined;
   }
 
-  if (!checking) {
-    const point = canvasPointOf(event);
-
-    return { kind: 'click', element, ...(point ? { point } : {}) };
+  const control = target.closest(CONTROL);
+  const label = control ? null : target.closest('label');
+  // A label hands its press on to its field, whose own click follows this one: that is the step.
+  if (target.matches(GIVEN) || (label && Reflect.get(label, 'control') !== null)) {
+    return undefined;
   }
 
-  const text = shownTextOf(event);
+  const node = control ? spaceElementOf(control) : pressedAround(flat, target);
+  const element = node && targetOf(node);
+  if (!node || element === undefined) {
+    return undefined;
+  }
 
-  return text ? { kind: 'expectText', element, text } : { kind: 'expectShown', element };
+  const several = control !== null && control !== node && ownControls(node).length > 1;
+  const point = target.localName === 'canvas' || several ? pointIn(node, event) : undefined;
+
+  return { kind: 'click', element, ...(point ? { point } : {}) };
 };
 
 // A box or a choice changes by the click that is already its step.
-const TYPED_FIELDS = new Set(['textarea', 'input']);
-const PRESSED_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color']);
+const PRESSED_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'image']);
 
-/** The step a field changed is: what was typed in it. */
-export const changeStep = (event: Event): E2eStep | undefined => {
-  const element = targetOfEvent(event);
-  const field = event.target;
-  if (element === undefined || !isElement(field) || !TYPED_FIELDS.has(field.localName)) {
-    return undefined;
+/** What a field was given, as a `type` step writes it: a choice by its words, a file by its name, else its value. */
+const givenTo = (field: Element): string | undefined => {
+  if (field.localName === 'select') {
+    return field.querySelector('option:checked')?.textContent.replace(/\s+/g, ' ').trim();
   }
 
   const value: unknown = Reflect.get(field, 'value');
-  if (typeof value !== 'string' || PRESSED_INPUTS.has(field.getAttribute('type') ?? 'text')) {
+  if (typeof value !== 'string' || !['input', 'textarea'].includes(field.localName)) {
     return undefined;
   }
 
-  return { kind: 'type', element, text: value };
+  const type = field.getAttribute('type') ?? 'text';
+  if (PRESSED_INPUTS.has(type)) {
+    return undefined;
+  }
+
+  // The browser says a file's path as `C:\fakepath\menu.pdf`: its name is what a test picks one by.
+  return type === 'file' ? value.split('\\').at(-1) : value;
+};
+
+/** The step a field changed is: what it was given. */
+export const changeStep = (event: Event): E2eStep | undefined => {
+  if (!isElement(event.target)) {
+    return undefined;
+  }
+
+  const node = spaceElementOf(event.target);
+  const element = node && targetOf(node);
+  const text = givenTo(event.target);
+
+  return element === undefined || text === undefined ? undefined : { kind: 'type', element, text };
+};
+
+// What an editor of text does with these is its own, and the page's nothing.
+const EDITING_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z']);
+
+/** Whether Enter in a field does what no press of a button records: a search, a form with no button to send it. */
+const entersAlone = (target: EventTarget | null): boolean =>
+  isElement(target) &&
+  target.localName === 'input' &&
+  !target.closest('form')?.querySelector('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
+
+/**
+ * The steps a key pressed is, when a page does something with it: Escape, a shortcut — `Meta+k` — or Enter in a field
+ * no button sends, what was typed in it first: the browser tells of that only after the key.
+ */
+export const keySteps = (event: Event): E2eStep[] => {
+  const key: unknown = Reflect.get(event, 'key');
+  if (typeof key !== 'string') {
+    return [];
+  }
+
+  if (key === 'Enter' && entersAlone(event.target)) {
+    const typed = changeStep(event);
+
+    return typed?.kind === 'type' && typed.text !== '' ? [typed, { kind: 'press', key }] : [];
+  }
+
+  if (key === 'Escape') {
+    return [{ kind: 'press', key }];
+  }
+
+  const held = [
+    ['metaKey', 'Meta'],
+    ['ctrlKey', 'Control'],
+    ['altKey', 'Alt']
+  ].flatMap(([field, name]) => (Reflect.get(event, field) === true ? [name] : []));
+
+  return held.length > 0 && key.length === 1 && !EDITING_KEYS.has(key.toLowerCase())
+    ? [{ kind: 'press', key: [...held, key.toLowerCase()].join('+') }]
+    : [];
+};
+
+/**
+ * The steps with one more, as a person reads what they did: typing in a field takes the place of the presses that went
+ * into it — three, to choose all it held — and of what was typed there just before.
+ */
+export const withStep = (steps: readonly E2eStep[], step: E2eStep): E2eStep[] => {
+  const last = steps.at(-1);
+  const typed = steps.at(-2);
+  // Told again by the field once Enter was pressed in it (`keySteps`).
+  if (
+    step.kind === 'type' &&
+    last?.kind === 'press' &&
+    typed?.kind === 'type' &&
+    typed.element === step.element &&
+    typed.text === step.text
+  ) {
+    return [...steps];
+  }
+
+  if (step.kind !== 'type') {
+    return [...steps, step];
+  }
+
+  const before = steps.findLastIndex(
+    each => !((each.kind === 'click' || each.kind === 'type') && each.element === step.element)
+  );
+
+  return [...steps.slice(0, before + 1), step];
 };

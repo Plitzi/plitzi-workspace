@@ -21,8 +21,11 @@ export { EDGES, parseRelation, relationElements, relationHolds, sidePx } from '.
 export type { Box, Edge, Relation, RelationSide, RelationSign } from './position';
 export { e2eTestProblems, journeyStartWarnings, testAccountWarnings } from './problems';
 export { e2eResultText, journeyAccount, runE2eTest } from './run';
-export { bridge, isExpectation, playE2eStep } from './play';
-export type { Located, StepPlay, StepPlayed } from './play';
+export { isExpectation } from './expect';
+export { playE2eStep } from './play';
+export type { StepPlayed } from './play';
+export { bridge, CONTROL, readElement } from './read';
+export type { Located, StepPlay } from './read';
 export {
   durationMs,
   E2E_STEP_USAGE,
@@ -36,3 +39,5 @@ export {
   unquoted
 } from './stepText';
 export type { E2eResult, E2eRunOptions, E2eStepResult } from './run';
+export { e2eTestSource, suggestedTests } from './suggest';
+export type { SuggestedTest } from './suggest';

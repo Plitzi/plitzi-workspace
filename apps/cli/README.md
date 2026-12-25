@@ -464,12 +464,17 @@ sheet-log`, `expect-state sheetTab "log"`, `expect-position "activity.bottom + 8
 and fails the command with what it read, where `--read … | grep` was the way. A journey's steps: `click <el> [x%,y%]`,
 `hover <el> [x%,y%]`, `scroll <el|page> [dx] [dy]`, `type <el> <text>` (in a file field the text names the file picked: `type photo me.png`), `drag <el> <dx> [dy]`, `press <key>`, `wait-for <el> [time]`,
 `reload`, `goto <path>`, `back`, `state <key> <json>`, `source <path> <json>`, `tick <duration>`,
-`expect-shown <el>`, `expect-hidden <el>`, `expect-text <el> [=] <text>`, `expect-state <key> <json>`,
+`expect-shown <el>`, `expect-hidden <el>`, `expect-text <el> [=] <text>`, `expect-count <el> [>=|<=] <n>`, `expect-value <el> <value>`, `expect-enabled <el>`,
+`expect-disabled <el>`, `expect-checked <el>`, `expect-unchecked <el>`, `expect-page <path>`, `expect-state <key> <json>`,
 `expect-attribute <el> <name> <value>`, `expect-style <el> <property> [>=|<=] <value>`, `expect-position <relation>`,
 `expect-check <check>`. The page commands' own, as `page shot --help` prints them: `drag <el> <dx> [dy] [hold]`,
 `release`, `wait <ms|3s>`, `store <key> <value>`, `attribute <id>.<name> <json>`, `clock <instant>`, `action <id> [json]`,
 `render <id> [json]`, `as <account> <step>`, `at <widths> <step>`, `shot [label]`, `frames <n> [ms]`
 (`frames` is `page shot`'s alone).
+
+`plitzi test --suggest` reads the space's document and writes the tests it lacks — pages no test opens, forms no test
+fills, pages for signed-in visitors no test tries as a guest — each as its source, to go in the spec's `tests.e2e`; it
+runs none.
 
 A look at a task reads the pages only a shared file of the task reaches on both servers — the task's copy and the run
 before it — every element on screen, its box, the style a reader sees and what its `::before`/`::after` draw, read, not

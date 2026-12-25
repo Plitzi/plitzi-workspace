@@ -18,6 +18,15 @@ export type CanvasPageOptions = {
   /** The canvas drawn at a width: the builder's device. */
   resize: (width: number) => void;
   scheme: (scheme: 'light' | 'dark') => void;
+  /** Where the page is, its path and query: the canvas' window is the builder's own, and says the editor's. */
+  address: () => string;
+};
+
+/** The path and query of the page on the canvas, from the address the builder says it has (`navigation.href`). */
+export const addressOf = (href: string | undefined): string => {
+  const url = href === undefined ? undefined : URL.parse(href);
+
+  return url ? `${url.pathname}${url.search}` : '/';
 };
 
 /** What only a page of its own plays: the canvas cannot. */
@@ -28,7 +37,7 @@ export const playedOnServer = (what: string): Error =>
 const TURN_MS = 50;
 const DRAWN_MS = 10_000;
 
-export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: CanvasPageOptions): E2ePage => {
+export const createCanvasPage = ({ iframe, navigate, back, resize, scheme, address }: CanvasPageOptions): E2ePage => {
   const view = (): PageWindow | undefined => iframe.contentDocument?.defaultView ?? undefined;
   const moved = async (go: () => void): Promise<true> => {
     go();
@@ -40,6 +49,7 @@ export const createCanvasPage = ({ iframe, navigate, back, resize, scheme }: Can
 
   return createFramePage({
     view,
+    address,
     goto: url => {
       const { pathname, search } = new URL(url);
 

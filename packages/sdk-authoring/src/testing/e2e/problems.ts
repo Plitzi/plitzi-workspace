@@ -1,8 +1,9 @@
 import { rolesGrant } from '@plitzi/sdk-shared/auth';
 import { pageAccessOf } from '@plitzi/sdk-shared/schema';
 
+import { addressProblem } from './address';
+import { isExpectation } from './expect';
 import { targetId } from './page';
-import { isExpectation } from './play';
 import { parseRelation, relationElements } from './position';
 import { pageAt } from '../../schema/route';
 
@@ -119,6 +120,13 @@ export const e2eTestProblems = (
     ...Object.keys(document.flat),
     ...Object.values(document.components).flatMap(component => Object.keys(component.flat))
   ]);
+  // A page answers it — the space's own not-found page too: a flow may start on a wrong address to test that page.
+  const answers = (path: string): boolean =>
+    [false, true].some(signedIn => {
+      const page = pageAt(document, path, { signedIn });
+
+      return page.action === 'normal' || (page.action === 'notFound' && page.pageId !== undefined);
+    });
   const problems: string[] = [...accountProblems(accounts)];
   const seen = new Set<string>();
   for (const test of tests) {
@@ -128,13 +136,7 @@ export const e2eTestProblems = (
     }
 
     seen.add(test.id);
-    // A page answers it — the space's own not-found page too: a flow may start on a wrong address to test that page.
-    const answered = [false, true].some(signedIn => {
-      const page = pageAt(document, test.page, { signedIn });
-
-      return page.action === 'normal' || (page.action === 'notFound' && page.pageId !== undefined);
-    });
-    if (!answered) {
+    if (!answers(test.page)) {
       problems.push(`${at}: no page of the space answers ${test.page} — a path one of its pages has`);
     }
 
@@ -158,7 +160,9 @@ export const e2eTestProblems = (
     }
 
     if (!test.steps.some(isExpectation)) {
-      problems.push(`${at}: it expects nothing, so it holds nothing — an expectation where the page must be something`);
+      problems.push(
+        `${at}: it checks nothing, so it passes whatever the page does — add a check of what the page must show`
+      );
     }
 
     test.steps.forEach((step, index) => {
@@ -166,6 +170,27 @@ export const e2eTestProblems = (
       const element = named(step);
       if (element !== undefined && !elements.has(targetId(element))) {
         problems.push(`${where}: no element "${targetId(element)}" in the space — name one by its id`);
+      }
+
+      if (step.kind === 'expectCount') {
+        if (targetId(step.element) !== step.element) {
+          problems.push(
+            `${where}: ${step.element} is one copy, and a count is of them all — ${targetId(step.element)}`
+          );
+        }
+
+        if (!Number.isInteger(step.count) || step.count < 0) {
+          problems.push(`${where}: ${String(step.count)} is no count — 0, 1, 2…`);
+        }
+      }
+
+      if (step.kind === 'expectPage') {
+        const wrong =
+          addressProblem(step.path) ??
+          (answers(step.path) ? undefined : `no page of the space answers ${step.path} — a path one of its pages has`);
+        if (wrong !== undefined) {
+          problems.push(`${where}: ${wrong}`);
+        }
       }
 
       if (step.kind === 'tick' && test.clock === undefined) {

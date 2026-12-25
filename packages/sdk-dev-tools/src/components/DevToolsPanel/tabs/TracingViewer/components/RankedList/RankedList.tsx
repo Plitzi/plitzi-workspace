@@ -47,7 +47,10 @@ const RankedList = ({
   const max = useMemo(() => ranked.reduce((m, row) => Math.max(m, rowDuration(row, metric)), 0) || 1, [ranked, metric]);
   const selectedIndex = useMemo(() => ranked.findIndex(row => row.id === active?.id), [ranked, active]);
 
-  useEffect(() => selectedRef.current?.scrollIntoView({ block: 'nearest' }), [active]);
+  // In a block: a browser that answers `scrollIntoView` with a promise had it taken for the effect's cleanup.
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {

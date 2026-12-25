@@ -106,15 +106,20 @@ it the level it skipped. Then look:
 ## The space's own tests — \`plitzi_test\`
 A space keeps its tests in its document, and **a snapshot and a publish wait for them**: what you change must leave them
 passing. Two kinds — the builder calls them **element checks** (unit) and **journeys** (e2e: what a visitor does, from
-start to end — not an interaction's flow). \`plitzi_test { action: 'list' }\` says them and how the element checks
+start to end — not an interaction's flow; its **Tests** list). \`plitzi_test { action: 'list' }\` says them and how the element checks
 stand; \`run\` plays the journeys on the draft, where the deployment has a browser — one play at a time per space, each
-journey counted against the plan's month (a refusal says why, and when it comes back). Write them whole with \`set\`:
+journey counted against the plan's month (a refusal says why, and when it comes back); \`suggest\` answers the journeys
+the space lacks, whole: pages none opens, forms none fills, doors no guest tries. Write them whole with \`set\`:
 - \`unit\`: \`{ id, title, element, given: { state, sources }, expect: [{ kind: 'visible' | 'attribute' | 'style' |
   'variant' | 'state', … }] }\` — one element resolved for a state, no browser.
 - \`e2e\`: \`{ id, title, page, width, steps: [{ kind: 'click', element }, { kind: 'expectText', element, text }, …] }\`
   — a visitor's steps on a page, elements by id (a list's copy \`row:3\`), what must hold between them; \`type\` names
   a form control and writes in its field (a file field picks the small real file its text names: \`me.png\`); \`click\`/\`hover\` take \`point: { x, y }\`, percent of the element's box —
   what a canvas draws (a map's marker); \`page\` may be a wrong address the space's own not-found page answers.
+  What must hold: \`expectShown\`, \`expectHidden\`, \`expectText\`, \`expectCount { element, count, at?: '>=' | '<=' }\`,
+  \`expectValue { element, value }\`, \`expectEnabled\`, \`expectDisabled\`, \`expectChecked\`, \`expectUnchecked\`,
+  \`expectPage { path }\` (\`/r/:slug\` for any), \`expectState\`, \`expectAttribute\`, \`expectStyle\`, \`expectPosition\` —
+  check what each action changes.
   \`{ kind: 'expectCheck', check: '<unit id>' }\` holds an element check for the state the journey reached;
   \`given: { state: { … } }\` starts it with a state; \`as: '<account>'\` plays it signed in as a test account;
   \`tags: ['sign-in']\` sorts many (lower case words) — \`run\` with \`tags\` plays only those carrying one.

@@ -3,9 +3,11 @@ import chalk from 'chalk';
 import {
   authorSpace,
   e2eResultText,
+  e2eTestSource,
   e2eTestProblems,
   runE2eTest,
   runUnitTests,
+  suggestedTests,
   unitReportText,
   unitTestProblems
 } from '@plitzi/sdk-authoring';
@@ -17,7 +19,7 @@ import { originHere } from '../../copies/copyServer';
 import { unanswered } from '../shared/terminal';
 
 import type { ExistingProject } from './existingProject';
-import type { E2eResult, UnitReport } from '@plitzi/sdk-authoring';
+import type { E2eResult, SuggestedTest, UnitReport } from '@plitzi/sdk-authoring';
 import type { E2eTest, Schema, SpaceTests, UnitTest } from '@plitzi/sdk-shared';
 
 export interface SpaceTestOptions {
@@ -27,6 +29,8 @@ export interface SpaceTestOptions {
   e2e?: boolean;
   /** Only the journeys that carry one of these tags, comma-separated — no unit test, which has none. */
   tag?: string;
+  /** The tests the space lacks, written — none run. */
+  suggest?: boolean;
   /** Where the project is served, when not by its own server. */
   url?: string;
   json?: boolean;
@@ -146,7 +150,7 @@ export const authoredSpace = async (project: ExistingProject): Promise<{ schema:
 export const playSpaceTests = async (
   project: ExistingProject,
   ids: readonly string[],
-  options: Omit<SpaceTestOptions, 'json'>
+  options: Omit<SpaceTestOptions, 'json' | 'suggest'>
 ): Promise<SpaceTestsPlayed | { problem: string }> => {
   const authored = await authoredSpace(project);
   if ('problem' in authored) {
@@ -217,10 +221,38 @@ export const spaceTestsText = (played: SpaceTestsPlayed): string[] => {
   ];
 };
 
+/** The tests a space lacks, as `--suggest` says them: why each, and its source, to go in the spec. */
+export const suggestedTestsText = (suggested: readonly SuggestedTest[]): string[] =>
+  suggested.length === 0
+    ? ["✓ the space's own tests open its pages, fill its forms and try its doors: nothing to suggest"]
+    : [
+        ...suggested.flatMap(({ test, why }) => [test.title, `  ${why}`, `  ${e2eTestSource(test)}`]),
+        "Write those worth keeping in the spec's tests.e2e, with what must hold once the visitor is done: a suggestion says only what the document shows"
+      ];
+
+/** `plitzi test --suggest`: what the space's document shows it should be tested for, and is not. */
+const suggestTests = async (project: ExistingProject, json: boolean): Promise<void> => {
+  const authored = await authoredSpace(project);
+  if ('problem' in authored) {
+    unanswered(authored.problem);
+
+    return;
+  }
+
+  const suggested = suggestedTests(authored.schema);
+  console.log(json ? JSON.stringify({ suggested }) : suggestedTestsText(suggested).join('\n'));
+};
+
 /** `plitzi test [id…]`: the project's own tests, said; a failure — or a test written wrong — exits 1. */
 export const spaceTest = async (ids: string[], options: SpaceTestOptions): Promise<void> => {
   const project = await projectHere('whose tests to run');
   if (!project) {
+    return;
+  }
+
+  if (options.suggest) {
+    await suggestTests(project, options.json === true);
+
     return;
   }
 

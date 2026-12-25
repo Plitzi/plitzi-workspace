@@ -1,10 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useState } from 'react';
 
-import { emptyOf, STEP_KINDS, stepKindOf, stepOf } from '../../helpers';
+import { emptyOf, stepKindOf, stepOf } from '../../helpers';
 import TestStudioContext from '../../studio/TestStudioContext';
 import FieldInput from '../KindRow/components/FieldInput';
+import StepKindSelect from '../StepKindSelect';
 
 import type { Row } from '../../helpers';
 import type { E2eStep } from '@plitzi/sdk-shared';
@@ -46,13 +46,13 @@ const StepEditor = ({ index, step, elements, elementId, onDone, onRemove }: Step
 
   return (
     <li className="border-primary-ui flex flex-col gap-2 rounded-md border px-2.5 py-2">
-      <Select size="sm" name="kind" label={`Step ${String(index + 1)}`} value={row.kind} onChange={handleKind}>
-        {Object.entries(STEP_KINDS).map(([kind, each]) => (
-          <option key={kind} value={kind}>
-            {each.label}
-          </option>
-        ))}
-      </Select>
+      <StepKindSelect
+        size="sm"
+        name="kind"
+        label={`Step ${String(index + 1)}`}
+        value={row.kind}
+        onChange={handleKind}
+      />
       {spec?.fields.map(field => (
         <FieldInput key={field.name} field={field} value={row[field.name]} elements={elements} onChange={handleField} />
       ))}

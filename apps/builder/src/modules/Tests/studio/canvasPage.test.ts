@@ -47,7 +47,8 @@ const mapCanvas = () => {
     navigate: () => undefined,
     back: () => undefined,
     resize: () => undefined,
-    scheme: () => undefined
+    scheme: () => undefined,
+    address: () => '/'
   });
 
   return { page, pressed };

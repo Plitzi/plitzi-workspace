@@ -62,6 +62,11 @@ export interface E2ePage extends SettlingPage, RoutingPage {
     up(): Promise<void>;
     wheel(dx: number, dy: number): Promise<void>;
   };
+  /**
+   * Where the page is, its path and query as a visitor's address bar shows them — for a page whose own window does not
+   * say it: the builder's canvas, or one opened with what names the draft it is drawn from. Read off the window else.
+   */
+  address?: () => string;
   goBack(options?: { waitUntil?: 'load' }): Promise<unknown>;
   reload(options?: { waitUntil?: 'load' }): Promise<unknown>;
   clock: { install(options: { time: number }): Promise<void>; runFor(ms: number): Promise<void> };

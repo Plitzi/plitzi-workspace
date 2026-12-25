@@ -10,6 +10,7 @@ import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import TestStudioContext from '../../studio/TestStudioContext';
+import PageAtStep from '../PageAtStep';
 
 export type CanvasPaneProps = {
   externalStyle: string;
@@ -21,7 +22,7 @@ export type CanvasPaneProps = {
  * recorded there. Drawn anew for each play, as a new visitor's page.
  */
 const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
-  const { active, settling, canvasKey, flow } = use(TestStudioContext);
+  const { active, settling, canvasKey, flow, looking } = use(TestStudioContext);
   const { displayMode, debugMode } = use(AppContext);
   const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
   const [[storedCss, definition]] = useBuilderStore(['schema.settings.customCss', 'schema.definition']);
@@ -49,7 +50,7 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
     <div className="flex min-h-0 min-w-0 grow justify-center overflow-hidden">
       <div
         className={clsx(
-          'border-ui-line bg-ui-panel flex min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-xl border',
+          'border-ui-line bg-ui-panel relative flex min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-xl border',
           {
             // Behind the page, the canvas' own theme — what shows while it is drawn anew for a play.
             'bg-ui-panel': resolvedTheme === 'light',
@@ -67,6 +68,7 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
           // it settles, not a sign-in page a signed-in visitor is moved off.
           <div className={clsx('flex min-h-0 grow flex-col', { invisible: settling })}>{canvas}</div>
         )}
+        {looking !== undefined && <PageAtStep />}
       </div>
     </div>
   );

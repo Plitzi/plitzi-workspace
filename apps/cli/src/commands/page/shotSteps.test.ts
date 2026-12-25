@@ -107,7 +107,7 @@ press Enter; wait-for .gm__capsule; shot opened; frames 2`,
   it('says which step is wrong, and what the steps are', () => {
     expect(parseSteps('click a; tap b', 500)).toEqual({
       problem:
-        'step 2 ("tap b"): "tap" is not a step — the steps are click, hover, scroll, type, drag, press, wait-for, reload, goto, back, state, source, tick, expect-shown, expect-hidden, expect-text, expect-state, expect-attribute, expect-style, expect-position, expect-check, release, wait, store, attribute, clock, action, render, as, at, shot, frames'
+        'step 2 ("tap b"): "tap" is not a step — the steps are click, hover, scroll, type, drag, press, wait-for, reload, goto, back, state, source, tick, expect-shown, expect-hidden, expect-text, expect-count, expect-value, expect-enabled, expect-disabled, expect-checked, expect-unchecked, expect-page, expect-state, expect-attribute, expect-style, expect-position, expect-check, release, wait, store, attribute, clock, action, render, as, at, shot, frames'
     });
     expect(parseSteps('wait soon', 500)).toEqual({
       problem:
@@ -128,7 +128,7 @@ press Enter; wait-for .gm__capsule; shot opened; frames 2`,
     });
     expect(parseSteps('# only a note', 500)).toEqual({
       problem:
-        '--steps has no step: click, hover, scroll, type, drag, press, wait-for, reload, goto, back, state, source, tick, expect-shown, expect-hidden, expect-text, expect-state, expect-attribute, expect-style, expect-position, expect-check, release, wait, store, attribute, clock, action, render, as, at, shot, frames, separated by ";"'
+        '--steps has no step: click, hover, scroll, type, drag, press, wait-for, reload, goto, back, state, source, tick, expect-shown, expect-hidden, expect-text, expect-count, expect-value, expect-enabled, expect-disabled, expect-checked, expect-unchecked, expect-page, expect-state, expect-attribute, expect-style, expect-position, expect-check, release, wait, store, attribute, clock, action, render, as, at, shot, frames, separated by ";"'
     });
   });
 

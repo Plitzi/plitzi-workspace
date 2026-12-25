@@ -15,7 +15,7 @@ export const canvasWaits = (ms: number) => {
         };
         const late = setTimeout(() => {
           waiting.delete(answer);
-          reject(new Error('The page took too long to load. Choose the journey again.'));
+          reject(new Error('The page took too long to load. Open the test again.'));
         }, ms);
         waiting.add(answer);
       }),

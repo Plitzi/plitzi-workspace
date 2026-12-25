@@ -23,7 +23,16 @@ const FieldInput = ({ field, value, elements, onChange }: FieldInputProps) => {
   const { tests } = use(TestStudioContext);
   const handleChange = useCallback(
     (text: string) => {
-      onChange(field.name, field.kind === 'number' ? Number(text) : field.kind === 'value' ? valueOf(text) : text);
+      onChange(
+        field.name,
+        field.kind === 'number'
+          ? Number(text)
+          : field.kind === 'value'
+            ? valueOf(text)
+            : field.kind === 'choice'
+              ? text || undefined
+              : text
+      );
     },
     [field, onChange]
   );
@@ -32,6 +41,18 @@ const FieldInput = ({ field, value, elements, onChange }: FieldInputProps) => {
     return (
       <Select size="sm" name={field.name} label={field.label} value={valueText(value)} onChange={handleChange}>
         {elements.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    );
+  }
+
+  if (field.kind === 'choice') {
+    return (
+      <Select size="sm" name={field.name} label={field.label} value={valueText(value)} onChange={handleChange}>
+        {(field.options ?? []).map(option => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>

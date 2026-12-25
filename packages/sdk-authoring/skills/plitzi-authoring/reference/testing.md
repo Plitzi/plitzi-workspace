@@ -38,35 +38,37 @@ export const space: SpaceSpec = {
 };
 ```
 
-`plitzi test --unit` runs the element checks alone, no browser.
+`plitzi test --unit` runs the element checks alone.
 
 - **Read with the space.** A test the space no longer answers — a page renamed, an element removed, a relation that is
-  none — is the warning `test-unreadable` of `lintSpace` and `author`, wherever the space was changed: a `plitzi space
-  lint`, an MCP batch ("This change leaves a test of the space unreadable…"), the builder. Fix the test, or the space.
+  none — is the warning `test-unreadable`, wherever the space was changed. Fix the test, or the space.
 - **A journey may start on a wrong address** its space answers with its own 404 page, to test it.
 - **Both kinds at once.** `e2e.expectCheck('<element check id>')` holds an element check where the journey has got to —
   its element resolved for the page's state then, not the check's own `given.state`: write a rule once as a check, hold
   it at each point a flow reaches. `given: { state: { … } }` starts a journey with a state, as the page opens: a case
-  reached without the steps to it. Both use the page's state bridge, which every runner has.
+  reached without the steps to it.
 - **Tags**: `tags: ['sign-in']`, lower case, each once; `plitzi test --tag sign-in` runs only those.
 - **Signed in: `as` a test account.** `tests.accounts: [e2e.account({ id: 'member', roles: ['author'] })]` and
   `e2e.test({ …, as: 'member' })`: the page shows that visitor signed in (its details; what its roles — the space's
-  `settings.visitorRoles` — give; a page for signed-in visitors opens). A role the space removed since is warned. Declared in the tests alone — no real account, no password — so the API answers it as a
-  guest: a journey with an account reads and moves, never writes.
+  `settings.visitorRoles` — give; a page for signed-in visitors opens). A role the space removed since is warned. No real account, so the API answers it as a guest: it reads and
+  moves, never writes.
+- **What must hold**: `e2e.expectShown(id)`, `expectHidden`, `expectText(id, words)`, `expectCount('row', 3)` (`'>='`,
+  `'<='`), `expectValue(field, 'Ana')`, `expectEnabled`/`Disabled`, `expectChecked`/`Unchecked`, `expectPage('/thanks')`
+  (`/r/:slug` for any). Check what each action changes, not only the end.
+- **`plitzi test --suggest`** writes the tests the space lacks: pages none opens, forms none fills, doors none tries.
 - **A `type` step names the element** — a form control's id — and replaces what the field inside it held; a select is
   chosen from (its option's value or label), a date, a time or a range set whole, a file field given a real file of the
   kind it names: `e2e.type('photo', 'me.png')`.
 - **A point of an element**: `e2e.click('map', { x: 30, y: 60 })` (and `hover`) lands at that percent of its box — a
   marker a canvas draws has no element of its own. `e2e.scroll(id)` brings it into view; with `{ dx, dy }` its own
   content scrolls.
-- **In words.** `parseE2eSteps('click add-flat-white; expect-text cart-count = 1')` reads steps as the CLI's
-  `--steps` write them; `e2eStepText` writes one back.
-- **A press acts on the copy a visitor sees**: the first shown, or the one named (`row:3`, `row:last`). An element on
-  the page and shown nowhere at the test's width fails as "hidden at this width" — press what that width shows (the
-  burger, then the item), or give the test the width that shows it.
-- **A plan keeps a number of journeys per space, and plays a number on the server a month** — Free one journey, more on
-  each plan up; element checks and plays in the builder's canvas have no limit. A save past it is refused, naming the
-  plan that keeps more: never delete a journey of the space's to make room for yours — say so.
+- **In words**, as the CLI's `--steps`: `parseE2eSteps('click add; expect-text cart-count = 1')`; `e2eStepText` back.
+- **A press acts on the copy a visitor sees**: the first shown, or the one named (`row:3`, `row:last`). One shown nowhere
+  at the test's width fails as "hidden at this width": press what that width shows (the burger, then the item), or
+  change the width.
+- **A plan keeps a number of journeys per space, and plays a number on the server a month**; element checks and plays in
+  the builder have no limit. A save past it is refused, naming the plan that keeps more: never delete a journey of the
+  space's to make room for yours — say so.
 - **What only a browser of its own plays** — `clock`, `answers`, `reload` — is played by the server's run ("Run on the
   server", `plitzi test`), not by the builder's canvas.
 

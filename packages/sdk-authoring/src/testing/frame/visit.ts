@@ -17,6 +17,8 @@ export interface FrameVisitOptions {
   frame: HTMLIFrameElement;
   /** The address a page is opened at, for one that needs more than its path: what names the draft it is drawn from. */
   addressOf?: (url: string) => string;
+  /** The same undone: the address as a visitor would read it. */
+  shownAs?: (address: string) => string;
 }
 
 export interface FrameVisit {
@@ -33,7 +35,11 @@ const dismissDialogs = (view: PageWindow): void => {
 const withoutHash = (url: string): string => url.replace(/#.*$/, '');
 
 /** A visitor's tab in `frame`: its page, to play a journey on, and what each page it opens says its window to. */
-export const createFrameVisit = ({ frame, addressOf = url => url }: FrameVisitOptions): FrameVisit => {
+export const createFrameVisit = ({
+  frame,
+  addressOf = url => url,
+  shownAs = url => url
+}: FrameVisitOptions): FrameVisit => {
   const clock = createFrameClock();
   const network = createFrameNetwork();
   let arriving: (() => void) | undefined;
@@ -91,11 +97,28 @@ export const createFrameVisit = ({ frame, addressOf = url => url }: FrameVisitOp
     });
   };
 
+  /** Loaded again from the address it is at: a link moved the page off what names its draft, and it goes with it. */
+  const reload = (): Promise<true | null> =>
+    gone(() => {
+      const here = view()?.location;
+      const address = here && addressOf(here.href);
+      if (here && address !== here.href) {
+        here.replace(address ?? here.href);
+      } else {
+        here?.reload();
+      }
+    });
+
   const page = createFramePage({
     view,
+    address: () => {
+      const { pathname, search } = new URL(shownAs(view()?.location.href ?? frame.src));
+
+      return `${pathname}${search}`;
+    },
     goto,
     goBack,
-    reload: () => gone(() => view()?.location.reload()),
+    reload,
     on: network.on,
     off: network.off,
     route: network.route,

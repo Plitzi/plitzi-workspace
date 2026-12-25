@@ -61,6 +61,19 @@ describe('plitzi_test', () => {
     expect(played).toMatchObject({ e2e: { results: [{ id: 'opens', ok: true }] } });
   });
 
+  it('suggests the tests the space lacks, whole, and none once it has them', async () => {
+    const answer = await spaceTest({ action: 'suggest' }, contextOf(schema));
+    expect(answer).toMatchObject({
+      suggested: [{ about: 'pages', test: { id: 'pages-open', page: '/', steps: [{ kind: 'expectPage', path: '/' }] } }]
+    });
+
+    const kept: Schema = {
+      ...schema,
+      tests: { e2e: [e2e.test({ id: 'opens', title: 'Opens', page: '/', steps: [e2e.expectShown('hello')] })] }
+    };
+    expect(await spaceTest({ action: 'suggest' }, contextOf(kept))).toMatchObject({ suggested: [] });
+  });
+
   it('says nothing ran, and why, rather than an empty run that reads as a pass', async () => {
     const kept: Schema = {
       ...schema,

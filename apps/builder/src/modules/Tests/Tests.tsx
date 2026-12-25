@@ -7,7 +7,7 @@ import ReadFailed from '@pmodules/App/components/ReadFailed';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 
-import E2eRunView from './components/E2eRunView';
+import TestAccounts from './components/TestAccounts';
 import TestsArea from './components/TestsArea';
 import TestsSummary from './components/TestsSummary';
 import UnitTestForm from './components/UnitTestForm';
@@ -22,7 +22,7 @@ import TestStudioContext from './studio/TestStudioContext';
 import type { UnitTest } from '@plitzi/sdk-shared';
 import type { TSpaceRunE2eTestsMutation } from '@plitzi/sdk-shared/network';
 
-type Tab = 'journeys' | 'checks';
+type Tab = 'journeys' | 'checks' | 'accounts';
 
 export type TestsProps = {
   /** The editor's own CSS for the canvas the journeys are played on. */
@@ -30,13 +30,15 @@ export type TestsProps = {
 };
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'journeys', label: 'Journeys' },
-  { id: 'checks', label: 'Element checks' }
+  { id: 'journeys', label: 'Tests' },
+  { id: 'checks', label: 'Element checks' },
+  { id: 'accounts', label: 'Test accounts' }
 ];
 
 /**
- * The space's own tests, kept in its document and held where it ships. Its flows — what a visitor does, end
- * to end — beside the page they are played on; its element checks — one element for a state, checked on every save.
+ * The space's own tests, kept in its document and held where it ships: what a visitor does, end to end, played on the
+ * page; and behind them the element checks — one element for a state, checked on every save — and the accounts a test
+ * plays as.
  */
 const Tests = ({ externalStyle = '' }: TestsProps) => {
   const { answer, isLoading, failed, refresh, save, runE2e } = useSpaceTests();
@@ -44,18 +46,17 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
   const studio = use(TestStudioContext);
   // Read here, against the document being edited — as a snapshot reads them.
   const problems = useTestProblems(studio.tests, studio.flow);
-  const { enter, leave, load, forgetStates } = studio;
+  const { enter, leave, load, forgetStates, report } = studio;
   const confirm = useConfirm();
   const [flat] = useBuilderStore('schema.flat');
   const [elementSelected] = useBuilderStore('elementSelected');
   // The tab last open, open again after a reload.
   const [storedTab, setTab] = useStorage<Tab>('builder-state.tests.tab', 'journeys');
-  const tab: Tab = storedTab === 'checks' ? 'checks' : 'journeys';
+  const tab: Tab = TABS.some(each => each.id === storedTab) ? storedTab : 'journeys';
   const [editing, setEditing] = useState<UnitTest>();
   const [serverRun, setServerRun] = useState<TSpaceRunE2eTestsMutation>();
   const [serverRunning, setServerRunning] = useState(false);
   const { play: serverPlay, settle: settleServerPlay } = useServerPlay();
-  const [viewing, setViewing] = useState<string>();
   const elements = useMemo(() => elementOptions(flat), [flat]);
   const tests = useMemo(() => answer?.tests ?? { unit: [], e2e: [] }, [answer]);
   const unit = useMemo(() => tests.unit ?? [], [tests]);
@@ -64,44 +65,57 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
 
   // The area opens on the tests as the document has them, and closes with the view: the canvas, the preview and the
   // author's state put back as they were.
+  // As an answer arrives, never as `enter` is a new function: it changes with the test open, and the answer from before a
+  // save then took the test just saved off the list — and off the space, with the next one saved.
   const entered = useRef(false);
+  const taking = useRef({ enter, load });
+  taking.current = { enter, load };
   useEffect(() => {
     if (!answer) {
       return;
     }
 
     if (entered.current) {
-      load(answer.tests);
+      taking.current.load(answer.tests);
     } else {
       entered.current = true;
-      enter(answer.tests);
+      taking.current.enter(answer.tests);
     }
-  }, [answer, enter, load]);
+  }, [answer]);
+  // Saved from the studio, they are read again: how they stand is the server's to say.
+  const answered = useRef(answer);
+  answered.current = answer;
+  useEffect(() => {
+    if (entered.current && answered.current?.tests !== studio.tests) {
+      void refresh();
+    }
+  }, [refresh, studio.tests]);
   // Left once, as the view closes — not each time `leave` is a new function: it changes with what it calls, and a flow
   // chosen changed it, so the flow was taken back off the canvas as soon as it was shown.
   const leaving = useRef(leave);
   leaving.current = leave;
   useEffect(() => () => leaving.current(), []);
 
-  // What each tab holds that needs a look: the journeys' problems on Journeys, the element checks' and their misses on theirs.
+  // What each tab holds that needs a look: the tests' problems, and the element checks' with those that fail.
   const needsLook: Record<Tab, number> = {
     journeys: testsNeedingLook(problems, 'e2e').length,
-    checks: problemsOfKind(problems, 'unit').length + (answer?.unitFailed ?? 0)
+    checks: problemsOfKind(problems, 'unit').length + (answer?.unitFailed ?? 0),
+    accounts: 0
   };
-  const handleChecks = useCallback(() => setTab('checks'), [setTab]);
   const handleRunOnServer = useCallback(async () => {
     setServerRunning(true);
     // The last run's verdicts are not this one's — the server's or the canvas's: each row waits for what it says now.
     setServerRun(undefined);
     forgetStates();
     try {
-      setServerRun(await runE2e());
+      const run = await runE2e();
+      setServerRun(run);
+      report(run.results);
     } finally {
       setServerRunning(false);
       settleServerPlay();
     }
-  }, [forgetStates, runE2e, settleServerPlay]);
-  const handlePlayAll = useCallback(() => setServerRun(undefined), []);
+  }, [forgetStates, report, runE2e, settleServerPlay]);
   const handleSaveUnit = useCallback(
     async (test: UnitTest) => {
       const result = await save(withUnitTest(studio.tests, test, editing?.id ?? test.id));
@@ -128,11 +142,9 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
   );
   const handleBack = useCallback(() => {
     setEditing(undefined);
-    setViewing(undefined);
   }, []);
 
-  const viewedResult = viewing ? serverRun?.results.find(result => result.id === viewing) : undefined;
-  const viewedFlow = viewing ? studio.tests.e2e?.find(each => each.id === viewing) : undefined;
+  const inStudio = tab === 'journeys' && (studio.flow !== undefined || studio.playingAll);
   if (failed) {
     return (
       <ViewPage title="Tests">
@@ -141,42 +153,41 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
     );
   }
 
-  if (viewedResult && viewedFlow) {
-    return <E2eRunView test={viewedFlow} result={viewedResult} onBack={handleBack} />;
-  }
-
   if (editing) {
     return <UnitTestForm test={editing} elements={elements} onSave={handleSaveUnit} onBack={handleBack} />;
   }
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <div className="w-fit max-w-full shrink-0 px-5 pt-4">
-        <ViewTabs
-          tabs={TABS.map(each => ({
-            ...each,
-            ...(needsLook[each.id] > 0
-              ? {
-                  mark: (
-                    <i
-                      role="img"
-                      aria-label={`${String(needsLook[each.id])} to check`}
-                      title={
-                        needsLook[each.id] === 1
-                          ? '1 test here needs attention'
-                          : `${String(needsLook[each.id])} tests here need attention`
-                      }
-                      className="fa-solid fa-circle-exclamation text-xs text-amber-500"
-                    />
-                  )
-                }
-              : {})
-          }))}
-          selected={tab}
-          onSelect={setTab}
-        />
-      </div>
-      {tab === 'journeys' ? (
+      {/* A test open, or all of them playing, is the whole view: its way back is its own. */}
+      {!inStudio && (
+        <div className="w-fit max-w-full shrink-0 px-5 pt-4">
+          <ViewTabs
+            tabs={TABS.map(each => ({
+              ...each,
+              ...(needsLook[each.id] > 0
+                ? {
+                    mark: (
+                      <i
+                        role="img"
+                        aria-label={`${String(needsLook[each.id])} to check`}
+                        title={
+                          needsLook[each.id] === 1
+                            ? '1 test here needs attention'
+                            : `${String(needsLook[each.id])} tests here need attention`
+                        }
+                        className="fa-solid fa-circle-exclamation text-xs text-amber-500"
+                      />
+                    )
+                  }
+                : {})
+            }))}
+            selected={tab}
+            onSelect={setTab}
+          />
+        </div>
+      )}
+      {tab === 'journeys' && (
         <TestsArea
           externalStyle={externalStyle}
           answer={answer}
@@ -185,14 +196,17 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
           serverRunning={serverRunning}
           serverPlay={serverPlay}
           onRunOnServer={handleRunOnServer}
-          onPlayAll={handlePlayAll}
-          onViewServerRun={setViewing}
-          onChecks={handleChecks}
         />
-      ) : (
+      )}
+      {tab === 'accounts' && (
+        <ViewPage description="Signed-in visitors your tests can play as, to check a page for members or what a role sees.">
+          <TestAccounts />
+        </ViewPage>
+      )}
+      {tab === 'checks' && (
         <ViewPage
           className="gap-8"
-          description="Check one element in a given situation: if it is shown, its text or its style. Checks run on every save, in an instant. As with journeys, they must pass before you save a version or publish."
+          description="Check one element in a given situation: if it is shown, its text or its style. Checks run on every save, in an instant."
         >
           {isLoading && <div className="text-ui-fg-subtle text-sm">Loading…</div>}
           {answer && <TestsSummary answer={answer} problems={problems} />}

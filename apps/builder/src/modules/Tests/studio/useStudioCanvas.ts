@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { journeyAccount, settle } from '@plitzi/sdk-authoring';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
-import { createCanvasPage } from './canvasPage';
+import { addressOf, createCanvasPage } from './canvasPage';
 import { canvasWaits } from './canvasWaits';
 import { deviceOf } from './flowPlay';
 
@@ -21,7 +21,8 @@ const useStudioCanvas = ({
   canvas,
   navigate,
   setDisplayMode,
-  space
+  space,
+  wipe
 }: {
   /** Where the canvas' iframe is kept, once mounted: what a play's spotlight reads. */
   canvas: RefObject<HTMLIFrameElement | null>;
@@ -29,10 +30,14 @@ const useStudioCanvas = ({
   setDisplayMode: (mode: DisplayMode) => void;
   /** The document a flow is opened against, its tests as they stand in the area: where its account is declared. */
   space: () => Schema;
+  /** Empties what the page holds of its visitor (`useVisitorSlate`). */
+  wipe: () => void;
 }) => {
-  const [, setRuntimeState] = useBuilderStore('runtime.state');
   const [, setJourneyOnCanvas] = useBuilderStore('journeyOnCanvas');
   const [, setTestAccount] = useBuilderStore('runtime.testAccount');
+  const [href] = useBuilderStore('navigation.href');
+  const hrefRef = useRef(href);
+  hrefRef.current = href;
   const [canvasKey, setCanvasKey] = useState(0);
   const [waits] = useState(() => canvasWaits(CANVAS_MS));
   // Whether the page just drawn is still moving — sent on by its own load, as a sign-in page sends a signed-in visitor
@@ -44,11 +49,11 @@ const useStudioCanvas = ({
   /** Draws the canvas anew and answers it once it is mounted: the page a play starts on is fresh. */
   const freshCanvas = useCallback(() => {
     const fresh = waits.wait();
-    setRuntimeState({});
+    wipe();
     setCanvasKey(key => key + 1);
 
     return fresh;
-  }, [setRuntimeState, waits]);
+  }, [waits, wipe]);
 
   /**
    * The visitor of a flow laid over the canvas before it is drawn — its test account signed in (`as`) from the first
@@ -83,6 +88,20 @@ const useStudioCanvas = ({
     };
   }, []);
 
+  /** The canvas drawn in `iframe` as the page a test is played on. */
+  const pageOn = useCallback(
+    (iframe: HTMLIFrameElement, scheme: (scheme: 'light' | 'dark') => void = () => undefined) =>
+      createCanvasPage({
+        iframe,
+        navigate,
+        back: () => window.history.back(),
+        resize: width => setDisplayMode(deviceOf(width)),
+        scheme,
+        address: () => addressOf(hrefRef.current)
+      }),
+    [navigate, setDisplayMode]
+  );
+
   /**
    * A flow opened on its page and device, as its visitor: what choosing it shows before anything is played. None
    * opened: the canvas the editor's again.
@@ -101,15 +120,7 @@ const useStudioCanvas = ({
       navigate(opened.page);
       try {
         const iframe = await freshCanvas();
-        await settle(
-          createCanvasPage({
-            iframe,
-            navigate,
-            back: () => window.history.back(),
-            resize: width => setDisplayMode(deviceOf(width)),
-            scheme: () => undefined
-          })
-        );
+        await settle(pageOn(iframe));
 
         return problem;
       } catch (error) {
@@ -119,7 +130,7 @@ const useStudioCanvas = ({
         shown.reveal();
       }
     },
-    [conceal, freshCanvas, navigate, setDisplayMode, showVisitor]
+    [conceal, freshCanvas, navigate, pageOn, setDisplayMode, showVisitor]
   );
 
   /** The canvas' iframe, as it mounts: answered to every wait for it. */
@@ -133,6 +144,7 @@ const useStudioCanvas = ({
     [canvas, waits]
   );
 
-  return { canvasKey, settling, conceal, freshCanvas, showVisitor, openOnCanvas, attach };
+  return { canvasKey, settling, conceal, freshCanvas, pageOn, showVisitor, openOnCanvas, attach };
 };
+
 export default useStudioCanvas;

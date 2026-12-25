@@ -37,6 +37,21 @@ export const e2e = {
     text,
     ...(exact ? { exact } : {})
   }),
+  /** How many a visitor sees, exactly — or, with `at`, at least or at most so many. */
+  expectCount: (element: E2eTarget, count: number, at?: '>=' | '<='): E2eExpectation => ({
+    kind: 'expectCount',
+    element,
+    count,
+    ...(at ? { at } : {})
+  }),
+  /** What a field holds: its text, or the option chosen, by its value or as it reads. */
+  expectValue: (element: E2eTarget, value: string): E2eExpectation => ({ kind: 'expectValue', element, value }),
+  expectEnabled: (element: E2eTarget): E2eExpectation => ({ kind: 'expectEnabled', element }),
+  expectDisabled: (element: E2eTarget): E2eExpectation => ({ kind: 'expectDisabled', element }),
+  expectChecked: (element: E2eTarget): E2eExpectation => ({ kind: 'expectChecked', element }),
+  expectUnchecked: (element: E2eTarget): E2eExpectation => ({ kind: 'expectUnchecked', element }),
+  /** Where the page is: `/thanks`, `/r/:slug` for any, `/search?q=tea` for that parameter among others. */
+  expectPage: (path: string): E2eExpectation => ({ kind: 'expectPage', path }),
   expectState: (key: string, value: unknown): E2eExpectation => ({ kind: 'expectState', key, value }),
   expectAttribute: (element: E2eTarget, name: string, value: string): E2eExpectation => ({
     kind: 'expectAttribute',

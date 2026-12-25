@@ -20,3 +20,4 @@ export * from './pageElements';
 export * from './markdownHeadings';
 export * from './markdownImages';
 export * from './pageAccess';
+export * from './elementName';

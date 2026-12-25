@@ -13,7 +13,7 @@ import TestStudioContext from '../../studio/TestStudioContext';
 import type { E2eAccount } from '@plitzi/sdk-shared';
 
 const ABOUT =
-  'Signed-in visitors that journeys can play as, with the space’s visitor roles. They are not real accounts, so requests to the API are made as a guest.';
+  'Signed-in visitors that tests can play as, with the space’s visitor roles. They are not real accounts, so requests to the API are made as a guest.';
 
 /**
  * The space's test accounts: who a journey plays as, signed in, to see a page for signed-in visitors or a role's view —

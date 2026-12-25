@@ -1,3 +1,5 @@
+import { addressProblem } from './address';
+
 import type { E2eStep } from '@plitzi/sdk-shared';
 
 /**
@@ -25,6 +27,13 @@ export const E2E_STEP_USAGE = [
   ['expect-shown', 'expect-shown <el>'],
   ['expect-hidden', 'expect-hidden <el>'],
   ['expect-text', 'expect-text <el> [=] <text>'],
+  ['expect-count', 'expect-count <el> [>=|<=] <n>'],
+  ['expect-value', 'expect-value <el> <value>'],
+  ['expect-enabled', 'expect-enabled <el>'],
+  ['expect-disabled', 'expect-disabled <el>'],
+  ['expect-checked', 'expect-checked <el>'],
+  ['expect-unchecked', 'expect-unchecked <el>'],
+  ['expect-page', 'expect-page <path>'],
   ['expect-state', 'expect-state <key> <json>'],
   ['expect-attribute', 'expect-attribute <el> <name> <value>'],
   ['expect-style', 'expect-style <el> <property> [>=|<=] <value>'],
@@ -151,6 +160,16 @@ const jsonOf = (written: string): { value: unknown } | undefined => {
 
 /** A point of a box, as a step writes it: `30%,60%`, from its top left. */
 const BOX_POINT = /^(\d+(?:\.\d+)?)%,\s*(\d+(?:\.\d+)?)%$/;
+
+/** What an expectation of an element alone is kept as. */
+const OF_ELEMENT = {
+  'expect-shown': 'expectShown',
+  'expect-hidden': 'expectHidden',
+  'expect-enabled': 'expectEnabled',
+  'expect-disabled': 'expectDisabled',
+  'expect-checked': 'expectChecked',
+  'expect-unchecked': 'expectUnchecked'
+} as const;
 
 /** What reads as a point written some other way — in pixels, one number alone: refused with the way it is written. */
 const POINT_LIKE = /^-?[\d.]+%?,\s*-?[\d.]+%?$|^-?[\d.]+%$/;
@@ -323,9 +342,42 @@ export const parseE2eStep = (
     }
     case 'expect-shown':
     case 'expect-hidden':
+    case 'expect-enabled':
+    case 'expect-disabled':
+    case 'expect-checked':
+    case 'expect-unchecked':
       return argument
-        ? { kind: name === 'expect-shown' ? 'expectShown' : 'expectHidden', element: argument }
-        : { problem: `${name} needs an element — ${name} cart-count` };
+        ? { kind: OF_ELEMENT[name], element: argument }
+        : { problem: `${name} needs an element — ${name} ${name.endsWith('checked') ? 'accept-terms' : 'cart-count'}` };
+    case 'expect-count': {
+      const count = /^(>=|<=|=)?\s*(\d+)$/.exec(after);
+      const at = count?.[1] === '>=' || count?.[1] === '<=' ? count[1] : undefined;
+
+      return element && count
+        ? { kind: 'expectCount', element, count: Number(count[2]), ...(at ? { at } : {}) }
+        : {
+            problem:
+              'expect-count needs an element and how many of it are shown — expect-count menu-item 4, or at least: expect-count menu-item >= 3'
+          };
+    }
+    case 'expect-value': {
+      // Nothing held is written as nothing in quotes.
+      const written = after.replace(/^=\s+/, '');
+
+      return element && written !== ''
+        ? { kind: 'expectValue', element, value: unquoted(written) }
+        : {
+            problem:
+              'expect-value needs a field and what it holds — expect-value email ana@example.com, or nothing: expect-value email ""'
+          };
+    }
+    case 'expect-page': {
+      const wrong = argument ? addressProblem(argument) : undefined;
+
+      return argument && wrong === undefined
+        ? { kind: 'expectPage', path: argument }
+        : { problem: wrong ?? 'expect-page needs the address the page must be at — expect-page /thanks' };
+    }
     case 'expect-text': {
       // `=` on its own: the words are the text, whole — else they are held in it.
       const exact = /^=\s+([\s\S]+)$/.exec(after);
@@ -439,6 +491,20 @@ export const e2eStepText = (step: E2eStep): string => {
       return `expect-hidden ${word(step.element)}`;
     case 'expectText':
       return `expect-text ${word(step.element)}${step.exact ? ' =' : ''} ${word(step.text)}`;
+    case 'expectCount':
+      return `expect-count ${word(step.element)}${step.at ? ` ${step.at}` : ''} ${String(step.count)}`;
+    case 'expectValue':
+      return `expect-value ${word(step.element)} ${word(step.value)}`;
+    case 'expectEnabled':
+      return `expect-enabled ${word(step.element)}`;
+    case 'expectDisabled':
+      return `expect-disabled ${word(step.element)}`;
+    case 'expectChecked':
+      return `expect-checked ${word(step.element)}`;
+    case 'expectUnchecked':
+      return `expect-unchecked ${word(step.element)}`;
+    case 'expectPage':
+      return `expect-page ${step.path}`;
     case 'expectState':
       return `expect-state ${step.key} ${json(step.value)}`;
     case 'expectAttribute':

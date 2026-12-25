@@ -103,6 +103,12 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - Its limit is the platform's: what asks for a trusted gesture (the clipboard, full screen, a file dialog) is refused
     to it, and a page of another origin is not entered. `e2e/tests/server/preview/testPage.spec.ts` plays it in a real
     browser.
+- **What a journey may expect** is `E2eExpectation` (`sdk-shared` `types/TestTypes.ts`), read in the page by
+  `readElement` and judged by `expect.ts`: shown, hidden, words, how many, a field's value, whether it may be used,
+  whether it is on, the page's address, its state, an attribute, a style, a position, an element check.
+- **What a space lacks** (`suggestedTests`, `testing/e2e/suggest.ts`) is read off its document: pages no journey opens,
+  forms none fills, pages for signed-in visitors no guest tries — asked of the router, never supposed. Each is a whole
+  journey, valid as it is, and never a verdict: it sends no form, since what must happen then is the author's to say.
 - **In words, the same for every surface.** `E2E_STEP_USAGE`, `parseE2eStep(s)` and `e2eStepText`
   (`testing/e2e/stepText.ts`) write a journey's steps as text — `click map 30%,60%; expect-text cart-count = 1` — and
   read them back as the same records. `plitzi test` and the builder's failures say a step in those words; the MCP and
@@ -115,16 +121,24 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
 
 ## Who reads them
 
-- **The builder — the Tests area** (`apps/builder/src/modules/Tests`). Two tabs: **Journeys** and **Element checks**.
-  - Layout: the canvas, live and in preview, at the chosen journey's device; the journeys beside it, each with a state
-    pill; the chosen one below.
-    - Its steps are written as sentences, as moments ("when the page opens" → each action and the checks after it),
-      above a timeline.
-  - Playing:
-    - **Play**, **Step by step**, **Stop**, and a pause between steps (0.25 s, kept per person).
-    - A step's ▶ plays the journey up to it and holds there.
-    - **Record** and **Add a check** write steps by using the page.
-    - **Play all** plays every journey in turn, with a log and a closing line.
+- **The builder — the Tests area** (`apps/builder/src/modules/Tests`). It calls a journey a **test**: three tabs,
+  **Tests**, **Element checks** and **Test accounts**.
+  - The list (`TestList`): how the tests stand in a line, a row each with its last verdict — the canvas's or the
+    server's — and why, when it fails. One primary action, **Record a test**; **Play all** plays those shown, in turn, on
+    the page (`PlayingAll`). Under them, **Suggested** (`suggestedTests`): each opens written, to be played and kept.
+  - A test open (`TestView`): the page it plays on, and beside it its steps down a column, as sentences — each action,
+    and under it the checks after it. **Play**, step by step, **Record**, **Check**; where it starts, its device, who it
+    plays as, its state and tags are folded in **Settings**. A step's ▶ plays up to it and holds there. A step that
+    failed says what was expected, what was found, and the page as it was when the server took its picture.
+  - Recording (`studio/recorder.ts`). A press is written on the control that takes it — the button or the link, or the
+    element whose flow listens — never on the words or the icon inside it (`stepOfEvent.ts`). The page is read before and
+    after each step (`whatChanged.ts`), and what changed is offered as checks: the page it went to, what appeared or went,
+    how many there are, words, a field, a button that woke up. It is read again as the page changes — a mutation, the end
+    of a transition — never on a timer. Recording goes on from a test's end by playing its steps first.
+  - **Check** picks an element without pressing it, and offers what may be checked of it.
+  - An element is called by what a person sees of it (`elementNameIn`, `sdk-shared` `schema`): its label, its words, or
+    its id when it has neither.
+  - The pause between steps (0.25 s) is kept per person.
   - Each play starts as a new visitor: the canvas is drawn again and the state emptied; the author's state comes back
     when the area closes.
   - And with none of the editor's session, as the server plays it — from the moment the journey is chosen, not only
@@ -133,24 +147,29 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
     holds — the canvas otherwise leaves every page open for editing, and a journey that met a guarded page passed on
     the server and failed here. A session the journey signs in to is its own, and is read; the account is dropped when
     it ends.
-  - **Test accounts** (the area's card): who a journey plays as — added, edited (never its id: the journeys name it)
+  - **Test accounts** (a tab): who a journey plays as — added, edited (never its id: the journeys name it)
     and removed, saved with the tests; one a journey plays as is kept, naming it. Its roles are chosen from the space's
-    (**Add a role…**), never typed; one the space removed since shows amber, said on its row. Each journey says who it plays as
-    beside where it starts (**As a guest**, **As <account>**).
+    (**Add a role…**), never typed; one the space removed since shows amber, said on its row. Each test says who it plays as
+    in its settings.
   - Problems:
     - Read in the builder (`useTestProblems`), against the document as edited.
     - Said calmly where they are fixed: the tab, the row, the field (where it starts, its device), the step.
   - The canvas is the page as it is edited, never loaded again: a held clock, answered actions and a reload
-    go to **Run on the server**, shown live as it plays: each journey's pill, and a card with the step and the page
-    after it.
+    go to **Run on the server**, shown live as it plays: each row's verdict, and a card with the step and the page after
+    it.
+  - Each step keeps the page as it was (`studio/pagePicture.ts`): a copy of the canvas' document with nothing in it that
+    runs, drawn small beside the step with its element ringed, and whole in the canvas' place once pressed
+    (`PageAtStep`). One that presses something is seen before it does, any other once it is done. The server's plays
+    bring theirs as images, shown the same way. Kept for the session only, the oldest let go first (`pictures.ts`).
 - **The CLI.**
   - `plitzi test [id…] [--unit|--e2e] [--tag <tags>] [--url] [--json]`.
+  - `plitzi test --suggest` writes the journeys the space lacks as source (`e2eTestSource`), and runs none.
   - `plitzi verify` runs them as its check `space tests`; with `--no-pages`, the element checks only.
   - Both go through `playSpaceTests` (`apps/cli/src/commands/project/spaceTests.ts`).
   - `plitzi page play --journey <id>` plays a journey first, its checks held, and reads or plays on from where it
     leaves the page (`commands/page/playJourney.ts`).
 - **The MCP.**
-  - `plitzi_test`: `list`, `set` (saved whole, refused as `SpaceSetTests` refuses), `run` (journeys on the draft
+  - `plitzi_test`: `list`, `suggest` (`suggestedTests`), `set` (saved whole, refused as `SpaceSetTests` refuses), `run` (journeys on the draft
     through the server's runner).
   - A batch that leaves a test unreadable says so in its warnings (`tools/shared/lintDraft.ts`).
   - The primer names the space's element checks and journeys by id and title, and the plan's counts.
@@ -187,14 +206,14 @@ plan counts two things (`plitzi-sdk-server`, `services/entitlements/catalog.ts`;
 - **Journeys kept per space** (`JOURNEYS_PER_SPACE`): Free keeps one, to try what a journey is; each plan up keeps more.
   A save that adds past it — the builder, `plitzi space push`, an agent's write — is refused, naming the plan that keeps
   more; one that keeps as many, or fewer, is always taken, so a space over its plan keeps and edits what it has. The
-  builder offers no new journey at the limit and says so calmly.
+  builder offers no new test at the limit and says so calmly.
 - **Journeys played on the server a month** (`SERVER_RUNS_PER_MONTH`, the UTC month), counted per journey played on
   asking. A publish's own play is not counted. One play at a time per space: a second while one plays is told to wait.
 
 Both are in the space's entitlements (`journeysPerSpace`, `serverRunsPerMonth`, and `moreJourneys` /
 `moreServerRuns`: the plan that gives more) and on the pricing page. What is used of the month comes with the tests'
-answers (`serverPlays`: used, of how many, the day it starts again), and the builder's Journeys area shows both beside
-the journeys, with the way to more.
+answers (`serverPlays`: used, of how many, the day it starts again), and the builder shows both in a line
+under its tests, with the way to more.
 
 ## Left out
 

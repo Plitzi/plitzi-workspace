@@ -26,6 +26,9 @@ export const canvasElementOf = (document: Document, target: string): Element | u
   return copy[2] === 'last' ? all.at(-1) : all.at(Number(copy[2]) - 1);
 };
 
+/** The ring taken out of a copy of the page: what is lit is said beside the copy, not in it. */
+export const withoutRing = (copy: Element): void => copy.querySelector(`[${MARK}]`)?.remove();
+
 const MOVE = 'top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease, opacity 0.2s ease';
 
 const ringOf = (document: Document): HTMLElement => {

@@ -1,7 +1,8 @@
 import { rolesGrant } from '@plitzi/sdk-shared/auth';
 
 import { awaitHydration, pressFailure, settle } from './page';
-import { asAccount, bridge, playE2eStep } from './play';
+import { asAccount, playE2eStep } from './play';
+import { bridge } from './read';
 import { e2eStepText } from './stepText';
 import { answerAction } from '../answerAction';
 import { openPage } from '../settle';

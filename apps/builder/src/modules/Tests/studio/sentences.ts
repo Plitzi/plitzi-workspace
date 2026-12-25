@@ -1,3 +1,5 @@
+import { capitalized } from '../helpers';
+
 import type { E2ePoint, E2eStep } from '@plitzi/sdk-shared';
 
 /**
@@ -17,7 +19,7 @@ const json = (value: unknown): string => (typeof value === 'string' ? value : JS
 const pointOf = (point: E2ePoint | undefined): SentencePart[] =>
   point ? [{ text: 'at' }, { value: `${String(point.x)}% across, ${String(point.y)}% down` }] : [];
 
-export const sentenceOf = (step: E2eStep): Sentence => {
+export const sentenceOf = (step: E2eStep, nameOf?: (target: string) => string): Sentence => {
   const act = (icon: string, parts: SentencePart[]): Sentence => ({ icon, check: false, parts });
   const check = (parts: SentencePart[]): Sentence => ({ icon: 'fa-solid fa-circle-check', check: true, parts });
   switch (step.kind) {
@@ -27,10 +29,10 @@ export const sentenceOf = (step: E2eStep): Sentence => {
       return act('fa-solid fa-hand-pointer', [{ text: 'Point at' }, { element: step.element }, ...pointOf(step.point)]);
     case 'type':
       return act('fa-solid fa-keyboard', [
-        { text: 'Type' },
-        { value: step.text },
-        { text: 'into' },
-        { element: step.element }
+        { text: 'Fill' },
+        { element: step.element },
+        { text: 'with' },
+        { value: step.text }
       ]);
     case 'press':
       return act('fa-solid fa-keyboard', [{ text: 'Press the key' }, { value: step.key }]);
@@ -45,7 +47,7 @@ export const sentenceOf = (step: E2eStep): Sentence => {
         { text: 'to be shown' }
       ]);
     case 'goto':
-      return act('fa-solid fa-route', [{ text: 'Go to' }, { value: step.path }]);
+      return act('fa-solid fa-route', [{ text: 'Open' }, { value: step.path }]);
     case 'back':
       return act('fa-solid fa-arrow-left', [{ text: 'Go back' }]);
     case 'reload':
@@ -71,12 +73,40 @@ export const sentenceOf = (step: E2eStep): Sentence => {
     case 'expectHidden':
       return check([{ text: 'Check' }, { element: step.element }, { text: 'is hidden' }]);
     case 'expectText':
+      // An element known by the words it shows: said once, not as "Thanks shows “Thanks”".
+      if (nameOf?.(step.element) === step.text) {
+        return check([
+          { text: step.exact ? 'Check the page shows exactly' : 'Check the page shows' },
+          { value: step.text }
+        ]);
+      }
+
       return check([
         { text: 'Check' },
         { element: step.element },
         { text: step.exact ? 'reads exactly' : 'shows' },
         { value: step.text }
       ]);
+    case 'expectCount':
+      return check([
+        { text: 'Check there are' },
+        ...(step.at ? [{ text: step.at === '>=' ? 'at least' : 'at most' }] : []),
+        { value: String(step.count) },
+        { text: 'of' },
+        { element: step.element }
+      ]);
+    case 'expectValue':
+      return check([{ text: 'Check' }, { element: step.element }, { text: 'holds' }, { value: step.value }]);
+    case 'expectEnabled':
+      return check([{ text: 'Check' }, { element: step.element }, { text: 'can be used' }]);
+    case 'expectDisabled':
+      return check([{ text: 'Check' }, { element: step.element }, { text: 'cannot be used' }]);
+    case 'expectChecked':
+      return check([{ text: 'Check' }, { element: step.element }, { text: 'is on' }]);
+    case 'expectUnchecked':
+      return check([{ text: 'Check' }, { element: step.element }, { text: 'is off' }]);
+    case 'expectPage':
+      return check([{ text: 'Check the page is' }, { value: step.path }]);
     case 'expectState':
       return check([{ text: 'Check' }, { value: step.key }, { text: 'is' }, { value: json(step.value) }]);
     case 'expectAttribute':
@@ -112,7 +142,7 @@ export const sentenceText = (
   nameOf: (target: string) => string,
   titleOf: (check: string) => string = check => check
 ): string =>
-  sentenceOf(step)
+  sentenceOf(step, nameOf)
     .parts.map(part =>
       'element' in part
         ? nameOf(part.element)
@@ -123,6 +153,34 @@ export const sentenceText = (
             : part.text
     )
     .join(' ');
+
+/** What a check wants of the page, in words: `Basket shows “1”`. None for something done. */
+export const expectedOf = (
+  step: E2eStep,
+  nameOf: (target: string) => string,
+  titleOf?: (check: string) => string
+): string | undefined => {
+  if (!sentenceOf(step).check) {
+    return undefined;
+  }
+
+  const said = sentenceText(step, nameOf, titleOf).replace(/^Check (that )?/, '');
+
+  return capitalized(said);
+};
+
+/** A test's title when its author gave it none: what it does first, and what it checks last. */
+export const titleFrom = (
+  steps: readonly E2eStep[],
+  nameOf: (target: string) => string,
+  titleOf?: (check: string) => string
+): string => {
+  const did = steps.find(step => !sentenceOf(step).check);
+  const checked = steps.findLast(step => sentenceOf(step).check);
+  const [first, last] = [did, checked].map(step => step && sentenceText(step, nameOf, titleOf));
+
+  return first && last ? `${first}, then ${last.charAt(0).toLowerCase()}${last.slice(1)}` : (first ?? last ?? '');
+};
 
 /** An element check's title, as its author gave it — its id when it has none, or when no check is it. */
 export const checkTitleOf =

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   STEP_KINDS,
   UNIT_KINDS,
+  elementNameOf,
+  elementOptions,
   emptyOf,
   flowProblemsOf,
   momentsOf,
@@ -13,6 +15,8 @@ import {
   tagOf,
   tagsOf,
   nextId,
+  kindGroups,
+  standing,
   testsNeedingLook,
   valueOf,
   valueText,
@@ -60,6 +64,48 @@ describe('the space’s tests as the builder edits them', () => {
 
 const shown = (element: string): E2eStep => ({ kind: 'expectShown', element });
 const click = (element: string): E2eStep => ({ kind: 'click', element });
+
+describe('the kinds a step may be', () => {
+  it('are offered apart: what a visitor does, what must hold, what few tests need', () => {
+    expect(kindGroups(STEP_KINDS).map(({ group }) => group)).toEqual(['Do', 'Check', 'Advanced']);
+    expect(kindGroups(UNIT_KINDS)).toHaveLength(1);
+  });
+
+  it('leave a choice unsaid until one is made: a count is exact', () => {
+    expect(emptyOf('expectCount', STEP_KINDS.expectCount, 'row')).toEqual({
+      kind: 'expectCount',
+      element: 'row',
+      count: 0
+    });
+  });
+});
+
+describe('an element by what a person calls it', () => {
+  const flat = {
+    'btn-1': {
+      attributes: { content: 'Add to basket' },
+      definition: { rootId: 'home', label: 'Button', type: 'button', styleSelectors: { base: '' } }
+    }
+  };
+
+  it('is the words it shows, and which copy of them, with its id only where the list tells two apart', () => {
+    expect(elementNameOf(flat, 'btn-1')).toBe('Add to basket');
+    expect(elementNameOf(flat, 'btn-1:2')).toBe('Add to basket (#2)');
+    expect(elementNameOf(flat, 'btn-1:last')).toBe('Add to basket (the last)');
+    expect(elementOptions(flat)).toEqual([{ value: 'btn-1', label: 'Add to basket · btn-1' }]);
+  });
+});
+
+describe('how the tests stand, in a line', () => {
+  const passed = { state: 'passed', ms: 1, steps: 1 } as const;
+  const failed = { state: 'failed', read: 'it is hidden' } as const;
+
+  it('counts what passes, what fails and what was not run — and says it once when they all pass', () => {
+    expect(standing([passed, passed, failed, { state: 'idle' }])).toBe('2 pass · 1 fails · 1 not run');
+    expect(standing([passed, passed])).toBe('All 2 tests pass');
+    expect(standing([{ state: 'idle' }])).toBe('1 not run');
+  });
+});
 
 describe('a flow read as moments', () => {
   it('is each thing done with the checks after it, the page as it opens first when it is checked', () => {

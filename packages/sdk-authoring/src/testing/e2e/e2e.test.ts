@@ -54,6 +54,17 @@ describe('the document’s e2e tests as written', () => {
     ]);
   });
 
+  it('says a count of one copy, a count that is none, and a page no address answers', () => {
+    const steps = [e2e.expectCount('cart-count:2', 1), e2e.expectCount('add', 1.5), e2e.expectPage('/checkout')];
+
+    expect(e2eTestProblems(schema, [{ ...adds, steps }])).toEqual([
+      'e2e test "adds", step 1 (expectCount): cart-count:2 is one copy, and a count is of them all — cart-count',
+      'e2e test "adds", step 2 (expectCount): 1.5 is no count — 0, 1, 2…',
+      'e2e test "adds", step 3 (expectPage): no page of the space answers /checkout — a path one of its pages has'
+    ]);
+    expect(e2eTestProblems(schema, [{ ...adds, steps: [e2e.expectPage('/menu')] }])).toEqual([]);
+  });
+
   it('takes a wrong address its space answers with its own not-found page — a flow may start there to test it', () => {
     const { schema: withNotFound } = authorSpace({
       name: 'Shop',

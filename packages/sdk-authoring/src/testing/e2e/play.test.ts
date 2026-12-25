@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playE2eStep } from './play';
 
 import type { E2ePage } from './page';
-import type { StepPlay } from './play';
+import type { StepPlay } from './read';
 
 const ctx: StepPlay = { origin: 'http://127.0.0.1:8080', clockHeld: false };
 

@@ -31,10 +31,25 @@
 - What could not be read or done says so, instead of looking empty or done: the inbox's marks, following, webhooks and
   their deliveries, review links, a domain's DNS, and a copy the browser refused.
 
-- **Tests play in the builder again.** Every journey failed at its first step, and Tests opened on *Failed*, wherever
+- **Tests is new: record a test by using your page.** Press *Record a test* and do what a visitor would. Each step is
+  written with the name of what you pressed, and the builder offers what it changed as checks — the page that opened, what
+  appeared, a number that moved — a press away. *Check* picks anything else on the page and offers what may be true of it:
+  its words, how many there are, what a field holds, whether a button can be used.
+- The list says how each test stands and, when it fails, what was found — a run on the server's verdicts too, which used to
+  leave every row as if nothing had been played. A test opens beside its page, its steps in a column, and a step that fails
+  says what was expected and what was found.
+- **A test reads as pictures.** Each step shows the page as it was, with what was pressed or checked ringed; press it and
+  that page stands in the canvas' place, one step at a time. The list shows where each test ends — or broke — and a mark
+  for each step, as far as it went. A run on the server brings its pictures too, in the same place.
+- **A test starts as someone who was never there**: a form kept what the test before it had typed.
+- **Suggested tests**, written from your pages: those no test opens, forms none fills, pages for signed-in visitors that no
+  test tries as a guest.
+- **A press is recorded on the button or the link**, not on the icon or the words inside it: changing the icon broke the
+  test.
+- **Tests play in the builder again.** Every one failed at its first step, and Tests opened on *Failed*, wherever
   the builder is served with a content policy that refuses `eval` — Plitzi's own among them. They run no script from its
   text any more.
-- **A journey does more on the canvas.** Tab moves the focus, Enter and Space press, a menu that opens on hover in CSS alone
+- **A test does more on the canvas.** Tab moves the focus, Enter and Space press, a menu that opens on hover in CSS alone
   opens, a press lands where a visitor's would, and what is dragged and dropped is.
 - **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,
   or only the ones you tick. The form reads a few records and lists their fields, each with a value, so none is typed by
@@ -48,6 +63,18 @@
   `upperFirst` and `cloneDeep` join `@plitzi/sdk-shared/helpers`), and what is read of a Markdown document
   (`@plitzi/sdk-shared/markdown`). `sdk-auth`, `sdk-interactions`, `sdk-navigation`, `sdk-plugins` and `sdk-schema` no
   longer install `@plitzi/plitzi-ui`.
+
+## CLI, authoring and MCP
+
+- **A journey can expect more**: how many (`expectCount`), what a field holds (`expectValue`), whether a control may be
+  used (`expectEnabled`, `expectDisabled`) or is on (`expectChecked`, `expectUnchecked`), and where the page is
+  (`expectPage`) — in the spec, in `--steps` and `plitzi test`'s words (`expect-count row 3`), over the MCP and in the
+  builder.
+- **The tests a space lacks, written**: `plitzi test --suggest`, `plitzi_test { action: 'suggest' }` and `suggestedTests`.
+
+## Dev tools
+
+- Choosing a component in the render tracing's lists no longer closes the panel with an error in the newest browsers.
 
 ## Server
 

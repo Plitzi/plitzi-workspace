@@ -120,6 +120,18 @@ export type E2eExpectation =
   | { kind: 'expectHidden'; element: E2eTarget }
   /** Its words hold the text — or are it, `exact`. */
   | { kind: 'expectText'; element: E2eTarget; text: string; exact?: boolean }
+  /** How many of it a visitor sees — a list's rows — exactly, or at least (`>=`) or at most (`<=`) so many. */
+  | { kind: 'expectCount'; element: E2eTarget; count: number; at?: '>=' | '<=' }
+  /** What a field holds: its text, or the option chosen — by its value or as it reads. */
+  | { kind: 'expectValue'; element: E2eTarget; value: string }
+  /** Whether a visitor may use it: a button, a field — or the one inside the element. */
+  | { kind: 'expectEnabled'; element: E2eTarget }
+  | { kind: 'expectDisabled'; element: E2eTarget }
+  /** Whether it is on: a box, a choice, a switch, a tab. */
+  | { kind: 'expectChecked'; element: E2eTarget }
+  | { kind: 'expectUnchecked'; element: E2eTarget }
+  /** The page's address: `/thanks`, `/r/:slug` (a part left open), `/search?q=tea` (that parameter, among others). */
+  | { kind: 'expectPage'; path: string }
   | { kind: 'expectState'; key: string; value: unknown }
   | { kind: 'expectAttribute'; element: E2eTarget; name: string; value: string }
   /** A computed property, as CSS names it — or at least (`>=`) or at most (`<=`) a number of it. */

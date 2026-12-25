@@ -18,7 +18,7 @@ import type { E2eElement, E2eLocator, E2ePage, PageWindow } from '../e2e';
 /** What only who draws the frame knows: how it goes to a page and back, its size, its clock, what it asks the server. */
 export type FrameDriver = Pick<
   E2ePage,
-  'goto' | 'goBack' | 'reload' | 'on' | 'off' | 'route' | 'clock' | 'setViewportSize' | 'emulateMedia'
+  'address' | 'goto' | 'goBack' | 'reload' | 'on' | 'off' | 'route' | 'clock' | 'setViewportSize' | 'emulateMedia'
 > & {
   /** The window drawn in the frame now; none while it has no page this one may read. */
   view: () => PageWindow | undefined;

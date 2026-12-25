@@ -56,7 +56,10 @@ const HotspotsList = ({ commits, tree, flat, selectedId, onSelectElement }: Hots
   const selected = useMemo(() => rows.find(row => row.id === selectedId), [rows, selectedId]);
   const selectedIndex = useMemo(() => rows.findIndex(row => row.id === selectedId), [rows, selectedId]);
 
-  useEffect(() => selectedRef.current?.scrollIntoView({ block: 'nearest' }), [selectedId]);
+  // In a block: a browser that answers `scrollIntoView` with a promise had it taken for the effect's cleanup.
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId]);
 
   const handleSort = useCallback((next: SortKey) => () => setSort(next), [setSort]);
 

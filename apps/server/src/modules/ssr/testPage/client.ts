@@ -40,7 +40,17 @@ const addressOf = (url: string): string => {
   return address.href;
 };
 
-const visit = createFrameVisit({ frame, addressOf });
+/** The address without it: what a visitor's own bar would show. */
+const shownAs = (address: string): string => {
+  const shown = new URL(address);
+  new URLSearchParams(window.location.search).forEach((_value, name) => {
+    shown.searchParams.delete(name);
+  });
+
+  return shown.href;
+};
+
+const visit = createFrameVisit({ frame, addressOf, shownAs });
 // The draft's document, as this server wrote it in the page.
 const drafted = JSON.parse(space) as Schema;
 

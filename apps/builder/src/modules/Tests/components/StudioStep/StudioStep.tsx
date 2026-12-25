@@ -1,9 +1,12 @@
 import clsx from 'clsx';
-import { use, useCallback } from 'react';
+import { use, useCallback, useEffect, useRef } from 'react';
 
-import { checkTitleOf, sentenceOf } from '../../studio/sentences';
+import { checkTitleOf, expectedOf, sentenceOf } from '../../studio/sentences';
 import TestStudioContext from '../../studio/TestStudioContext';
+import PictureOfPage from '../PictureOfPage';
+import StepFailure from '../StepFailure';
 
+import type { PagePicture } from '../../studio/pagePicture';
 import type { StepPlay } from '../../studio/TestStudioContext';
 import type { E2eStep } from '@plitzi/sdk-shared';
 
@@ -13,12 +16,17 @@ export type StudioStepProps = {
   step: E2eStep;
   /** How it went the last time the test was played; none before. */
   play?: StepPlay;
+  /** The page as it was at it, the last time it was played or recorded. */
+  picture?: PagePicture;
+  /** Whether that page is shown in the canvas' place now. */
+  looked: boolean;
   /** What is wrong with it as written: marked, and said on it. */
   problems?: readonly string[];
   /** What a person calls the element it names. */
   nameOf: (target: string) => string;
   /** Editing and moving are off while the test plays or records. */
   locked: boolean;
+  onLook: (index: number | undefined) => void;
   onPoint: (step: E2eStep | undefined) => void;
   /** Plays the flow from its start up to this step, and holds there: the page as it stands at it. */
   onPlayTo: (index: number) => void;
@@ -54,16 +62,20 @@ const StatusMark = ({ index, play, check }: { index: number; play?: StepPlay; ch
 
 /**
  * One step of the test open in the studio, as a sentence: what is done, or what is checked — its element a chip, its
- * value quoted — with how it went when played. Pointing at it lights its element in the canvas.
+ * value quoted — with how it went when played. Pointing at it lights its element in the canvas; pressing its picture shows the page as it
+ * was then.
  */
 const StudioStep = ({
   index,
   count,
   step,
   play,
+  picture,
+  looked,
   problems = [],
   nameOf,
   locked,
+  onLook,
   onPoint,
   onPlayTo,
   onEdit,
@@ -71,7 +83,17 @@ const StudioStep = ({
   onRemove
 }: StudioStepProps) => {
   const titleOf = checkTitleOf(use(TestStudioContext).tests.unit ?? []);
-  const sentence = sentenceOf(step);
+  const sentence = sentenceOf(step, nameOf);
+  const row = useRef<HTMLLIElement>(null);
+  const reached = play?.state === 'running' || play?.state === 'next' || play?.state === 'failed';
+  useEffect(() => {
+    if (reached) {
+      row.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [reached]);
+
+  const handleLook = useCallback(() => onLook(looked ? undefined : index), [index, looked, onLook]);
+
   const handleEnter = useCallback(() => onPoint(step), [onPoint, step]);
   const handleLeave = useCallback(() => onPoint(undefined), [onPoint]);
   const handleEdit = useCallback(() => onEdit(index), [index, onEdit]);
@@ -82,6 +104,7 @@ const StudioStep = ({
 
   return (
     <li
+      ref={row}
       className={clsx(
         'group relative flex flex-col gap-1 rounded-md border px-2 py-1.5 transition-colors duration-150',
         {
@@ -91,14 +114,34 @@ const StudioStep = ({
             problems.length > 0 && play?.state !== 'failed',
           'border-ui-line-strong hover:bg-ui-hover':
             play?.state !== 'running' && play?.state !== 'next' && play?.state !== 'failed' && problems.length === 0,
-          'opacity-50': play?.state === 'notRun'
+          'opacity-50': play?.state === 'notRun',
+          'ring-primary-500 ring-2': looked
         }
       )}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
       <div className="flex items-start gap-2">
-        <span className="flex h-5 w-4 shrink-0 items-center justify-center">
+        {picture && (
+          <button
+            type="button"
+            aria-label={`See the page at step ${String(index + 1)}`}
+            title="See the page at this step"
+            aria-pressed={looked}
+            disabled={locked}
+            className="border-ui-line-strong shrink-0 cursor-pointer overflow-hidden rounded border after:absolute after:inset-0 disabled:cursor-default"
+            onClick={handleLook}
+          >
+            <PictureOfPage picture={picture} width={128} height={80} />
+          </button>
+        )}
+        {/* On the picture's corner, so the words keep the width. */}
+        <span
+          className={clsx('flex h-5 shrink-0 items-center justify-center', {
+            'w-4': !picture,
+            'bg-ui-panel border-ui-line-strong absolute top-1 left-1 w-5 rounded-full border': picture
+          })}
+        >
           <StatusMark index={index} play={play} check={sentence.check} />
         </span>
         <i
@@ -134,11 +177,11 @@ const StudioStep = ({
             )
           )}
         </p>
-        {play?.state === 'passed' && (
+        {play?.state === 'passed' && play.ms >= SLOW_MS && (
           <span className="text-ui-fg-subtle shrink-0 pt-0.5 text-[11px]">{(play.ms / 1000).toFixed(1)} s</span>
         )}
         {!locked && (
-          <span className="border-ui-line-strong bg-ui-raised absolute top-1 right-1 flex gap-0.5 rounded-md border p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="border-ui-line-strong bg-ui-raised absolute top-1 right-1 z-1 flex gap-0.5 rounded-md border p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <button type="button" className={ICON} title="Play up to this step and pause" onClick={handlePlayTo}>
               <i className="fa-solid fa-play" />
             </button>
@@ -164,16 +207,19 @@ const StudioStep = ({
         )}
       </div>
       {problems.length > 0 && (
-        <p className="flex gap-1.5 pl-6 text-xs text-amber-800 dark:text-amber-200">
+        <p className="flex gap-1.5 pl-1 text-xs text-amber-800 dark:text-amber-200">
           <i className="fa-solid fa-circle-exclamation mt-0.5 text-amber-500" />
           {problems.join(' ')}
         </p>
       )}
-      {play?.state === 'failed' && <p className="pl-6 text-xs text-red-700 dark:text-red-300">{play.read}</p>}
-      {play?.state === 'next' && <p className="text-primary-text pl-6 text-xs">Next: press “Next step” to play it.</p>}
+      {play?.state === 'failed' && <StepFailure expected={expectedOf(step, nameOf, titleOf)} found={play.read} />}
+      {play?.state === 'next' && <p className="text-primary-text pl-1 text-xs">Next: press “Next step” to play it.</p>}
     </li>
   );
 };
+
+/** From how long a step took on it is worth saying. */
+const SLOW_MS = 1000;
 
 const ICON =
   'flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[11px] text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg disabled:cursor-default disabled:opacity-30';

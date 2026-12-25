@@ -88,6 +88,17 @@ describe("the builder's canvas opens the page its address names", () => {
   });
 });
 
+// A page that shows its own address, and a test that checks it, read the editor's: its mount, its branch.
+it('tells the page its address as a visitor has it, without the mount nor the place', () => {
+  render(
+    <MemoryRouter initialEntries={[`${BASE}/book?branch=spring&environment=main&day=2`]}>
+      <NavigationProvider>page</NavigationProvider>
+    </MemoryRouter>
+  );
+
+  expect(told('navigation.href')).toMatch(/^https?:\/\/[^/]+\/book\?day=2$/);
+});
+
 describe('an address a redirect leads on from', () => {
   const lost = page('not-found', '*');
   const pages = { ...PAGES, 'not-found': { ...lost, attributes: { ...lost.attributes, pageType: 'notFound' } } };

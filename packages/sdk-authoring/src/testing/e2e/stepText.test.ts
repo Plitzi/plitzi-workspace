@@ -26,6 +26,16 @@ describe('a journey’s steps as words', () => {
     e2e.expectHidden('login-refused'),
     e2e.expectText('cart-count', '1 item'),
     e2e.expectText('cart-count', '1 item', { exact: true }),
+    e2e.expectCount('menu-item', 4),
+    e2e.expectCount('menu-item', 3, '>='),
+    e2e.expectValue('email', 'ana@example.com'),
+    e2e.expectValue('note', ''),
+    e2e.expectValue('note', '= two words'),
+    e2e.expectEnabled('send'),
+    e2e.expectDisabled('send'),
+    e2e.expectChecked('accept-terms'),
+    e2e.expectUnchecked('accept-terms'),
+    e2e.expectPage('/r/:slug?tab=log'),
     e2e.expectState('sheetTab', 'log'),
     e2e.expectAttribute('play', 'aria-pressed', 'true'),
     e2e.expectStyle('key', 'min-height', '44px', '>='),
@@ -68,6 +78,20 @@ describe('a journey’s steps as words', () => {
     expect(parseE2eStep('type "madrid"')).toEqual({
       problem: expect.stringContaining('type :focus <text>') as unknown
     });
+  });
+
+  it('say what an expectation lacks, and how it is written', () => {
+    for (const [line, said] of [
+      ['expect-count menu-item', 'how many of it are shown'],
+      ['expect-count menu-item many', 'how many of it are shown'],
+      ['expect-value email', 'what it holds'],
+      ['expect-checked', 'needs an element'],
+      ['expect-page', 'needs the address'],
+      ['expect-page thanks', 'a path from its root'],
+      ['expect-page /menu#breads', 'names a section']
+    ]) {
+      expect(parseE2eStep(line)).toEqual({ problem: expect.stringContaining(said) as unknown });
+    }
   });
 
   it('are cut at each ; or line outside quotes, notes and blanks left out', () => {

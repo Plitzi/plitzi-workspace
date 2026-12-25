@@ -8,7 +8,7 @@ import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget, redirectFor } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
-import atPlace from '@pmodules/App/helpers/atPlace';
+import atPlace, { withoutPlace } from '@pmodules/App/helpers/atPlace';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { pathWithinBase } from './pathWithinBase';
@@ -131,8 +131,9 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
       testedQueryParams,
       testedHostname,
       testedOrigin,
-      // As the tested host would show it: the page being previewed, at the address the author is testing it on.
-      `${testedOrigin}${location.pathname}${testedSearchParams.size ? `?${testedSearchParams.toString()}` : ''}`,
+      // As the tested host would show it: the page being previewed, at the address the author is testing it on — with
+      // neither the builder's mount nor the place it works on, which are the editor's own.
+      `${testedOrigin}${pagePath}${withoutPlace(testedSearchParams)}`,
       currentPageId ?? '',
       handleNavigate
     ],

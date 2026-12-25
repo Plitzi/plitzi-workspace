@@ -1,16 +1,14 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { sameValue } from '@plitzi/sdk-shared/history';
 
 import { answered, dragElement, giveValue, hiddenAtWidth, shownCopy } from './act';
-import { awaitHydration, fieldsOf, hoverElement, pressOnce, settle, targetOf } from './page';
-import { parseRelation, relationElements, relationHolds, sidePx } from './position';
+import { expectHeld, isExpectation } from './expect';
+import { awaitHydration, fieldsOf, hoverElement, pressOnce, settle } from './page';
+import { bridge, located, NO_BRIDGE, readOf, whereNow } from './read';
 import { openPage } from '../settle';
-import { runUnitTest } from '../unit/run';
 
-import type { Copy } from './act';
 import type { E2ePage, PageWindow } from './page';
-import type { Box } from './position';
-import type { E2eAction, E2eExpectation, E2eStep, Schema, SignedInTestAccount } from '@plitzi/sdk-shared';
+import type { StepPlay } from './read';
+import type { E2eAction, E2eStep, SignedInTestAccount } from '@plitzi/sdk-shared';
 
 /**
  * One step of a journey played on a page — the one way it is played, whoever plays it: a journey of the space (its
@@ -18,68 +16,11 @@ import type { E2eAction, E2eExpectation, E2eStep, Schema, SignedInTestAccount } 
  * hydrated yet, a press made once, a point of a canvas, a copy hidden at this width — the other has.
  */
 
-/** Where a step's element is: a CSS selector, and which of what it finds (`Copy`: the first shown when none). */
-export interface Located {
-  selector: string;
-  copy: Copy;
-}
-
-export interface StepPlay {
-  /** Where `goto` opens a path: the space's origin. */
-  origin: string;
-  /** Whether the page's clock is held: `tick` moves it only then. */
-  clockHeld: boolean;
-  /** The test account it plays as, said again after every load: a load forgets it. */
-  account?: SignedInTestAccount;
-  /** The document an `expect-check` is read from. */
-  space?: Schema;
-  /** How long an expectation is held before it fails, in ms. 5 s. */
-  expectMs?: number;
-  /** Where a step's element is — a journey's by its id (`targetOf`); a page command's by its name or a selector. */
-  locate?: (target: string) => Promise<Located | { problem: string }>;
-  /** What is said of an element not on the page — how else to name it, what makes it: a page command's hint. */
-  notOnPage?: (target: string) => Promise<string>;
-}
-
 /** What became of a step: why it did not happen or does not hold, a note worth saying of one that did, or nothing. */
 export type StepPlayed = { problem: string } | { note: string } | undefined;
 
 /** How long a `wait-for` waits when it says nothing. */
 const WAIT_FOR_MS = 10_000;
-
-const NO_BRIDGE =
-  "the page has no window.__plitzi — the SDK's dev tools put it there in debug mode: the space's state is read and set through it";
-
-/** What the page says of one element, read in the page: found, shown, its words, an attribute, a property, its box. */
-interface ElementRead {
-  found: boolean;
-  shown: boolean;
-  text: string;
-  attribute: string | null;
-  style: string;
-  box: Box | null;
-}
-
-/**
- * Runs in the page, on the element its driver found — any selector it reads, `:has-text()` too — so it is self-contained:
- * whether a visitor sees it, its words, an attribute, a property, its box.
- */
-function readNodeInPage(
-  node: Element,
-  { attribute, property }: { attribute: string | null; property: string | null }
-): Omit<ElementRead, 'found'> {
-  const rect = node.getBoundingClientRect();
-  const view = node.ownerDocument.defaultView;
-
-  return {
-    shown:
-      node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && rect.width > 0 && rect.height > 0,
-    text: node.textContent.replace(/\s+/g, ' ').trim(),
-    attribute: attribute === null ? null : node.getAttribute(attribute),
-    style: property === null || !view ? '' : view.getComputedStyle(node).getPropertyValue(property),
-    box: { x: rect.x + (view?.scrollX ?? 0), y: rect.y + (view?.scrollY ?? 0), width: rect.width, height: rect.height }
-  };
-}
 
 /** What a scroll step names to move the page itself, not an element of it. */
 export const PAGE_SCROLLER: ReadonlySet<string> = new Set(['page', 'window']);
@@ -132,31 +73,6 @@ function pointHitInPage(
   return { said, words: hit.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) };
 }
 
-/** What the dev tools' page bridge answers (`window.__plitzi`, debug mode): the state, a source, set or read. */
-export const bridge = (
-  page: E2ePage,
-  call: { method: string; args: unknown[] }
-): Promise<{ answer: unknown } | 'none'> =>
-  page.evaluate(({ method, args }: { method: string; args: unknown[] }, view: PageWindow = window) => {
-    const inspector: unknown = Reflect.get(view, '__plitzi');
-    const fn: unknown =
-      typeof inspector === 'object' && inspector !== null ? Reflect.get(inspector, method) : undefined;
-    if (typeof fn !== 'function') {
-      return 'none' as const;
-    }
-
-    const answer: unknown = Reflect.apply(fn, inspector, args);
-
-    return { answer };
-  }, call);
-
-/** Where the page is: its path and query, as a link to it is written. */
-export const whereNow = (page: E2ePage): Promise<string> =>
-  page.evaluate(
-    (_arg: undefined, view: PageWindow = window) => `${view.location.pathname}${view.location.search}`,
-    undefined
-  );
-
 /**
  * The page's visitor signed in as the journey's test account, and the page moved to `path` as a link moves it — where a
  * page for signed-in visitors sent a guest to sign in — or why not. Said again after every load: a load forgets it.
@@ -180,40 +96,6 @@ export const asAccount = async (
   await settle(page);
 
   return undefined;
-};
-
-/** Where a step's element is, the way the player names elements: by id when it says no other. */
-const located = (ctx: StepPlay, target: string): Promise<Located | { problem: string }> =>
-  ctx.locate ? ctx.locate(target) : Promise.resolve(targetOf(target));
-
-const readOf = async (
-  page: E2ePage,
-  ctx: StepPlay,
-  target: string,
-  { attribute = null, property = null }: { attribute?: string | null; property?: string | null } = {}
-): Promise<ElementRead | { problem: string }> => {
-  const where = await located(ctx, target);
-  if ('problem' in where) {
-    return where;
-  }
-
-  // The copy a press would act on — the one named, else the first shown — or, shown nowhere, the one named or the first.
-  const found = await shownCopy(page, where.selector, where.copy);
-  if ('absent' in found) {
-    return { found: false, shown: false, text: '', attribute: null, style: '', box: null };
-  }
-
-  const all = page.locator(where.selector);
-  const element =
-    'element' in found
-      ? found.element
-      : where.copy === undefined
-        ? all.first()
-        : where.copy === 'last'
-          ? all.last()
-          : all.nth(where.copy - 1);
-
-  return { found: true, ...(await element.evaluate(readNodeInPage, { attribute, property })) };
 };
 
 /** An element not on the page, said with the player's hint when it has one. */
@@ -451,172 +333,6 @@ const act = async (page: E2ePage, step: E2eAction, ctx: StepPlay): Promise<StepP
 
   return undefined;
 };
-
-/**
- * Why an element check of the space does not hold for the page as it is now — its element resolved for the page's state
- * and sources, the sources the check names itself laid over them — or nothing when it does.
- */
-const checkHeld = async (page: E2ePage, id: string, space: Schema | undefined): Promise<string | undefined> => {
-  const check = space?.tests?.unit?.find(each => each.id === id);
-  if (!space || !check) {
-    return space
-      ? `no element check of the space is "${id}"`
-      : 'this player was given no document to read the space’s element checks from';
-  }
-
-  const [state, sources] = await Promise.all([
-    bridge(page, { method: 'state', args: [] }),
-    bridge(page, { method: 'sources', args: [] })
-  ]);
-  if (state === 'none' || sources === 'none') {
-    return NO_BRIDGE;
-  }
-
-  const live = isRecord(sources.answer) ? sources.answer : {};
-  const result = runUnitTest(space, {
-    ...check,
-    given: {
-      state: isRecord(state.answer) ? state.answer : {},
-      sources: {
-        ...Object.fromEntries(Object.entries(live).filter(([name]) => name !== 'state')),
-        ...check.given?.sources
-      }
-    }
-  });
-
-  return result.ok ? undefined : (result.problem ?? result.misses.join('; '));
-};
-
-/** What an expectation read, when it does not hold — or nothing when it does. */
-const unheld = async (page: E2ePage, step: E2eExpectation, ctx: StepPlay): Promise<string | undefined> => {
-  switch (step.kind) {
-    case 'expectShown':
-    case 'expectHidden': {
-      const read = await readOf(page, ctx, step.element);
-      if ('problem' in read) {
-        return read.problem;
-      }
-
-      const wanted = step.kind === 'expectShown';
-
-      return read.shown === wanted
-        ? undefined
-        : read.found
-          ? read.shown
-            ? 'it is shown'
-            : 'it is hidden'
-          : 'it is not on the page';
-    }
-    case 'expectText': {
-      const read = await readOf(page, ctx, step.element);
-      if ('problem' in read) {
-        return read.problem;
-      }
-
-      if (!read.found) {
-        return 'it is not on the page';
-      }
-
-      const holds = step.exact ? read.text === step.text : read.text.includes(step.text);
-
-      return holds ? undefined : `it reads "${read.text.slice(0, 120)}"`;
-    }
-    case 'expectAttribute': {
-      const read = await readOf(page, ctx, step.element, { attribute: step.name });
-      if ('problem' in read) {
-        return read.problem;
-      }
-
-      return read.attribute === step.value
-        ? undefined
-        : read.found
-          ? `it is ${JSON.stringify(read.attribute)}`
-          : 'it is not on the page';
-    }
-    case 'expectStyle': {
-      const read = await readOf(page, ctx, step.element, { property: step.property });
-      if ('problem' in read) {
-        return read.problem;
-      }
-
-      if (!read.found) {
-        return 'it is not on the page';
-      }
-
-      const holds =
-        step.at === undefined
-          ? read.style.trim() === step.value.trim()
-          : step.at === '>='
-            ? Number.parseFloat(read.style) >= Number.parseFloat(step.value)
-            : Number.parseFloat(read.style) <= Number.parseFloat(step.value);
-
-      return holds ? undefined : `it is ${read.style || 'nothing'}`;
-    }
-    case 'expectState': {
-      const read = await bridge(page, { method: 'state', args: [step.key] });
-      if (read === 'none') {
-        return NO_BRIDGE;
-      }
-
-      return sameValue(read.answer, step.value)
-        ? undefined
-        : `it is ${read.answer === undefined ? 'nothing' : JSON.stringify(read.answer)}`;
-    }
-    case 'expectCheck':
-      return checkHeld(page, step.check, ctx.space);
-    case 'expectPosition': {
-      const relation = parseRelation(step.relation);
-      if ('problem' in relation) {
-        return relation.problem;
-      }
-
-      const boxes = new Map<string, Box>();
-      for (const element of relationElements(relation)) {
-        const read = await readOf(page, ctx, element);
-        if (!('problem' in read) && read.shown && read.box) {
-          boxes.set(element, read.box);
-        }
-      }
-
-      const [left, right] = [sidePx(relation.left, id => boxes.get(id)), sidePx(relation.right, id => boxes.get(id))];
-      if (typeof left !== 'number' || typeof right !== 'number') {
-        const missing = typeof left === 'number' ? (typeof right === 'number' ? '' : right.missing) : left.missing;
-
-        return `${missing} has no box — not on the page, or hidden`;
-      }
-
-      return relationHolds(left, relation.at, right)
-        ? undefined
-        : `${String(Math.round(left * 10) / 10)} ${relation.at} ${String(Math.round(right * 10) / 10)} does not hold`;
-    }
-  }
-};
-
-/** An expectation held for its time: read again until it holds, or the time is up and what it read is said. */
-const expectHeld = async (page: E2ePage, step: E2eExpectation, ctx: StepPlay): Promise<string | undefined> => {
-  const until = Date.now() + (ctx.expectMs ?? 5000);
-  let read = await unheld(page, step, ctx);
-  while (read !== undefined && read !== NO_BRIDGE && Date.now() < until) {
-    await page.waitForTimeout(100);
-    read = await unheld(page, step, ctx);
-  }
-
-  return read;
-};
-
-const EXPECTATIONS: ReadonlySet<E2eStep['kind']> = new Set([
-  'expectShown',
-  'expectHidden',
-  'expectText',
-  'expectState',
-  'expectAttribute',
-  'expectStyle',
-  'expectPosition',
-  'expectCheck'
-]);
-
-/** Whether a step is something that must hold, not something done. */
-export const isExpectation = (step: E2eStep): step is E2eExpectation => EXPECTATIONS.has(step.kind);
 
 /**
  * One step of a journey played on the page: an action done, or an expectation held for its time — what it read said when

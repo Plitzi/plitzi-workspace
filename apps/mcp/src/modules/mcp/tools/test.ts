@@ -5,6 +5,7 @@ import {
   journeyStartWarnings,
   readSpaceTests,
   runUnitTests,
+  suggestedTests,
   testAccountWarnings,
   unitTestProblems
 } from '@plitzi/sdk-authoring';
@@ -19,8 +20,10 @@ export const testShape = {
   reason,
   threadId,
   action: z
-    .enum(['list', 'set', 'run'])
-    .describe('list: the tests and how the unit ones stand · set: save them whole · run: the unit tests, then the e2e'),
+    .enum(['list', 'suggest', 'set', 'run'])
+    .describe(
+      'list: the tests and how the unit ones stand · suggest: tests the space lacks, whole · set: save them whole · run: the unit tests, then the e2e'
+    ),
   tests: z
     .record(z.string(), z.unknown())
     .optional()
@@ -56,12 +59,29 @@ const whyNothingRan = (kept: readonly { id: string }[], tags: readonly string[])
  * on the draft where the deployment plays them. What a snapshot and a publish hold the space to.
  */
 export const test = async (
-  input: { action: 'list' | 'set' | 'run'; tests?: Record<string, unknown>; ids?: string[]; tags?: string[] },
+  input: {
+    action: 'list' | 'suggest' | 'set' | 'run';
+    tests?: Record<string, unknown>;
+    ids?: string[];
+    tags?: string[];
+  },
   ctx: ToolContext
 ): Promise<unknown> => {
   const { schema } = ctx.space;
   if (input.action === 'list') {
     return standing(schema);
+  }
+
+  if (input.action === 'suggest') {
+    const suggested = suggestedTests(schema);
+
+    return {
+      suggested,
+      next:
+        suggested.length > 0
+          ? 'Add those worth keeping to `tests.e2e` with action `set`, beside the tests there are, with what must hold once the visitor is done: a suggestion says only what the document shows'
+          : 'Its own tests open its pages, fill its forms and try its doors: nothing to suggest'
+    };
   }
 
   if (input.action === 'set') {
@@ -112,7 +132,7 @@ export const testTool = defineTool({
   name: 'plitzi_test',
   title: 'Space tests',
   description:
-    'The space’s own tests, kept in its document: list them and how they stand, save them whole (`unit`: an element ' +
+    'The space’s own tests, kept in its document: list them and how they stand, suggest what it lacks, save them whole (`unit`: an element ' +
     'resolved for a state; `e2e`: a visitor’s steps on a page), or run them. A snapshot and a publish wait for them.',
   inputShape: testShape,
   access: 'write',

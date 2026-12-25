@@ -7,7 +7,10 @@ import {
   form,
   heading,
   link,
+  list,
+  listItem,
   named,
+  onChange,
   onClick,
   onInterval,
   onSubmit,
@@ -63,6 +66,36 @@ const JOURNEYS: E2eTest[] = [
       'expect-text jr-count = 1',
       'reload',
       'expect-text jr-count = 0'
+    ]
+  }),
+  journey({
+    id: 'holds',
+    title: 'What a page holds: how many, what a field has, whether a button and a box are on',
+    page: '/',
+    steps: [
+      'expect-page /',
+      'expect-count jr-loaf = 3',
+      'expect-enabled jr-quote',
+      'expect-unchecked jr-closed',
+      'click jr-closed',
+      'expect-checked jr-closed',
+      'expect-disabled jr-quote',
+      'type jr-name "Ada"',
+      'expect-value jr-name Ada'
+    ]
+  }),
+  journey({
+    id: 'stays',
+    title: 'A page gone to by its link is the page loaded again',
+    page: '/',
+    steps: [
+      'click jr-to-pay',
+      'expect-page /pay',
+      'reload',
+      'expect-page /pay',
+      'expect-shown jr-pay-title',
+      'back',
+      'expect-page /'
     ]
   }),
   journey({
@@ -156,6 +189,20 @@ export const journeysSpace = (): AuthoredSpace =>
             ],
             children: [formControl({ id: 'jr-name', name: 'name', label: 'Name' })]
           }),
+          formControl({
+            id: 'jr-closed',
+            name: 'closed',
+            subType: 'checkbox',
+            label: 'The shop is closed',
+            flows: [
+              [named('ticked', onChange()), setState({ key: 'closed', type: 'boolean', value: '{{ ticked.value }}' })]
+            ]
+          }),
+          list({
+            id: 'jr-loaves',
+            items: [{ name: 'Rye' }, { name: 'Oat' }, { name: 'Spelt' }],
+            row: r => listItem({ id: 'jr-loaf', children: [text({ from: `${r.item}.name` })] })
+          }),
           paragraph('nobody', { id: 'jr-sent', bind: { content: 'state.sent' } }),
           container({
             id: 'jr-clock',
@@ -165,6 +212,7 @@ export const journeysSpace = (): AuthoredSpace =>
           button({
             id: 'jr-quote',
             content: 'Quote',
+            bind: { disabled: 'state.closed' },
             flows: [
               [
                 onClick(),

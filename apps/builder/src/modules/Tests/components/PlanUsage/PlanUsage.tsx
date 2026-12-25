@@ -1,11 +1,9 @@
-import clsx from 'clsx';
-
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import type { TSpaceServerPlays } from '@plitzi/sdk-shared/network';
 
 export type PlanUsageProps = {
-  /** The journeys the space keeps now, the one being written included. */
+  /** The tests the space keeps now. */
   journeys: number;
   /** The month's plays on the server, as the server last said them. */
   plays?: TSpaceServerPlays;
@@ -15,20 +13,10 @@ export type PlanUsageProps = {
 const dayOf = (iso: string): string =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-/** A count of a plan's allowance, as a bar: full, it says so — calmly, amber; nothing broke. */
-const Meter = ({ used, limit }: { used: number; limit: number }) => (
-  <span className="bg-ui-raised h-1 w-full overflow-hidden rounded-full">
-    <span
-      className={clsx('block h-full rounded-full', used >= limit ? 'bg-amber-500' : 'bg-primary-500')}
-      style={{ width: `${String(Math.min(100, Math.round((used / Math.max(limit, 1)) * 100)))}%` }}
-    />
-  </span>
-);
-
 /**
- * What the space's plan allows of its tests, and how much of it is used: the journeys it keeps, and the journeys played
- * on the server this month — with when they come back, and the plan that gives more. Element checks, and plays in the
- * builder, count against nothing. Nothing at all where the server answers no plan (a self-hosted deployment).
+ * What the space's plan allows of its tests, and how much of it is used, in a line: those it keeps, and those played on
+ * the server this month, with when they come back. Element checks, and plays in the builder, count against nothing.
+ * Nothing at all where the server answers no plan (a self-hosted deployment), or the plan sets no limit.
  */
 const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
   const { entitlements } = useSpaceEntitlements();
@@ -39,63 +27,44 @@ const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
   const kept = entitlements.journeysPerSpace;
   const limit = plays?.limit ?? entitlements.serverRunsPerMonth;
   const more = entitlements.moreJourneys ?? entitlements.moreServerRuns;
-  const row = 'flex items-baseline justify-between gap-2 text-xs text-ui-fg-muted';
-  const figure = 'font-semibold text-ui-fg tabular-nums';
+  if (kept === null && limit === null) {
+    return null;
+  }
+
+  // A count that could not be read is said as such, never as a number nobody kept.
+  const played =
+    plays?.used === undefined
+      ? undefined
+      : plays.used === null
+        ? 'the count of plays on the server could not be loaded; you can still run them'
+        : `${String(plays.used)} of ${String(limit)} played on the server this month, back on ${dayOf(plays.resetsOn)}`;
 
   return (
-    <section
+    <p
+      role="note"
       aria-label="Plan limits"
-      className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-2 rounded-xl border px-4 py-3"
+      title="Element checks and tests played in the builder do not count towards these limits."
+      className="text-ui-fg-subtle text-xs"
     >
-      <span
-        className="text-ui-fg flex items-center justify-between text-[13px] font-semibold"
-        title="Element checks and journeys played in the builder do not count towards these limits."
-      >
-        {entitlements.tierLabel} plan
-        {more && (
+      {[
+        `${entitlements.tierLabel} plan`,
+        ...(kept === null ? [] : [`${String(journeys)} of ${String(kept)} tests`]),
+        ...(limit === null || !played ? [] : [played])
+      ].join(' · ')}
+      {more && (
+        <>
+          {' · '}
           <a
             href={more.upgradeUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="text-primary-text text-xs font-medium tracking-normal normal-case hover:underline"
+            className="text-primary-text font-medium hover:underline"
           >
             See the plans
           </a>
-        )}
-      </span>
-      <div className="flex flex-col gap-1">
-        <span className={row}>
-          Journeys
-          <span>
-            <b className={figure}>{journeys}</b> {kept === null ? '· no limit' : `of ${String(kept)}`}
-          </span>
-        </span>
-        {kept !== null && <Meter used={journeys} limit={kept} />}
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className={row}>
-          Played on the server this month
-          {/* A plan with no limit counts nothing: a number there would be a count nobody kept. */}
-          {limit === null ? (
-            <b className={figure}>No limit</b>
-          ) : (
-            <span>
-              <b className={figure}>{plays?.used ?? '—'}</b> of {limit}
-            </span>
-          )}
-        </span>
-        {limit !== null && plays?.used !== undefined && plays.used !== null && (
-          <Meter used={plays.used} limit={limit} />
-        )}
-        {limit !== null && plays && (
-          <span className="text-ui-fg-subtle text-[11px]">
-            {plays.used === null
-              ? 'The count could not be loaded. You can still run journeys.'
-              : `${String(Math.max(0, limit - plays.used))} left · resets on ${dayOf(plays.resetsOn)}`}
-          </span>
-        )}
-      </div>
-    </section>
+        </>
+      )}
+    </p>
   );
 };
 
