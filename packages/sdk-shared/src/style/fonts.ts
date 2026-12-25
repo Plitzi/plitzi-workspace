@@ -255,25 +255,44 @@ const GENERIC_FAMILIES = new Set([
  * nobody picked and nothing should fetch.
  *
  * A declaration whose lead is a generic (`sans-serif`, `ui-monospace`) contributes nothing: the browser already
- * has it. So does one built from a variable — what `var(--font-heading)` resolves to is a fact about the
- * variables, and the variable's own value is scanned in its place.
+ * has it. One that leads with a variable chooses what the variable holds — the compiled stylesheet declares them too —
+ * or the variable's own fallback when nothing declares it; one a page's data fills in (`{{ … }}`) is not known here.
  */
 export const familiesInCss = (css: string): string[] => [...familyUsesInCss(css).keys()];
+
+/** Every value a stylesheet gives each custom property: one per scheme, or per class that sets its own. */
+const customPropertiesIn = (css: string): Map<string, Set<string>> => {
+  const properties = new Map<string, Set<string>>();
+  for (const [, name, value] of css.matchAll(/(--[\w-]+)\s*:\s*([^;{}]+)/g)) {
+    properties.set(name, (properties.get(name) ?? new Set()).add(value));
+  }
+
+  return properties;
+};
+
+/** The families a value may lead with, its variables read. `seen` ends one that names itself. */
+const leadsOf = (value: string, properties: Map<string, Set<string>>, seen: readonly string[] = []): string[] => {
+  const variable = /^\s*var\(\s*(--[\w-]+)\s*(?:,([^)]*))?/.exec(value);
+  if (!variable) {
+    const lead = primaryFamily(value);
+
+    return !lead || lead.includes('{{') || GENERIC_FAMILIES.has(lead.toLowerCase()) ? [] : [lead];
+  }
+
+  const [, name, fallback = ''] = variable;
+  if (seen.includes(name)) {
+    return [];
+  }
+
+  return [...(properties.get(name) ?? [fallback])].flatMap(held => leadsOf(held, properties, [...seen, name]));
+};
 
 /** How many of a stylesheet's declarations choose each family, read as {@link familiesInCss} reads them. */
 export const familyUsesInCss = (css: string): Map<string, number> => {
   const uses = new Map<string, number>();
-
-  for (const match of css.matchAll(/font-family\s*:\s*([^;}]+)/g)) {
-    const value = match[1];
-    if (value.includes('var(')) {
-      continue;
-    }
-
-    const lead = primaryFamily(value);
-    if (lead && !GENERIC_FAMILIES.has(lead.toLowerCase())) {
-      uses.set(lead, (uses.get(lead) ?? 0) + 1);
-    }
+  const properties = customPropertiesIn(css);
+  for (const [, value] of css.matchAll(/(?<![\w-])font-family\s*:\s*([^;}]+)/g)) {
+    new Set(leadsOf(value, properties)).forEach(lead => uses.set(lead, (uses.get(lead) ?? 0) + 1));
   }
 
   return uses;

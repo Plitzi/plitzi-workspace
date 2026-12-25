@@ -21,7 +21,8 @@
   `ResizeObserver loop` error each time.
 - **Fonts**: the weights of a Google font, and the button that adds it, say what they are — they were drawn blank. A
   family without a 400 is no longer asked for one, which loaded none of it; a file uploaded twice for the same weight
-  takes the place of the first; and a font counts every rule that uses it.
+  takes the place of the first; and a font counts every
+  rule that uses it, through a variable too: one that every heading took that way was said not to be used.
 - **Trying a task takes a list again**: a new line, or a comma between elements, vanished as it was typed. A `number`
   param has its field, and a choice with none made says so. A new task cannot take the name of one there is.
 - **A deploy hook's address stays on screen until you leave the domain**; protecting the domain took it away. Two

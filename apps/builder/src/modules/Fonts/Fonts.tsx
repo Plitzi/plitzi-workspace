@@ -53,7 +53,7 @@ const Fonts = () => {
   const [[fonts = NO_FONTS, cache = '']] = useBuilderStore(['style.fonts', 'style.cache']);
 
   /**
-   * How many rules name each family.
+   * How many rules take each family, by name or through a variable.
    *
    * Read off the compiled stylesheet, which is the only place that knows: a family is named by selectors all over
    * the space, and dropping one that is in use does not break those rules — it drops them to their fallback, which
@@ -177,7 +177,7 @@ const Fonts = () => {
         body:
           used > 0
             ? `${String(used)} ${used === 1 ? 'rule still uses' : 'rules still use'} this font. They will show their fallback font instead, because this one will no longer be loaded.`
-            : 'It is not used in this space.',
+            : 'No rule of this space uses it. A font your data chooses is not seen here.',
         action: 'Stop loading it'
       });
 

@@ -338,8 +338,32 @@ describe('familiesInCss', () => {
     expect(familiesInCss('.a{font-family:ui-monospace, monospace;}.b{font-family:inherit;}')).toEqual([]);
   });
 
-  it('skips a value built from a variable, whose answer belongs to the variable', () => {
-    expect(familiesInCss('.a{font-family:var(--font-heading), serif;}')).toEqual([]);
+  // Skipped, a font every heading took through a variable read as used by nothing, and was offered to be removed as such.
+  it('reads a variable as what the stylesheet gives it, in each scheme and through another', () => {
+    const css = [
+      ":root{--heading:var(--display);--display:'Fraunces', serif;--plain:sans-serif}",
+      '.dark{--display:"DM Sans"}',
+      '.a{font-family:var(--heading), Georgia, serif;}.b{font-family:var(--display);}.c{font-family:var(--plain);}'
+    ].join('');
+
+    expect(familyUsesInCss(css)).toEqual(
+      new Map([
+        ['Fraunces', 2],
+        ['DM Sans', 2]
+      ])
+    );
+  });
+
+  it('takes a variable nothing declares as its fallback, and never what only a page’s data knows', () => {
+    expect(familiesInCss('.a{font-family:var(--brand, Lato), serif;}.b{font-family:var(--other), serif;}')).toEqual([
+      'Lato'
+    ]);
+    expect(familiesInCss('.a{font-family:{{ font }}, serif;}')).toEqual([]);
+    expect(familiesInCss(':root{--a:var(--b);--b:var(--a)}.a{font-family:var(--a);}')).toEqual([]);
+  });
+
+  it('never takes a variable called after the property for a choice', () => {
+    expect(familiesInCss(':root{--font-family:Lato}')).toEqual([]);
   });
 
   it('reports a family once however many rules use it', () => {
