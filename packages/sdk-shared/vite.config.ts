@@ -9,6 +9,7 @@ import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
+import { writeFunctions } from './copies.mjs';
 import { skipUnchangedDts } from './viteBuild.mjs';
 
 /**
@@ -169,6 +170,11 @@ export default defineConfig(({ mode, command }) => {
         buildEnd() {
           if (mode === 'development' && importedPackages.size > 0) {
             console.log('Packages imported:', Array.from(importedPackages));
+          }
+        },
+        closeBundle() {
+          if (command === 'build' && process.cwd() === import.meta.dirname) {
+            writeFunctions();
           }
         }
       }

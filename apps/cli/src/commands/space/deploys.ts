@@ -5,8 +5,8 @@ import chalk from 'chalk';
 import { CLIENT_HEADER, clientHeaderValue } from '@plitzi/sdk-shared/clients';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { ask, refusalOf } from './releases';
 import { trustSystemCertificates } from '../../account/http';
-import { authorizedRequest } from '../../account/session';
 import { CLI_VERSION } from '../../scaffold/project';
 import { connectToSpace } from '../account/account';
 import { fail } from '../shared/terminal';
@@ -29,36 +29,6 @@ export interface DeployOptions extends AccountOptions {
 export interface DownloadOptions extends AccountOptions {
   out?: string;
 }
-
-type Ask = { status: number; data: unknown } | undefined;
-
-const ask = async (
-  connection: Connection,
-  path: string,
-  init: { method?: 'POST'; body?: unknown } = {}
-): Promise<Ask> => {
-  const spaceId = connection.space?.id;
-  if (spaceId === undefined) {
-    return undefined;
-  }
-
-  const answered = await authorizedRequest<unknown>(connection, `/spaces/${String(spaceId)}${path}`, {
-    method: init.method ?? 'GET',
-    ...(init.body === undefined
-      ? {}
-      : { body: JSON.stringify(init.body), headers: { 'Content-Type': 'application/json' } })
-  });
-  if (!answered.ok) {
-    fail('refused-by-platform', answered.error);
-
-    return undefined;
-  }
-
-  return { status: answered.value.reply.status, data: answered.value.reply.data };
-};
-
-const refusalOf = (data: unknown, status: number): string =>
-  isRecord(data) && typeof data.error === 'string' ? data.error : `The platform answered ${String(status)}.`;
 
 type Deploy = {
   id: number;

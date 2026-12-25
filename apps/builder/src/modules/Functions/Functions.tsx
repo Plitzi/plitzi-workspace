@@ -10,7 +10,7 @@ import Notice from '@pmodules/App/components/Notice';
 import ReadFailed from '@pmodules/App/components/ReadFailed';
 import { SERVER_SECTION_KEY } from '@pmodules/App/hooks/useOpenSettings';
 import useData from '@pmodules/Data/useData';
-import { isSaveKey, SAVED_MEANWHILE, SavedElsewhere, saveState, useWorkingFiles } from '@pmodules/FileTree';
+import { SAVED_MEANWHILE, SavedElsewhere, saveState, useSaveKey, useWorkingFiles } from '@pmodules/FileTree';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
 
 import FunctionInspector from './components/FunctionInspector';
@@ -338,18 +338,7 @@ const Functions = () => {
     void saveChanges();
   }, [saveChanges]);
 
-  // ⌘S / Ctrl+S saves, as in every editor — and never asks the browser to save the page.
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (isSaveKey(event)) {
-        event.preventDefault();
-        void saveChanges();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [saveChanges]);
+  useSaveKey(saveChanges);
 
   // A run is of the saved draft: what changed is saved first, and a save that fails is why nothing ran.
   const handleRun = useCallback(

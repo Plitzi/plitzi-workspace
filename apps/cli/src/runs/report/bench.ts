@@ -2,6 +2,7 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { readRunReports } from './reports';
 import { tokensText } from './runMetrics';
+import { median } from '../../core/median';
 
 import type { RunIndicators } from '../findings';
 import type { RunReport } from './report';
@@ -59,12 +60,6 @@ export interface BenchLine {
   /** How much of every token was the context read again, in whole percent. */
   cachedPct?: number;
 }
-
-const median = (values: readonly number[]): number | undefined => {
-  const sorted = [...values].sort((a, b) => a - b);
-
-  return sorted.length === 0 ? undefined : sorted[Math.floor((sorted.length - 1) / 2)];
-};
 
 const tenths = (value: number): number => Math.round(value * 10) / 10;
 

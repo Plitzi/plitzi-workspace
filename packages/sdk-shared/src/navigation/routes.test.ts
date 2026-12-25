@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { getPageFullPath, getPaths, getSlugParams, matchRoutePath, navigationTarget, notFoundPageFor } from './routes';
+import { matchPath } from './matchPath';
+import {
+  getPageFullPath,
+  getPaths,
+  getSlugParams,
+  matchRoutePath,
+  navigationTarget,
+  notFoundPageFor,
+  pageChoices,
+  routeParamsOf
+} from './routes';
 
+import type { Path } from './routes';
 import type { Element, PageFolder } from '../types';
 
 const page = (id: string, attributes: Record<string, unknown>): Element => ({
@@ -429,5 +440,45 @@ describe('a page the server withheld', () => {
   it('draws its refusal in place for a visitor signed in without the access, and where no sign-in is named', () => {
     expect(match('/plans', true)).toMatchObject({ action: { type: 'normal' }, pageId: 'plans' });
     expect(match('/quiet', false)).toMatchObject({ action: { type: 'normal' }, pageId: 'quiet' });
+  });
+});
+
+describe('routeParamsOf', () => {
+  const path = (pageId: string, value: string, isRaw = false): Path => ({
+    pageId,
+    path: value,
+    isRaw,
+    hasAccess: true
+  });
+  const paths = [path('post', '/posts/{{slug}}', true), path('post', '/posts/:slug/:part'), path('home', '/')];
+  const match = (params: Record<string, string>) => matchPath({ path: '/posts/:slug/*' }, `/posts/${params.slug}/x`);
+
+  it('gives a param the address has not as an empty one: the page knows it takes it', () => {
+    expect(routeParamsOf(paths, 'post')).toEqual({ slug: '', part: '' });
+    expect(routeParamsOf(paths, 'post', match({ slug: 'spring' }) ?? undefined)).toMatchObject({
+      slug: 'spring',
+      part: ''
+    });
+  });
+
+  it('gives only what matched for a page of no path, and nothing with neither', () => {
+    expect(routeParamsOf(paths, 'gone', match({ slug: 'spring' }) ?? undefined)).toMatchObject({ slug: 'spring' });
+    expect(routeParamsOf(paths, undefined)).toEqual({});
+  });
+});
+
+describe('pageChoices', () => {
+  it('lists the pages by name in the space’s order, one with no name by its id, and leaves out what is gone', () => {
+    const pages = {
+      b: { attributes: { name: 'About' } },
+      a: { attributes: { name: 'Home', default: true } },
+      c: { attributes: {} }
+    };
+
+    expect(pageChoices(pages, ['a', 'gone', 'b', 'c'])).toEqual([
+      { key: 'a', label: 'Home', defaultPage: true },
+      { key: 'b', label: 'About', defaultPage: false },
+      { key: 'c', label: 'c', defaultPage: false }
+    ]);
   });
 });

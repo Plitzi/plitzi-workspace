@@ -5,7 +5,8 @@ import {
   childrenOf,
   isPaintValue,
   isSketchDraft,
-  placeNodes
+  placeNodes,
+  sharedGround
 } from '@plitzi/sdk-shared/sketch';
 
 import { sketchTextFits, sketchTypeOf } from './measure';
@@ -14,7 +15,6 @@ import type { SketchCode, SketchProblem } from './problems';
 import type { SketchSpace } from './space';
 import type { Rgba } from '@plitzi/sdk-shared/color';
 import type {
-  PlacedBox,
   Sketch,
   SketchArea,
   SketchNode,
@@ -68,10 +68,6 @@ const KIND_FIELDS: readonly (keyof SketchObject)[] = [
   'shape',
   'component'
 ];
-
-const overlap = (a: PlacedBox, b: PlacedBox): number =>
-  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
-  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
 
 const inside = (inner: SketchArea, outer: SketchArea): boolean =>
   inner.x >= outer.x - 0.5 &&
@@ -361,7 +357,7 @@ export const lintSketchPage = (
     const index = drawnAt.get(node.id) ?? 0;
     const cover = order
       .slice(index + 1)
-      .find(other => other.type === 'object' && overlap(placed[other.id], box) > box.width * box.height * 0.2);
+      .find(other => other.type === 'object' && sharedGround(placed[other.id], box) > box.width * box.height * 0.2);
     if (cover) {
       say('sketch-covered', `${at} is under ${cover.id}`, node);
     }

@@ -67,6 +67,10 @@ jobs:
       - name: Exceptions counted
         run: yarn check:exceptions
 
+      # The same function written twice, told as the second is written; copies.json holds the few that stay, and why.
+      - name: Functions written once
+        run: yarn check:copies
+
       # What importing @plitzi/sdk-server loads of Plitzi's packages, held to a budget: every server pays it at start.
       - name: Server footprint
         run: yarn check:server-footprint

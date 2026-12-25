@@ -1,3 +1,4 @@
+import { arrayTransformFilters } from './arrays';
 import { isCallback, isList } from './types';
 import { toStr } from './values';
 
@@ -59,17 +60,8 @@ export const queryFilters: Record<string, TwigFilter> = {
       return item === target;
     });
   },
-  // `| pluck('key')` — extracts all values for a given key from an array of objects.
-  pluck: (value, args) => {
-    if (!isList(value) || args.length === 0) {
-      return value;
-    }
-    const key = toStr(args[0]);
-
-    return value.map(item =>
-      item !== null && typeof item === 'object' ? (item as Record<string, unknown>)[key] : undefined
-    );
-  },
+  // `| pluck('key')` — `column` by its other name: extracts all values for a given key from an array of objects.
+  pluck: arrayTransformFilters.column,
   // `| unique` — removes duplicates from an array.
   unique: value => (isList(value) ? [...new Set(value)] : value),
   // `| flatten` — flattens a nested array by one level.
@@ -83,21 +75,8 @@ export const queryFilters: Record<string, TwigFilter> = {
     }
     return value.reduce<number>((acc, item) => acc + (typeof item === 'number' ? item : 0), 0);
   },
-  // `| chunk(size)` — splits array into chunks of given size.
-  chunk: (value, args) => {
-    if (!isList(value) || args.length === 0) {
-      return value;
-    }
-    const size = Number(args[0]);
-    if (size <= 0) {
-      return value;
-    }
-    const chunks: unknown[][] = [];
-    for (let i = 0; i < value.length; i += size) {
-      chunks.push(value.slice(i, i + size));
-    }
-    return chunks;
-  },
+  // `| chunk(size)` — `batch` by its other name: splits array into chunks of given size.
+  chunk: arrayTransformFilters.batch,
   // `| index_by(key)` — reindexes an array of objects by a key.
   index_by: (value, args) => {
     if (!isList(value) || args.length === 0) {

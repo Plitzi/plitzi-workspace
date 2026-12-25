@@ -1,3 +1,4 @@
+import { headerPairsOf, wireBodyFrom } from './wire';
 import { isRecord } from '../helpers/isRecord';
 
 import type {
@@ -162,7 +163,6 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
   }
 
   const params = isRecord(value.params) ? value.params : {};
-  const body = isRecord(request.body) ? request.body : undefined;
 
   return {
     kind: 'route',
@@ -171,19 +171,8 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
     request: {
       method: request.method,
       url: request.url,
-      headers: Array.isArray(request.headers)
-        ? request.headers.flatMap((pair: unknown) =>
-            Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'
-              ? [[pair[0], pair[1]] satisfies [string, string]]
-              : []
-          )
-        : [],
-      body:
-        body && typeof body.text === 'string'
-          ? { text: body.text }
-          : body && typeof body.base64 === 'string'
-            ? { base64: body.base64 }
-            : null
+      headers: headerPairsOf(request.headers),
+      body: wireBodyFrom(request.body)
     },
     context: withUser
   };
@@ -281,16 +270,6 @@ const usageOf = (value: unknown): { usage: FunctionUsage } | Record<string, neve
 };
 
 /** What the runner sent the platform, or nothing when it is not one of the protocol's messages. */
-/** Headers as the wire carries them: name and value pairs, the rest left out. */
-const headersOf = (value: unknown): [string, string][] =>
-  Array.isArray(value)
-    ? value.flatMap((pair: unknown) =>
-        Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'
-          ? [[pair[0], pair[1]] satisfies [string, string]]
-          : []
-      )
-    : [];
-
 export const readResponseMessage = (data: string): RunnerResponseMessage | undefined => {
   const message = parse(data);
   switch (message?.type) {
@@ -310,7 +289,7 @@ export const readResponseMessage = (data: string): RunnerResponseMessage | undef
             type: 'head',
             status: message.status,
             statusText: typeof message.statusText === 'string' ? message.statusText : '',
-            headers: headersOf(message.headers)
+            headers: headerPairsOf(message.headers)
           }
         : undefined;
     case 'chunk': {

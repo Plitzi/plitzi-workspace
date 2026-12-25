@@ -3,7 +3,8 @@ import Select from '@plitzi/plitzi-ui/Select';
 import { useMemo, use, useCallback, useEffect } from 'react';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
-import { get, pick } from '@plitzi/sdk-shared/helpers';
+import { get } from '@plitzi/sdk-shared/helpers';
+import { pageChoices } from '@plitzi/sdk-shared/navigation';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -46,17 +47,7 @@ const Settings = ({
   const [[flat, pageIds, pageFolders]] = useCommonStore(['schema.flat', 'schema.pages', 'schema.pageFolders']);
   const { server } = use(NetworkContext);
   const domain = useMemo(() => get(server, 'domain', 'https://subdomain.plitzi.app'), [server]);
-  const pageUrls = useMemo(() => {
-    const pages = pick(flat, pageIds);
-
-    return Object.keys(pages).reduce<{ key: string; label: string; defaultPage: boolean }[]>((acum, pageId) => {
-      const page = pages[pageId];
-      const pageName = get(page, 'attributes.name', pageId);
-      const defaultPage = get(page, 'attributes.default', false) as boolean;
-
-      return [...acum, { key: pageId, label: pageName, defaultPage }];
-    }, []);
-  }, [flat, pageIds]);
+  const pageUrls = useMemo(() => pageChoices(flat, pageIds), [flat, pageIds]);
 
   const update = useSettingsUpdate(onUpdate);
 

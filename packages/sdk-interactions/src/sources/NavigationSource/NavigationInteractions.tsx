@@ -1,7 +1,7 @@
 import { useCallback, use, useMemo } from 'react';
 
 import { toBuilderParams, toInteractionCallbacks } from '@plitzi/sdk-shared/authoring';
-import { get, pick } from '@plitzi/sdk-shared/helpers';
+import { pageChoices } from '@plitzi/sdk-shared/navigation';
 import { useSdkStore } from '@plitzi/sdk-shared/store';
 
 import { navigationCallbacks } from './callbacks';
@@ -24,17 +24,7 @@ const NavigationInteractions = ({ children, previewMode = false }: NavigationInt
     'navigation.navigate'
   ]);
 
-  const pageUrls = useMemo(() => {
-    const pages = pick(pageDefinitions, pageIds);
-
-    return Object.keys(pages).reduce<{ key: string; label: string; defaultPage: boolean }[]>((acum, pageId) => {
-      const page = pages[pageId];
-      const pageName = get(page, 'attributes.name', pageId);
-      const defaultPage = get(page, 'attributes.default', false) as boolean;
-
-      return [...acum, { key: pageId, label: pageName, defaultPage }];
-    }, []);
-  }, [pageDefinitions, pageIds]);
+  const pageUrls = useMemo(() => pageChoices(pageDefinitions, pageIds), [pageDefinitions, pageIds]);
 
   const handleNavigate = useCallback(
     (params: { url: string; urlType: 'internal' | 'external' | 'page'; replace?: boolean }) => {

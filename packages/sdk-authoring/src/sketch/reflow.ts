@@ -1,4 +1,4 @@
-import { arrangedHeight, childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { arrangedHeight, childrenOf, placeNodes, sharedGround } from '@plitzi/sdk-shared/sketch';
 
 import { sketchTextHeight } from './measure';
 
@@ -68,10 +68,6 @@ const sizeOn = (node: SketchNode, width: number): number | undefined => {
 
 const areaOf = (box: SketchArea): number => Math.max(0, box.width) * Math.max(0, box.height);
 
-const overlapOf = (a: SketchArea, b: SketchArea): number =>
-  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
-  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-
 /**
  * What rides on another — the dish of the day laid over a hero's photo, a badge on a card: more than half of it over
  * a bigger one of the same holder. Laid out with it, not beside it: as a member of its own it joined the photo and the
@@ -82,7 +78,7 @@ const hostsOf = (members: readonly Member[]): Map<Member, Member> => {
   for (const member of members) {
     const host = members
       .filter(other => other !== member && areaOf(other.box) > areaOf(member.box))
-      .filter(other => overlapOf(member.box, other.box) >= areaOf(member.box) / 2)
+      .filter(other => sharedGround(member.box, other.box) >= areaOf(member.box) / 2)
       .sort((a, b) => areaOf(b.box) - areaOf(a.box))
       .at(0);
     if (host) {

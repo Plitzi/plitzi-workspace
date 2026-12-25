@@ -1,4 +1,5 @@
 import { UNNAMED } from '../../core/agentNames';
+import { median } from '../../core/median';
 import { isApproval } from '../run';
 
 import type { CommandPath } from '../../commandPath';
@@ -169,12 +170,6 @@ const failedOwn = (entry: Entry): boolean => {
 };
 
 const minutes = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 6_000) / 10;
-
-const median = (values: readonly number[]): number | undefined => {
-  const sorted = [...values].sort((a, b) => a - b);
-
-  return sorted.length === 0 ? undefined : sorted[Math.floor((sorted.length - 1) / 2)];
-};
 
 /** How many times a call the same agent made, the same, counts as repeated — and within how many minutes. */
 const REPEATED = 3;

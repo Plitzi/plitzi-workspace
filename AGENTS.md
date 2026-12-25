@@ -60,7 +60,9 @@ the four `AGENTS.md` in the same change. The person you work with is the maintai
   if the right fix is bigger, do it or surface the trade-off before proceeding. Readable over clever.
 - **Type-safe always**: no `any`, no `as` unless unavoidable (with a comment saying why).
 - **One source of truth.** Every concern (code, contract, config, validation, catalogue, limit) has ONE home; the rest
-  import it. No second copy, no parallel path that does the same thing.
+  import it. No second copy, no parallel path that does the same thing. `yarn check:copies` (here and in
+  `plitzi-sdk-server`, CI runs both) fails on a function written twice, whatever its names and types; one that has to
+  stay goes in its `copies.json` with why.
 - **No legacy shims.** There is no production yet: when a contract changes, change it everywhere (types, presets,
   tests, docs) and say which stored records must be redone. No normalisers, silent migrators or dual reads unless
   The maintainer asks. Validating user input is not legacy and stays.

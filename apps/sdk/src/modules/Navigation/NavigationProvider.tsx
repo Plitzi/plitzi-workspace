@@ -7,7 +7,7 @@ import {
   useNavigation,
   getPaths,
   matchRoutePath,
-  getRouteParams,
+  routeParamsOf,
   notFoundPageFor,
   scrollToSection,
   useScrollToHash
@@ -33,7 +33,7 @@ import { browserHost, moveDrawn } from './viewTransition';
 import { SpacePartsContext } from '../Network/spaceParts';
 
 import type { RedirectedAs } from './redirects';
-import type { CommonState, Element, NavigateHow, NavigationStatus, PageFolder, RouteParams } from '@plitzi/sdk-shared';
+import type { CommonState, Element, NavigateHow, NavigationStatus, PageFolder } from '@plitzi/sdk-shared';
 import type { SectionScroll } from '@plitzi/sdk-shared/helpers';
 import type { RedirectAnswer, RedirectingSpace } from '@plitzi/sdk-shared/navigation';
 import type { ReactNode } from 'react';
@@ -499,17 +499,10 @@ const NavigationCore = ({
     [resolveTarget, spaceParts, store]
   );
 
-  const routeParamsValue = useMemo<RouteParams>(() => {
-    const path = paths.find(path => path.pageId === currentPageId && !path.isRaw);
-    if (!path) {
-      return get(pathMatch, 'params', {});
-    }
-
-    return {
-      ...getRouteParams(path.path).reduce((acum, param) => ({ ...acum, [param]: '' }), {}),
-      ...get(pathMatch, 'params', {})
-    };
-  }, [paths, pathMatch, currentPageId]);
+  const routeParamsValue = useMemo(
+    () => routeParamsOf(paths, currentPageId, pathMatch),
+    [paths, pathMatch, currentPageId]
+  );
   // Rebuilt on every navigation; published as they come, every reader rendered again for params that had not changed.
   const routeParams = useStableValue(routeParamsValue);
   const stableQueryParams = useStableValue(queryParams);

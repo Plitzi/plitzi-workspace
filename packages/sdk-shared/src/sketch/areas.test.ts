@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { areasOverlap, boundsOf } from '.';
+import { areasOverlap, boundsOf, sharedGround } from '.';
 
 const area = (x: number, y: number, width = 10, height = 10) => ({ x, y, width, height });
 
@@ -31,5 +31,15 @@ describe('boundsOf', () => {
   it('is one’s own for one, and none for none', () => {
     expect(boundsOf([area(3, 4)])).toEqual(area(3, 4));
     expect(boundsOf([])).toBeUndefined();
+  });
+});
+
+describe('sharedGround', () => {
+  it('is what one covers of the other, and nothing edge to edge or apart', () => {
+    const area = { x: 0, y: 0, width: 100, height: 50 };
+
+    expect(sharedGround(area, { x: 90, y: 40, width: 100, height: 50 })).toBe(100);
+    expect(sharedGround(area, { x: 100, y: 0, width: 10, height: 10 })).toBe(0);
+    expect(sharedGround(area, { x: 300, y: 300, width: 10, height: 10 })).toBe(0);
   });
 });

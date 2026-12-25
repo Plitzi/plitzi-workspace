@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
+import { saveResultOf } from '@pmodules/FileTree';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -7,7 +8,6 @@ import { samePart } from './helpers';
 
 import type { InstructionsFiles } from './helpers';
 import type { InstructionsDraft, InstructionsSaveResult } from '@plitzi/sdk-shared/instructions';
-import type { BuilderMutationsMap } from '@plitzi/sdk-shared/network';
 
 export type SkillsChange = {
   /** The part this change is about: the notes, or one skill. */
@@ -15,20 +15,6 @@ export type SkillsChange = {
   /** The files it was made from: the part changed by somebody else since is said, never overwritten unseen. */
   from: InstructionsFiles;
   apply: (files: InstructionsFiles) => Record<string, string>;
-};
-
-const saveResultOf = (
-  answer: BuilderMutationsMap['SpaceSaveInstructions'] | undefined
-): InstructionsSaveResult | undefined => {
-  if (!answer) {
-    return undefined;
-  }
-
-  if (answer.ok && answer.version) {
-    return { ok: true, version: answer.version };
-  }
-
-  return answer.refusal ? { ok: false, refusal: answer.refusal } : { ok: false, problems: answer.problems };
 };
 
 const CHANGED_ELSEWHERE: InstructionsSaveResult = {

@@ -1,3 +1,4 @@
+import { median } from '../../core/median';
 import { RunRefusal } from '../../core/refusal';
 import { isPlitziHow } from '../findings/plitziClass';
 import { groupAlike } from '../findings/words';
@@ -174,12 +175,6 @@ export interface CombinedExperience {
   /** Rounds completed with nothing said of them: an older CLI's. */
   unsaid: number;
 }
-
-const median = (values: readonly number[]): number | undefined => {
-  const sorted = [...values].sort((a, b) => a - b);
-
-  return sorted.length === 0 ? undefined : sorted[Math.floor((sorted.length - 1) / 2)];
-};
 
 type Said = { text: string; agent: string; task?: string; round?: number };
 

@@ -2,9 +2,9 @@ import { useMemo, use, useCallback, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { AuthContext } from '@plitzi/sdk-auth';
-import { useNavigation, getPaths, matchRoutePath, getRouteParams } from '@plitzi/sdk-navigation';
+import { useNavigation, getPaths, matchRoutePath, routeParamsOf } from '@plitzi/sdk-navigation';
 import { resolveVariables } from '@plitzi/sdk-shared/dataSource';
-import { sectionScrollState, get } from '@plitzi/sdk-shared/helpers';
+import { sectionScrollState } from '@plitzi/sdk-shared/helpers';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget, redirectFor } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
@@ -59,17 +59,7 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
 
   const { action, pageId: currentPageId, pathMatch } = matchResult;
 
-  const routeParams = useMemo<RouteParams>(() => {
-    const path = paths.find(path => path.pageId === currentPageId && !path.isRaw);
-    if (!path) {
-      return get(pathMatch, 'params', {});
-    }
-
-    return {
-      ...getRouteParams(path.path).reduce((acum, param) => ({ ...acum, [param]: '' }), {}),
-      ...get(pathMatch, 'params', {})
-    };
-  }, [paths, pathMatch, currentPageId]);
+  const routeParams = useMemo(() => routeParamsOf(paths, currentPageId, pathMatch), [paths, pathMatch, currentPageId]);
   const urlSearchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
 
   /**

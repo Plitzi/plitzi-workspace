@@ -7,7 +7,8 @@ export {
   isPageAuthored,
   matchPath,
   matchRoutePath,
-  notFoundPageFor
+  notFoundPageFor,
+  routeParamsOf
 } from '@plitzi/sdk-shared/navigation';
 
 export type {

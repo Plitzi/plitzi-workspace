@@ -93,18 +93,11 @@ const pseudosOf = (pseudos: StylePseudos | undefined): unknown =>
     ])
   );
 
-const variantsOf = (variants: StyleVariants | undefined): unknown =>
+/** A block's variants, or its conditions: each by its name, with what it writes. */
+const partsOf = (parts: StyleVariants | StyleConditions | undefined): unknown =>
   Object.fromEntries(
-    Object.entries(variants ?? {}).map(([name, variant]) => [
+    Object.entries(parts ?? {}).map(([name, part]) => [
       name,
-      { default: rulesOf(variant.default), states: statesOf(variant.states), pseudos: pseudosOf(variant.pseudos) }
-    ])
-  );
-
-const conditionsOf = (conditions: StyleConditions | undefined): unknown =>
-  Object.fromEntries(
-    Object.entries(conditions ?? {}).map(([condition, part]) => [
-      condition,
       { default: rulesOf(part.default), states: statesOf(part.states), pseudos: pseudosOf(part.pseudos) }
     ])
   );
@@ -113,16 +106,16 @@ const blockOf = (block: StyleBlock | undefined): unknown =>
   block && {
     default: rulesOf(block.default),
     states: statesOf(block.states),
-    variants: variantsOf(block.variants),
+    variants: partsOf(block.variants),
     pseudos: pseudosOf(block.pseudos),
-    conditions: conditionsOf(block.conditions),
+    conditions: partsOf(block.conditions),
     ancestors: Object.fromEntries(
       Object.entries(block.ancestors ?? {}).map(([name, ancestor]) => [
         name,
         {
           default: rulesOf(ancestor.default),
           states: statesOf(ancestor.states),
-          variants: variantsOf(ancestor.variants)
+          variants: partsOf(ancestor.variants)
         }
       ])
     )

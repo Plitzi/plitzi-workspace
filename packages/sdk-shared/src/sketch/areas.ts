@@ -8,6 +8,11 @@ export const areasOverlap = (a: SketchArea, b: SketchArea, margin = 0): boolean 
   a.y < b.y + b.height + margin &&
   b.y < a.y + a.height + margin;
 
+/** How much ground two rectangles share, in square pixels. */
+export const sharedGround = (a: SketchArea, b: SketchArea): number =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
 /** The rectangle around several; none around none. */
 export const boundsOf = (areas: readonly SketchArea[]): SketchArea | undefined => {
   if (areas.length === 0) {

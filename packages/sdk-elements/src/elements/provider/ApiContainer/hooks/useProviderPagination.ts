@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import buildPageUrl from '../../../structure/Pagination/buildPageUrl';
+
 import type { NavigateHow } from '@plitzi/sdk-shared';
 
 export type ProviderPagination = 'none' | 'url' | 'append';
@@ -15,21 +17,6 @@ export type UseProviderPaginationProps = {
   page: number;
   refresh?: (ids?: string[], params?: Record<string, string>) => Promise<void>;
   navigate?: (url: string, how?: NavigateHow) => void;
-};
-
-const buildPageUrl = (pageParam: string, page: number) => {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-
-  const url = new URL(window.location.href);
-  if (page <= 1) {
-    url.searchParams.delete(pageParam);
-  } else {
-    url.searchParams.set(pageParam, String(page));
-  }
-
-  return `${url.pathname}${url.search}`;
 };
 
 /**

@@ -1,0 +1,38 @@
+[
+  {
+    "why": "Handed to the page by `page.evaluate`: it reads nothing of its module, so each check carries its own.",
+    "copies": [
+      "apps/cli/src/commands/page/check/expect.ts forScreenReaders",
+      "apps/cli/src/commands/page/outline.ts forScreenReaders",
+      "apps/cli/src/commands/page/playState.ts forScreenReaders"
+    ]
+  },
+  {
+    "why": "A release's migration is never edited again: what two of them share today is not theirs to share tomorrow.",
+    "copies": [
+      "apps/cli/src/migrations/changes/picturesNotResized.ts (unnamed)",
+      "apps/cli/src/migrations/changes/workerRealtime.ts (unnamed)"
+    ]
+  },
+  {
+    "why": "A select's options in groups: three lines of markup, in two packages with no other piece in common.",
+    "copies": [
+      "packages/sdk-dev-tools/src/components/DevToolsPanel/DevToolsHeader.tsx (unnamed)",
+      "packages/sdk-style/src/builder/components/StyleInspector/categories/Effects/Transition/TransitionItem.tsx (unnamed)"
+    ]
+  },
+  {
+    "why": "A slide with its props: the component they share is already `CarouselSlide`.",
+    "copies": [
+      "packages/sdk-elements/src/elements/structure/Carousel/CarouselTrack/components/MarqueeTrack/MarqueeTrack.tsx (unnamed)",
+      "packages/sdk-elements/src/elements/structure/Carousel/CarouselTrack/components/ScrollTrack/ScrollTrack.tsx (unnamed)"
+    ]
+  },
+  {
+    "why": "The isolate's own code: it is evaluated inside it and takes nothing from another package.",
+    "copies": [
+      "packages/sdk-runtime/src/runner/guest/fetch.ts headerPairs",
+      "packages/sdk-shared/src/functions/wire.ts headerPairsOf"
+    ]
+  }
+]

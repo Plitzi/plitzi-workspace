@@ -5,7 +5,7 @@ import { pageAudienceOf, pageServedFor } from '../tenants/pageTenant';
 
 import type { PathMatch } from './matchPath';
 import type { PageTenant } from '../tenants/pageTenant';
-import type { Element, PageFolder, Schema } from '../types';
+import type { Element, PageFolder, RouteParams, Schema } from '../types';
 
 export type NavigationAction = 'accessDenied' | 'normal' | 'redirect' | 'notFound';
 
@@ -509,3 +509,38 @@ export {
   pageFolderPath,
   routePattern
 };
+
+/** The params a page is read with: those of its address, and an empty one for each its own path names and has not. */
+export const routeParamsOf = (
+  paths: readonly Path[],
+  pageId: string | undefined,
+  match?: Pick<PathMatch, 'params'>
+): RouteParams => {
+  const own = paths.find(path => path.pageId === pageId && !path.isRaw);
+
+  return {
+    ...Object.fromEntries((own ? getRouteParams(own.path) : []).map(param => [param, ''])),
+    ...match?.params
+  };
+};
+
+export type PageChoice = { key: string; label: string; defaultPage: boolean };
+
+/** The pages a person chooses one from — a link's, a step's that goes to one — by their names, in the space's order. */
+export const pageChoices = (
+  pages: Readonly<Record<string, Pick<Element, 'attributes'> | undefined>>,
+  pageIds: readonly string[]
+): PageChoice[] =>
+  pageIds.flatMap(key => {
+    const attributes = pages[key]?.attributes;
+
+    return attributes
+      ? [
+          {
+            key,
+            label: typeof attributes.name === 'string' ? attributes.name : key,
+            defaultPage: attributes.default === true
+          }
+        ]
+      : [];
+  });

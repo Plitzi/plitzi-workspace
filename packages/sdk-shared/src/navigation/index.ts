@@ -61,11 +61,13 @@ export {
   getSlugParams,
   navigationTarget,
   pageAddress,
+  pageChoices,
+  routeParamsOf,
   NOT_FOUND_ROUTE
 } from './routes';
 
 export type { PathMatch, PathPattern } from './matchPath';
-export type { NavigationAccessLevel, NavigationAction, Path } from './routes';
+export type { NavigationAccessLevel, NavigationAction, PageChoice, Path } from './routes';
 export type {
   KeptAddresses,
   RedirectAnswer,

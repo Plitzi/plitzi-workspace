@@ -41,7 +41,8 @@ export const wireRequestOf = async (request: Request): Promise<WireRequest> => (
 export const responseOf = ({ status, statusText, headers, body }: WireResponse): Response =>
   new Response(bodyOf(body), { status, statusText, headers });
 
-const headerPairsOf = (value: unknown): [string, string][] =>
+/** Headers as the wire carries them: name and value pairs, the rest left out. */
+export const headerPairsOf = (value: unknown): [string, string][] =>
   Array.isArray(value)
     ? value.flatMap((pair: unknown) =>
         Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string'
@@ -50,7 +51,7 @@ const headerPairsOf = (value: unknown): [string, string][] =>
       )
     : [];
 
-const wireBodyFrom = (value: unknown): WireBody | null => {
+export const wireBodyFrom = (value: unknown): WireBody | null => {
   const body = isRecord(value) ? value : undefined;
 
   return body && typeof body.text === 'string'

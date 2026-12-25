@@ -6,6 +6,7 @@ import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useSdkStore } from '@plitzi/sdk-shared/store';
 
+import buildPageUrl from './buildPageUrl';
 import buildPageWindow from './buildPageWindow';
 import declaration from './declaration';
 import withElement from '../../../Element/hocs/withElement';
@@ -46,21 +47,6 @@ export type PaginationProps = {
    * browser agent lists them by name.
    */
   label?: string;
-};
-
-const buildPageUrl = (pageParam: string, page: number) => {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-
-  const url = new URL(window.location.href);
-  if (page <= 1) {
-    url.searchParams.delete(pageParam);
-  } else {
-    url.searchParams.set(pageParam, String(page));
-  }
-
-  return `${url.pathname}${url.search}`;
 };
 
 /**

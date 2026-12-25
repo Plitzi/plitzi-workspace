@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import { useConfirm } from '@plitzi/sdk-style/builder';
 import Notice from '@pmodules/App/components/Notice';
 import ReadFailed from '@pmodules/App/components/ReadFailed';
-import { isSaveKey, SAVED_MEANWHILE, SavedElsewhere, saveState, useWorkingFiles } from '@pmodules/FileTree';
+import { SAVED_MEANWHILE, SavedElsewhere, saveState, useSaveKey, useWorkingFiles } from '@pmodules/FileTree';
 
 import DataEditor from './components/DataEditor';
 import DataHeader from './components/DataHeader';
@@ -63,18 +63,7 @@ const Data = () => {
     void saveChanges();
   }, [saveChanges]);
 
-  // ⌘S / Ctrl+S saves, as in every editor — and never asks the browser to save the page.
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (isSaveKey(event)) {
-        event.preventDefault();
-        void saveChanges();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [saveChanges]);
+  useSaveKey(saveChanges);
 
   const handleChange = useCallback(
     (text: string) => setFiles(previous => ({ ...previous, [current]: text })),

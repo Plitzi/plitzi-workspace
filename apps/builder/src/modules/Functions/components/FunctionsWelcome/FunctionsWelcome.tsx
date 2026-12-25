@@ -3,6 +3,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import ViewPage from '@pmodules/App/components/ViewPage';
+import WelcomePoints from '@pmodules/App/components/WelcomePoints';
 
 export type FunctionsWelcomeProps = { onStart: () => void };
 
@@ -37,15 +38,7 @@ const FunctionsWelcome = ({ onStart }: FunctionsWelcomeProps) => (
         </Button>
       }
     />
-    <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-      {POINTS.map(point => (
-        <div key={point.title} className="border-ui-line flex flex-col gap-1.5 rounded-lg border p-3">
-          <i className={`fa-solid ${point.icon} text-ui-fg-subtle text-xs`} aria-hidden />
-          <span className="text-ui-fg text-xs font-semibold">{point.title}</span>
-          <span className="text-ui-fg-muted text-xs leading-relaxed">{point.text}</span>
-        </div>
-      ))}
-    </div>
+    <WelcomePoints points={POINTS} />
     <span className="text-ui-fg-subtle text-xs">
       Or work in your own editor: <code>plitzi functions pull</code> edits these same files.
     </span>
