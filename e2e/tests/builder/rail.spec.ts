@@ -50,6 +50,12 @@ describeTarget('builder', subject => {
     const icons = await rail.boundingBox();
     expect(icons?.width, 'the canvas takes the room').toBeLessThan((named?.width ?? 0) - 20);
 
+    // On a small laptop's window every one of them is in sight, the whole views at the foot.
+    await page.setViewportSize({ width: 1366, height: 625 });
+    for (const button of await rail.getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+
     // The foot stays in sight and nothing sticks out of the narrower rail.
     await expect(rail.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport();
     expect(await rail.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);

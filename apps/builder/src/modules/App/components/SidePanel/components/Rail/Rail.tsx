@@ -1,11 +1,11 @@
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import clsx from 'clsx';
-import { Fragment, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import usePanelsAttention from '@pmodules/App/hooks/usePanelsAttention';
 
-import { RAIL_LABELS, RAIL_NAMES, RAIL_SEPARATORS, splitRail } from '../../helpers';
-import RailButton from '../RailButton';
+import { RAIL_LABELS, RAIL_NAMES, splitRail } from '../../helpers';
+import RailGroups from '../RailGroups';
 
 import type { RailEntry } from '../../helpers';
 
@@ -22,7 +22,7 @@ const Rail = ({ placement }: RailProps) => {
   const { panels, foot } = useMemo(
     () =>
       splitRail(
-        popups.map(({ id, settings: { icon, title } }): RailEntry => {
+        popups.map(({ id, component, settings: { icon, title } }): RailEntry => {
           const name = typeof title === 'string' ? title : id;
 
           return {
@@ -31,6 +31,8 @@ const Rail = ({ placement }: RailProps) => {
             label: RAIL_LABELS[id] ?? name,
             name: RAIL_NAMES[id] ?? name,
             active: popupActiveIds.includes(id),
+            // A whole view is drawn in the canvas's place: it has no panel here (`fullView`).
+            wholeView: !component,
             attention: attention[id]
           };
         })
@@ -60,20 +62,11 @@ const Rail = ({ placement }: RailProps) => {
       )}
     >
       <div className="flex min-h-0 grow [scrollbar-width:none] flex-col items-center gap-0.5 overflow-y-auto py-2">
-        {panels.map((entry, index) => (
-          <Fragment key={entry.id}>
-            {index > 0 && RAIL_SEPARATORS.has(entry.id) && (
-              <span className="bg-ui-line my-1 h-px w-8 shrink-0" aria-hidden />
-            )}
-            <RailButton {...entry} onToggle={handleToggle} />
-          </Fragment>
-        ))}
+        <RailGroups groups={panels} onToggle={handleToggle} />
       </div>
       {foot.length > 0 && (
-        <div className="border-ui-line flex shrink-0 flex-col items-center border-t py-1.5">
-          {foot.map(entry => (
-            <RailButton key={entry.id} {...entry} onToggle={handleToggle} />
-          ))}
+        <div className="border-ui-line flex shrink-0 flex-col items-center gap-0.5 border-t py-1.5">
+          <RailGroups groups={foot} onToggle={handleToggle} />
         </div>
       )}
     </nav>

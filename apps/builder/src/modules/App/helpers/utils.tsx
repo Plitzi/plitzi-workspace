@@ -255,23 +255,23 @@ export const getPopups = ({
       ),
       size: 'custom'
     }),
-    // The space as a map — its pages, what they run, what runs alone and what it all reaches: in place of
-    // the canvas.
-    fullView('map', 6, activeIds, 'fa-solid fa-map', 'Map'),
-    // Ideas tried on a free surface before any of them is the space's: beside the map, in place of the canvas.
-    fullView('sketches', 7, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
-    panel('usages', 8, activeIds, {
-      icon: 'fa-solid fa-arrows-to-dot',
-      title: 'Usages',
-      component: <Usages />
-    }),
-    panel('stateManager', 9, activeIds, {
+    panel('stateManager', 6, activeIds, {
       // The page seen as a case: its state, its visitor, its address — a scenario played, never saved.
       icon: 'fa-solid fa-masks-theater',
       title: 'State',
       component: <StateManager />,
       size: 'custom'
     }),
+    panel('usages', 7, activeIds, {
+      icon: 'fa-solid fa-arrows-to-dot',
+      title: 'Usages',
+      component: <Usages />
+    }),
+    // The space as a map — its pages, what they run, what runs alone and what it all reaches: in place of
+    // the canvas.
+    fullView('map', 8, activeIds, 'fa-solid fa-map', 'Map'),
+    // Ideas tried on a free surface before any of them is the space's: beside the map, in place of the canvas.
+    fullView('sketches', 9, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
     fullView('tests', 10, activeIds, 'fa-solid fa-vial', 'Tests'),
     fullView('server', 11, activeIds, 'fa-solid fa-server', 'Server'),
     fullView('handover', 12, activeIds, 'fa-solid fa-handshake', 'Handover'),

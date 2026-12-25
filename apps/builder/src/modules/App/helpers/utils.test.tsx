@@ -18,8 +18,8 @@ vi.mock('@pmodules/Variables', () => ({ default: () => null }));
 vi.mock('../components/AppDirectory', () => ({ default: () => null }));
 
 describe('getPopups', () => {
-  // The map is the space at a glance: beside the pages it draws, not with the views at the foot.
-  it('gives the sidebar one entry per subject — what builds, what styles, the space seen whole, what proves and runs it — the settings last', () => {
+  // What takes the canvas's place comes after everything that opens beside it: the rail keeps it at its foot.
+  it('gives the sidebar one entry per subject — what builds, what styles, what helps, then the whole views — the settings last', () => {
     const { left } = getPopups({});
 
     expect(left.map(popup => popup.id)).toEqual([
@@ -29,10 +29,10 @@ describe('getPopups', () => {
       'assets',
       'variables',
       'advanceStyle',
+      'stateManager',
+      'usages',
       'map',
       'sketches',
-      'usages',
-      'stateManager',
       'tests',
       'server',
       'handover',
@@ -55,12 +55,12 @@ describe('getPopups', () => {
     const { left } = getPopups({ may: contentOnly });
 
     // The server panel stays for its data, the content's — its sections of code are the code's (ContainerServer).
-    expect(left.map(popup => popup.id)).toEqual(['layerManager', 'pages', 'assets', 'map', 'usages', 'server']);
+    expect(left.map(popup => popup.id)).toEqual(['layerManager', 'pages', 'assets', 'usages', 'map', 'server']);
     expect(getPopups({ may: permission => permission === 'spaceView' }).left.map(popup => popup.id)).toEqual([
       'layerManager',
       'pages',
-      'map',
-      'usages'
+      'usages',
+      'map'
     ]);
   });
 
