@@ -66,8 +66,10 @@ below hold it.
 - **D13 — `sdk-shared` is cheap to depend on**: no plitzi-ui; React, React DOM and Apollo optional peers (the page brings
   its one copy); nexus a dependency, half a megabyte the server packages install and never load. What both a server and
   the UI read has its one home here, in a server-safe folder — the generic helpers (`helpers/lodash`), the conditions and
-  their evaluator (`conditions`), what is read of a Markdown document (`markdown`) — and plitzi-ui takes it from here:
-  the dependency goes that way, never back. `src/serverSafe.test.ts` holds the server-safe folders to none of the peers.
+  their evaluator (`conditions`), what is read of a Markdown document (`markdown`). plitzi-ui is an independent package,
+  with no dependency on any other of Plitzi's: what it needs of these it keeps as its own, and a fix to one is made in
+  the other too. The builder's `conditionTypes.test.ts` holds its QueryBuilder to the format stored here.
+  `src/serverSafe.test.ts` holds the server-safe folders to none of the peers.
 - **D14 — Protocols are `major.minor` and tolerate additions**, because the processes no longer ship together: a
   major not spoken is refused naming both versions and the side to upgrade. The same for the remote render resolver and
   `/_stats`' document. **Deploy order: runners, then workers, then page servers.**

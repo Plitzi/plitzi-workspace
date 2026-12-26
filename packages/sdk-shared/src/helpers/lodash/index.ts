@@ -1,7 +1,6 @@
 /**
- * The lodash-like helpers of Plitzi — this workspace's and plitzi-ui's, which takes them from here
- * (docs/en/server-packages.md, D13): generic, and server-safe, so a server reaches neither React nor a UI library to read
- * a path.
+ * The lodash-like helpers of this workspace (docs/en/server-packages.md, D13; plitzi-ui keeps its own): generic, and
+ * server-safe, so a server reaches neither React nor a UI library to read a path.
  */
 export * from './get';
 export * from './set';

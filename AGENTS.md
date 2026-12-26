@@ -578,9 +578,8 @@ After finishing any set of code changes, always run:
   text `text-ui-fg` / `-fg-muted` / `-fg-subtle` — each defined for both schemes, so no `dark:` partner is written. A
   raw `zinc-*`/`gray-*` is for what is deliberately one colour in both (a code block, a swatch). The builder's root sets
   its own text colour: it is mounted in a host page, whose colour would otherwise leak in.
-- **plitzi-ui's `Button` keeps one text child**: a label written as words and an expression (`Revoke and delete
-  {count}`) drew only the last part — its accessible name too. Write the label as one string
-  (`` {`Revoke and delete ${String(count)}`} ``).
+- **plitzi-ui depends on no other Plitzi package**: the helpers it has in common with `sdk-shared` are its own copies,
+  kept on purpose. A fix to one is made in the other; never import one to spare the other.
 - An editor that shows several documents takes `key={document}` (own undo history).
 - **plitzi-ui's `useStorage` keeps a value in an effect after the render**: one set by a component that leaves in the
   same render — a section switched for another, a modal closing — is never stored. Where one part of the builder tells

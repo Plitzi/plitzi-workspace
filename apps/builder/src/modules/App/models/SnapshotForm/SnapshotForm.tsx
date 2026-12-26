@@ -87,7 +87,7 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
 
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
-      {/* A modal grows with what it holds and is centred: on a low window its foot, with the buttons, left the screen. */}
+      {/* The form's buttons are in the modal's body, which scrolls whole on a low window: only what is above them does. */}
       <Form.Body className="-mx-1 max-h-[calc(100dvh-12rem)] gap-4 overflow-y-auto px-1">
         <p className="text-ui-fg-subtle text-sm">
           Keep the current draft as a version you can publish, compare or go back to.
