@@ -1,5 +1,23 @@
 # @plitzi/plitzi-sdk
 
+## 0.40.26
+
+### Patch Changes
+
+- d926f4f: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [d926f4f]
+  - @plitzi/sdk-auth@0.40.26
+  - @plitzi/sdk-dev-tools@0.40.26
+  - @plitzi/sdk-elements@0.40.26
+  - @plitzi/sdk-event-bridge@0.40.26
+  - @plitzi/sdk-interactions@0.40.26
+  - @plitzi/sdk-navigation@0.40.26
+  - @plitzi/sdk-plugins@0.40.26
+  - @plitzi/sdk-shared@0.40.26
+  - @plitzi/sdk-style@0.40.26
+  - @plitzi/sdk-variables@0.40.26
+
 ## 0.40.25
 
 ### Patch Changes
