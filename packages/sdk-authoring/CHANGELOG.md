@@ -1,5 +1,9 @@
 # @plitzi/sdk-authoring
 
+## 0.40.23
+
+No changes in this release.
+
 ## 0.40.22
 
 ### Patch Changes

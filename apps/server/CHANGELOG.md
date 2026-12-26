@@ -1,5 +1,14 @@
 # @plitzi/sdk-server
 
+## 0.40.23
+
+### Patch Changes
+
+- @plitzi/plitzi-sdk@0.40.23
+  - @plitzi/sdk-actions@0.40.23
+  - @plitzi/sdk-kernel@0.40.23
+  - @plitzi/sdk-shared@0.40.23
+
 ## 0.40.22
 
 ### Patch Changes
