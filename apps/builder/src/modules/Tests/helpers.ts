@@ -227,7 +227,7 @@ export const statusOf = (state: FlowState, steps: number): { tone: StatusTone; l
     case 'idle':
       return { tone: 'neutral', label: 'Not run' };
     case 'queued':
-      return { tone: 'neutral', label: 'Waiting' };
+      return { tone: 'caution', label: 'Waiting' };
     case 'playing':
       return { tone: 'info', label: `Playing ${String(state.played)}/${String(steps)}` };
     case 'passed':

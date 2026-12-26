@@ -126,10 +126,13 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
 - **The builder — the Tests area** (`apps/builder/src/modules/Tests`). It calls a journey a **test**: three tabs,
   **Tests**, **Element checks** and **Test accounts**.
   - The list (`TestList`): how the tests stand in a line, a row each with its last verdict — the canvas's or the
-    server's — and why, when it fails. One primary action, **Record a test**; **Play all** plays those shown, in turn, on
-    the page (`PlayingAll`). A test pressed while they play, or its arrow in the list, shows its steps under it
-    (`TestSteps`): each with the page as it was, and what failed. Under the list, **Suggested** (`suggestedTests`): each
-    opens written, to be played and kept.
+    server's — and why, when it fails. One primary action, **Record a test**; **Play all** plays those shown, in turn,
+    on the page (`PlayingAll`). A test pressed while they play, or its arrow in the list, shows its steps under it
+    (`TestSteps`): each with the page as it was, and what failed. The one being played opens by itself and closes as it
+    ends, and the list goes down with it until the person opens one to read. A row's ▶ plays its test where it is
+    (`playListed`), after those pressed before it and with no pause: the row's steps and picture follow it
+    (`LivePicture`), the page played on out of sight behind (`OffstageCanvas`). Under the list, **Suggested**
+    (`suggestedTests`): each opens written, to be played and kept.
   - A test open (`TestView`): the page it plays on, and beside it its steps down a column, as sentences — each action,
     and under it the checks after it. **Play**, step by step, **Record**, **Check**; where it starts, its device, who it
     plays as, its state and tags are folded in **Settings**. A step's ▶ plays up to it and holds there. A step that
@@ -142,7 +145,8 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - **Check** picks an element without pressing it, and offers what may be checked of it.
   - An element is called by what a person sees of it (`elementNameIn`, `sdk-shared` `schema`): its label, its words, or
     its id when it has neither.
-  - The pause between steps (0.25 s) is kept per person.
+  - The pause between steps (250 ms) is set beside the page (`StepPause`), for one test and for all of them, mid-play
+    too, and kept per person; 0 plays them at once.
   - Each play starts as a new visitor: the canvas is drawn again and the state emptied; the author's state comes back
     when the area closes.
   - And with none of the editor's session, as the server plays it — from the moment the journey is chosen, not only

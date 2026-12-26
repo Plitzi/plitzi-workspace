@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { use } from 'react';
+import { use, useEffect, useRef } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
@@ -15,10 +15,14 @@ import StepTime from '../StepTime';
 
 import type { E2eTest } from '@plitzi/sdk-shared';
 
-export type TestStepsProps = { test: E2eTest };
+export type TestStepsProps = {
+  test: E2eTest;
+  /** Whether the step being played is kept in sight. */
+  followed?: boolean;
+};
 
 /** What a test does, read under its row: each step, the page as it was at it, and how it went — as it is played too. */
-const TestSteps = ({ test }: TestStepsProps) => {
+const TestSteps = ({ test, followed = false }: TestStepsProps) => {
   const { tests, stepPlays, allPictures } = use(TestStudioContext);
   const [flat] = useBuilderStore('schema.flat');
   const nameOf = (target: string) => elementNameOf(flat, target);
@@ -26,8 +30,17 @@ const TestSteps = ({ test }: TestStepsProps) => {
   const plays = stepPlays[test.id] ?? [];
   const pictures = picturesOf(allPictures, test);
 
+  const list = useRef<HTMLOListElement>(null);
+  const running = followed ? plays.findIndex(play => play?.state === 'running') : -1;
+  useEffect(() => {
+    // The first is in sight with its row.
+    if (running > 0) {
+      list.current?.children[running]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [running]);
+
   return (
-    <ol aria-label={`Steps of ${test.title || test.id}`} className="flex flex-col gap-1">
+    <ol ref={list} aria-label={`Steps of ${test.title || test.id}`} className="flex flex-col gap-1">
       {test.steps.map((step, index) => {
         const play = plays[index];
         const picture = pictures[index];

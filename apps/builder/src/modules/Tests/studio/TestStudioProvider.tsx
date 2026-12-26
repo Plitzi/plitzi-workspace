@@ -11,7 +11,7 @@ import { takePicture } from './pagePicture';
 import { picturesOf, withPicture } from './pictures';
 import { checkTitleOf, stepElementOf, titleFrom } from './sentences';
 import { clearSpotlight, spotlight } from './spotlight';
-import { STEP_DELAY_S, stepDelayOf } from './stepDelay';
+import { STEP_DELAY_MS, stepDelayOf } from './stepDelay';
 import { withStep } from './stepOfEvent';
 import TestStudioContext from './TestStudioContext';
 import usePlays from './usePlays';
@@ -38,7 +38,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   const [schema] = useBuilderStore('schema');
   const store = useSaveSpaceTests();
   // The person's own, kept as the builder keeps its other preferences.
-  const [storedDelay, setStoredDelay] = useStorage<number>('builder-state.tests.stepDelay', STEP_DELAY_S);
+  const [storedDelay, setStoredDelay] = useStorage<number>('builder-state.tests.stepPause', STEP_DELAY_MS);
   const stepDelay = stepDelayOf(storedDelay);
   const delayRef = useRef(stepDelay);
   delayRef.current = stepDelay;
@@ -70,7 +70,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   schemaRef.current = schema;
   const canvas = useRef<HTMLIFrameElement | null>(null);
 
-  const setStepDelay = useCallback((seconds: number) => setStoredDelay(stepDelayOf(seconds)), [setStoredDelay]);
+  const setStepDelay = useCallback((ms: number) => setStoredDelay(stepDelayOf(ms)), [setStoredDelay]);
 
   // The document as the area holds it: its tests as they stand here, saved or not — what a test opens and plays against.
   const spaceNow = useCallback(() => ({ ...schemaRef.current, tests: testsRef.current }), []);
@@ -121,7 +121,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const {
-    playingAll,
+    suite,
     paused,
     plays,
     states,
@@ -135,6 +135,8 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
     report,
     play: playSteps,
     playAll,
+    playListed,
+    stopListed,
     pause,
     resume,
     next,
@@ -432,7 +434,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       flow,
       dirty,
       mode,
-      playingAll,
+      suite,
       paused,
       checking,
       offered,
@@ -462,6 +464,8 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       accept,
       play,
       playAll,
+      playListed,
+      stopListed,
       report,
       forgetStates,
       pause,
@@ -505,7 +509,9 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       pictures,
       play,
       playAll,
-      playingAll,
+      playListed,
+      stopListed,
+      suite,
       plays,
       point,
       record,

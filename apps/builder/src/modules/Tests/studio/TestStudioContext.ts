@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import { STEP_DELAY_S } from './stepDelay';
+import { STEP_DELAY_MS } from './stepDelay';
 
 import type { PagePicture } from './pagePicture';
 import type { Pictures } from './pictures';
@@ -60,8 +60,8 @@ export type TestStudioValue = {
   /** Whether the test open changed since it was opened or saved. */
   dirty: boolean;
   mode: StudioMode;
-  /** The tests being played in turn, as against one. */
-  playingAll: boolean;
+  /** Tests being played in turn, as against the one open: all beside the `page`, or those pressed in the `list`. */
+  suite?: 'page' | 'list';
   /** Held before its next step: Continue goes on, Next step plays that one step. */
   paused: boolean;
   /** Whether a press on the page picks the element to check, instead of pressing it. */
@@ -85,9 +85,9 @@ export type TestStudioValue = {
   outcome?: Outcome;
   /** Draws the canvas anew: each play starts on a page as fresh as a visitor's. */
   canvasKey: number;
-  /** The pause between two steps of a play, in seconds — the person's own; never below 0. */
+  /** The pause between two steps of a play, in milliseconds — the person's own; never below 0. */
   stepDelay: number;
-  setStepDelay: (seconds: number) => void;
+  setStepDelay: (ms: number) => void;
   /** Opens the area on `tests`: the canvas in preview, the author's state kept to put back. */
   enter: (tests: SpaceTests) => void;
   leave: () => void;
@@ -115,6 +115,10 @@ export type TestStudioValue = {
   play: (options?: { stepping?: boolean; until?: number }) => void;
   /** Plays every test in turn — or only those of `only`, by id: the ones a filter shows. */
   playAll: (only?: readonly string[]) => void;
+  /** Plays a test from its row, the list still shown: after those pressed before it, with no pause between steps. */
+  playListed: (id: string) => void;
+  /** Stops one of the tests played in turn, or takes it out of those waiting: the rest go on. */
+  stopListed: (id: string) => void;
   /** How the server played them: what the list and each test say from now on. */
   report: (results: readonly TSpaceE2eResult[]) => void;
   /** What the list last said of the plays, forgotten: a run on the server is about to speak for them. */
@@ -138,7 +142,6 @@ const TestStudioContext = createContext<TestStudioValue>({
   tests: {},
   dirty: false,
   mode: 'idle',
-  playingAll: false,
   paused: false,
   checking: false,
   plays: [],
@@ -148,7 +151,7 @@ const TestStudioContext = createContext<TestStudioValue>({
   states: {},
   stepPlays: {},
   canvasKey: 0,
-  stepDelay: STEP_DELAY_S,
+  stepDelay: STEP_DELAY_MS,
   setStepDelay: () => undefined,
   enter: () => undefined,
   leave: () => undefined,
@@ -165,6 +168,8 @@ const TestStudioContext = createContext<TestStudioValue>({
   accept: () => undefined,
   play: () => undefined,
   playAll: () => undefined,
+  playListed: () => undefined,
+  stopListed: () => undefined,
   report: () => undefined,
   forgetStates: () => undefined,
   pause: () => undefined,

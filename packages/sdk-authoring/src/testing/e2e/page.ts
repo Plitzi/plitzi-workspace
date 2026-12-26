@@ -110,26 +110,35 @@ const SETTLE_MS = 3000;
 
 /**
  * What a press started, finished: the page's animations ended, then its layout still — the boxes in view read alike
- * three times running (a drawer slid by its own code shows in no animation, only in the boxes moving). Bounded.
+ * three times running (a drawer slid by its own code shows in no animation, only in the boxes moving). What an endless
+ * animation moves is not read: a decoration adrift is never still, and cost every step the whole wait. Bounded.
  */
 export const settle = async (page: E2ePage): Promise<void> => {
   await page.evaluate(
     ({ most, every, still }: { most: number; every: number; still: number }, view: PageWindow = window) => {
       const { document } = view;
       const until = Date.now() + most;
+      const endless = (animation: Animation): boolean => animation.effect?.getTiming().iterations === Infinity;
       const animations = Promise.all(
         document
           .getAnimations()
           // One that goes with the scroll (`animation-timeline`) ends as the page is scrolled, never by waiting.
-          .filter(
-            animation =>
-              animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity
-          )
+          .filter(animation => animation.timeline === document.timeline && !endless(animation))
           .map(animation => animation.finished.catch(() => undefined))
       );
+      const adrift = document
+        .getAnimations()
+        .filter(endless)
+        .flatMap(({ effect }) => {
+          const { target, pseudoElement } = (effect ?? {}) as Partial<KeyframeEffect>;
+
+          // A `::before` that moves leaves the boxes where they are.
+          return target && !pseudoElement ? [target] : [];
+        });
       const layout = (): string =>
         [...document.body.querySelectorAll('*')]
           .slice(0, 600)
+          .filter(node => !adrift.some(moving => moving.contains(node)))
           .map(node => node.getBoundingClientRect())
           .filter(box => box.bottom > 0 && box.top < view.innerHeight && box.right > 0 && box.left < view.innerWidth)
           .map(box => `${String(Math.round(box.left))},${String(Math.round(box.top))},${String(Math.round(box.width))}`)

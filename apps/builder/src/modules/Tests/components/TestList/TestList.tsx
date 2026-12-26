@@ -58,7 +58,8 @@ const TestList = ({
   expanded,
   onExpand
 }: TestListProps) => {
-  const { tests, states, start, adopt, select, remove, playAll } = use(TestStudioContext);
+  const { tests, states, suite, start, adopt, select, remove, playAll, playListed, stopListed, stop } =
+    use(TestStudioContext);
   const [[schema, href, currentPageId]] = useBuilderStore(['schema', 'navigation.href', 'navigation.currentPageId']);
   const { mayTest, why } = useMayTest();
   const { entitlements } = useSpaceEntitlements();
@@ -85,6 +86,8 @@ const TestList = ({
     onServer
       ? (onServer.journeys[id] ?? { state: 'queued' })
       : (states[id] ?? serverPlay?.journeys[id] ?? { state: 'idle' });
+  // Played from their rows: what would take the page from under them waits.
+  const playing = suite === 'list';
   const summary = standing(all.map(each => stateOf(each.id)));
   const titleOf = (id: string) => all.find(each => each.id === id)?.title || id;
 
@@ -120,7 +123,7 @@ const TestList = ({
     <Button
       size="sm"
       iconPlacement="before"
-      disabled={full || !mayTest}
+      disabled={full || !mayTest || playing}
       title={full ? 'Your plan does not include more tests in this space' : 'Use the page: each thing you do is a step'}
       onClick={handleStart}
     >
@@ -139,7 +142,7 @@ const TestList = ({
               size="sm"
               intent="secondary"
               border="none"
-              disabled={serverRunning || onServer !== undefined || !mayTest}
+              disabled={serverRunning || onServer !== undefined || !mayTest || playing}
               title="Play them all in a browser of their own, as a visitor on another computer"
               onClick={onRunOnServer}
             >
@@ -150,10 +153,10 @@ const TestList = ({
               intent="secondary"
               iconPlacement="before"
               disabled={shown.length === 0}
-              onClick={handlePlayAll}
+              onClick={playing ? stop : handlePlayAll}
             >
-              <Button.Icon icon="fa-solid fa-play" />
-              {narrowed ? `Play ${String(shown.length)} shown` : 'Play all'}
+              <Button.Icon icon={playing ? 'fa-solid fa-stop' : 'fa-solid fa-play'} />
+              {playing ? 'Stop' : narrowed ? `Play ${String(shown.length)} shown` : 'Play all'}
             </Button>
             {recordButton}
           </>
@@ -205,6 +208,9 @@ const TestList = ({
                 removable={mayTest}
                 expanded={expanded === each.id}
                 onExpand={onExpand}
+                playable={!serverRunning && !onServer}
+                onPlay={playListed}
+                onStop={stopListed}
                 onOpen={select}
                 onRemove={handleRemove}
               />

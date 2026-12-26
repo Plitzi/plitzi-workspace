@@ -181,23 +181,57 @@ describeTarget('builder', subject => {
       await openTests(page, subject.origin);
       await listed(page).getByRole('button', { name: 'A visitor types their name on a phone', exact: true }).click();
       const panel = opened(page);
-      await panel.getByRole('button', { name: /^Settings/ }).click();
 
       // 0 is the least: each step played at once — and kept, as the test open is, through a reload.
-      await panel.getByLabel('Pause between steps, in seconds').fill('0');
+      await panel.getByLabel('Pause between steps, in milliseconds').fill('0');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(panel.getByLabel('What it checks')).toHaveValue('A visitor types their name on a phone', {
         timeout: 60_000
       });
-      await panel.getByRole('button', { name: /^Settings/ }).click();
-      await expect(panel.getByLabel('Pause between steps, in seconds')).toHaveValue('0');
-      await panel.getByLabel('Pause between steps, in seconds').fill('-2');
-      await expect(panel.getByLabel('Pause between steps, in seconds')).toHaveValue('0');
+      await expect(panel.getByLabel('Pause between steps, in milliseconds')).toHaveValue('0');
+      await panel.getByLabel('Pause between steps, in milliseconds').fill('-2');
+      await expect(panel.getByLabel('Pause between steps, in milliseconds')).toHaveValue('0');
 
       await panel.getByRole('button', { name: 'All tests' }).click();
       await expect(listed(page)).toBeVisible();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(listed(page)).toBeVisible({ timeout: 60_000 });
+    });
+
+    test('plays a test from its row, the list still shown, and another after it', async ({ page, capture }) => {
+      await openTests(page, subject.origin);
+      const row = (name: string) => listed(page).getByRole('listitem').filter({ hasText: name });
+      const [phone, fails] = ['A visitor types their name on a phone', 'Expects words the page never shows'];
+      await row(phone)
+        .getByRole('button', { name: `Play “${phone}”` })
+        .click();
+      await row(fails)
+        .getByRole('button', { name: `Play “${fails}”` })
+        .click();
+      await expect(row(phone).getByText(/^Playing \d/)).toBeVisible();
+      await expect(row(fails).getByText('Waiting', { exact: true })).toBeVisible();
+      await capture('play-in-list');
+
+      await expect(row(phone).getByText('Passes', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(row(phone).locator('[data-test-picture]')).toBeVisible();
+      await expect(row(fails).getByText('Fails', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('[data-offstage-canvas]')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Play all' })).toBeVisible();
+
+      // One waiting is taken out, one playing is stopped.
+      await row(phone)
+        .getByRole('button', { name: `Play “${phone}”` })
+        .click();
+      await row(fails)
+        .getByRole('button', { name: `Play “${fails}”` })
+        .click();
+      await row(fails)
+        .getByRole('button', { name: `Stop “${fails}”` })
+        .click();
+      await row(phone)
+        .getByRole('button', { name: `Stop “${phone}”` })
+        .click();
+      await expect(listed(page).getByText('Stopped', { exact: true })).toHaveCount(2);
     });
 
     test('plays every test on the page in turn, and says of the one that fails what it found', async ({
@@ -208,6 +242,14 @@ describeTarget('builder', subject => {
       await page.getByRole('button', { name: 'Play all' }).click();
       const playing = page.getByRole('region', { name: 'Playing all tests' });
       await expect(playing).toBeVisible();
+      // The one being played is open on its steps by itself.
+      await expect(playing.getByRole('button', { expanded: true })).toHaveCount(1);
+      await expect(playing.getByRole('list', { name: /^Steps of/ })).toBeVisible();
+      // The pause between steps is changed as they play.
+      const pause = playing.getByLabel('Pause between steps, in milliseconds');
+      await expect(pause).toHaveValue('250');
+      await pause.fill('100');
+      await expect(pause).toHaveValue('100');
       // Pressed while they play, a test shows its steps under it.
       await playing.getByRole('button', { name: /^Expects words the page never shows/ }).click();
       const steps = page.getByRole('list', { name: 'Steps of Expects words the page never shows' });

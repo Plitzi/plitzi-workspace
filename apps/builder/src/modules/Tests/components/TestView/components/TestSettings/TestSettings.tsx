@@ -1,4 +1,3 @@
-import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useMemo } from 'react';
 
@@ -31,7 +30,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 /** Where a test starts, on what, and as whom — folded, as few tests change it, with how it is set beside its name. */
 const TestSettings = ({ test, locked, needsLook }: TestSettingsProps) => {
-  const { tests, edit, stepDelay, setStepDelay } = use(TestStudioContext);
+  const { tests, edit } = use(TestStudioContext);
   const [[pageDefinitions, pageFolders]] = useBuilderStore(['pageDefinitions', 'schema.pageFolders']);
   const pages = useMemo(
     () => Object.keys(pageDefinitions).map(id => getPageFullPath(pageDefinitions, pageFolders, id, true)),
@@ -68,16 +67,6 @@ const TestSettings = ({ test, locked, needsLook }: TestSettingsProps) => {
   );
 
   // Words as the person types them: a number of seconds, none below 0 — what is not a number yet is left as it was.
-  const handleDelay = useCallback(
-    (text: string) => {
-      const seconds = Number.parseFloat(text.replace(',', '.'));
-      if (Number.isFinite(seconds)) {
-        setStepDelay(seconds);
-      }
-    },
-    [setStepDelay]
-  );
-
   return (
     <Disclosure
       dense
@@ -132,20 +121,6 @@ const TestSettings = ({ test, locked, needsLook }: TestSettingsProps) => {
       </Row>
       <Row label="Tags">
         <JourneyTags tags={test.tags} known={knownTags} locked={locked} onChange={handleTags} />
-      </Row>
-      <Row label="Step pause (s)">
-        <span className="w-20" title="How long to wait between steps, so that you can follow them on the page.">
-          <Input
-            size="xs"
-            type="number"
-            name="stepDelay"
-            aria-label="Pause between steps, in seconds"
-            min={0}
-            step={0.05}
-            value={String(stepDelay)}
-            onChange={handleDelay}
-          />
-        </span>
       </Row>
     </Disclosure>
   );

@@ -3,6 +3,7 @@ import { use, useCallback } from 'react';
 
 import useMayTest from '../../../../hooks/useMayTest';
 import TestStudioContext from '../../../../studio/TestStudioContext';
+import StepPause from '../../../StepPause';
 
 /**
  * What can be done with the test open, at the foot of its column — only what makes sense now: while it records, to stop
@@ -40,6 +41,11 @@ const PlayBar = () => {
 
   return (
     <footer className="border-ui-line flex shrink-0 flex-wrap items-center gap-2 border-t px-3 py-2.5">
+      {mode !== 'recording' && !empty && (
+        <div className="w-full">
+          <StepPause />
+        </div>
+      )}
       {mode === 'playing' && (
         <>
           {paused && (

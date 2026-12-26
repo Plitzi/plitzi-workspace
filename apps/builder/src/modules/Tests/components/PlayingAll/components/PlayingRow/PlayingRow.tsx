@@ -28,7 +28,7 @@ const PlayingRow = ({ test, state, expanded, followed, onExpand }: PlayingRowPro
   const reached = followed && state.state === 'playing';
   useEffect(() => {
     if (reached) {
-      row.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      row.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   }, [reached]);
 
@@ -54,7 +54,7 @@ const PlayingRow = ({ test, state, expanded, followed, onExpand }: PlayingRowPro
       </button>
       {expanded && (
         <div className="px-3 pb-3">
-          <TestSteps test={test} />
+          <TestSteps test={test} followed={reached} />
         </div>
       )}
     </li>

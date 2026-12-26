@@ -13,6 +13,8 @@ export type PictureOfPageProps = {
   height: number;
   /** The whole page, rather than what is around the element the step is about. */
   whole?: boolean;
+  /** Once it is drawn. */
+  onReady?: () => void;
 };
 
 /** Still: what moves in stands where it ends. */
@@ -20,14 +22,19 @@ const STILL =
   '<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}html{overflow:hidden!important}</style>';
 
 /** The page as it was at a step, its element ringed: the page itself, drawn small, where nothing runs or is pressed. */
-const PictureOfPage = ({ picture, width, height, whole = false }: PictureOfPageProps) => {
+const PictureOfPage = ({ picture, width, height, whole = false, onReady }: PictureOfPageProps) => {
   const page = picture.kind === 'page' ? picture : undefined;
   const html = useMemo(() => page && `${page.head}${STILL}${page.body}`, [page]);
 
   const handleLoad = useCallback(
-    (event: SyntheticEvent<HTMLIFrameElement>) =>
-      page && event.currentTarget.contentWindow?.scrollTo({ ...page.scroll, behavior: 'instant' }),
-    [page]
+    (event: SyntheticEvent<HTMLIFrameElement>) => {
+      if (page) {
+        event.currentTarget.contentWindow?.scrollTo({ ...page.scroll, behavior: 'instant' });
+      }
+
+      onReady?.();
+    },
+    [onReady, page]
   );
 
   if (!page) {
@@ -36,6 +43,7 @@ const PictureOfPage = ({ picture, width, height, whole = false }: PictureOfPageP
         <img
           src={picture.kind === 'image' ? picture.src : undefined}
           alt=""
+          onLoad={onReady}
           className={clsx('block h-full w-full object-top', { 'object-contain': whole, 'object-cover': !whole })}
         />
       </span>

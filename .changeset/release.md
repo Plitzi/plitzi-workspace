@@ -55,7 +55,10 @@
   heard, a ticked box hands its flow `true` or `false`, and a menu closes with Escape and stays open while it is used.
 - **A test that plays as a guest stays one** when an API refuses it: the page went on as you, signed in.
 - **See the steps of any test without opening it**: press one while they all play, or its arrow in the list — each step, the
-  page as it was, and what failed. The list follows the test being played.
+  page as it was, and what failed. The one being played opens by itself, closes as it ends, and the list goes down
+  with it. **Pause between steps** is set beside the page, for one test or all, while they play too; 0 plays at once.
+- **Play a test from its row**: its ▶ plays it in the list, its steps and its picture followed there. Press more and they
+  wait their turn; open it for the page and every step.
 - Tests opens on your tests at once after a reload, instead of an empty list first.
 - **You are no longer signed out while you work**, with one tab open or several (see Server).
 - **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,
@@ -99,7 +102,7 @@
   one that asks a permission the account's roles give, comes with what it holds — it was sent empty, as to a guest. The
   account still holds no session: what a page reads, it reads as a guest.
 - What fades in as it is scrolled to is pressed where it is, and a page with animations that go with the scroll no
-  longer costs three seconds a step.
+  longer costs three seconds a step. Nor does one with a decoration that moves for ever: it is no longer waited for.
 
 ## Security
 

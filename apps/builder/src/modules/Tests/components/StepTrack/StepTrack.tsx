@@ -24,6 +24,7 @@ const StepTrack = ({ steps, state }: StepTrackProps) => {
   const { tests } = use(TestStudioContext);
   const [flat] = useBuilderStore('schema.flat');
   const titleOf = checkTitleOf(tests.unit ?? []);
+  const running = state.state === 'playing' ? state.played : undefined;
   const nameOf = (target: string) => elementNameOf(flat, target);
   const broken = state.state === 'failed' ? state.at : undefined;
   const passed = state.state === 'passed' ? steps.length : state.state === 'playing' ? state.played : (broken ?? 0);
@@ -45,10 +46,21 @@ const StepTrack = ({ steps, state }: StepTrackProps) => {
                 'border-red-500 bg-red-500 text-white': at === broken,
                 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-400':
                   at < passed && at !== broken,
-                'border-ui-line-strong text-ui-fg-subtle': at >= passed && at !== broken
+                'border-primary-500 bg-primary-50 text-primary-text dark:bg-primary-400/10': at === running,
+                'border-ui-line-strong text-ui-fg-subtle': at >= passed && at !== broken && at !== running
               })}
             >
-              <i className={clsx(at === broken ? 'fa-solid fa-xmark' : check ? 'fa-solid fa-check' : icon)} />
+              <i
+                className={clsx(
+                  at === broken
+                    ? 'fa-solid fa-xmark'
+                    : at === running
+                      ? 'fa-solid fa-spinner fa-spin'
+                      : check
+                        ? 'fa-solid fa-check'
+                        : icon
+                )}
+              />
             </span>
           </span>
         );

@@ -140,11 +140,20 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
     },
     [save, confirm, studio.tests, unit]
   );
+  const { stop } = studio;
+  const handleTab = useCallback(
+    (next: Tab) => {
+      // The page the tests are played on goes with their tab.
+      stop();
+      setTab(next);
+    },
+    [setTab, stop]
+  );
   const handleBack = useCallback(() => {
     setEditing(undefined);
   }, []);
 
-  const inStudio = tab === 'journeys' && (studio.flow !== undefined || studio.playingAll);
+  const inStudio = tab === 'journeys' && (studio.flow !== undefined || studio.suite === 'page');
   if (failed) {
     return (
       <ViewPage title="Tests">
@@ -193,7 +202,7 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
                 : {})
             }))}
             selected={tab}
-            onSelect={setTab}
+            onSelect={handleTab}
           />
         </div>
       )}

@@ -12,7 +12,7 @@ import type { FlowState, Outcome, PlayedTest, StepPlay, StudioMode } from './Tes
 import type { E2eResult } from '@plitzi/sdk-authoring';
 import type { E2eTest, SpaceTests } from '@plitzi/sdk-shared';
 import type { TSpaceE2eResult } from '@plitzi/sdk-shared/network';
-import type { RefObject } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 export type PlaysOptions = {
   canvas: RefObject<HTMLIFrameElement | null>;
@@ -21,9 +21,9 @@ export type PlaysOptions = {
   /** The test open, and the list as saved: read when a play starts. */
   flow: RefObject<E2eTest | undefined>;
   tests: RefObject<SpaceTests>;
-  /** The pause between two steps, in seconds: read as each is reached. */
+  /** The pause between two steps, in milliseconds: read as each is reached. */
   delay: RefObject<number>;
-  setMode: (mode: StudioMode) => void;
+  setMode: Dispatch<SetStateAction<StudioMode>>;
   /** Keeps the page as it was at a step. */
   picture: (test: E2eTest, index: number, picture: PagePicture) => void;
 };
@@ -40,7 +40,7 @@ export type PlayOptions = {
  * what each last said, here or on the server — where it stands in the list, its steps when it is opened.
  */
 const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }: PlaysOptions) => {
-  const [playingAll, setPlayingAll] = useState(false);
+  const [suite, setSuite] = useState<'page' | 'list'>();
   const [paused, setPaused] = useState(false);
   const [plays, setPlays] = useState<(StepPlay | undefined)[]>([]);
   const [states, setStates] = useState<Partial<Record<string, FlowState>>>({});
@@ -48,6 +48,8 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const [outcome, setOutcome] = useState<Outcome>();
   const abort = useRef<AbortController | undefined>(undefined);
   const hold = useRef<{ paused: boolean; release?: () => void }>({ paused: false });
+  // Those played in turn: the one playing, and what waits after it.
+  const turn = useRef<{ now?: string; waiting: E2eTest[]; busy: boolean }>({ waiting: [], busy: false });
   const played = useRef(new Map<string, PlayedTest>());
   // Whether the page stands where the test open leaves it: what is recorded or checked now goes after its last step.
   const atEnd = useRef(false);
@@ -80,11 +82,25 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   );
 
   const stop = useCallback(() => {
+    turn.current.waiting.forEach(({ id }) => stateAt(id, { state: 'stopped' }));
+    turn.current.waiting = [];
     abort.current?.abort();
     hold.current.paused = false;
     hold.current.release?.();
     setPaused(false);
-  }, []);
+  }, [stateAt]);
+
+  const stopListed = useCallback(
+    (id: string) => {
+      if (turn.current.now === id) {
+        abort.current?.abort();
+      } else {
+        turn.current.waiting = turn.current.waiting.filter(each => each.id !== id);
+        stateAt(id, { state: 'stopped' });
+      }
+    },
+    [stateAt]
+  );
 
   /** A test just opened, with what its last play said of it. */
   const show = useCallback((test: E2eTest | undefined) => {
@@ -192,7 +208,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
             }
 
             playAt(index, { state: 'running' });
-            await pauseBefore(delay, index);
+            await pauseBefore(delay, index, controller.signal);
             see(test, index, 'before');
           },
           onStep: (_page, step, index) => {
@@ -226,6 +242,11 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
           return false;
         })
         .then(ok => {
+          // Another play has begun since: how things stand is its own to say.
+          if (abort.current !== controller) {
+            return;
+          }
+
           abort.current = undefined;
           hold.current = { paused: false };
           atEnd.current = ok;
@@ -239,73 +260,106 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
     [canvas, delay, flow, kept, playAt, playOnCanvas, see, setMode, stateAt]
   );
 
-  const playAll = useCallback(
-    (only?: readonly string[]) => {
-      const list = (tests.current.e2e ?? []).filter(each => !only || only.includes(each.id));
+  /** One test of those played in turn, each of its steps said as it goes. */
+  const playNext = useCallback(
+    async (test: E2eTest, paces: boolean) => {
       const controller = new AbortController();
       abort.current = controller;
-      hold.current = { paused: false };
-      setMode('playing');
-      setPlayingAll(true);
+      turn.current.now = test.id;
+      stateAt(test.id, { state: 'playing', played: 0 });
+      const reached: StepPlay[] = [];
+      const result = await playOnCanvas(test, {
+        signal: controller.signal,
+        beforeStep: async (step, index) => {
+          spotlight(documentOf(canvas), stepElementOf(step), toneOf(step));
+          stepsAt(test.id, [...reached, { state: 'running' }]);
+          if (paces) {
+            await pauseBefore(delay, index, controller.signal);
+          }
+
+          see(test, index, 'before');
+        },
+        onStep: (_page, step, index) => {
+          see(test, index, step.ok ? 'after' : 'failed');
+          reached.push(playOf(step));
+          stepsAt(test.id, [...reached]);
+          stateAt(test.id, { state: 'playing', played: index + 1 });
+
+          return Promise.resolve(undefined);
+        }
+      }).catch((error: unknown): E2eResult => ({
+        id: test.id,
+        title: test.title,
+        ok: false,
+        ms: 0,
+        steps: [],
+        problem: error instanceof Error ? error.message : String(error)
+      }));
+      kept(test.id, playedOf(result));
+      turn.current.now = undefined;
+
+      return controller;
+    },
+    [canvas, delay, kept, playOnCanvas, see, stateAt, stepsAt]
+  );
+
+  /** `list` played in turn, after what is already waiting: beside the `page`, or followed in the `list` they are in. */
+  const playInTurn = useCallback(
+    (list: readonly E2eTest[], where: 'page' | 'list') => {
       list.forEach(each => {
         const server = needsServer(each);
         played.current.delete(each.id);
         stepsAt(each.id, []);
         stateAt(each.id, server ? { state: 'server', why: server } : { state: 'queued' });
+        if (!server) {
+          turn.current.waiting.push(each);
+        }
       });
+      if (turn.current.busy || turn.current.waiting.length === 0) {
+        return;
+      }
+
+      turn.current.busy = true;
+      hold.current = { paused: false };
+      setSuite(where);
 
       const run = async () => {
-        for (const each of list) {
-          if (needsServer(each)) {
-            continue;
-          }
-
-          if (controller.signal.aborted) {
-            stateAt(each.id, { state: 'stopped' });
-            continue;
-          }
-
-          stateAt(each.id, { state: 'playing', played: 0 });
-          const reached: StepPlay[] = [];
-          const result = await playOnCanvas(each, {
-            signal: controller.signal,
-            // No pause between steps: it is there to watch one test work, and playing them all asks for the outcome.
-            beforeStep: (step, index) => {
-              spotlight(documentOf(canvas), stepElementOf(step), toneOf(step));
-              see(each, index, 'before');
-              stepsAt(each.id, [...reached, { state: 'running' }]);
-
-              return Promise.resolve();
-            },
-            onStep: (_page, step, index) => {
-              see(each, index, step.ok ? 'after' : 'failed');
-              reached.push(playOf(step));
-              stepsAt(each.id, [...reached]);
-              stateAt(each.id, { state: 'playing', played: index + 1 });
-
-              return Promise.resolve(undefined);
-            }
-          }).catch((error: unknown): E2eResult => ({
-            id: each.id,
-            title: each.title,
-            ok: false,
-            ms: 0,
-            steps: [],
-            problem: error instanceof Error ? error.message : String(error)
-          }));
-          kept(each.id, playedOf(result));
+        let last: AbortController | undefined;
+        for (let test = turn.current.waiting.shift(); test; test = turn.current.waiting.shift()) {
+          setMode('playing');
+          last = await playNext(test, where === 'page');
         }
 
         clearSpotlight(documentOf(canvas));
+        turn.current.busy = false;
+        setSuite(undefined);
+        // Unless a test was opened meanwhile, and is played or recorded: how things stand is its own to say.
+        if (abort.current === last) {
+          abort.current = undefined;
+          setMode(mode => (mode === 'playing' ? 'idle' : mode));
+        }
       };
 
-      void run().finally(() => {
-        abort.current = undefined;
-        setPlayingAll(false);
-        setMode('idle');
-      });
+      void run();
     },
-    [canvas, kept, playOnCanvas, see, setMode, stateAt, stepsAt, tests]
+    [canvas, playNext, setMode, stateAt, stepsAt]
+  );
+
+  const playAll = useCallback(
+    (only?: readonly string[]) =>
+      playInTurn(
+        (tests.current.e2e ?? []).filter(each => !only || only.includes(each.id)),
+        'page'
+      ),
+    [playInTurn, tests]
+  );
+
+  const playListed = useCallback(
+    (id: string) => {
+      const taken = turn.current.now === id || turn.current.waiting.some(each => each.id === id);
+      playInTurn(taken ? [] : (tests.current.e2e ?? []).filter(each => each.id === id), 'list');
+    },
+    [playInTurn, tests]
   );
 
   const pause = useCallback(() => {
@@ -322,7 +376,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const next = useCallback(() => hold.current.release?.(), []);
 
   return {
-    playingAll,
+    suite,
     paused,
     plays,
     states,
@@ -336,6 +390,8 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
     report,
     play,
     playAll,
+    playListed,
+    stopListed,
     pause,
     resume,
     next,
