@@ -1,5 +1,26 @@
 # @plitzi/plitzi-builder
 
+## 0.40.25
+
+### Patch Changes
+
+- a553506: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [a553506]
+  - @plitzi/plitzi-sdk@0.40.25
+  - @plitzi/sdk-auth@0.40.25
+  - @plitzi/sdk-authoring@0.40.25
+  - @plitzi/sdk-dev-tools@0.40.25
+  - @plitzi/sdk-elements@0.40.25
+  - @plitzi/sdk-event-bridge@0.40.25
+  - @plitzi/sdk-interactions@0.40.25
+  - @plitzi/sdk-navigation@0.40.25
+  - @plitzi/sdk-plugins@0.40.25
+  - @plitzi/sdk-schema@0.40.25
+  - @plitzi/sdk-shared@0.40.25
+  - @plitzi/sdk-style@0.40.25
+  - @plitzi/sdk-variables@0.40.25
+
 ## 0.40.24
 
 ### Patch Changes
