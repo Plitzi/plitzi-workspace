@@ -248,18 +248,18 @@ describeTarget('builder', subject => {
       await expect(page.locator('[data-offstage-canvas]')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Play all' })).toBeVisible();
 
-      // One waiting is taken out, one playing is stopped.
-      await row(phone)
-        .getByRole('button', { name: `Play “${phone}”` })
-        .click();
+      // One waiting is taken out, one playing is stopped: the one still looking for its words, which cannot end first.
       await row(fails)
         .getByRole('button', { name: `Play “${fails}”` })
         .click();
-      await row(fails)
-        .getByRole('button', { name: `Stop “${fails}”` })
+      await row(phone)
+        .getByRole('button', { name: `Play “${phone}”` })
         .click();
       await row(phone)
         .getByRole('button', { name: `Stop “${phone}”` })
+        .click();
+      await row(fails)
+        .getByRole('button', { name: `Stop “${fails}”` })
         .click();
       await expect(listed(page).getByText('Stopped', { exact: true })).toHaveCount(2);
     });

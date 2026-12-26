@@ -212,11 +212,11 @@ const unheld = async (page: E2ePage, step: E2eExpectation, ctx: StepPlay): Promi
   }
 };
 
-/** An expectation held for its time: read again until it holds, or the time is up and what it read is said. */
+/** An expectation held for its time: read again until it holds, the time is up or it is stopped — what it read, said. */
 export const expectHeld = async (page: E2ePage, step: E2eExpectation, ctx: StepPlay): Promise<string | undefined> => {
   const until = Date.now() + (ctx.expectMs ?? 5000);
   let read = await unheld(page, step, ctx);
-  while (read !== undefined && read !== NO_BRIDGE && Date.now() < until) {
+  while (read !== undefined && read !== NO_BRIDGE && Date.now() < until && !ctx.signal?.aborted) {
     await page.waitForTimeout(100);
     read = await unheld(page, step, ctx);
   }

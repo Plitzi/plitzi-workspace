@@ -25,6 +25,8 @@ export interface StepPlay {
   space?: Schema;
   /** How long an expectation is held before it fails, in ms. 5 s. */
   expectMs?: number;
+  /** Ends the wait of an expectation still looking: whoever plays it asked it to stop. */
+  signal?: AbortSignal;
   /** Where a step's element is — a journey's by its id (`targetOf`); a page command's by its name or a selector. */
   locate?: (target: string) => Promise<Located | { problem: string }>;
   /** What is said of an element not on the page — how else to name it, what makes it: a page command's hint. */

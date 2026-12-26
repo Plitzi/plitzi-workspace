@@ -63,7 +63,10 @@ export interface E2eRunOptions {
    * paused or played a step at a time.
    */
   beforeStep?: (step: E2eStep, index: number) => Promise<void>;
-  /** Stops the run before its next step: the rest said as not run, the run as stopped. */
+  /**
+   * Stops the run: an expectation still looking gives up at once, unplayed rather than failed, and the steps after are
+   * not run. A step being done is let finish.
+   */
   signal?: AbortSignal;
   /**
    * The document the journey's element checks are read from (`expectCheck`): the builder's as edited, the server's
@@ -158,7 +161,7 @@ export const runE2eTest = async (page: E2ePage, test: E2eTest, options: E2eRunOp
     return signedIn ?? (await startFrom(page, test));
   };
   const notStarted = await setUp().catch((error: unknown) => `it could not start: ${pressFailure(error)}`);
-  if (notStarted !== undefined) {
+  if (notStarted !== undefined && !options.signal?.aborted) {
     return failed(notStarted);
   }
 
@@ -187,12 +190,21 @@ export const runE2eTest = async (page: E2ePage, test: E2eTest, options: E2eRunOp
         origin,
         clockHeld: test.clock !== undefined,
         expectMs,
+        ...(options.signal ? { signal: options.signal } : {}),
         ...(signedInAs ? { account: signedInAs } : {}),
         ...(options.space ? { space: options.space } : {})
       });
       read = done !== undefined && 'problem' in done ? done.problem : undefined;
     } catch (error) {
       read = `it could not be played: ${pressFailure(error)}`;
+    }
+
+    // What it had not found when it was stopped is no failure: it might have, given its time.
+    if (read !== undefined && options.signal?.aborted) {
+      stopped = true;
+      halted = true;
+      steps.push({ said: e2eStepText(step), ok: false, notRun: true, ms: Date.now() - at });
+      continue;
     }
 
     const played: E2eStepResult = {
