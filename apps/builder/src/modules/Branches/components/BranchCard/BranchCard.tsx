@@ -11,6 +11,7 @@ import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { ReviewsContext } from '@pmodules/Reviews';
+import { TestsGate, useTestsGate } from '@pmodules/Tests';
 
 import { branchClosed, isBranchClosed } from '../../closedBranches';
 import BranchPill from '../BranchPill';
@@ -92,6 +93,14 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         ? 'changes'
         : reviewed;
   const sentBack = sentBackBy(review);
+  // On the branch joined with the draft, what merging it leaves: asked once it is on its way in, not while it is changed.
+  const gate = useTestsGate(
+    comparison !== undefined && !isBranchClosed(branch) && !conflicted && (step === 'review' || step === 'approved')
+      ? { branch: branch.name }
+      : undefined,
+    branch.seq + moved
+  );
+  const { variables: despiteTests, refresh: refreshTests } = gate;
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
   const behind = comparison?.behind.length ?? 0;
@@ -142,17 +151,21 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // Merged and closed, or merged and kept open — to go on, and merge again what it changes next, as in git.
   const merge = useCallback(
     async (close: boolean) => {
-      const answer = await mutate('SpaceBranchMerge', { name: branch.name, close }, true);
+      const answer = await mutate('SpaceBranchMerge', { name: branch.name, close, ...despiteTests }, true);
       setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
-      if (!answer.error) {
-        if (close) {
-          branchClosed(branch.name, branch.createdAt);
-        }
+      if (answer.error) {
+        refreshTests();
 
-        onChanged();
+        return;
       }
+
+      if (close) {
+        branchClosed(branch.name, branch.createdAt);
+      }
+
+      onChanged();
     },
-    [branch.name, branch.createdAt, mutate, onChanged]
+    [branch.name, branch.createdAt, despiteTests, mutate, onChanged, refreshTests]
   );
 
   const handleMergeClose = useCallback(() => void merge(true), [merge]);
@@ -263,7 +276,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       ]
     }
   ];
-  const mergeable = comparison?.approved === true;
+  const mergeable = comparison?.approved === true && !gate.blocked;
   // What stands in the way of the next step, or is worth knowing first — each a line of the card's status.
   const statusRows = [
     lastMerge !== undefined,
@@ -476,6 +489,13 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             : 'Choose what to keep and update the branch, then ask for its review.'}
         </Notice>
       )}
+      <TestsGate
+        standing={gate.standing}
+        asking={gate.asking}
+        hint="Played on the branch joined with the draft."
+        onPlayAgain={gate.playAgain}
+        {...(step === 'approved' ? { holds: 'merge', despite: gate.despite, onDespite: gate.onDespite } : {})}
+      />
       {refused && <Notice tone="caution">{refused}</Notice>}
       {/* The next step, alone and whole-width: what to do now. */}
       {opensNext && (

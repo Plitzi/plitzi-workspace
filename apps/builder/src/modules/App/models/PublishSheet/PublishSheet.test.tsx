@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FAILING, PASSING, PLAYING, fakeStandings } from '@pmodules/Tests/tests/fakeStandings';
+
 import PublishSheet from './PublishSheet';
 
 import type { SpaceSnapshot, SpaceTarget, SpaceVersionChanges } from '@plitzi/sdk-shared';
@@ -74,7 +76,8 @@ const mutate =
     (name: string, variables: Record<string, unknown>, unwrap: boolean) => Promise<{ result: Record<string, unknown> }>
   >();
 
-vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ mutate, webId: 7 }) }));
+const tests = fakeStandings((name, variables, unwrap) => mutate(name, variables, unwrap));
+vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ ...tests.network, webId: 7 }) }));
 // Each query the sheet asks, answered as the platform would: the production versions, and nothing else of note.
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
   default: (name: string | null, _select: unknown, variables?: { environment?: string | null }) => {
@@ -120,8 +123,17 @@ vi.mock('../../components/ChangesSummary', () => ({
 
 const calls = () => mutate.mock.calls.map(([name, variables]) => [name, variables]);
 
+/** Publish, once the tests let it be pressed. */
+const publishButton = () =>
+  waitFor(() => {
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Publish' });
+    expect(button.disabled).toBe(false);
+
+    return button;
+  });
+
 const publish = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  fireEvent.click(await publishButton());
   await waitFor(() => {
     expect(screen.getByText(/now shows/u)).toBeTruthy();
   });
@@ -130,6 +142,7 @@ const publish = async () => {
 describe('PublishSheet', () => {
   beforeEach(() => {
     mutate.mockReset();
+    tests.reset();
     mutate.mockImplementation((name: string) =>
       Promise.resolve(
         name === 'SpacePublish'
@@ -233,5 +246,43 @@ describe('PublishSheet', () => {
     listed.targets = [OWN];
     render(<PublishSheet onClose={vi.fn()} />);
     expect(screen.getByText(/It is live already/u)).toBeTruthy();
+  });
+
+  describe('beside the space’s tests', () => {
+    const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Publish' });
+
+    it('waits for them to pass on what goes out: the draft while it is kept first, else the version', async () => {
+      tests.standing = PLAYING;
+      render(<PublishSheet onClose={vi.fn()} />);
+      expect(await screen.findByText('Its tests are being played: 1 of 2.')).toBeTruthy();
+      expect(button().disabled).toBe(true);
+      expect(tests.asked).toEqual([{ environment: 'main' }]);
+
+      tests.hear(PASSING);
+      await publish();
+      expect(mutate.mock.calls.some(([, variables]) => 'despiteTests' in variables)).toBe(false);
+
+      cleanup();
+      tests.reset();
+      render(<PublishSheet onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('radio', { name: /A specific version/u }));
+      fireEvent.click(screen.getByRole('radio', { name: /Opening/u }));
+      await waitFor(() => expect(tests.asked.at(-1)).toEqual({ environment: 'production', revision: 2 }));
+    });
+
+    it('goes on past one that fails with the reason written, with the version and with the release', async () => {
+      tests.standing = FAILING;
+      render(<PublishSheet onClose={vi.fn()} />);
+      expect(await screen.findByText('Order a coffee')).toBeTruthy();
+      expect(button().disabled).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish anyway…' }));
+      fireEvent.change(screen.getByRole('textbox', { name: /Why go on/u }), { target: { value: 'Closed today' } });
+      await publish();
+      expect(calls().map(([, variables]) => variables)).toEqual([
+        expect.objectContaining({ despiteTests: 'Closed today' }),
+        expect.objectContaining({ despiteTests: 'Closed today' })
+      ]);
+    });
   });
 });

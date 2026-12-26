@@ -11,7 +11,7 @@ import type { SpaceTests } from '@plitzi/sdk-shared';
 import type { TSpaceRunE2eTestsMutation, TSpaceTests } from '@plitzi/sdk-shared/network';
 
 /**
- * The space's tests as the saved document keeps them, and how they stand against it — what a snapshot would meet. Asked
+ * The space's tests as the saved document keeps them, and how they stand against it — what a publish would meet. Asked
  * again each time the save queue drains, as the issues are: an edit of the space is what makes a test pass or fail — and
  * when somebody else saves the tests: the list is stored whole, and one saved from an old list would drop theirs.
  * `save` stores the list whole and answers how it stands, or what was wrong with it.

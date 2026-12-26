@@ -7,7 +7,7 @@ import type { E2eTest, SpaceTests } from '@plitzi/sdk-shared';
 
 /**
  * What is wrong with the space's tests as they are written, read here against the document as it is being edited — the
- * same reading a snapshot makes (sdk-authoring's), so what the builder says and what a snapshot refuses agree: an edit
+ * same reading a snapshot makes (sdk-authoring's), so what the builder says and what holds a publish back agree: an edit
  * that fixes a test fixes it at once, and the answer does not hang on the server's version. The flow being written is
  * read as it stands, saved or not.
  */

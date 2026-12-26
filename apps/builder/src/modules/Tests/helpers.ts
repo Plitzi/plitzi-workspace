@@ -1,5 +1,6 @@
 import { isExpectation } from '@plitzi/sdk-authoring';
 import { elementNameIn } from '@plitzi/sdk-shared/schema';
+import { parseTestProblem } from '@plitzi/sdk-shared/spaceTests';
 
 import type { FlowState } from './studio/TestStudioContext';
 import type { E2eStep, E2eTest, Element, SpaceTests, UnitExpectation, UnitTest } from '@plitzi/sdk-shared';
@@ -471,27 +472,12 @@ export const momentsOf = (steps: readonly E2eStep[]): FlowMoment[] => {
   return moments[0].checks.length === 0 ? moments.slice(1) : moments;
 };
 
-/** A problem the server said of a test, taken apart: which kind of test, its id, the step if one, what is wrong. */
-const parseProblem = (problem: string) => {
-  const match = /^(e2e|unit) test "([^"]+)"(?:, step (\d+) \((\w+)\))?: (.*)$/.exec(problem);
-  if (!match) {
-    return undefined;
-  }
-
-  const [, kind, id, step, , said] = match;
-
-  // A sentence, as it is read beside others: capitalised, and closed.
-  const sentence = said.charAt(0).toUpperCase() + said.slice(1);
-
-  return { kind, id, step, said: /[.!?]$/.test(sentence) ? sentence : `${sentence}.` };
-};
-
 /**
  * A problem the server said of a test, as the person reads it: the test by the title they gave it — not its id — and
  * what is wrong with it, a sentence.
  */
 export const problemInWords = (problem: string, tests: SpaceTests): { test: string; said: string } => {
-  const parsed = parseProblem(problem);
+  const parsed = parseTestProblem(problem);
   if (!parsed) {
     return { test: '', said: problem };
   }
@@ -505,7 +491,7 @@ export const problemInWords = (problem: string, tests: SpaceTests): { test: stri
 /** What the server said is wrong with one test — of a kind, by its id — each a sentence; none when it said nothing. */
 export const problemsOfTest = (problems: readonly string[], kind: 'e2e' | 'unit', id: string): string[] =>
   problems.flatMap(problem => {
-    const parsed = parseProblem(problem);
+    const parsed = parseTestProblem(problem);
     if (!parsed || parsed.kind !== kind || parsed.id !== id) {
       return [];
     }
@@ -515,13 +501,13 @@ export const problemsOfTest = (problems: readonly string[], kind: 'e2e' | 'unit'
 
 /** The problems the server said of one kind of test — the flows', or the element checks' — each as it said it. */
 export const problemsOfKind = (problems: readonly string[], kind: 'e2e' | 'unit'): string[] =>
-  problems.filter(problem => parseProblem(problem)?.kind === kind);
+  problems.filter(problem => parseTestProblem(problem)?.kind === kind);
 
 /** The tests of a kind that need a look, by id, each once and in the order the server named them. */
 export const testsNeedingLook = (problems: readonly string[], kind: 'e2e' | 'unit'): string[] => [
   ...new Set(
     problems.flatMap(problem => {
-      const parsed = parseProblem(problem);
+      const parsed = parseTestProblem(problem);
 
       return parsed?.kind === kind ? [parsed.id] : [];
     })
@@ -538,7 +524,7 @@ export type FlowProblems = { page: string[]; device: string[]; steps: Map<number
 export const flowProblemsOf = (problems: readonly string[], id: string): FlowProblems => {
   const placed: FlowProblems = { page: [], device: [], steps: new Map(), other: [] };
   for (const problem of problems) {
-    const parsed = parseProblem(problem);
+    const parsed = parseTestProblem(problem);
     if (parsed?.kind !== 'e2e' || parsed.id !== id) {
       continue;
     }

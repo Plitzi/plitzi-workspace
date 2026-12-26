@@ -229,7 +229,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   pointing a domain at a revision (its environment's latest unless named; \`main\` serves the draft), and putting back
   what it served right before its latest release. A publish is live at once for that domain's visitors: publish only
   what the person asked for. Held to who may publish, the plan and the revision's tests, a refusal answered as
-  \`{ done: false, reason }\`; a rollback is never refused by plan. Feature flags and the space's data stay as they are.
+  \`{ done: false, reason, code }\`: \`SPACE_TESTS_PLAYING\`, ask again; \`SPACE_TESTS_FAILED\`, mend the space or
+  the test. \`despiteTests\` goes on without them, only with the reason the person gave you. A rollback is never refused. Feature flags and the space's data stay as they are.
   On a domain whose site a provider holds, a publish that needs a deploy is refused with why unless \`deploy: true\`;
   the answer's \`deployId\` is the deploy it queued.
 - \`plitzi_branches { action?, name?, choices?, close?, reason? }\` — left out, the space's branches with their latest
@@ -237,7 +238,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   left and who did on the draft), what would need fixing once joined (\`breaks\`) and whether a review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since,
   its \`choices\` settling each conflict by its key, copied as the last \`compare\` gave it — either side changed since, it
   is another key and is asked again —: \`"branch"\` or \`"main"\` stays; \`merge\` brings it into the draft once a review
-  approved it as it is (\`not-approved\` otherwise: ask for one with \`plitzi_reviews\`), closing it unless
+  approved it as it is (\`not-approved\` otherwise: ask for one with \`plitzi_reviews\`) and its tests pass joined with the
+  draft (\`tests\` in \`compare\`; \`despiteTests\` as in \`plitzi_publish\`), closing it unless
   \`close: false\`; \`remove\` drops it. As in git, a branch with \`conflicts\` is neither reviewed, approved nor merged:
   \`update\` it, then ask for its review — settling them takes back the one it had. Refused as data with a \`code\`: \`plan-required\`,
   \`not-found\`, \`changes-nothing\`, \`bad-input\`, \`busy\` (another merge of it is under way: ask again). Merge and remove only when asked.

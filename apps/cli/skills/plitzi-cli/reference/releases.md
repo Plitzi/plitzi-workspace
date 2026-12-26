@@ -18,8 +18,11 @@ npx plitzi space rollback example.com --to production@9 # a version of its histo
 
 - **Follow or stay.** Left without `-r`, a domain follows its environment's latest: a later `snapshot` shows on it with
   no publish of its own. With `-r`, it stays on that revision. Say which the person wants when it is not plain.
-- **Snapshot first, publish second.** A snapshot changes nothing a visitor sees; a publish does, at once. A space whose
-  tests fail is refused either way, with the failures.
+- **Snapshot first, publish second.** A snapshot changes nothing a visitor sees — unless a domain follows that
+  environment: saved there, it shows at once; a publish always does.
+- **The space's tests hold what visitors get.** A snapshot is kept whatever they come to, and says how they stand; a
+  publish, and a snapshot a domain would show, wait for them and are refused naming what fails. Mend the space or the
+  test. `--despite-tests "<why>"` goes on without them: only when the person says so, with their reason.
 - **The own address takes no revision.** Publishing one there is refused: it shows the draft.
 
 ## Maintenance

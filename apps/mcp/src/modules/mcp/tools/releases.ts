@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { reason } from './shared/reason';
+import { despiteTests, reason } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -40,7 +40,8 @@ export const publishTool = defineTool({
   description:
     'Point a domain at a revision, recorded as a release: named, it stays on it; left out, it follows its environment’s ' +
     'latest — each revision kept there afterwards shows on it. ' +
-    'Live at once for the visitors of that domain: publish only what the person asked to be published.',
+    'Live at once for the visitors of that domain: publish only what the person asked to be published. ' +
+    'Stopped while the version’s tests do not pass.',
   inputShape: {
     domain: z.string().describe('One of the space’s domains'),
     environment: environment.describe('The revision’s environment; `main` serves the draft as it is saved'),
@@ -54,6 +55,7 @@ export const publishTool = defineTool({
       .boolean()
       .optional()
       .describe('A domain whose site a provider holds: deploy it when the revision needs one (refused otherwise)'),
+    despiteTests,
     // Why it goes out, kept with the release and shown to the team in the builder's Activity: read off the call (`writeOf`).
     reason
   },

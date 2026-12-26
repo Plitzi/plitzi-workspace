@@ -1,6 +1,7 @@
 import chalk from 'chalk';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { isTestsGateCode, isTestsStanding, standingLine } from '@plitzi/sdk-shared/spaceTests';
 
 import { authorizedRequest } from '../../account/session';
 import { connectToSpace } from '../account/account';
@@ -22,6 +23,8 @@ export interface ReleaseOptions extends AccountOptions {
 export interface SnapshotOptions extends ReleaseOptions {
   environment?: string;
   message?: string;
+  /** Why it goes on with the space's tests not passing. */
+  despiteTests?: string;
 }
 
 export interface PublishOptions extends ReleaseOptions {
@@ -30,6 +33,8 @@ export interface PublishOptions extends ReleaseOptions {
   deploy?: boolean;
   /** An ISO 8601 moment: set for later instead of now. */
   at?: string;
+  /** Why it goes on with the space's tests not passing. */
+  despiteTests?: string;
 }
 
 export interface RollbackOptions extends ReleaseOptions {
@@ -84,6 +89,51 @@ export const ask = async (
   return { status: answered.value.reply.status, data: answered.value.reply.data };
 };
 
+/** How often a request stopped while the space's tests play is sent again, and for how long. */
+const TESTS_LOOK_MS = 5_000;
+const TESTS_LOOKS_MOST = 180;
+
+type Refusal = { code?: unknown; standing?: unknown };
+
+const refusalIn = (data: unknown): Refusal => (isRecord(data) ? data : {});
+
+/**
+ * A request held to the space's tests, sent again while they are being played — said as they go, on stderr, so the
+ * answer stays the command's own —, and its refusal with how to go on when they do not pass.
+ */
+const askHeldToTests = async (
+  connection: Connection,
+  path: string,
+  body: Record<string, unknown>
+): Promise<{ status: number; data: unknown } | undefined> => {
+  let said = '';
+  for (let look = 0; ; look += 1) {
+    const answer = await ask(connection, path, { method: 'POST', body });
+    const { code, standing } = refusalIn(answer?.data);
+    if (code !== 'SPACE_TESTS_PLAYING' || look === TESTS_LOOKS_MOST) {
+      return answer;
+    }
+
+    const line = isTestsStanding(standing) ? standingLine(standing) : 'Its tests are being played.';
+    if (line !== said) {
+      console.error(line);
+      said = line;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, TESTS_LOOK_MS));
+  }
+};
+
+/** What the platform refused, and the way on when it was the space's tests. */
+const refuse = (data: unknown, status: number): void =>
+  isTestsGateCode(refusalIn(data).code)
+    ? fail(
+        'refused-by-platform',
+        refusalOf(data, status),
+        'fix what fails — plitzi test plays them here — or go on without them, saying why: --despite-tests "…"'
+      )
+    : fail('refused-by-platform', refusalOf(data, status));
+
 export const snapshot = async (options: SnapshotOptions): Promise<void> => {
   const environment = options.environment ?? 'production';
   if (!PUBLISHED_ENVIRONMENTS.some(known => known === environment)) {
@@ -97,9 +147,10 @@ export const snapshot = async (options: SnapshotOptions): Promise<void> => {
     return;
   }
 
-  const answer = await ask(connection, '/snapshots', {
-    method: 'POST',
-    body: { environment, description: options.message ?? '' }
+  const answer = await askHeldToTests(connection, '/snapshots', {
+    environment,
+    description: options.message ?? '',
+    ...(options.despiteTests ? { despiteTests: options.despiteTests } : {})
   });
   if (!answer) {
     return;
@@ -108,7 +159,7 @@ export const snapshot = async (options: SnapshotOptions): Promise<void> => {
   const kept = isRecord(answer.data) ? answer.data.snapshot : undefined;
   const taken = isServed(kept) ? kept : undefined;
   if (answer.status !== 201 || !taken) {
-    fail('refused-by-platform', refusalOf(answer.data, answer.status));
+    refuse(answer.data, answer.status);
 
     return;
   }
@@ -120,9 +171,11 @@ export const snapshot = async (options: SnapshotOptions): Promise<void> => {
   }
 
   const preview = isRecord(kept) && typeof kept.previewUrl === 'string' ? kept.previewUrl : undefined;
+  const tests = isRecord(kept) && isTestsStanding(kept.tests) && kept.tests.state !== 'none' ? kept.tests : undefined;
   console.log(
     [
       `Kept the draft as ${chalk.bold(versionName(taken))}.`,
+      ...(tests ? [standingLine(tests)] : []),
       ...(preview
         ? [`Look at it before any domain serves it: ${preview} (only whoever has the link can open it)`]
         : []),
@@ -151,14 +204,12 @@ export const publish = async (domain: string, options: PublishOptions): Promise<
     return;
   }
 
-  const answer = await ask(connection, '/releases', {
-    method: 'POST',
-    body: {
-      domain,
-      environment,
-      ...(options.revision ? { revision: options.revision } : {}),
-      ...(options.deploy ? { deploy: true } : {})
-    }
+  const answer = await askHeldToTests(connection, '/releases', {
+    domain,
+    environment,
+    ...(options.revision ? { revision: options.revision } : {}),
+    ...(options.deploy ? { deploy: true } : {}),
+    ...(options.despiteTests ? { despiteTests: options.despiteTests } : {})
   });
   if (!answer) {
     return;
@@ -166,7 +217,7 @@ export const publish = async (domain: string, options: PublishOptions): Promise<
 
   const release = isRecord(answer.data) && isServed(answer.data.release) ? answer.data.release : undefined;
   if (answer.status !== 201 || !release) {
-    fail('refused-by-platform', refusalOf(answer.data, answer.status));
+    refuse(answer.data, answer.status);
 
     return;
   }
@@ -205,14 +256,14 @@ const scheduleLater = async (
 
   const answer = await ask(connection, '/releases/schedule', {
     method: 'POST',
-    body: { domain, environment, revision, at }
+    body: { domain, environment, revision, at, ...(options.despiteTests ? { despiteTests: options.despiteTests } : {}) }
   });
   if (!answer) {
     return;
   }
 
   if (answer.status !== 201) {
-    fail('refused-by-platform', refusalOf(answer.data, answer.status));
+    refuse(answer.data, answer.status);
 
     return;
   }

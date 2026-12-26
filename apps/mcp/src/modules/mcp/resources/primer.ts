@@ -177,7 +177,7 @@ const branchesOf = (branches: OpenBranch[]) =>
 const TESTS_NAMED = 40;
 
 /**
- * The space's own tests, by id and title: what a change must leave passing before a snapshot — an element check names
+ * The space's own tests, by id and title: what a change must leave passing before a publish or a merge — an element check names
  * its element, a journey the page it starts on. Whole, and how they stand, from `plitzi_test { action: 'list' }`.
  */
 const testsOf = (schema: Space['schema']) => {

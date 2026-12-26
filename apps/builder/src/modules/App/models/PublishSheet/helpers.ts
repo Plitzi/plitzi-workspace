@@ -9,6 +9,7 @@ import type {
   SpaceServedVersion,
   SpaceTarget
 } from '@plitzi/sdk-shared';
+import type { TestsStanding } from '@plitzi/sdk-shared/spaceTests';
 
 /** How a target serves the space, in a few words. */
 export const MODE_WORDS: Record<DeployMode, string> = {
@@ -233,6 +234,14 @@ export const reasonVariables = (reason: string): { reason?: string } => {
 
   return said ? { reason: said } : {};
 };
+
+/** What the tests mean for the publish, under how they stand: nothing to add once they pass. */
+export const testsHint = (standing: TestsStanding | undefined): string | undefined =>
+  standing?.state === 'playing'
+    ? 'On exactly what goes out. You can publish as soon as they pass.'
+    : standing?.state === 'failed'
+      ? 'Visitors would find this broken. Fix it, or the test.'
+      : undefined;
 
 /** A published environment — every one but the draft's (`main`). */
 export const isPublished = (environment: Environment | undefined): environment is PublishedEnvironment =>

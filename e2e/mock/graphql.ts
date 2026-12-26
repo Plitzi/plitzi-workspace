@@ -468,6 +468,34 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
 
     return { data: { SpaceSetTests: testsAnswer(testsOf(space)) } };
   },
+  /** How its tests stand against what goes out: one that cannot pass is named `wrong-…`; production has a follower. */
+  SpaceTestsStandingMutation: (space, { into }) => {
+    const { unit = [], e2e = [] } = testsOf(space);
+    const failures = e2e
+      .filter(({ id }) => id.startsWith('wrong-'))
+      .map(({ id }) => ({ id, title: id, said: 'Goodbye expected, it says Welcome back' }));
+    const total = unit.length + e2e.length;
+
+    return {
+      data: {
+        SpaceTestsStanding: {
+          print: 'mocked',
+          standing: {
+            state: total === 0 ? 'none' : failures.length > 0 ? 'failed' : 'passed',
+            total,
+            journeys: e2e.length,
+            played: e2e.length,
+            failures
+          },
+          followers: into === 'production' ? ['www.e2e.test'] : []
+        }
+      }
+    };
+  },
+  /** A version kept, as the header reads it back. */
+  SpacePublishMutation: (_space, { environment, description }) => ({
+    data: { SpacePublish: { environment, description, revision: 1, publishedAt: 0, __typename: 'SpacePublish' } }
+  }),
   /** The draft's e2e tests played: every one passing, a picture after each step — what the run view replays. */
   SpaceRunE2eTestsMutation: space => ({
     data: {
@@ -602,6 +630,29 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   /** The header's draft status asks every environment's latest version at boot, and the publish sheet the list: a
    *  mocked space has kept none. The fallback's `true` has no `[0]`, and reading it took the whole header down. */
   SpaceSnapshotsQuery: () => ({ data: { SpaceSnapshots: [] } }),
+  /** Of a space with no version yet, only the draft is made of anything. */
+  SpaceVersionContentsQuery: ({ schema }, { environment }) => ({
+    data: {
+      SpaceVersionContents:
+        environment === 'main'
+          ? {
+              __typename: 'SpaceVersionContentsType',
+              environment,
+              revision: 0,
+              snapshot: null,
+              pages: schema.pages.length,
+              layouts: 0,
+              components: 0,
+              elements: Object.keys(schema.flat).length,
+              plugins: [],
+              actions: 0,
+              connectors: 0,
+              functions: null,
+              runtime: null
+            }
+          : null
+    }
+  }),
   /** The header's maintenance badge asks every environment at boot: none under maintenance. */
   SpaceMaintenanceQuery: () => ({
     data: {

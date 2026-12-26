@@ -56,6 +56,8 @@ const mockSockets = async (page: Page): Promise<void> => {
  *  preflights it, and both legs are answered for the page's own origin. */
 const ANSWERS: readonly { path: RegExp; body: unknown }[] = [
   { path: /^\/spaces\/[^/]+\/entitlements$/, body: {} },
+  // Saving one more version removes none of those kept.
+  { path: /^\/spaces\/[^/]+\/snapshots\/next-prune$/, body: { keep: 20, removes: [] } },
   {
     path: /^\/spaces\/[^/]+\/sketches$/,
     body: {

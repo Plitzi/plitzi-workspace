@@ -218,7 +218,7 @@ export const lintDraft = (draft: Space, ops: Operation[], before: Space): Valida
   ];
 
   // The space's own tests, read against the space the batch leaves: one it breaks — an element a flow presses removed,
-  // a page it starts on renamed — is said, for a snapshot waits for it. Ones broken before the batch are not its.
+  // a page it starts on renamed — is said, for a publish waits for it. Ones broken before the batch are not its.
   const testsNow = all.filter(issue => issue.code === 'test-unreadable');
   if (testsNow.length > 0) {
     const testsBefore = new Set(
@@ -228,7 +228,7 @@ export const lintDraft = (draft: Space, ops: Operation[], before: Space): Valida
     );
     for (const issue of testsNow.filter(each => !testsBefore.has(each.message))) {
       warnings.push(
-        `This change leaves a test of the space unreadable — a snapshot waits until it is fixed: ${issue.message}`
+        `This change leaves a test of the space unreadable — a publish waits until it is fixed: ${issue.message}`
       );
     }
   }

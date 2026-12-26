@@ -107,6 +107,7 @@ import SpaceSetSlackMutation from './Space/SpaceSetSlackMutation';
 import SpaceSetTargetMutation from './Space/SpaceSetTargetMutation';
 import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
 import SpaceTargetAutomationMutation from './Space/SpaceTargetAutomationMutation';
+import SpaceTestsStandingMutation from './Space/SpaceTestsStandingMutation';
 import SpaceUpdateElementMutation from './Space/SpaceUpdateElementMutation';
 import SpaceUpdateElementsMutation from './Space/SpaceUpdateElementsMutation';
 import SpaceUpdatePluginMutation from './Space/SpaceUpdatePluginMutation';
@@ -245,6 +246,7 @@ import type { TSpaceSetSlackMutation } from './Space/SpaceSetSlackMutation';
 import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
 import type { TSpaceTargetAutomationMutation } from './Space/SpaceTargetAutomationMutation';
+import type { TSpaceTestsStandingMutation } from './Space/SpaceTestsStandingMutation';
 import type { TSpaceUpdatePluginMutation } from './Space/SpaceUpdatePluginMutation';
 import type { TSpaceVerifyDomainMutation } from './Space/SpaceVerifyDomainMutation';
 import type { TSpaceWebhookCreateMutation } from './Space/SpaceWebhookCreateMutation';
@@ -398,6 +400,7 @@ export type BuilderMutationsMap = {
   SpaceTargetAutomation: TSpaceTargetAutomationMutation;
   SpaceUpdateSettings: unknown;
   SpaceSetTests: TSpaceSetTestsMutation;
+  SpaceTestsStanding: TSpaceTestsStandingMutation;
   SpaceRunE2eTests: TSpaceRunE2eTestsMutation;
 
   StyleAddSelector: unknown;
@@ -553,6 +556,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceTargetAutomation: SpaceTargetAutomationMutation,
   SpaceUpdateSettings: SpaceUpdateSettingsMutation,
   SpaceSetTests: SpaceSetTestsMutation,
+  SpaceTestsStanding: SpaceTestsStandingMutation,
   SpaceRunE2eTests: SpaceRunE2eTestsMutation,
 
   StyleAddSelector: StyleAddSelectorMutation,

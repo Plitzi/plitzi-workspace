@@ -10,6 +10,7 @@ const SpaceDeployMutation = /* GraphQL */ `
     $credentialIdentifier: String
     $deploy: Boolean
     $reason: String
+    $despiteTests: String
   ) {
     SpaceDeploy(
       environment: $environment
@@ -18,6 +19,7 @@ const SpaceDeployMutation = /* GraphQL */ `
       credentialIdentifier: $credentialIdentifier
       deploy: $deploy
       reason: $reason
+      despiteTests: $despiteTests
     ) {
       id
       environment

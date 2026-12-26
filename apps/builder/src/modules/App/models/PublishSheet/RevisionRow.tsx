@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import { TestsStandingBadge } from '@pmodules/Tests';
+
 import { ageAgo } from '../../helpers/age';
 import { revisionName, revisionTitle } from '../../helpers/environments';
 
@@ -30,6 +32,7 @@ const RevisionRow = ({ snapshot, domain, onPublish }: RevisionRowProps) => {
           <span className="text-ui-fg min-w-0 truncate text-sm font-medium">
             {snapshot.description || 'No description'}
           </span>
+          <TestsStandingBadge standing={snapshot.tests ?? undefined} />
           {liveHere && (
             <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
               live here

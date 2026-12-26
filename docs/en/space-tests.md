@@ -10,7 +10,7 @@ read them with the same functions of `@plitzi/sdk-authoring`. A snapshot and a p
 | --- | --- | --- |
 | What | One element of a page resolved for a state and its sources: whether it shows, an attribute, a style, a class's variant, a key of its state | What a visitor does on a page, from start to end — clicks, typing, keys, pages — and what must show as they go |
 | Played | In node, no browser: `runUnitTests`, `resolveElement` | In a browser page: `runE2eTest(page, test, { origin })` — the builder's canvas and the server's test page with Plitzi's own player, the CLI with Playwright |
-| When | On every save (the builder's view, `plitzi test --unit`), and at a snapshot | On asking: the builder's canvas, `plitzi test`, `plitzi_test run`, a publish |
+| When | On every save (the builder's view, `plitzi test --unit`), and with every version, publish and merge | On asking: the builder's canvas, `plitzi test`, `plitzi_test run`; and by the server on what is about to go out: § What they hold back |
 
 A journey is not an interaction's flow (`flows: [[onClick(), …]]`): a flow is what an element does, and a journey is what
 a visitor does across the page. An interaction's flow is tested end to end by a journey that clicks what runs it.
@@ -197,10 +197,9 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - The primer names the space's element checks and journeys by id and title, and the plan's counts.
 - **The server** (`plitzi-sdk-server`):
   - `SpaceTests`, `SpaceSetTests` and `SpaceRunE2eTests`.
-  - A snapshot is refused with `SPACE_TESTS_FAILED` while an element check fails or a test is written wrong.
-  - Played with no browser installed where the server runs (`createJourneyPlayer`, `@plitzi/sdk-mcp`; a publish plays
-    them first through `runE2eOnDraft`): it mints a preview session of the draft for tests (`mode: 'tests'`,
-    `DraftEntry.inspected`), and the browser service — the one that takes the pictures — opens the page server's **test
+  - `SpaceTestsStanding`: how they stand on what is about to go out (§ What they hold back).
+  - Played with no browser installed where the server runs (`createJourneyPlayer`, `@plitzi/sdk-mcp`): it mints a preview session for tests (`mode: 'tests'`,
+    `DraftEntry.inspected`) of the draft, or of documents handed over (`JourneysAsked.token`), and the browser service — the one that takes the pictures — opens the page server's **test
     page** for it (`/_plitzi/tests`, `apps/server` `modules/ssr/testPage`; `404` without such a session) and passes on
     what it says of each step (`POST /play`). The test page holds the player and the space's document, and plays the
     draft's pages in a frame, which its own server alone may frame. A journey that could not be played, or did not end,
@@ -210,6 +209,36 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - A play asked for — **Run on the server**, `plitzi_test run` — is told step by step on the space's channel
     (`SPACE_TESTS_PLAYING`: the run, the journey, how far, the page after the step): every builder open on the space
     shows it as it plays; the run's answer is still the report.
+
+## What they hold back
+
+A space's tests are held to **exactly what goes out**, as a project's checks are held to a merge — never to the saving
+of work (`plitzi-sdk-server`, `services/testGate`):
+
+| Act | Its tests are played on | While they do not pass |
+| --- | --- | --- |
+| Saving a version | The version, once it is kept | It is kept, with how they came out noted on it |
+| Saving one where a domain follows the environment's latest | The draft, before it is kept | Held: saving it there publishes it |
+| Publishing on a domain, now or set for later | The version — or the draft, on a domain that shows every save | Held. One set for later waits for a play still going, and is not published if it ends failing |
+| Merging a branch | The branch **joined with the draft**, what the merge leaves | Held. They begin as its review is asked, so whoever reviews it reads how they stand |
+| Rolling back | — | Never held: it puts back what was live |
+
+- **A content is known by its print**, a hash of its schema and style: the same content is played once, wherever it is
+  asked about — a version of a draft that passed has passed. How it stands (`TestsStanding`,
+  `@plitzi/sdk-shared/spaceTests`: `none`, `unplayed`, `playing`, `passed`, `failed`, `notRun`, what fails and what it
+  said) is kept 90 days, and said live to every builder on the space (`SPACE_TESTS_STANDING`).
+- **Element checks come first**: one that fails settles it, and no page is opened.
+- **Held is refused with a code**: `SPACE_TESTS_PLAYING`, `SPACE_TESTS_FAILED` or `SPACE_TESTS_NOT_RUN`, the standing
+  beside it. Journeys that could not be played are never taken as passed.
+- **Whoever may publish or merge goes on by writing why** (`despiteTests`): it stays in the space's activity, in their
+  words. A reason given over tests that pass is not kept.
+- **Not counted** against the plan's plays of the month: only those asked for are.
+- Where each says it: the builder's Publish, Save version, branch and review cards (`TestsGate`,
+  `apps/builder/src/modules/Tests/gate`); `plitzi space snapshot` and `publish`, which wait for the play and take
+  `--despite-tests`; `plitzi_publish` and `plitzi_branches`, which take `despiteTests`.
+
+**The limit.** What is played is the content's pages and styles on the page server, with the space's server actions,
+connectors and data as the draft has them now: a version is not played with the server code it froze.
 
 ## Who writes them
 
@@ -230,7 +259,7 @@ plan counts two things (`plitzi-sdk-server`, `services/entitlements/catalog.ts`;
   more; one that keeps as many, or fewer, is always taken, so a space over its plan keeps and edits what it has. The
   builder offers no new test at the limit and says so calmly.
 - **Journeys played on the server a month** (`SERVER_RUNS_PER_MONTH`, the UTC month), counted per journey played on
-  asking. A publish's own play is not counted. One play at a time per space: a second while one plays is told to wait.
+  asking. A play for a version, a publish or a merge is not counted. One play at a time per space: a second while one plays is told to wait.
 
 Both are in the space's entitlements (`journeysPerSpace`, `serverRunsPerMonth`, and `moreJourneys` /
 `moreServerRuns`: the plan that gives more) and on the pricing page. What is used of the month comes with the tests'

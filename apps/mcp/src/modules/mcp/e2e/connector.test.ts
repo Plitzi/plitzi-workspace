@@ -223,7 +223,10 @@ const widgetOperations = [
 // Raised to 101.2k for `plitzi_spaces`: asked to work on another space, an agent did not know which space it was on,
 // that a connection is one, nor what to tell the person to do. No input; its description two lines, its answer the
 // steps. Measured at 101.10k.
-const TOOLS_BUDGET_BYTES = 101_200;
+//
+// Raised to 101.6k for `despiteTests` on plitzi_publish and plitzi_branches: held back by the space's tests, an agent
+// had no way to go on when the person says so. A line on each, the guide says the rest. Measured at 101.52k.
+const TOOLS_BUDGET_BYTES = 101_600;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

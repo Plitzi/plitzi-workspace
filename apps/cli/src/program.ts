@@ -357,7 +357,7 @@ export const buildProgram = (): Command => {
     .command('test')
     .argument('[ids...]', 'The tests to run, by id — every one when none is named')
     .description(
-      "The space's own tests, as its document keeps them: those written wrong said first, the unit tests (no browser), then the e2e tests on the project's pages — what a snapshot and a publish hold"
+      "The space's own tests, as its document keeps them: those written wrong said first, the unit tests (no browser), then the e2e tests on the project's pages — what a publish and a merge wait for"
     )
     .option('--unit', 'The unit tests alone: no browser, no server')
     .option('--e2e', 'The e2e tests alone')

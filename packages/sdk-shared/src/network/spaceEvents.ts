@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isSpaceActivityKind } from '../activity/guard';
 import { isSchemaFlag } from '../flags/schemaFlag';
 import { isRecord } from '../helpers/isRecord';
+import { isTestsStanding } from '../spaceTests/read';
 import { DISPLAY_MODES } from '../style/displayModes';
 import { STYLE_PSEUDOS } from '../style/stylePseudos';
 import { STYLE_STATES } from '../style/styleStates';
@@ -13,6 +14,7 @@ import type { CommentThread } from '../comments/types';
 import type { VersionReview } from '../reviews';
 import type { SchemaSettingValue } from '../schema/schemaSettings';
 import type { Sketch, SketchPage } from '../sketch/types';
+import type { TestsStanding } from '../spaceTests/types';
 import type {
   DropPosition,
   Element,
@@ -239,6 +241,14 @@ export const spaceEventSchemas = {
     /** The page after the step, as a data URL, when the run keeps pictures. */
     frame: z.string().optional()
   }),
+  /**
+   * How the space's tests stand against one content of it, by its print, as it changes: each journey ended, and what
+   * they came to. What a publish, a merge and a version show live.
+   */
+  SPACE_TESTS_STANDING: z.object({
+    print: z.string(),
+    standing: z.custom<TestsStanding>(isTestsStanding, { message: 'expected how the tests stand' })
+  }),
 
   STYLE_ADD_SELECTOR: z.object({
     displayMode,
@@ -362,7 +372,9 @@ export const SPACE_WIDE_EVENTS: readonly SpaceEventName[] = [
   'SPACE_AREA_UPDATED',
   // A sketch is the space's, not a branch's: every builder open on it sees it change.
   'SPACE_SKETCH_UPDATED',
-  'SPACE_SKETCH_REMOVED'
+  'SPACE_SKETCH_REMOVED',
+  // A version and a joined branch are looked at from any place of the space.
+  'SPACE_TESTS_STANDING'
 ];
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;

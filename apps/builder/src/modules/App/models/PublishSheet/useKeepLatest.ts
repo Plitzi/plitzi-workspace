@@ -16,6 +16,8 @@ export type KeepLatestOptions = {
   description: string;
   /** Why it is kept, as the person wrote it: with the version, in the Activity. */
   reason: string;
+  /** Why it is kept with the space's tests not passing, where a domain shows it as it is kept. */
+  despiteTests: { despiteTests?: string };
   /** What the sheet reads the space through, handed down rather than asked for again. */
   mutate: ReturnType<typeof useBuilderNetwork>['mutate'];
   refreshIssues: ReturnType<typeof useSpaceIssues>['refresh'];
@@ -33,6 +35,7 @@ const useKeepLatest = ({
   environment,
   description,
   reason,
+  despiteTests,
   mutate,
   refreshIssues,
   showSpaceIssues,
@@ -62,7 +65,12 @@ const useKeepLatest = ({
 
     const kept = await mutate(
       'SpacePublish',
-      { environment, description: description.trim() || 'Published from the builder', ...reasonVariables(reason) },
+      {
+        environment,
+        description: description.trim() || 'Published from the builder',
+        ...reasonVariables(reason),
+        ...despiteTests
+      },
       true
     );
     const refused = issuesFromError(kept.error);
@@ -81,7 +89,18 @@ const useKeepLatest = ({
     await refreshKept();
 
     return kept.result.revision;
-  }, [description, environment, mutate, onFailure, reason, refreshIssues, refreshKept, showSpaceIssues, whenSaved]);
+  }, [
+    description,
+    despiteTests,
+    environment,
+    mutate,
+    onFailure,
+    reason,
+    refreshIssues,
+    refreshKept,
+    showSpaceIssues,
+    whenSaved
+  ]);
 };
 
 export default useKeepLatest;

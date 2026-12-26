@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { CHANGE_REASON_MAX } from '@plitzi/sdk-shared/history';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
+import { TestsGate, useTestsGate } from '@pmodules/Tests';
 
 import ChangesSummary, { useVersionChanges } from '../../components/ChangesSummary';
 import EnvironmentSegments from '../../components/EnvironmentSegments';
@@ -26,6 +27,8 @@ const snapshotFormSchema = z.object({
 export type SnapshotFormValues = z.infer<typeof snapshotFormSchema> & {
   /** Pressed "Save and publish…": the publish sheet opens next, on this version. */
   thenPublish: boolean;
+  /** Why it is saved with the space's tests not passing, where a domain shows it at once. */
+  despiteTests?: string;
 };
 
 export type SnapshotFormProps = {
@@ -70,20 +73,25 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
     { environment: 'main' }
   );
   const thenPublish = useRef(false);
+  const gate = useTestsGate({ draft: true, into: chosen });
+  const { variables: despiteTests, followers } = gate;
+  // Where a domain shows each new version as it is saved, saving one publishes it: only then do the tests hold it.
+  const held = followers.length > 0;
   const warnings = issues?.warnings.length ?? 0;
 
   const handleSubmitInternal = useCallback(
     (values: z.infer<typeof snapshotFormSchema>) =>
-      onSubmit?.(undefined, { ...values, thenPublish: thenPublish.current }),
-    [onSubmit]
+      onSubmit?.(undefined, { ...values, ...(held ? despiteTests : {}), thenPublish: thenPublish.current }),
+    [despiteTests, held, onSubmit]
   );
 
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
-      <Form.Body className="gap-4">
+      {/* A modal grows with what it holds and is centred: on a low window its foot, with the buttons, left the screen. */}
+      <Form.Body className="-mx-1 max-h-[calc(100dvh-12rem)] gap-4 overflow-y-auto px-1">
         <p className="text-ui-fg-subtle text-sm">
-          Keep the current draft as a version you can publish, compare or go back to. Visitors will not see any change
-          yet.
+          Keep the current draft as a version you can publish, compare or go back to.
+          {!held && ' Visitors will not see any change yet.'}
         </p>
         <Form.Custom
           name="environment"
@@ -128,11 +136,18 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
           placeholder="The client approved it, a fix for the contact form…"
           size="sm"
         />
+        <TestsGate
+          standing={gate.standing}
+          asking={gate.asking}
+          hint={
+            held
+              ? `${followers.join(', ')} shows each new ${ENVIRONMENT_META[chosen].label} version at once, so they must pass first.`
+              : 'The version is saved either way. They must pass before it is published.'
+          }
+          onPlayAgain={gate.playAgain}
+          {...(held ? { holds: 'save', despite: gate.despite, onDespite: gate.onDespite } : {})}
+        />
         <ul className="text-ui-fg-subtle flex flex-col gap-1 text-xs">
-          <li className="flex items-center gap-1.5">
-            <i className="fa-solid fa-flask-vial w-3.5 text-center" />
-            The space’s tests run before it is saved. If one fails, the version is not saved.
-          </li>
           {warnings > 0 && (
             <li className="flex items-center gap-1.5">
               <i className="fa-solid fa-triangle-exclamation w-3.5 text-center text-amber-500" />
@@ -163,6 +178,7 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
         <Button
           size="sm"
           intent="secondary"
+          disabled={held && gate.blocked}
           onClick={(e: MouseEvent<HTMLButtonElement>) => {
             thenPublish.current = true;
             e.currentTarget.form?.requestSubmit();
@@ -173,6 +189,7 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
         <Button
           type="submit"
           size="sm"
+          disabled={held && gate.blocked}
           onClick={() => {
             thenPublish.current = false;
           }}

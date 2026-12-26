@@ -282,7 +282,7 @@ export const verify = async (options: VerifyOptions): Promise<void> => {
     }
   }
 
-  // The space's own tests, as a snapshot holds them: its element checks always; its flows on the project's server,
+  // The space's own tests, as a publish holds them: its element checks always; its flows on the project's server,
   // unless the pages are left out — then a browser is not wanted. A space with no tests has nothing to say here.
   if (waiting.length === 0) {
     const played = await playSpaceTests(project, [], options.pages === false ? { unit: true } : {});

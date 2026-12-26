@@ -4,7 +4,7 @@
 
 A space keeps its tests in its document, beside its pages, and every door reads the same records: the builder's
 **Tests** area plays them on its canvas, `plitzi test` and `plitzi verify` run them, the MCP's `plitzi_test` lists, saves
-and runs them, and a snapshot and a publish wait for them. Two kinds, apart — **element checks** (unit tests) and
+and runs them, and a publish and a merge wait for them. Two kinds, apart — **element checks** (unit tests) and
 **journeys** (e2e tests: what a visitor does, from start to end; not an interaction's flow):
 
 ```ts

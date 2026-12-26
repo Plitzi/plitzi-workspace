@@ -595,7 +595,13 @@ export type AuthoringAdapter = {
       choices: Readonly<Record<string, MergeChoice>>,
       write: SSRWriteContext
     ) => Promise<BranchOutcome>;
-    merge: (spaceId: number, name: string, asked: { close: boolean }, write: SSRWriteContext) => Promise<BranchOutcome>;
+    /** `despiteTests`: why it is merged with the space's tests not passing on it. */
+    merge: (
+      spaceId: number,
+      name: string,
+      asked: { close: boolean; despiteTests?: string },
+      write: SSRWriteContext
+    ) => Promise<BranchOutcome>;
     remove: (spaceId: number, name: string, write: SSRWriteContext) => Promise<BranchOutcome>;
   };
   /**
@@ -654,9 +660,16 @@ export type AuthoringAdapter = {
   releases?: {
     domains: (spaceId: number) => Promise<SpaceDomainRelease[]>;
     history: (spaceId: number, domain: string) => Promise<SpaceReleases>;
+    /** `despiteTests`: why it is published with the space's tests not passing on it. */
     publish: (
       spaceId: number,
-      asked: { domain: string; environment: Environment; revision?: number; deploy?: boolean },
+      asked: {
+        domain: string;
+        environment: Environment;
+        revision?: number;
+        deploy?: boolean;
+        despiteTests?: string;
+      },
       write: SSRWriteContext
     ) => Promise<SpaceReleaseOutcome>;
     rollback: (

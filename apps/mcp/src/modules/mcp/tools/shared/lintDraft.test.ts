@@ -305,7 +305,7 @@ describe('fixTouched', () => {
     const { warnings } = lintDraft(draft, [patch('home')], before);
 
     expect(warnings.filter(warning => warning.startsWith('This change leaves a test'))).toEqual([
-      'This change leaves a test of the space unreadable — a snapshot waits until it is fixed: e2e test "reads", step 1 (expectShown): no element "label" in the space — name one by its id'
+      'This change leaves a test of the space unreadable — a publish waits until it is fixed: e2e test "reads", step 1 (expectShown): no element "label" in the space — name one by its id'
     ]);
   });
 });

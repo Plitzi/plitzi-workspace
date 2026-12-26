@@ -5,6 +5,7 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
+import { TestsGate } from '@pmodules/Tests';
 
 import AccessPicker from './AccessPicker';
 import ApprovalActions from './ApprovalActions';
@@ -36,6 +37,7 @@ import TargetNotices from './TargetNotices';
 import useDomainAccess from './useDomainAccess';
 import useKeepLatest from './useKeepLatest';
 import usePublishCheck from './usePublishCheck';
+import usePublishTests from './usePublishTests';
 import WhatHappens from './WhatHappens';
 import { useVersionChanges } from '../../components/ChangesSummary';
 import Notice from '../../components/Notice';
@@ -221,6 +223,13 @@ const PublishSheet = ({
       : undefined,
     alreadyLive
   });
+  const { despiteTests, refreshTests, heldByTests, shown } = usePublishTests({
+    ready: view.name === 'publish' && target !== undefined && !refusal,
+    environment,
+    keepsFirst,
+    revision,
+    scheduling
+  });
   const scheduleLocked = locked('deployAutomation');
   const canSchedule = environment !== 'main' && !refusal;
 
@@ -237,6 +246,7 @@ const PublishSheet = ({
     environment,
     description,
     reason,
+    despiteTests,
     mutate,
     refreshIssues,
     showSpaceIssues,
@@ -253,12 +263,13 @@ const PublishSheet = ({
     setFailure(undefined);
     const version = keepsFirst ? await keepLatest() : revision;
     if (isPublished(environment) && version === undefined) {
+      refreshTests();
       setWorking(false);
 
       return;
     }
 
-    const shown =
+    const showing =
       environment === 'main' || version === undefined
         ? 'every change as you save it'
         : follows
@@ -268,12 +279,12 @@ const PublishSheet = ({
       const at = Math.floor(new Date(later).getTime() / 1000);
       const response = await mutate(
         'SpaceSchedulePublish',
-        { domain: target.domain, environment, revision: version, at },
+        { domain: target.domain, environment, revision: version, at, ...despiteTests },
         true
       );
       setWorking(false);
       if (response.result) {
-        setView({ name: 'done', said: `${target.domain} will show ${shown} on ${momentWords(at)}.` });
+        setView({ name: 'done', said: `${target.domain} will show ${showing} on ${momentWords(at)}.` });
       } else {
         setFailure(errorOf(response.error, 'It could not be scheduled.'));
       }
@@ -291,7 +302,8 @@ const PublishSheet = ({
         credentialIdentifier: access,
         // On a domain holding a copy: deployed when the version needs it, and only then — the platform decides.
         deploy: holdsACopy,
-        ...reasonVariables(reason)
+        ...reasonVariables(reason),
+        ...despiteTests
       },
       true
     );
@@ -299,11 +311,12 @@ const PublishSheet = ({
     await afterWrite();
     if (!response.result) {
       setFailure(errorOf(response.error, 'It could not be published.'));
+      refreshTests();
 
       return;
     }
 
-    const said = `${target.domain} now shows ${shown}.`;
+    const said = `${target.domain} now shows ${showing}.`;
     setView(
       response.result.deployId
         ? { name: 'deploy', deployId: response.result.deployId, said: `${said} Its copy is being deployed:` }
@@ -312,6 +325,7 @@ const PublishSheet = ({
   }, [
     access,
     afterWrite,
+    despiteTests,
     environment,
     follows,
     holdsACopy,
@@ -320,6 +334,7 @@ const PublishSheet = ({
     later,
     mutate,
     reason,
+    refreshTests,
     refusal,
     revision,
     target
@@ -495,6 +510,7 @@ const PublishSheet = ({
           publishing={publishing && target !== undefined}
           schedule={{ lockedBy: scheduleLocked?.requires, shown: canSchedule && !scheduling }}
           action={{
+            ...(heldByTests ? { title: 'The space’s tests do not pass yet: see them above' } : {}),
             words: working
               ? keepsFirst
                 ? 'Saving your changes…'
@@ -505,7 +521,11 @@ const PublishSheet = ({
                   ? 'Publish and deploy'
                   : 'Publish',
             disabled:
-              refusal !== undefined || working || (holdsACopy && checking) || (scheduling && later === undefined)
+              refusal !== undefined ||
+              heldByTests ||
+              working ||
+              (holdsACopy && checking) ||
+              (scheduling && later === undefined)
           }}
           onRollBack={handleAskRollBack}
           onSchedule={handleSchedule}
@@ -592,6 +612,8 @@ const PublishSheet = ({
               }}
             />
           )}
+
+          <TestsGate {...shown} />
 
           {target.verified && !holdsACopy && (
             <AccessPicker

@@ -8,6 +8,7 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { agoShort } from '@pmodules/Notifications/helpers';
 import InboxContext from '@pmodules/Notifications/InboxContext';
+import { TestsGate, useTestsGate } from '@pmodules/Tests';
 
 import ClientLink from './components/ClientLink';
 import ReviewDecision from './components/ReviewDecision';
@@ -43,6 +44,14 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
   const mayDecide = stillDeciding && canDecide && !asked;
   const decideNow = mayDecide && (mine === undefined || deciding);
   const branch = review.branch;
+  // Beside the decision, while there is one to make: how the space's tests stand on what is reviewed.
+  const tests = useTestsGate(
+    open && live && (stillDeciding || review.status === 'approved')
+      ? branch === undefined
+        ? { environment: review.environment, revision: review.revision }
+        : { branch }
+      : undefined
+  );
 
   const [focusSeen, setFocusSeen] = useState(focused);
   if (focused !== focusSeen) {
@@ -212,6 +221,12 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
           {live && stillDeciding && review.waitingFor.length > 0 && (
             <span className="text-ui-fg-subtle">Waiting for {review.waitingFor.join(' and ')}.</span>
           )}
+          <TestsGate
+            standing={tests.standing}
+            asking={tests.asking}
+            {...(branch === undefined ? {} : { hint: 'Played on the branch joined with the draft.' })}
+            onPlayAgain={tests.playAgain}
+          />
           {/* What the reader does next: decide while it is theirs to; once decided, change it on purpose, never again by a
               form left open as if it waited on them. */}
           {decideNow && <ReviewDecision reviewId={review.id} onDecided={handleDecided} />}

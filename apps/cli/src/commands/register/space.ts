@@ -27,6 +27,12 @@ import type { DeliveryNotesOptions, ReviewOptions, ReviewsOptions } from '../spa
 import type { SketchDeleteOptions, SketchOptions, SketchesOptions } from '../space/sketches';
 import type { Command } from 'commander';
 
+/** The way on when the space's tests stop a version: the person's own words, kept in the space's activity. */
+const DESPITE_TESTS_OPTION = [
+  '--despite-tests <why>',
+  'Go on with the space’s tests failing, or not played, saying why: kept in the space’s activity'
+] as const;
+
 /**
  * `plitzi space pull | push` — the project and its space kept in step — `plitzi space snapshot | publish | rollback |
  * releases` and `plitzi space activity`: what goes live on the space's domains, and what happened on it.
@@ -84,6 +90,7 @@ export const registerSpace = (space: Command): void => {
         .default('production')
     )
     .option('-m, --message <words>', 'What it is for: the words the list of revisions shows')
+    .option(...DESPITE_TESTS_OPTION)
     .option('--json', 'The snapshot as one object')
     .option(...API_OPTION)
     .action((options: SnapshotOptions) => snapshot(options));
@@ -110,6 +117,7 @@ export const registerSpace = (space: Command): void => {
       '--at <moment>',
       'Publish later instead, at an ISO 8601 moment (2026-12-01T09:00Z): a plan with deploy automation'
     )
+    .option(...DESPITE_TESTS_OPTION)
     .option('--json', 'The release as one object')
     .option(...API_OPTION)
     .action((domain: string, options: PublishOptions) => publish(domain, options));

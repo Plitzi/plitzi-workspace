@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
+import { TestsStandingBadge } from '@pmodules/Tests';
+
 import { ageAgo } from '../../helpers/age';
 
 import type { SpaceSnapshot } from '@plitzi/sdk-shared';
@@ -39,6 +41,7 @@ const RevisionOption = ({ snapshot, chosen, domain, onPick }: RevisionOptionProp
             {[snapshot.by?.username, ageAgo(snapshot.publishedAt)].filter(Boolean).join(' · ')}
           </span>
         </span>
+        <TestsStandingBadge standing={snapshot.tests ?? undefined} />
         {liveHere && (
           <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
             live here

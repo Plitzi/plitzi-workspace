@@ -16,6 +16,7 @@ const SpaceSnapshotsQuery = /* GraphQL */ `
       }
       domains
       previewUrl
+      tests
     }
   }
 `;

@@ -125,7 +125,7 @@ export interface ToolContext {
     compare: (name: string) => Promise<BranchComparison | BranchRefusal>;
     create: (name: string) => Promise<BranchOutcome>;
     update: (name: string, choices: Readonly<Record<string, MergeChoice>>) => Promise<BranchOutcome>;
-    merge: (name: string, asked: { close: boolean }) => Promise<BranchOutcome>;
+    merge: (name: string, asked: { close: boolean; despiteTests?: string }) => Promise<BranchOutcome>;
     remove: (name: string) => Promise<BranchOutcome>;
   };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
@@ -168,7 +168,13 @@ export interface ToolContext {
   releases?: {
     domains: () => Promise<SpaceDomainRelease[]>;
     history: (domain: string) => Promise<SpaceReleases>;
-    publish: (asked: { domain: string; environment: Environment; revision?: number }) => Promise<SpaceReleaseOutcome>;
+    publish: (asked: {
+      domain: string;
+      environment: Environment;
+      revision?: number;
+      deploy?: boolean;
+      despiteTests?: string;
+    }) => Promise<SpaceReleaseOutcome>;
     rollback: (asked: {
       domain: string;
       to?: { environment: Environment; revision: number };

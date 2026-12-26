@@ -68,6 +68,19 @@ describe('the journeys of a draft, played by the browser service', () => {
     });
   });
 
+  it('plays on a session made already, for documents kept in no place, and makes none', async () => {
+    vi.mocked(preview.render).mockClear();
+    const service = serviceSaying({ result });
+    expect(await playerWith(service).play({ spaceId: 4, journeys: [journey], token: 'joined' })).toEqual({
+      results: [result]
+    });
+
+    expect(preview.render).not.toHaveBeenCalled();
+    expect(JSON.parse(vi.mocked(service).mock.calls[0][1]?.body as string)).toMatchObject({
+      url: 'http://pages:4000/_plitzi/tests?__pt=joined'
+    });
+  });
+
   it('is not run, never failed, when it did not end', async () => {
     expect(
       await playerWith(serviceSaying({ step, index: 0 }, { error: 'the page crashed' })).play({

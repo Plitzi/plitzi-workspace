@@ -5,6 +5,7 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { ReviewsContext } from '@pmodules/Reviews';
+import { FAILING, fakeStandings } from '@pmodules/Tests/tests/fakeStandings';
 
 import BranchCard from './BranchCard';
 import { branchClosed, isBranchClosed } from '../../closedBranches';
@@ -13,6 +14,7 @@ import type { BranchComparison, BranchSummary } from '@plitzi/sdk-shared/branche
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { CommentsContextValue } from '@pmodules/Comments/CommentsContext';
 import type { ReviewsContextValue } from '@pmodules/Reviews/ReviewsContext';
+import type { Mutate } from '@pmodules/Tests/tests/fakeStandings';
 
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: vi.fn() }));
 
@@ -54,7 +56,10 @@ const approved: VersionReview = {
 const shareLink = vi.fn();
 const openPanel = vi.fn();
 const query = vi.fn(() => Promise.resolve({ result: { SpaceBranchCompare: comparison } }));
-const mutate = vi.fn(() => Promise.resolve({ result: { SpaceBranchMerge: 1 } }));
+const mutate = vi.fn<Mutate>(() => Promise.resolve({ result: { SpaceBranchMerge: 1 } }));
+
+/** The space's tests: none, unless a test says otherwise. */
+const tests = fakeStandings(mutate);
 
 /** A button once it may be pressed: a merge waits for the comparison that says the branch is approved as it is. */
 const enabled = async (name: string) => {
@@ -76,7 +81,10 @@ const draw = (name: string, moved = 0, status: VersionReview['status'] = 'approv
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useBuilderNetwork).mockReturnValue({ query, mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
+  tests.reset();
+  vi.mocked(useBuilderNetwork).mockReturnValue({ query, ...tests.network } as unknown as ReturnType<
+    typeof useBuilderNetwork
+  >);
 });
 
 describe('a branch’s card at its merge', () => {
@@ -95,6 +103,25 @@ describe('a branch’s card at its merge', () => {
     render(draw('closes'));
     fireEvent.click(await enabled('Merge and close'));
     await waitFor(() => expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', close: true }, true));
+  });
+
+  it('holds the merge to the space’s tests on the branch joined with the draft, or to a reason', async () => {
+    tests.standing = FAILING;
+    render(draw('held'));
+    expect(await screen.findByText('Order a coffee')).toBeTruthy();
+    expect(tests.asked).toEqual([{ environment: 'main', branch: 'held' }]);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Merge and close' }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Merge anyway…' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Why go on/u }), { target: { value: 'Closed today' } });
+    fireEvent.click(await enabled('Merge and close'));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith(
+        'SpaceBranchMerge',
+        { name: 'held', close: true, despiteTests: 'Closed today' },
+        true
+      )
+    );
   });
 
   // The approval arrives on its own; Merge stayed off until the builder was opened again.
@@ -154,7 +181,7 @@ describe('a branch’s card at its merge', () => {
         await Promise.resolve();
       });
     };
-    mutate.mockResolvedValueOnce({ success: false, error: new Error('Network down') } as never);
+    mutate.mockResolvedValueOnce({ success: false, error: new Error('Network down') });
 
     await remove();
     expect(screen.getByText('The branch could not be removed.')).toBeTruthy();

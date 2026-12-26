@@ -8,8 +8,8 @@ export type SheetFooterProps = {
   publishing: boolean;
   /** The plan that includes scheduling, when the space's does not; undefined while it may be offered at all. */
   schedule?: { lockedBy: string | undefined; shown: boolean };
-  /** What Publish says, and whether it may be pressed. */
-  action: { words: string; disabled: boolean };
+  /** What Publish says, whether it may be pressed, and why not when the sheet says it further up. */
+  action: { words: string; disabled: boolean; title?: string };
   onRollBack: () => void;
   onSchedule: () => void;
   onClose: () => void;
@@ -66,7 +66,7 @@ const SheetFooter = ({
       {publishing ? 'Cancel' : 'Close'}
     </Button>
     {publishing && (
-      <Button size="sm" disabled={action.disabled} onClick={onPublish}>
+      <Button size="sm" disabled={action.disabled} title={action.title} onClick={onPublish}>
         {action.words}
       </Button>
     )}

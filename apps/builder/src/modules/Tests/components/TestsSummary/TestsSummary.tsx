@@ -11,9 +11,9 @@ export type TestsSummaryProps = {
 };
 
 /**
- * How the space's tests stand against the saved document — what a snapshot would meet. What passes is said as passing;
+ * How the space's tests stand against the saved document — what a publish would meet. What passes is said as passing;
  * a test written so it cannot be read, or a check that does not hold yet, is said calmly beside it: by the title its
- * author gave it, what is wrong, and what it holds back — a snapshot — and what it does not: the site as published.
+ * author gave it, what is wrong, and what it holds back — a publish, a merge — and what it does not: the site as published.
  */
 const TestsSummary = ({ answer, problems: all }: TestsSummaryProps) => {
   const total = answer.unitPassed + answer.unitFailed;

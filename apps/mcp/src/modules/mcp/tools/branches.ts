@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { reason } from './shared/reason';
+import { despiteTests, reason } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -27,11 +27,12 @@ export const branchesTool = defineTool({
       .optional()
       .describe('`update`: conflict key → side kept'),
     close: z.boolean().optional().describe('`merge`: false keeps it open'),
+    despiteTests,
     reason
   },
   access: 'write',
   documents: false,
-  run: async ({ action, name, choices = {}, close = true }, ctx: ToolContext) => {
+  run: async ({ action, name, choices = {}, close = true, despiteTests: despite }, ctx: ToolContext) => {
     if (!ctx.branches) {
       return notWired;
     }
@@ -52,7 +53,7 @@ export const branchesTool = defineTool({
       case 'update':
         return ctx.branches.update(name, choices);
       case 'merge':
-        return ctx.branches.merge(name, { close });
+        return ctx.branches.merge(name, { close, ...(despite ? { despiteTests: despite } : {}) });
       case 'remove':
         return ctx.branches.remove(name);
     }

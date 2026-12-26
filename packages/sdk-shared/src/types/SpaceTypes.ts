@@ -3,6 +3,7 @@ import type { ActionDocument } from './ActionTypes';
 import type { ReviewerSaid } from '../reviews';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
+import type { TestsStanding } from '../spaceTests/types';
 import type { TenantBillingView, TenantStatus, TenantSuspensionReason } from '../tenants/types';
 
 export type SpaceCredentialProvider =
@@ -522,6 +523,8 @@ export type SpaceSnapshot = {
   domains: string[];
   /** Where a member looks at it before any domain serves it: its own address, never for search. */
   previewUrl: string;
+  /** How its tests stood when they were last played on it; none when they were not. */
+  tests?: TestsStanding | null;
 };
 
 /** A version as a domain serves it: an environment and a revision of it, 0 for the draft. */

@@ -27,6 +27,11 @@ export type JourneyPlaying = Omit<SpaceEventMap['SPACE_TESTS_PLAYING'], 'run'>;
 
 export type JourneysAsked = Pick<PreviewRequestBody, 'spaceId' | 'environment' | 'branch' | 'operations'> & {
   journeys: readonly E2eTest[];
+  /**
+   * A tests session made already (`mode: 'tests'`), for documents kept in no place — a branch joined with the draft —:
+   * played on it, and none is made.
+   */
+  token?: string;
   /** What the page's address says beside its token: the space's own, on a host that serves many. */
   query?: Record<string, string>;
   /** A picture of the page after each step, kept on it (`frame`). */
@@ -158,19 +163,23 @@ export const createJourneyPlayer = ({
   };
 
   return {
-    play: async ({ journeys, query = {}, pictures, onPlaying, ...place }) => {
+    play: async ({ journeys, token: made, query = {}, pictures, onPlaying, ...place }) => {
       if (journeys.length === 0) {
         return { results: [] };
       }
 
       // One session for them all, followed from page to page: a journey that goes to another page reads the same draft.
-      const session = await preview.render({ ...place, includeHtml: false, mode: 'tests' });
-      if (!session.ok || session.token === undefined) {
-        return { notRun: `the draft could not be drawn for a browser: ${session.ok ? 'no token' : session.message}` };
+      const session =
+        made === undefined ? await preview.render({ ...place, includeHtml: false, mode: 'tests' }) : undefined;
+      const token = made ?? (session?.ok ? session.token : undefined);
+      if (token === undefined) {
+        return {
+          notRun: `the draft could not be drawn for a browser: ${session?.ok === false ? session.message : 'no token'}`
+        };
       }
 
       const url = new URL(TEST_PAGE_PATH, renderBaseUrl);
-      Object.entries({ ...query, [PREVIEW_TOKEN_PARAM]: session.token }).forEach(([name, value]) =>
+      Object.entries({ ...query, [PREVIEW_TOKEN_PARAM]: token }).forEach(([name, value]) =>
         url.searchParams.set(name, value)
       );
       const results: E2eResult[] = [];

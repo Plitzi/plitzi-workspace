@@ -1,6 +1,7 @@
 import { slugOf } from '../helpers/slug';
 
 import type { ChangeKind } from '../history/types';
+import type { TestsStanding } from '../spaceTests/types';
 import type { Environment } from '../types/CommonTypes';
 
 /**
@@ -290,6 +291,8 @@ export type BranchComparison = {
    * on its sidebar, each panel that holds some of it.
    */
   kinds: ChangeKind[];
+  /** How the space's tests stand on the two joined, when they were played there: a merge waits for them to pass. */
+  tests?: TestsStanding;
 };
 
 /**

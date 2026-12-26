@@ -69,6 +69,11 @@ describe('plitzi_branches', () => {
     });
     expect(branches.merge).toHaveBeenCalledWith('spring-menu', { close: false });
 
+    // Why the person goes on with its tests not passing, handed over in their words.
+    const why = 'The client wants it today';
+    await branchesTool.execute({ action: 'merge', name: 'spring-menu', despiteTests: ` ${why} ` }, ctx);
+    expect(branches.merge).toHaveBeenLastCalledWith('spring-menu', { close: true, despiteTests: why });
+
     await branchesTool.execute({ action: 'remove', name: 'spring-menu' }, ctx);
     expect(branches.remove).toHaveBeenCalledWith('spring-menu');
   });

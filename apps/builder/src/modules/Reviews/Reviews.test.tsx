@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import AppContext from '@pmodules/App/AppContext';
+import { FAILING, fakeStandings } from '@pmodules/Tests/tests/fakeStandings';
 
 import Reviews from './Reviews';
 import ReviewsContext from './ReviewsContext';
@@ -10,6 +11,10 @@ import type { ReviewsContextValue } from './ReviewsContext';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { AppContextValue } from '@pmodules/App/AppContext';
 
+const tests = fakeStandings();
+vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({
+  default: () => ({ ...tests.network, place: { environment: 'main' } })
+}));
 vi.mock('@pmodules/Notifications/components/TeamMetrics', () => ({ default: () => null }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
   default: () => ({
@@ -67,6 +72,7 @@ const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
     refreshPages: vi.fn(),
     ...overrides
   };
+  tests.reset();
   compareBranch.mockClear();
   compareVersion.mockClear();
   render(
@@ -103,6 +109,16 @@ describe('the Reviews panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(decide).toHaveBeenCalledWith('r1', 'approved', ''));
+  });
+
+  it('shows whoever decides how the space’s tests stand on what is reviewed, holding nothing back', async () => {
+    draw();
+    tests.standing = FAILING;
+    opened('Version 4');
+
+    expect(await screen.findByText('Order a coffee')).toBeTruthy();
+    expect(tests.asked).toEqual([{ environment: 'production', revision: 4 }]);
+    expect(screen.queryByRole('button', { name: /anyway/u })).toBeNull();
   });
 
   it('never offers who asked to decide on their own review, and withdraws it from its menu', () => {
