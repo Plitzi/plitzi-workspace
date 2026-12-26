@@ -1,4 +1,4 @@
-import { rolesGrant } from '@plitzi/sdk-shared/auth';
+import { testAccountOf } from '@plitzi/sdk-shared/auth';
 
 import { awaitHydration, pressFailure, settle } from './page';
 import { asAccount, playE2eStep } from './play';
@@ -101,12 +101,10 @@ export const journeyAccount = (
     return {};
   }
 
-  const account = space?.tests?.accounts?.find(each => each.id === test.as);
+  const account = testAccountOf(space, test.as);
 
   return account
-    ? {
-        account: { ...account, permissions: rolesGrant(space?.settings.visitorRoles, account.roles ?? []).permissions }
-      }
+    ? { account }
     : {
         problem: `it plays as "${test.as}", which is none of the space's test accounts — declare it in tests.accounts`
       };

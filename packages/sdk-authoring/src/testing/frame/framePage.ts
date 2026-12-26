@@ -75,11 +75,14 @@ const blocked = (node: Element, position?: Point): string | undefined => {
   }
 
   const box = node.getBoundingClientRect();
-  if (
-    box.width === 0 ||
-    box.height === 0 ||
-    !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-  ) {
+  if (box.width === 0 || box.height === 0) {
+    return 'element is not visible';
+  }
+
+  // In view before it is judged, as a visitor would find it — what fades in as it is scrolled to is not shown until
+  // then — and within the page alone, what is around the frame left still.
+  reveal(node, 'instant');
+  if (!node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
     return 'element is not visible';
   }
 
@@ -87,9 +90,6 @@ const blocked = (node: Element, position?: Point): string | undefined => {
     return 'element is not enabled';
   }
 
-  // In view before it is pressed, as a pointer would find it — within the page alone, what is around the frame left
-  // still.
-  reveal(node, 'instant');
   const { x, y } = pointOn(node, position);
   const hit = node.ownerDocument.elementFromPoint(x, y);
   if (hit && hit !== node && !node.contains(hit)) {

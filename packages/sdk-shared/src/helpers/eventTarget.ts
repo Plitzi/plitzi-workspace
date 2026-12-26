@@ -13,3 +13,13 @@ export const isElementTarget = (target: EventTarget | null): target is Element =
 
 /** An event's target as the element it is, for `closest`; null when it is a text node or no node at all. */
 export const elementOf = (target: EventTarget | null): Element | null => (isElementTarget(target) ? target : null);
+
+/** Whether a node is an HTML element — one that takes the focus and has a box — of whatever window it is in. */
+export const isHtmlElement = (target: EventTarget | null): target is HTMLElement =>
+  isElementTarget(target) && target.namespaceURI === 'http://www.w3.org/1999/xhtml';
+
+/** Whether a node is the HTML element `tag` names, of whatever window it is in: `isHtmlTag(target, 'input')`. */
+export const isHtmlTag = <Tag extends keyof HTMLElementTagNameMap>(
+  target: EventTarget | null,
+  tag: Tag
+): target is HTMLElementTagNameMap[Tag] => isHtmlElement(target) && target.localName === tag;

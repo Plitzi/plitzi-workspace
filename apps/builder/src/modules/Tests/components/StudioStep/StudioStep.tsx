@@ -5,6 +5,9 @@ import { checkTitleOf, expectedOf, sentenceOf } from '../../studio/sentences';
 import TestStudioContext from '../../studio/TestStudioContext';
 import PictureOfPage from '../PictureOfPage';
 import StepFailure from '../StepFailure';
+import StepMark from '../StepMark';
+import StepSentence from '../StepSentence';
+import StepTime from '../StepTime';
 
 import type { PagePicture } from '../../studio/pagePicture';
 import type { StepPlay } from '../../studio/TestStudioContext';
@@ -33,31 +36,6 @@ export type StudioStepProps = {
   onEdit: (index: number) => void;
   onMove: (index: number, by: number) => void;
   onRemove: (index: number) => void;
-};
-
-const StatusMark = ({ index, play, check }: { index: number; play?: StepPlay; check: boolean }) => {
-  if (play?.state === 'running') {
-    return <i className="fa-solid fa-spinner fa-spin text-primary-text text-xs" title="Playing" />;
-  }
-
-  if (play?.state === 'passed') {
-    return <i className="fa-solid fa-check text-xs text-emerald-700 dark:text-emerald-400" title="Passed" />;
-  }
-
-  if (play?.state === 'failed') {
-    return <i className="fa-solid fa-xmark text-xs text-red-600 dark:text-red-400" title="Failed" />;
-  }
-
-  return (
-    <span
-      className={clsx('font-mono text-[11px]', {
-        'text-emerald-700 dark:text-emerald-400': check && play === undefined,
-        'text-ui-fg-subtle': !check || play !== undefined
-      })}
-    >
-      {index + 1}
-    </span>
-  );
 };
 
 /**
@@ -142,7 +120,7 @@ const StudioStep = ({
             'bg-ui-panel border-ui-line-strong absolute top-1 left-1 w-5 rounded-full border': picture
           })}
         >
-          <StatusMark index={index} play={play} check={sentence.check} />
+          <StepMark index={index} play={play} check={sentence.check} />
         </span>
         <i
           className={clsx(sentence.icon, 'mt-1 w-3.5 shrink-0 text-center text-[11px]', {
@@ -150,36 +128,8 @@ const StudioStep = ({
             'text-ui-fg-subtle': !sentence.check
           })}
         />
-        <p className="text-ui-fg flex min-w-0 grow flex-wrap items-center gap-1 text-sm leading-5">
-          {sentence.parts.map((part, at) =>
-            'element' in part ? (
-              <span
-                key={at}
-                title={part.element}
-                className="bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-200 max-w-full truncate rounded px-1.5 text-xs leading-5 font-medium"
-              >
-                {nameOf(part.element)}
-              </span>
-            ) : 'value' in part ? (
-              <span key={at} className="text-ui-fg max-w-full font-medium break-words">
-                “{part.value}”
-              </span>
-            ) : 'check' in part ? (
-              <span
-                key={at}
-                title={`Element check ${part.check}`}
-                className="max-w-full truncate rounded bg-emerald-100 px-1.5 text-xs leading-5 font-medium text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200"
-              >
-                {titleOf(part.check)}
-              </span>
-            ) : (
-              <span key={at}>{part.text}</span>
-            )
-          )}
-        </p>
-        {play?.state === 'passed' && play.ms >= SLOW_MS && (
-          <span className="text-ui-fg-subtle shrink-0 pt-0.5 text-[11px]">{(play.ms / 1000).toFixed(1)} s</span>
-        )}
+        <StepSentence step={step} nameOf={nameOf} />
+        <StepTime play={play} />
         {!locked && (
           <span className="border-ui-line-strong bg-ui-raised absolute top-1 right-1 z-1 flex gap-0.5 rounded-md border p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <button type="button" className={ICON} title="Play up to this step and pause" onClick={handlePlayTo}>
@@ -217,9 +167,6 @@ const StudioStep = ({
     </li>
   );
 };
-
-/** From how long a step took on it is worth saying. */
-const SLOW_MS = 1000;
 
 const ICON =
   'flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[11px] text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg disabled:cursor-default disabled:opacity-30';

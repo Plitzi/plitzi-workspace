@@ -1,5 +1,7 @@
 import { createFrameVisit, runE2eTest } from '@plitzi/sdk-authoring';
 
+import { TEST_ACCOUNT_PARAM } from './testAccount';
+
 import type { E2eResult, E2eStepResult, PageWindow } from '@plitzi/sdk-authoring';
 import type { E2eTest, Schema } from '@plitzi/sdk-shared';
 
@@ -28,9 +30,16 @@ if (!frame || !space) {
   throw new Error('The test page was served without its frame or its space.');
 }
 
+/** The test account of the journey being played, which the server draws its pages as; none, a guest. */
+let playingAs: string | undefined;
+
 /** What names the draft, and the space on a host that serves many: the test page's own address, on every page it opens. */
 const addressOf = (url: string): string => {
   const address = new URL(url);
+  if (playingAs !== undefined) {
+    address.searchParams.set(TEST_ACCOUNT_PARAM, playingAs);
+  }
+
   new URLSearchParams(window.location.search).forEach((value, name) => {
     if (!address.searchParams.has(name)) {
       address.searchParams.set(name, value);
@@ -46,6 +55,7 @@ const shownAs = (address: string): string => {
   new URLSearchParams(window.location.search).forEach((_value, name) => {
     shown.searchParams.delete(name);
   });
+  shown.searchParams.delete(TEST_ACCOUNT_PARAM);
 
   return shown.href;
 };
@@ -56,8 +66,10 @@ const drafted = JSON.parse(space) as Schema;
 
 window.plitziTests = {
   born: visit.born,
-  play: (test, told) =>
-    runE2eTest(visit.page, test, {
+  play: (test, told) => {
+    playingAs = test.as;
+
+    return runE2eTest(visit.page, test, {
       origin: window.location.origin,
       space: drafted,
       onStep: async (_page, step, index) => {
@@ -65,5 +77,6 @@ window.plitziTests = {
 
         return undefined;
       }
-    })
+    });
+  }
 };

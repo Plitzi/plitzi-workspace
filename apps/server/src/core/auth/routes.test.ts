@@ -341,6 +341,46 @@ describe('the CSRF guard in front of the flows', () => {
   });
 });
 
+// Two sites of one domain: renewed on one, the other sent what that renewal had replaced, and signed the person out.
+describe('a renewal asked with a credential already replaced', () => {
+  const renew = (over: Partial<AuthRequest>) => {
+    const asked: unknown[] = [];
+    const { api } = recordingApi();
+    const refresh = (token?: string): Promise<AuthOutcome> => {
+      asked.push(token);
+
+      return Promise.resolve(
+        token === 'live'
+          ? { ok: true, body: { renewed: token } }
+          : { ok: false, status: 401, body: {}, endSession: true }
+      );
+    };
+    const route = authRoutes({ api: { ...api, refresh }, cookies }).find(({ path }) => path === '/refresh');
+    if (!route) {
+      throw new Error('no route for /refresh');
+    }
+
+    return { outcome: Promise.resolve(route.handler(carrier(over))), asked };
+  };
+
+  it('is made with the one the browser holds', async () => {
+    const { outcome, asked } = renew({ headers: { cookie: 'sess_refresh=live' }, body: { refresh_token: 'replaced' } });
+
+    expect(await outcome).toMatchObject({ ok: true, body: { renewed: 'live' } });
+    expect(asked).toEqual(['replaced', 'live']);
+  });
+
+  it('ends the session when the browser holds no other', async () => {
+    const same = renew({ headers: { cookie: 'sess_refresh=replaced' }, body: { refresh_token: 'replaced' } });
+    expect(await same.outcome).toMatchObject({ ok: false, endSession: true });
+    expect(same.asked).toEqual(['replaced']);
+
+    const none = renew({ body: { refresh_token: 'replaced' } });
+    expect(await none.outcome).toMatchObject({ ok: false, endSession: true });
+    expect(none.asked).toEqual(['replaced']);
+  });
+});
+
 describe('a refusal that clears the cookies', () => {
   const sink = (): CookieSink & { written: string[] } => {
     const written: string[] = [];

@@ -33,7 +33,11 @@ beforeEach(() => {
   };
 });
 
-const mouseEvent = { stopPropagation: vi.fn(), preventDefault: vi.fn() } as unknown as React.MouseEvent;
+const mouseEvent = {
+  stopPropagation: vi.fn(),
+  preventDefault: vi.fn(),
+  target: document.createElement('span')
+} as unknown as React.MouseEvent;
 
 describe('useDropdown hook', () => {
   let triggerRef: React.RefObject<HTMLDivElement>;

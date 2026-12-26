@@ -51,6 +51,13 @@
   text any more.
 - **A test does more on the canvas.** Tab moves the focus, Enter and Space press, a menu that opens on hover in CSS alone
   opens, a press lands where a visitor's would, and what is dragged and dropped is.
+- **The canvas answers as the page does.** A link that also runs a flow goes where it leads, a page's keyboard shortcuts are
+  heard, a ticked box hands its flow `true` or `false`, and a menu closes with Escape and stays open while it is used.
+- **A test that plays as a guest stays one** when an API refuses it: the page went on as you, signed in.
+- **See the steps of any test without opening it**: press one while they all play, or its arrow in the list — each step, the
+  page as it was, and what failed. The list follows the test being played.
+- Tests opens on your tests at once after a reload, instead of an empty list first.
+- **You are no longer signed out while you work**, with one tab open or several (see Server).
 - **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,
   or only the ones you tick. The form reads a few records and lists their fields, each with a value, so none is typed by
   hand; when the API does not answer, it says what to look at.
@@ -70,7 +77,11 @@
   used (`expectEnabled`, `expectDisabled`) or is on (`expectChecked`, `expectUnchecked`), and where the page is
   (`expectPage`) — in the spec, in `--steps` and `plitzi test`'s words (`expect-count row 3`), over the MCP and in the
   builder.
+- **A step waits for what it presses to be shown**, up to 3 s: a button that comes with an answer of the API was refused at
+  once as hidden.
 - **The tests a space lacks, written**: `plitzi test --suggest`, `plitzi_test { action: 'suggest' }` and `suggestedTests`.
+- An address with a page for guests and another for members no longer warns that a guest's journey starts where a guest
+  may not be (`journey-start-access`).
 
 ## Dev tools
 
@@ -78,9 +89,17 @@
 
 ## Server
 
+- **One session, renewed once.** Two tabs, two sites of a domain, or the builder and its page each renewed the session with
+  the credential they held; the second carried one just replaced, was refused, and signed the person out everywhere. A
+  renewal is now one per page, one tab at a time, and `/auth/refresh` falls back to the session the browser holds.
 - **A space's journeys play on the server with no browser installed beside it.** The page server draws the draft and the
   page that plays it, and the browser service — the one that takes the pictures — opens it: `createJourneyPlayer`
   (`@plitzi/sdk-mcp`), given the preview client and the service's address. The service needs its `POST /play`.
+- A journey that plays as a test account is drawn as that account from the first page: a page for signed-in visitors, or
+  one that asks a permission the account's roles give, comes with what it holds — it was sent empty, as to a guest. The
+  account still holds no session: what a page reads, it reads as a guest.
+- What fades in as it is scrolled to is pressed where it is, and a page with animations that go with the scroll no
+  longer costs three seconds a step.
 
 ## Security
 

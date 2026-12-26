@@ -1,4 +1,4 @@
-import { use } from 'react';
+import { use, useCallback, useState } from 'react';
 
 import TestStudioContext from '../../studio/TestStudioContext';
 import PlayingAll from '../PlayingAll';
@@ -7,18 +7,26 @@ import TestView from '../TestView';
 
 import type { TestListProps } from '../TestList';
 
-export type TestsAreaProps = TestListProps & { externalStyle: string };
+export type TestsAreaProps = Omit<TestListProps, 'expanded' | 'onExpand'> & { externalStyle: string };
 
 /**
  * The space's tests: the list, the one open beside the page it is played on, or all of them as they are played in turn.
+ * One whose steps are read while they play is still read in the list, once they have.
  */
 const TestsArea = ({ externalStyle, ...list }: TestsAreaProps) => {
   const { flow, playingAll } = use(TestStudioContext);
+  const [expanded, setExpanded] = useState<string>();
+  const handleExpand = useCallback((id: string) => setExpanded(current => (current === id ? undefined : id)), []);
+
   if (playingAll) {
-    return <PlayingAll externalStyle={externalStyle} />;
+    return <PlayingAll externalStyle={externalStyle} expanded={expanded} onExpand={handleExpand} />;
   }
 
-  return flow ? <TestView externalStyle={externalStyle} problems={list.problems} /> : <TestList {...list} />;
+  return flow ? (
+    <TestView externalStyle={externalStyle} problems={list.problems} />
+  ) : (
+    <TestList {...list} expanded={expanded} onExpand={handleExpand} />
+  );
 };
 
 export default TestsArea;

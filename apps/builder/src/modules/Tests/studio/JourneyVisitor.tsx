@@ -20,16 +20,16 @@ const JourneyVisitor = ({ children }: { children?: ReactNode }) => {
     'runtime.testAccount',
     'canvasGuest'
   ]);
-  const token = auth.user?.accessToken;
-  // The editor's own session, as it stands while no journey is on the canvas: what a journey's visitor never reads.
-  const [editorToken, setEditorToken] = useState(token);
-  if (!onCanvas && testAccount === undefined && editorToken !== token) {
-    setEditorToken(token);
+  const person = auth.user?.details?.id;
+  // Whose session the builder has while no journey is on the canvas — the editor: what a journey's visitor never reads.
+  const [editor, setEditor] = useState(person);
+  if (!onCanvas && testAccount === undefined && editor !== person) {
+    setEditor(person);
   }
 
   // Or the State panel shows the page to a guest — while no journey is on the canvas to decide its own visitor.
   const guest =
-    playsAsGuest(onCanvas, testAccount !== undefined, token, editorToken) ||
+    playsAsGuest(onCanvas, testAccount !== undefined, person, editor) ||
     (!onCanvas && canvasGuest && testAccount === undefined);
   const value = useMemo(() => (guest ? guestAuth(auth) : auth), [guest, auth]);
 

@@ -205,7 +205,10 @@ export const prepareRender = async (
    * it — the render, the payload, the document the browser fetches — so its content never leaves this server for them.
    * The shared cache below keeps the whole space; only what is sent is cut.
    */
-  const withholding = rawOfflineData ? withholdPages(rawOfflineData.schema, req.ctx.user) : undefined;
+  // A journey's test account is the visitor its page is drawn for: what the page holds is theirs, what it reads a guest's.
+  const { testAccount } = req.ctx;
+  const visitor = testAccount ?? req.ctx.user;
+  const withholding = rawOfflineData ? withholdPages(rawOfflineData.schema, visitor) : undefined;
   const offlineData =
     rawOfflineData && withholding ? offlineDataWith(rawOfflineData, withholding.schema) : rawOfflineData;
 
@@ -242,7 +245,7 @@ export const prepareRender = async (
           ? undefined
           : { pageId: copyPage, routeParams: {} }
         : schema !== undefined
-          ? matchRscPage(schema, req.path, req.ctx.user, deployedTenant !== undefined)
+          ? matchRscPage(schema, req.path, visitor, deployedTenant !== undefined)
           : undefined;
   const shownMaintenance = held && maintenancePage !== undefined ? held : undefined;
   const tenantContract = schema?.settings.tenants;
@@ -677,6 +680,7 @@ export const prepareRender = async (
       ...(serverRollout ? { serverRollout } : {}),
       ...(serverVisitor ? { serverVisitor } : {}),
       ...(consent ? { consent } : {}),
+      ...(testAccount ? { testAccount } : {}),
       ...(renderedAt === undefined ? {} : { renderedAt })
     },
     { apart: spaceDocumentPath !== undefined, linkStyle }
@@ -801,6 +805,7 @@ export const prepareRender = async (
     ...(serverRollout ? { serverRollout } : {}),
     ...(serverVisitor ? { serverVisitor } : {}),
     ...(consent ? { consent } : {}),
+    ...(testAccount ? { testAccount } : {}),
     ...(renderedAt === undefined ? {} : { renderedAt })
   };
 

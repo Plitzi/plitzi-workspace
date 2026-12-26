@@ -1,15 +1,18 @@
 import { SPACE_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
 import { PREVIEW_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
 
+import { TEST_ACCOUNT_PARAM } from './testPage/testAccount';
+
 import type { SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { SSRRenderResult } from '@plitzi/sdk-shared';
 
 /**
- * What names the render rather than the page: the space (`access-token`, on a host serving many) and the draft (`__pt`).
+ * What names the render rather than the page: the space (`access-token`, on a host serving many), the draft (`__pt`) and
+ * the test account it is drawn as (`__as`).
  * A redirect within the site that dropped them landed on another space, or the live one, without its preview session —
  * a space's journey on a page for signed-in visitors, opened by the server's runner, lost the space it was playing.
  */
-const RENDER_PARAMS = [SPACE_TOKEN_PARAM, PREVIEW_TOKEN_PARAM] as const;
+const RENDER_PARAMS = [SPACE_TOKEN_PARAM, PREVIEW_TOKEN_PARAM, TEST_ACCOUNT_PARAM] as const;
 
 /** The render's own parameters the request carried, to keep on a redirect within the site. */
 export const renderParamsOf = (query: Record<string, string>): [string, string][] =>

@@ -44,6 +44,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const [paused, setPaused] = useState(false);
   const [plays, setPlays] = useState<(StepPlay | undefined)[]>([]);
   const [states, setStates] = useState<Partial<Record<string, FlowState>>>({});
+  const [stepPlays, setStepPlays] = useState<Partial<Record<string, readonly (StepPlay | undefined)[]>>>({});
   const [outcome, setOutcome] = useState<Outcome>();
   const abort = useRef<AbortController | undefined>(undefined);
   const hold = useRef<{ paused: boolean; release?: () => void }>({ paused: false });
@@ -65,12 +66,17 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
       }),
     []
   );
+  const stepsAt = useCallback(
+    (id: string, steps: readonly (StepPlay | undefined)[]) => setStepPlays(current => ({ ...current, [id]: steps })),
+    []
+  );
   const kept = useCallback(
     (id: string, how: PlayedTest) => {
       played.current.set(id, how);
       stateAt(id, how.state);
+      stepsAt(id, how.plays);
     },
-    [stateAt]
+    [stateAt, stepsAt]
   );
 
   const stop = useCallback(() => {
@@ -92,6 +98,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const forget = useCallback((id: string) => {
     played.current.delete(id);
     setStates(({ [id]: _gone, ...current }) => current);
+    setStepPlays(({ [id]: _gone, ...current }) => current);
     setPlays([]);
     setOutcome(undefined);
   }, []);
@@ -99,6 +106,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const forgetStates = useCallback(() => {
     played.current.clear();
     setStates({});
+    setStepPlays({});
   }, []);
 
   const report = useCallback(
@@ -242,6 +250,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
       list.forEach(each => {
         const server = needsServer(each);
         played.current.delete(each.id);
+        stepsAt(each.id, []);
         stateAt(each.id, server ? { state: 'server', why: server } : { state: 'queued' });
       });
 
@@ -257,17 +266,21 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
           }
 
           stateAt(each.id, { state: 'playing', played: 0 });
+          const reached: StepPlay[] = [];
           const result = await playOnCanvas(each, {
             signal: controller.signal,
             // No pause between steps: it is there to watch one test work, and playing them all asks for the outcome.
             beforeStep: (step, index) => {
               spotlight(documentOf(canvas), stepElementOf(step), toneOf(step));
               see(each, index, 'before');
+              stepsAt(each.id, [...reached, { state: 'running' }]);
 
               return Promise.resolve();
             },
             onStep: (_page, step, index) => {
               see(each, index, step.ok ? 'after' : 'failed');
+              reached.push(playOf(step));
+              stepsAt(each.id, [...reached]);
               stateAt(each.id, { state: 'playing', played: index + 1 });
 
               return Promise.resolve(undefined);
@@ -292,7 +305,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
         setMode('idle');
       });
     },
-    [canvas, kept, playOnCanvas, see, setMode, stateAt, tests]
+    [canvas, kept, playOnCanvas, see, setMode, stateAt, stepsAt, tests]
   );
 
   const pause = useCallback(() => {
@@ -313,6 +326,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
     paused,
     plays,
     states,
+    stepPlays,
     outcome,
     atEnd,
     setOutcome,

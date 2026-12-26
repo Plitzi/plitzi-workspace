@@ -1,6 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import { answered, dragElement, giveValue, hiddenAtWidth, shownCopy } from './act';
+import { answered, awaitShown, dragElement, giveValue, hiddenAtWidth, shownCopy } from './act';
 import { expectHeld, isExpectation } from './expect';
 import { awaitHydration, fieldsOf, hoverElement, pressOnce, settle } from './page';
 import { bridge, located, NO_BRIDGE, readOf, whereNow } from './read';
@@ -152,6 +152,7 @@ const act = async (page: E2ePage, step: E2eAction, ctx: StepPlay): Promise<StepP
         return where;
       }
 
+      await awaitShown(page, where.selector, where.copy, ctx.expectMs);
       // A select is chosen, a date set and a file picked, not typed into: the element named, or the one inside it a
       // control wraps.
       const given = step.kind === 'type' ? await giveValue(page, where.selector, step.text, where.copy) : undefined;

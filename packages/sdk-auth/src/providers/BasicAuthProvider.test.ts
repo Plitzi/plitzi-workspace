@@ -575,6 +575,29 @@ describe('BasicAuthProvider failures', () => {
  * pressed; answered after the sign-out, that identity carried the old cookie, came back `ok`, and signed the person
  * straight back in — the router then read a session on the guest's own page and answered "Access Denied".
  */
+describe('two holders of the session in one page', () => {
+  // The page and the builder in it: the second renewal carried what the first had replaced, and its refusal signed out.
+  it('renew it once between them, and both take what it answered', async () => {
+    const refreshUrl = `${plitziApi.refreshUrl}?holders`;
+    const page = new BasicAuthProvider({ ...plitziApi, refreshUrl });
+    const builder = new BasicAuthProvider({ ...plitziApi, refreshUrl });
+    storeSession(inSeconds(3600));
+    await Promise.all([page.init(), builder.init()]);
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(session(inSeconds(7200)))));
+
+    await Promise.all([page.refresh(), builder.refresh()]);
+
+    expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([refreshUrl]);
+    expect(page.token?.accessToken).toBe('token');
+    expect(builder.token?.accessToken).toBe('token');
+
+    // The next one is asked: the answer is shared while it is under way, never kept.
+    await page.refresh();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('answers that arrive after the session changed', () => {
   const deferred = () => {
     let resolve: (response: Response) => void = () => undefined;

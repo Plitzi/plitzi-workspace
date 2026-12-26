@@ -1,3 +1,5 @@
+import type { Schema, SignedInTestAccount } from '../types';
+
 /**
  * A space's visitor roles (`settings.visitorRoles`): each role a signed-in visitor may hold there, with the permissions
  * it gives — what an action's `access: 'role'` and a page's `can()` are answered from.
@@ -109,3 +111,18 @@ export const rolesGrant = (
   permissions: [...new Set(roles.flatMap(role => declared?.[role] ?? []))],
   missing: roles.filter(role => !declared || !Object.hasOwn(declared, role))
 });
+
+/**
+ * One of the space's test accounts (`tests.accounts`) as a page is signed in as it: what its roles give there, as for a
+ * visitor — a role the space no longer declares gives nothing. None for an id the space has no account of.
+ */
+export const testAccountOf = (
+  space: Pick<Schema, 'tests' | 'settings'> | undefined,
+  id: string
+): SignedInTestAccount | undefined => {
+  const account = space?.tests?.accounts?.find(each => each.id === id);
+
+  return (
+    account && { ...account, permissions: rolesGrant(space?.settings.visitorRoles, account.roles ?? []).permissions }
+  );
+};

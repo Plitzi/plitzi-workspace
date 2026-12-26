@@ -189,6 +189,31 @@ describe('rendering a draft', () => {
     expect(looked.ctx.inspectedDraft).toBeUndefined();
   });
 
+  /** Drawn for a guest, a page for signed-in visitors came empty, and a journey that signs in on it played on nothing. */
+  it('draws a test session as the account it names, and no other session, nor for an account the space has none of', async () => {
+    const store = createMemoryDraftStore();
+    const settings = { customCss: '', visitorRoles: { editor: ['postEdit'] } };
+    const tests = { unit: [], e2e: [], accounts: [{ id: 'ed', roles: ['editor'] }] };
+    const played = { ...draft, schema: { ...draft.schema, settings, tests } };
+    await store.put('tests', played, { ttlMs: 900_000, spaceId: 42, reusable: true, inspected: true });
+    await store.put('person', played, { ttlMs: 900_000, spaceId: 42, reusable: true });
+    const requests = [
+      request({ __pt: 'tests', __as: 'ed' }),
+      request({ __pt: 'tests', __as: 'nobody' }),
+      request({ __pt: 'person', __as: 'ed' })
+    ];
+    for (const each of requests) {
+      await render(each, response().res, configWith(store));
+    }
+
+    expect(requests.map(each => each.ctx.testAccount)).toEqual([
+      { id: 'ed', roles: ['editor'], permissions: ['postEdit'] },
+      undefined,
+      undefined
+    ]);
+    expect(requests.map(each => each.ctx.user)).toEqual([undefined, undefined, undefined]);
+  });
+
   /** The space's 404 page could not be photographed: it answers 404, which is right, and the browser read a failure. */
   it('answers 200 for a page looked at by name, the 404 page too — and 404 to somebody visiting a preview', async () => {
     const store = createMemoryDraftStore();

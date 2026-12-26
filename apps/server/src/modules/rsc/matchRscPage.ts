@@ -1,6 +1,6 @@
 import { getPaths, matchRoutePath } from '@plitzi/sdk-shared/navigation';
 
-import type { Element, Schema, SSRUser } from '@plitzi/sdk-shared';
+import type { Element, Schema } from '@plitzi/sdk-shared';
 
 export type RscPageMatch = {
   pageId: string;
@@ -51,10 +51,10 @@ const routesOf = (schema: Schema, signedIn: boolean, underTenant: boolean): Rout
 export const matchRscPage = (
   schema: Schema,
   path: string,
-  user: SSRUser | undefined,
+  visitor: object | undefined,
   underTenant: boolean
 ): RscPageMatch | undefined => {
-  const { pageId, pathMatch } = matchRoutePath(routesOf(schema, !!user, underTenant), path, !!user);
+  const { pageId, pathMatch } = matchRoutePath(routesOf(schema, !!visitor, underTenant), path, !!visitor);
   if (!pageId) {
     return undefined;
   }

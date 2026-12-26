@@ -118,6 +118,21 @@ type Flow = Omit<AuthRoute, 'handler'> & {
 };
 
 /**
+ * A session renewed with the credential the page sent — or, that one refused, with the one its browser holds now.
+ *
+ * Every site of a domain shares the browser's session, and each page keeps the credential it was last handed. Renewed
+ * on one, the others still held the credential that renewal replaced: the next to renew was refused, and its refusal
+ * cleared the live session the browser held — signed out everywhere, over a session nobody had ended.
+ */
+const renewed: Flow['run'] = async (api, cookies, req) => {
+  const sent = cookies.resolveRefreshToken(req, req.body);
+  const held = cookies.resolveRefreshToken(req);
+  const outcome = await api.refresh(sent, req);
+
+  return !outcome.ok && held !== undefined && held !== sent ? api.refresh(held, req) : outcome;
+};
+
+/**
  * The whole `/auth` surface as data: which method and path each flow answers on, what a caller must present, and what
  * to call.
  *
@@ -157,7 +172,7 @@ const FLOWS: Flow[] = [
     needs: 'refresh',
     requirement: 'public',
     csrf: 'none',
-    run: (api, cookies, req) => api.refresh(cookies.resolveRefreshToken(req, req.body), req)
+    run: renewed
   },
   {
     method: 'POST',

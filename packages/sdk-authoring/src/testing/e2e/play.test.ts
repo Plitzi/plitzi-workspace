@@ -22,11 +22,12 @@ const fakePage = ({
   copies = 1,
   shown = true,
   inPage
-}: { text?: string; copies?: number; shown?: boolean; inPage?: (arg: unknown) => unknown } = {}) => {
+}: { text?: string; copies?: number; shown?: boolean | (() => boolean); inPage?: (arg: unknown) => unknown } = {}) => {
   const pressed: Pressed = { click: [], fill: [] };
+  const isShown = (): boolean => (typeof shown === 'function' ? shown() : shown);
   const element = {
     count: () => Promise.resolve(1),
-    boundingBox: () => Promise.resolve(shown ? { x: 0, y: 0, width: 200, height: 100 } : null),
+    boundingBox: () => Promise.resolve(isShown() ? { x: 0, y: 0, width: 200, height: 100 } : null),
     click: (options: unknown) => {
       pressed.click.push(options);
 
@@ -38,7 +39,7 @@ const fakePage = ({
       Promise.resolve(
         inPage?.(arg) ??
           (typeof arg === 'object' && arg !== null && 'attribute' in arg
-            ? { shown, text, attribute: null, style: '', box: null }
+            ? { shown: isShown(), text, attribute: null, style: '', box: null }
             : arg === null || (typeof arg === 'object' && 'dx' in arg)
               ? { moved: true, across: 0, down: 0 }
               : undefined)
@@ -111,6 +112,32 @@ describe('a journey’s step played', () => {
   it('says which of several copies it pressed, and how to name another', async () => {
     expect(await playE2eStep(fakePage({ copies: 3 }).page, { kind: 'click', element: 'section-header' }, ctx)).toEqual({
       note: 'section-header is on the page 3 times: this pressed the first a visitor sees — section-header:2 … section-header:last names another'
+    });
+  });
+
+  // A page that asks for its data pressed a button hidden until the answer came: refused at once, as if it never showed.
+  it('presses what is shown a moment later, and says what stays hidden', async () => {
+    vi.useFakeTimers({ now: 0 });
+    let shown = false;
+    const { page, pressed } = fakePage({ shown: () => shown });
+    Object.assign(page, {
+      waitForTimeout: (ms: number) => {
+        vi.setSystemTime(Date.now() + ms);
+        shown = Date.now() >= 400;
+
+        return Promise.resolve();
+      }
+    });
+
+    expect(await playE2eStep(page, { kind: 'click', element: 'back' }, ctx)).toBeUndefined();
+    expect(pressed.click).toHaveLength(1);
+
+    shown = false;
+    Object.assign(page, {
+      waitForTimeout: (ms: number) => Promise.resolve(vi.setSystemTime(Date.now() + ms))
+    });
+    expect(await playE2eStep(page, { kind: 'click', element: 'back' }, ctx)).toEqual({
+      problem: expect.stringContaining('back is on the page but hidden at this width') as string
     });
   });
 

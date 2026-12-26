@@ -50,6 +50,25 @@ export const shownCopy = async (
   return { hidden: true };
 };
 
+/** How long what a step presses is waited for: as long as the press itself is. */
+const SHOWN_MS = 3000;
+
+/**
+ * Waits for a copy a step acts on to be shown: what a request answers is on the page and hidden until it does, and a
+ * visitor presses it once they see it. Not shown in time, the step says what it found.
+ */
+export const awaitShown = async (
+  page: Pick<E2ePage, 'locator' | 'waitForTimeout'>,
+  selector: string,
+  copy: Copy,
+  most = SHOWN_MS
+): Promise<void> => {
+  const until = Date.now() + Math.min(most, SHOWN_MS);
+  while (!('element' in (await shownCopy(page, selector, copy))) && Date.now() < until) {
+    await page.waitForTimeout(50);
+  }
+};
+
 /** What a step says of an element on the page and shown nowhere at this width. */
 export const hiddenAtWidth = (target: string, kind: string): string =>
   `${target} is on the page but hidden at this width — a breakpoint, or a menu that is closed: ${kind} what a visitor sees here, or play it at the width that shows it`;

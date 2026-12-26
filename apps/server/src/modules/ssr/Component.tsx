@@ -7,6 +7,7 @@ import type {
   Environment,
   RenderMode,
   Server,
+  SignedInTestAccount,
   SSRRenderResult,
   Theme,
   ColorScheme
@@ -60,6 +61,8 @@ export type ComponentProps = {
   serverVisitor?: VisitorFacts;
   /** What the visitor decided of the site's cookies, from their cookie. See `prepareRender`. */
   consent?: ConsentDecision;
+  /** The test account a test runner's page is drawn as. See `requestTestAccount`. */
+  testAccount?: SignedInTestAccount;
   /** The instant the page is drawn at, for a space that shows things by the time. See `prepareRender`. */
   renderedAt?: number;
 };
@@ -91,6 +94,7 @@ const Component = ({
   serverRollout,
   serverVisitor,
   consent,
+  testAccount,
   renderedAt
 }: ComponentProps) => {
   // The response channel travels inside the server surface rather than as a prop of its own. Merged here, after
@@ -124,6 +128,7 @@ const Component = ({
       {...(serverRollout === undefined ? {} : { serverRollout })}
       {...(serverVisitor === undefined ? {} : { serverVisitor })}
       {...(consent === undefined ? {} : { consent })}
+      {...(testAccount === undefined ? {} : { testAccount })}
       {...(renderedAt === undefined ? {} : { renderedAt })}
     >
       {plugins &&

@@ -16,8 +16,8 @@ vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 const onCanvas = (on: boolean, account?: { id: string }) =>
   vi.mocked(useBuilderStore).mockImplementation((() => [[on, account]]) as unknown as typeof useBuilderStore);
 
-/** A session as the editor holds one, by its token. */
-const signedIn = (token: string): AuthContextValue =>
+/** A session by its token, and whose it is: the editor's, unless said. */
+const signedIn = (token: string, id = 1): AuthContextValue =>
   ({
     authenticated: true,
     state: 'authenticated',
@@ -25,7 +25,7 @@ const signedIn = (token: string): AuthContextValue =>
     can: () => true,
     user: {
       accessToken: token,
-      details: { id: 1, username: 'admin', email: 'a@b.c', verified: true, permissions: [], roles: [] }
+      details: { id, username: 'admin', email: 'a@b.c', verified: true, permissions: [], roles: [] }
     }
   }) as unknown as AuthContextValue; // What the page reads of it: its methods are not called here.
 
@@ -66,8 +66,16 @@ describe('the canvas while a journey is on it', () => {
     const { rerender } = render(page(signedIn('editor')));
     expect(screen.getByText('false guest none false')).toBeTruthy();
 
-    rerender(page(signedIn('journey')));
+    rerender(page(signedIn('journey', 2)));
     expect(screen.getByText('true authenticated journey true')).toBeTruthy();
+  });
+
+  // An API that answers a guest 401 renews the editor's session: with its new token, the journey went on as the editor.
+  it('goes on as a guest when the editor’s session is renewed under it', () => {
+    onCanvas(true);
+    const { rerender } = render(page(signedIn('editor')));
+    rerender(page(signedIn('editor renewed')));
+    expect(screen.getByText('false guest none false')).toBeTruthy();
   });
 
   // A journey opened as its account showed the page as the editor until it was played.
@@ -75,7 +83,7 @@ describe('the canvas while a journey is on it', () => {
     onCanvas(false);
     const { rerender } = render(page(signedIn('editor')));
     onCanvas(true, { id: 'member' });
-    rerender(page(signedIn('test:member')));
+    rerender(page(signedIn('test:member', 0)));
     expect(screen.getByText('true authenticated test:member true')).toBeTruthy();
 
     onCanvas(true);

@@ -3,6 +3,7 @@ import { use, useCallback, useEffect } from 'react';
 
 import { createStoreHook } from '@plitzi/nexus/react';
 import { InteractionsContext } from '@plitzi/sdk-interactions';
+import { isHtmlTag } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import Label from './components/Label';
@@ -160,9 +161,8 @@ const FormControl = ({
 
       const { target } = e;
       // A switch is a checkbox too, announced as one that switches.
-      const checkable = target instanceof HTMLInputElement && target.type === 'checkbox';
-      const picked =
-        target instanceof HTMLInputElement && target.type === 'file' ? (target.files?.[0] ?? null) : undefined;
+      const checkable = isHtmlTag(target, 'input') && target.type === 'checkbox';
+      const picked = isHtmlTag(target, 'input') && target.type === 'file' ? (target.files?.[0] ?? null) : undefined;
       const value = picked !== undefined ? picked : checkable ? target.checked : target.value;
       void interactionsManager.interactionTrigger(id, 'onChange', { value, name });
     },

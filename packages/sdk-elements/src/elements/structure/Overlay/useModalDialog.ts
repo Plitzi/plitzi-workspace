@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 
+import { isHtmlElement } from '@plitzi/sdk-shared/helpers';
+
 import takeFocus from '../../../Element/helpers/takeFocus';
 
 import type { RefObject } from 'react';
@@ -86,7 +88,7 @@ const useModalDialog = ({ panelRef, open, onClose }: UseModalDialogProps): void 
     return () => {
       stopAsking?.();
       view?.removeEventListener('keydown', handleKeyDown);
-      if (previous instanceof HTMLElement && previous.isConnected) {
+      if (isHtmlElement(previous) && previous.isConnected) {
         previous.focus({ preventScroll: true });
       }
     };

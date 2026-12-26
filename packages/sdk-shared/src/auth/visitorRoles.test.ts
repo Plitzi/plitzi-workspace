@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkVisitorRoles, rolesGrant, VISITOR_NAME, visitorAccess, visitorNameFrom } from './visitorRoles';
+import {
+  checkVisitorRoles,
+  rolesGrant,
+  testAccountOf,
+  VISITOR_NAME,
+  visitorAccess,
+  visitorNameFrom
+} from './visitorRoles';
 
 describe('checkVisitorRoles', () => {
   it('reads a map of role to permissions', () => {
@@ -59,6 +66,21 @@ describe('rolesGrant', () => {
       missing: ['reviewer']
     });
     expect(rolesGrant(undefined, ['editor'])).toEqual({ permissions: [], missing: ['editor'] });
+  });
+});
+
+// Read by every player and by the server that draws a journey's page as its account.
+describe('testAccountOf', () => {
+  it('is the space’s account with what its roles give, and none for an id nobody has', () => {
+    const space = {
+      settings: { customCss: '', visitorRoles: { editor: ['postEdit'] } },
+      tests: { unit: [], e2e: [], accounts: [{ id: 'ed', roles: ['editor', 'gone'] }, { id: 'plain' }] }
+    };
+
+    expect(testAccountOf(space, 'ed')).toEqual({ id: 'ed', roles: ['editor', 'gone'], permissions: ['postEdit'] });
+    expect(testAccountOf(space, 'plain')).toEqual({ id: 'plain', permissions: [] });
+    expect(testAccountOf(space, 'nobody')).toBeUndefined();
+    expect(testAccountOf(undefined, 'ed')).toBeUndefined();
   });
 });
 

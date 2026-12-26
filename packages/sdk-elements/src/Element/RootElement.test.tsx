@@ -346,7 +346,7 @@ describe('RootElement', () => {
             .filter(([, action]) => action === 'onClick')
             .map(([id]) => id as string);
 
-        const linkWithFlow = (href: string) =>
+        const linkWithFlow = (href: string, container?: HTMLElement) =>
           render(
             <StoreProvider value={{ runtime: { sources: {} } }}>
               <ElementContext
@@ -356,8 +356,25 @@ describe('RootElement', () => {
                   Docs
                 </RootElement>
               </ElementContext>
-            </StoreProvider>
+            </StoreProvider>,
+            container && { container }
           );
+
+        // The builder's canvas: its links are of another window, and one that carried a flow went nowhere there.
+        it('is followed in a frame too', () => {
+          const frame = document.createElement('iframe');
+          document.body.append(frame);
+          const page = frame.contentDocument?.body;
+          const { getByText } = linkWithFlow('https://docs.example.com/', page);
+          const link = getByText('Docs');
+          const click = createEvent.click(link);
+
+          fireEvent(link, click);
+
+          expect(link instanceof HTMLAnchorElement).toBe(false);
+          expect(click.defaultPrevented).toBe(false);
+          frame.remove();
+        });
 
         it('is still followed where it leads, and its flow runs', () => {
           const { getByText } = linkWithFlow('https://docs.example.com/');

@@ -206,10 +206,19 @@ describeTarget('builder', subject => {
     }) => {
       await openTests(page, subject.origin);
       await page.getByRole('button', { name: 'Play all' }).click();
-      await expect(page.getByRole('region', { name: 'Playing all tests' })).toBeVisible();
+      const playing = page.getByRole('region', { name: 'Playing all tests' });
+      await expect(playing).toBeVisible();
+      // Pressed while they play, a test shows its steps under it.
+      await playing.getByRole('button', { name: /^Expects words the page never shows/ }).click();
+      const steps = page.getByRole('list', { name: 'Steps of Expects words the page never shows' });
+      await expect(steps.getByRole('listitem').first()).toBeVisible();
       await capture('play-all-live');
 
       await expect(listed(page).getByText('2 pass · 1 fails')).toBeVisible({ timeout: 60_000 });
+      // Still read in the list once they have played, with what the one that fails found.
+      await expect(steps.getByText('Expected', { exact: true })).toBeVisible();
+      await listed(page).getByRole('button', { name: 'Hide its steps' }).click();
+      await expect(steps).toHaveCount(0);
       await expect(listed(page).getByText('Passes', { exact: true })).toHaveCount(2);
       await expect(listed(page).getByText(/It reads "Welcome back/)).toBeVisible();
       await capture('play-all');

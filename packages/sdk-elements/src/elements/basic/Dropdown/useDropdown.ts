@@ -1,6 +1,8 @@
 import useDidUpdateEffect from '@plitzi/plitzi-ui/hooks/useDidUpdateEffect';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { isNodeTarget, nodeOf } from '@plitzi/sdk-shared/helpers';
+
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 /** Where the popup is drawn — and, asked to be as wide as its trigger, its least width. */
@@ -79,7 +81,7 @@ const useDropdown = ({
       // The popup renders inside the trigger's element, so its clicks bubble here — and a click on a control in an
       // open menu is not a click on the button that opened it. Toggling on it closed every menu with
       // `closeOnClickPopup: false` the moment anything in it was pressed.
-      if (disabled || loading || (e.target instanceof Node && popupRef?.current?.contains(e.target))) {
+      if (disabled || loading || (isNodeTarget(e.target) && popupRef?.current?.contains(e.target))) {
         return;
       }
 
@@ -121,13 +123,14 @@ const useDropdown = ({
       resizeObserver.observe(el);
     }
 
-    window.addEventListener('scroll', updateRect, true);
-    window.addEventListener('resize', updateRect);
+    const view = el.ownerDocument.defaultView ?? window;
+    view.addEventListener('scroll', updateRect, true);
+    view.addEventListener('resize', updateRect);
 
     return () => {
       resizeObserver?.disconnect();
-      window.removeEventListener('scroll', updateRect, true);
-      window.removeEventListener('resize', updateRect);
+      view.removeEventListener('scroll', updateRect, true);
+      view.removeEventListener('resize', updateRect);
     };
   }, [open, ref]);
 
@@ -147,7 +150,7 @@ const useDropdown = ({
     }
 
     const handlePointerDown = (e: PointerEvent): void => {
-      const target = e.target instanceof Node ? e.target : null;
+      const target = nodeOf(e.target);
       if (!target || ref?.current?.contains(target) || popupRef?.current?.contains(target)) {
         return;
       }
@@ -169,12 +172,13 @@ const useDropdown = ({
       return;
     }
 
-    window.addEventListener('keydown', handleKeyDown);
+    const view = ref?.current?.ownerDocument.defaultView ?? window;
+    view.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      view.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, handleKeyDown, disabled]);
+  }, [open, handleKeyDown, disabled, ref]);
 
   const calculatePosition = useCallback(
     (popupRect: DOMRect): FloatingPosition | undefined => {

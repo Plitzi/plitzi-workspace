@@ -48,7 +48,8 @@ import type {
   OfflineDataRaw,
   RenderMode,
   Server,
-  RuntimeStateInstance
+  RuntimeStateInstance,
+  SignedInTestAccount
 } from '@plitzi/sdk-shared';
 import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
 import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
@@ -152,6 +153,8 @@ export type AppProps = {
   runStatus?: boolean;
   /** The state bridge alone, for a test runner — see `PlitziSdkProps`. */
   inspector?: boolean;
+  /** The test account the page is drawn signed in as — see `PlitziSdkProps`. */
+  testAccount?: SignedInTestAccount;
   onInitStateManager?: (instance: RuntimeStateInstance) => void;
   onInitEventBridge?: (instance: EventBridgeContextValue) => void;
 };
@@ -183,6 +186,7 @@ const App = ({
   scheme,
   state,
   consent,
+  testAccount,
   forcedFlags,
   forcedExperiments,
   ...sdkProps
@@ -206,14 +210,21 @@ const App = ({
       consent ??
       (typeof window === 'undefined' ? undefined : readConsent(consentCookieName(webId, window.location.host)))
   );
+  // Captured at mount, as the state is: the page signs it out itself.
+  const initialAccount = useRef(testAccount).current;
   // `render` is initialized here so the slice exists — with the shared floor — from the store's very first state;
   // `AppMain` syncs the values this render actually has over it, and keeps them true as debugMode toggles.
   const storeValue = useMemo<Partial<SdkState>>(
     () => ({
-      runtime: { sources: {}, state: initialState ?? {}, ...(initialConsent ? { consent: initialConsent } : {}) },
+      runtime: {
+        sources: {},
+        state: initialState ?? {},
+        ...(initialConsent ? { consent: initialConsent } : {}),
+        ...(initialAccount ? { testAccount: initialAccount } : {})
+      },
       render: { ...DEFAULT_RENDER_SETTINGS, ownsHead: !enclosed, enclosed }
     }),
-    [initialState, initialConsent, enclosed]
+    [initialState, initialConsent, initialAccount, enclosed]
   );
   /**
    * Two different things, and only one of them is trusted. The `debugMode` prop is the page's authorization —

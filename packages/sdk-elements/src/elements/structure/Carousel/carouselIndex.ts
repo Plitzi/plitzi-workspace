@@ -1,3 +1,5 @@
+import { isHtmlElement } from '@plitzi/sdk-shared/helpers';
+
 /** Which way the carousel last moved: what a slide entering animates from. */
 export type CarouselDirection = 'next' | 'previous';
 
@@ -41,7 +43,7 @@ const gapOf = (scroller: HTMLElement): number => {
 /** How far one slide is from the next in a scrolling row: its width and the gap after it. */
 export const slideStep = (scroller: HTMLElement): number => {
   const slide = scroller.firstElementChild;
-  if (!(slide instanceof HTMLElement)) {
+  if (!isHtmlElement(slide)) {
     return 0;
   }
 

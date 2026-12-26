@@ -120,7 +120,11 @@ export const settle = async (page: E2ePage): Promise<void> => {
       const animations = Promise.all(
         document
           .getAnimations()
-          .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+          // One that goes with the scroll (`animation-timeline`) ends as the page is scrolled, never by waiting.
+          .filter(
+            animation =>
+              animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity
+          )
           .map(animation => animation.finished.catch(() => undefined))
       );
       const layout = (): string =>

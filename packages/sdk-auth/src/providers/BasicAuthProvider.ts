@@ -3,6 +3,7 @@ import { get } from '@plitzi/sdk-shared/helpers';
 import { underTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import AuthProvider from '../AuthProvider';
+import { pageRenewal } from '../helpers/pageRenewal';
 
 import type { AuthProviderProps } from '../AuthProvider';
 import type {
@@ -207,10 +208,11 @@ class BasicAuthProvider<U = Record<string, unknown>> extends AuthProvider<U> {
       return { ok: false, reason: 'missing' };
     }
 
-    const res = await this.request<Record<string, unknown>>(this.options.refreshUrl, {
-      method: 'POST',
-      body: JSON.stringify(refreshToken ? { [this.options.refreshTokenPath]: refreshToken } : {})
-    });
+    const { refreshUrl, refreshTokenPath } = this.options;
+    const body = JSON.stringify(refreshToken ? { [refreshTokenPath]: refreshToken } : {});
+    const res = await pageRenewal(`${refreshUrl} ${body}`, () =>
+      this.request<Record<string, unknown>>(refreshUrl, { method: 'POST', body })
+    );
 
     return this.toResult(res);
   }

@@ -7,7 +7,7 @@ import { targetId } from './page';
 import { parseRelation, relationElements } from './position';
 import { pageAt } from '../../schema/route';
 
-import type { E2eAccount, E2eStep, E2eTest, Schema, UnitTest } from '@plitzi/sdk-shared';
+import type { E2eAccount, E2eStep, E2eTest, Element, Schema, UnitTest } from '@plitzi/sdk-shared';
 
 /** A test account's id: letters, digits, `-` and `_`. */
 const NAME = /^[A-Za-z0-9_-]+$/;
@@ -66,13 +66,18 @@ export const testAccountWarnings = (
 export const journeyStartWarnings = (
   document: Schema,
   tests: readonly E2eTest[] = document.tests?.e2e ?? []
-): string[] =>
-  tests.flatMap(test => {
-    const { action, pageId } = pageAt(document, test.page, { signedIn: true });
-    const attributes =
-      pageId === undefined || action !== 'normal' || !Object.hasOwn(document.flat, pageId)
-        ? undefined
-        : document.flat[pageId].attributes;
+): string[] => {
+  const drawnTo = (address: string, signedIn: boolean): Element['attributes'] | undefined => {
+    const { action, pageId } = pageAt(document, address, { signedIn });
+
+    return pageId === undefined || action !== 'normal' || !Object.hasOwn(document.flat, pageId)
+      ? undefined
+      : document.flat[pageId].attributes;
+  };
+
+  return tests.flatMap(test => {
+    // One address may hold a page each: a guest's home and a member's.
+    const attributes = (test.as === undefined ? drawnTo(test.page, false) : undefined) ?? drawnTo(test.page, true);
     if (!attributes) {
       return [];
     }
@@ -96,6 +101,7 @@ export const journeyStartWarnings = (
         ]
       : [];
   });
+};
 
 /** The element a step names, if it names one. */
 const named = (step: E2eStep): string | undefined => ('element' in step ? step.element : undefined);

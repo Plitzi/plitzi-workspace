@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { elementOf, isElementTarget, isNodeTarget, nodeOf } from './eventTarget';
+import { elementOf, isElementTarget, isHtmlElement, isHtmlTag, isNodeTarget, nodeOf } from './eventTarget';
 
 describe('eventTarget', () => {
   it('reads a target of another window as the node it is', () => {
@@ -10,6 +10,20 @@ describe('eventTarget', () => {
 
     expect(inner instanceof Node).toBe(false);
     expect(isElementTarget(inner)).toBe(true);
+    frame.remove();
+  });
+
+  it('tells the elements of another window by their tag, and HTML from the rest', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const input = frame.contentDocument?.createElement('input') ?? null;
+
+    expect(input instanceof HTMLInputElement).toBe(false);
+    expect(isHtmlElement(input)).toBe(true);
+    expect(isHtmlTag(input, 'input')).toBe(true);
+    expect(isHtmlTag(input, 'a')).toBe(false);
+    expect(isHtmlElement(document.createElementNS('http://www.w3.org/2000/svg', 'a'))).toBe(false);
+    expect(isHtmlTag(null, 'a')).toBe(false);
     frame.remove();
   });
 

@@ -79,6 +79,7 @@ import type {
   RenderMode,
   Server,
   RuntimeStateInstance,
+  SignedInTestAccount,
   Theme,
   ColorScheme,
   RealtimeMessage
@@ -384,6 +385,8 @@ export type PlitziSdkProps = {
    * test runner plays, so a journey sets and reads the space's state.
    */
   inspector?: boolean;
+  /** The test account a test runner's page is drawn signed in as: with `inspector` alone, never a session of anybody's. */
+  testAccount?: SignedInTestAccount;
   /**
    * The feature flags this embedding decides, by name: `{ newCheckout: true }`. Above whatever the space and the server
    * rendering it say, below a tester with the dev tools. Only for flags the space declares — anything else is ignored,

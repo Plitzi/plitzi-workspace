@@ -18,6 +18,7 @@ import { claimRender, drawnWithOf, freshFor, pageSlot, readPage, renderingNow } 
 import { draftSessionCookie, takeDraftOverride } from './preview';
 import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { streamBody } from './streamBody';
+import { requestTestAccount } from './testPage/testAccount';
 import { standInFor } from './unavailableCopies';
 import { audienceKeyFor } from '../../helpers/audiences';
 import {
@@ -103,6 +104,7 @@ const drawRequest = async (
 
   if (draft?.inspected) {
     req.ctx.inspectedDraft = true;
+    req.ctx.testAccount = requestTestAccount(req, draft.data.schema);
     // Drawn in the server's own test page (`handleTestPage`), whoever else may frame the space's pages.
     req.ctx.spaceDeployment = {
       ...req.ctx.spaceDeployment,

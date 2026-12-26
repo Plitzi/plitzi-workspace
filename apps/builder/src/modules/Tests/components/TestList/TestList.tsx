@@ -36,6 +36,9 @@ export type TestListProps = {
   /** The tests the server plays or last played, heard as they went — this person's run or anyone's. */
   serverPlay?: ServerPlay;
   onRunOnServer: () => void;
+  /** The test whose steps are read under its row, if one's are. */
+  expanded?: string;
+  onExpand: (id: string) => void;
 };
 
 /** From how many tests on a search is worth its place. */
@@ -45,7 +48,16 @@ const SEARCHED = 8;
  * The space's tests: how they stand in a line, one row each, and one thing to do first — record one. Under them, those
  * the space should have and has not.
  */
-const TestList = ({ answer, problems, serverRun, serverRunning, serverPlay, onRunOnServer }: TestListProps) => {
+const TestList = ({
+  answer,
+  problems,
+  serverRun,
+  serverRunning,
+  serverPlay,
+  onRunOnServer,
+  expanded,
+  onExpand
+}: TestListProps) => {
   const { tests, states, start, adopt, select, remove, playAll } = use(TestStudioContext);
   const [[schema, href, currentPageId]] = useBuilderStore(['schema', 'navigation.href', 'navigation.currentPageId']);
   const { mayTest, why } = useMayTest();
@@ -191,6 +203,8 @@ const TestList = ({ answer, problems, serverRun, serverRunning, serverPlay, onRu
                 state={stateOf(each.id)}
                 problems={problemsOfTest(problems, 'e2e', each.id)}
                 removable={mayTest}
+                expanded={expanded === each.id}
+                onExpand={onExpand}
                 onOpen={select}
                 onRemove={handleRemove}
               />

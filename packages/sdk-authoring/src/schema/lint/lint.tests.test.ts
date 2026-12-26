@@ -68,4 +68,24 @@ describe('the space’s own tests, read with the rest of it', () => {
       })
     ]);
   });
+
+  it('journey-start-access: an address with a page for a guest and another for a member — each played on its own, no word', () => {
+    const { warnings } = authorSpace({
+      name: 'Console',
+      permanentUrl: 'console',
+      pages: [
+        { id: 'inside', name: 'Dashboard', slug: '', accessLevel: 'authenticated', body: [text('In', { id: 'in' })] },
+        { id: 'outside', name: 'Home', slug: '', accessLevel: 'public', body: [text('Out', { id: 'out' })] }
+      ],
+      tests: {
+        accounts: [e2e.account({ id: 'member' })],
+        e2e: [
+          e2e.test({ id: 'guest-home', title: 'Home', page: '/', steps: [e2e.expectShown('out')] }),
+          e2e.test({ id: 'member-home', title: 'Dashboard', page: '/', as: 'member', steps: [e2e.expectShown('in')] })
+        ]
+      }
+    });
+
+    expect(warnings.filter(issue => issue.code === 'journey-start-access')).toEqual([]);
+  });
 });

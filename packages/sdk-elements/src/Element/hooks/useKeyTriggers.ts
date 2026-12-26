@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
-import { isFieldEditing, KEY_TRIGGER, keyPressCombo, parseKeys } from '@plitzi/sdk-shared/helpers';
+import { elementOf, isFieldEditing, KEY_TRIGGER, keyPressCombo, parseKeys } from '@plitzi/sdk-shared/helpers';
+import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import type { InteractionsManagerApi, ElementInteraction } from '@plitzi/sdk-shared';
 import type { KeyTriggerPayload } from '@plitzi/sdk-shared/helpers';
@@ -8,8 +9,7 @@ import type { KeyTriggerPayload } from '@plitzi/sdk-shared/helpers';
 /** Where a key press is somebody typing, not a shortcut. */
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest(EDITABLE) !== null;
+const isTyping = (target: EventTarget | null): boolean => Boolean(elementOf(target)?.closest(EDITABLE));
 
 const isMac = (): boolean => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 
@@ -27,8 +27,11 @@ export type UseKeyTriggersProps = {
  * `+`. A press while typing in a field is the field's, unless it holds Ctrl, ⌘ or Alt or is Escape — and even then
  * the field keeps its own editing (⌘A, ⌘Z, ⌘C/⌘V, moving by word: `isFieldEditing`). A press that
  * matches is the shortcut's alone: the browser's own use of the key (an arrow scrolling the page) does not happen.
+ *
+ * In the builder the page is drawn in a frame, a window of its own, where a press on it goes: heard there too.
  */
 const useKeyTriggers = ({ id, interactions, previewMode, interactionsManager }: UseKeyTriggersProps): void => {
+  const { utils } = usePlitzi();
   const specs = useMemo(
     () => [
       ...new Set(
@@ -72,10 +75,11 @@ const useKeyTriggers = ({ id, interactions, previewMode, interactionsManager }: 
       void interactionsManager.interactionTrigger(id, KEY_TRIGGER, payload);
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    const views = new Set([window, utils.getWindow() ?? window]);
+    views.forEach(view => view.addEventListener('keydown', onKeyDown));
 
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [id, interactionsManager, previewMode, specs]);
+    return () => views.forEach(view => view.removeEventListener('keydown', onKeyDown));
+  }, [id, interactionsManager, previewMode, specs, utils]);
 };
 
 export default useKeyTriggers;

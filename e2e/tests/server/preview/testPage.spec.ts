@@ -24,6 +24,9 @@ const journeys = schema.tests?.e2e ?? [];
 const TOKEN = 'the-draft';
 
 test.describe('the test page', () => {
+  // The journey "member" asks for a page its account may not see, which the server refuses.
+  test.use({ allowedConsoleErrors: [/status of 403/] });
+
   let server: SSRServer;
   let base: string;
 

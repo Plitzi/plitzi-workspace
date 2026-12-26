@@ -41,7 +41,7 @@ const TABS: { id: Tab; label: string }[] = [
  * plays as.
  */
 const Tests = ({ externalStyle = '' }: TestsProps) => {
-  const { answer, isLoading, failed, refresh, save, runE2e } = useSpaceTests();
+  const { answer, failed, refresh, save, runE2e } = useSpaceTests();
   const { mayTest } = useMayTest();
   const studio = use(TestStudioContext);
   // Read here, against the document being edited — as a snapshot reads them.
@@ -153,6 +153,16 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
     );
   }
 
+  // Nothing of the area until the tests are read and the one last open is: the empty list was drawn first, then theirs.
+  if (!studio.active) {
+    return (
+      <p role="status" className="text-ui-fg-subtle flex grow items-center justify-center gap-2 text-sm">
+        <i aria-hidden className="fa-solid fa-spinner fa-spin" />
+        Loading the tests…
+      </p>
+    );
+  }
+
   if (editing) {
     return <UnitTestForm test={editing} elements={elements} onSave={handleSaveUnit} onBack={handleBack} />;
   }
@@ -208,7 +218,6 @@ const Tests = ({ externalStyle = '' }: TestsProps) => {
           className="gap-8"
           description="Check one element in a given situation: if it is shown, its text or its style. Checks run on every save, in an instant."
         >
-          {isLoading && <div className="text-ui-fg-subtle text-sm">Loading…</div>}
           {answer && <TestsSummary answer={answer} problems={problems} />}
           <UnitTests
             readOnly={!mayTest}

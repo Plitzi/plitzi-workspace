@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isHtmlTag } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useSiteAddress } from '@plitzi/sdk-shared/react';
 
@@ -102,7 +103,7 @@ const Image = ({
   const nodeRef = ref ?? ownRef;
   useEffect(() => {
     const node = nodeRef.current;
-    const img = node instanceof HTMLImageElement ? node : node?.querySelector('img');
+    const img = isHtmlTag(node, 'img') ? node : node?.querySelector('img');
     if (img?.complete && img.naturalWidth === 0 && !ownPlaceholder) {
       handleError();
     }

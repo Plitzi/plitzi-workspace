@@ -5,7 +5,7 @@ import { StoreContext } from '@plitzi/nexus/react';
 import { InteractionsContext } from '@plitzi/sdk-interactions';
 import { liveSources } from '@plitzi/sdk-shared/dataSource';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
-import { isRecord, emptyObject, get } from '@plitzi/sdk-shared/helpers';
+import { isHtmlTag, isRecord, emptyObject, get } from '@plitzi/sdk-shared/helpers';
 
 import useElementInteractions from './useElementInteractions';
 import useFocusInteractions from './useFocusInteractions';
@@ -60,7 +60,7 @@ export type RootElementInteractions = {
 /** Whether the click lands on a link that goes somewhere: an `href` that is not empty nor `#`. */
 const leadsSomewhere = (e: MouseEvent): boolean => {
   const target = e.currentTarget;
-  const href = target instanceof HTMLAnchorElement ? target.getAttribute('href') : null;
+  const href = isHtmlTag(target, 'a') ? target.getAttribute('href') : null;
 
   return href !== null && href !== '' && href !== '#';
 };

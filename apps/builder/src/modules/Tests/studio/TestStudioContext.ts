@@ -79,6 +79,8 @@ export type TestStudioValue = {
   look: (index: number | undefined) => void;
   /** Where each test stands, by id: its last play's word, here or on the server. */
   states: Partial<Record<string, FlowState>>;
+  /** How each step of each test went the last time it was played — as it is played, those it reached. */
+  stepPlays: Partial<Record<string, readonly (StepPlay | undefined)[]>>;
   /** How the last play of the test open ended; none while playing or before the first. */
   outcome?: Outcome;
   /** Draws the canvas anew: each play starts on a page as fresh as a visitor's. */
@@ -144,6 +146,7 @@ const TestStudioContext = createContext<TestStudioValue>({
   allPictures: {},
   look: () => undefined,
   states: {},
+  stepPlays: {},
   canvasKey: 0,
   stepDelay: STEP_DELAY_S,
   setStepDelay: () => undefined,

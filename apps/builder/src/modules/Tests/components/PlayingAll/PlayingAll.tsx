@@ -1,16 +1,19 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { use } from 'react';
 
-import StatusBadge from '@pmodules/App/components/StatusBadge';
-
-import { statusOf } from '../../helpers';
+import PlayingRow from './components/PlayingRow';
 import TestStudioContext from '../../studio/TestStudioContext';
 import StudioPane from '../StudioPane';
 
-export type PlayingAllProps = { externalStyle: string };
+export type PlayingAllProps = {
+  externalStyle: string;
+  /** The test whose steps are read under its row, if one's are. */
+  expanded?: string;
+  onExpand: (id: string) => void;
+};
 
 /** The tests played in turn on the page, each as a new visitor: how each goes, beside the page as it happens. */
-const PlayingAll = ({ externalStyle }: PlayingAllProps) => {
+const PlayingAll = ({ externalStyle, expanded, onExpand }: PlayingAllProps) => {
   const { tests, states, stop } = use(TestStudioContext);
   const playing = (tests.e2e ?? []).flatMap(test => {
     const state = states[test.id];
@@ -31,16 +34,16 @@ const PlayingAll = ({ externalStyle }: PlayingAllProps) => {
         </Button>
       </header>
       <ol className="divide-ui-line flex min-h-0 grow flex-col divide-y overflow-y-auto">
-        {playing.map(({ test, state }) => {
-          const { tone, label } = statusOf(state, test.steps.length);
-
-          return (
-            <li key={test.id} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="text-ui-fg min-w-0 grow truncate text-sm">{test.title || test.id}</span>
-              <StatusBadge tone={tone}>{label}</StatusBadge>
-            </li>
-          );
-        })}
+        {playing.map(({ test, state }) => (
+          <PlayingRow
+            key={test.id}
+            test={test}
+            state={state}
+            expanded={expanded === test.id}
+            followed={expanded === undefined}
+            onExpand={onExpand}
+          />
+        ))}
       </ol>
     </StudioPane>
   );

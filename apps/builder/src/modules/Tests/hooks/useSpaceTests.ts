@@ -18,7 +18,6 @@ import type { TSpaceRunE2eTestsMutation, TSpaceTests } from '@plitzi/sdk-shared/
  */
 export type SpaceTestsState = {
   answer: TSpaceTests | undefined;
-  isLoading: boolean;
   /** The tests could not be read, and none are known. */
   failed: boolean;
   refresh: () => Promise<unknown>;
@@ -30,7 +29,7 @@ export type SpaceTestsState = {
 const useSpaceTests = (): SpaceTestsState => {
   const processing = use(QueueStatusContext);
   const { mutate: mutateNetwork, subscriptionManager } = useBuilderNetwork();
-  const { data, error, isLoading, mutate } = useGraphQL('SpaceTests', undefined, TESTS_VARIABLES, {
+  const { data, error, mutate } = useGraphQL('SpaceTests', undefined, TESTS_VARIABLES, {
     revalidateOnFocus: false
   });
   const wasProcessing = useRef(processing);
@@ -81,7 +80,6 @@ const useSpaceTests = (): SpaceTestsState => {
 
   return {
     answer: data?.SpaceTests ?? undefined,
-    isLoading,
     failed: error !== undefined && !data,
     refresh,
     save,

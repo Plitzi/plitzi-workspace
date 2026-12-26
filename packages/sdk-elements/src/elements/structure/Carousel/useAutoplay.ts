@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { elementOf, nodeOf } from '@plitzi/sdk-shared/helpers';
+
 import type { RefObject } from 'react';
 
 type AutoplayOptions = {
@@ -37,12 +39,12 @@ const useAutoplay = ({ delay, active, rootRef, pauseOnHover, position, onTick }:
     const leave = () => setHovered(false);
     // Keyboard focus only: a click focuses the button it lands on, and pressing an arrow is no reason to stop.
     const focusIn = (event: FocusEvent) => {
-      if (event.target instanceof Element && event.target.matches(':focus-visible')) {
+      if (elementOf(event.target)?.matches(':focus-visible')) {
         setFocused(true);
       }
     };
     const focusOut = (event: FocusEvent) => {
-      if (!(event.relatedTarget instanceof Node) || !root.contains(event.relatedTarget)) {
+      if (!root.contains(nodeOf(event.relatedTarget))) {
         setFocused(false);
       }
     };

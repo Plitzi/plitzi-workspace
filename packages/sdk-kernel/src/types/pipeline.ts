@@ -3,6 +3,7 @@ import type {
   ActionRunSummary,
   FontHead,
   PluginEntry,
+  SignedInTestAccount,
   SSRUser,
   SpaceMaintenance,
   SpaceScope
@@ -263,6 +264,8 @@ export type SSRContext = {
    * space's state bridge, `window.__plitzi`, with no panel or badge.
    */
   inspectedDraft?: true;
+  /** The space's test account such a session asked to see the page as: what is withheld, matched and drawn is theirs. */
+  testAccount?: SignedInTestAccount;
   /** This render is a one-shot look at a draft — a picture an agent asked for of a page it named. */
   draftLook?: true;
   /**

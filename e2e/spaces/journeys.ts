@@ -37,6 +37,13 @@ const panel = styles('jr-panel', {
   ancestors: { [menu.name]: { states: { hover: { display: 'block' } } } }
 });
 
+const gap = styles('jr-gap', { height: 1600 });
+const late = styles('jr-late', { padding: 12 });
+/** Not shown until it is scrolled to, by an animation that never ends on its own. */
+const FADES_IN = `
+@keyframes jr-fade { from { opacity: 0 } to { opacity: 1 } }
+.${late.name} { animation: jr-fade linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }`;
+
 const journey = ({ steps, ...test }: Omit<E2eTest, 'steps'> & { steps: string[] }): E2eTest => {
   const read = parseE2eSteps(steps.join('\n'));
   if ('problem' in read) {
@@ -137,6 +144,38 @@ const JOURNEYS: E2eTest[] = [
     steps: ['click jr-quote', 'expect-text jr-price = 12 €']
   }),
   journey({
+    id: 'appears',
+    title: 'What fades in as it is scrolled to is pressed there',
+    page: '/',
+    steps: ['click jr-late', 'expect-text jr-last = late']
+  }),
+  journey({
+    id: 'member',
+    title: 'A page for signed-in visitors, as one of them',
+    page: '/members',
+    as: 'ana',
+    steps: [
+      'expect-shown jr-members-title',
+      'goto /staff',
+      'expect-hidden jr-staff-title',
+      'goto /members',
+      'expect-page /members'
+    ]
+  }),
+  journey({
+    id: 'staff',
+    title: 'A page that asks a permission, as who holds it',
+    page: '/staff',
+    as: 'eve',
+    steps: ['expect-shown jr-staff-title', 'reload', 'expect-shown jr-staff-title']
+  }),
+  journey({
+    id: 'guest',
+    title: 'A page for signed-in visitors sends a guest to sign in',
+    page: '/members',
+    steps: ['expect-page /pay', 'expect-hidden jr-members-title']
+  }),
+  journey({
     id: 'fails',
     title: 'What does not hold is said',
     page: '/',
@@ -157,7 +196,7 @@ export const journeysSpace = (): AuthoredSpace =>
   authorSpace({
     name: 'journeys',
     permanentUrl: 'journeys',
-    classes: { [menu.name]: menu, [panel.name]: panel },
+    classes: { [menu.name]: menu, [panel.name]: panel, [gap.name]: gap, [late.name]: late },
     pages: [
       {
         id: 'jr-home',
@@ -222,7 +261,14 @@ export const journeysSpace = (): AuthoredSpace =>
             ]
           }),
           text('no price', { id: 'jr-price', bind: { content: 'state.price' } }),
-          link({ id: 'jr-to-pay', href: 'jr-pay', content: 'Pay' })
+          link({ id: 'jr-to-pay', href: 'jr-pay', content: 'Pay' }),
+          container({ id: 'jr-gap', class: gap, children: [] }),
+          button({
+            id: 'jr-late',
+            class: late,
+            content: 'Late',
+            flows: [[onClick(), setState({ key: 'last', type: 'text', value: 'late' })]]
+          })
         ]
       },
       {
@@ -233,7 +279,24 @@ export const journeysSpace = (): AuthoredSpace =>
           heading('Pay', { id: 'jr-pay-title', subType: 'h1' }),
           link({ id: 'jr-home-link', href: 'jr-home', content: 'Home' })
         ]
+      },
+      {
+        id: 'jr-members',
+        name: 'Members',
+        slug: 'members',
+        accessLevel: 'authenticated',
+        unauthorizedRedirect: 'jr-pay',
+        body: [heading('Members', { id: 'jr-members-title', subType: 'h1' })]
+      },
+      {
+        id: 'jr-staff',
+        name: 'Staff',
+        slug: 'staff',
+        access: { permissions: ['stockEdit'] },
+        body: [heading('Staff', { id: 'jr-staff-title', subType: 'h1' })]
       }
     ],
-    tests: { e2e: JOURNEYS }
+    customCss: FADES_IN,
+    settings: { visitorRoles: { baker: ['stockEdit'] } },
+    tests: { accounts: [{ id: 'ana' }, { id: 'eve', roles: ['baker'] }], e2e: JOURNEYS }
   });

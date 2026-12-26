@@ -125,6 +125,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
     paused,
     plays,
     states,
+    stepPlays,
     outcome,
     atEnd,
     setOutcome,
@@ -441,6 +442,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       looking,
       look,
       states,
+      stepPlays,
       outcome,
       canvasKey,
       stepDelay,
@@ -515,6 +517,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       setStepDelay,
       start,
       states,
+      stepPlays,
       stepDelay,
       stop,
       tests
