@@ -69,6 +69,17 @@ export const styleSheetOf = (offlineData: OfflineDataRaw): StyleSheet | undefine
   return sheet;
 };
 
+/** The space without its own tests: its author's, which no page reads and a visitor has no use for. */
+const withoutTests = (offlineData: OfflineDataRaw): OfflineDataRaw => {
+  if (offlineData.schema.tests === undefined) {
+    return offlineData;
+  }
+
+  const { tests: _tests, ...schema } = offlineData.schema;
+
+  return { ...offlineData, schema };
+};
+
 const linked = new WeakMap<OfflineDataRaw, SpaceDocument>();
 const carried = new WeakMap<OfflineDataRaw, SpaceDocument>();
 
@@ -96,13 +107,14 @@ export const spaceDocument = (offlineData: OfflineDataRaw, { linkStyle = true }:
   const sheet = linkStyle ? styleSheetOf(offlineData) : undefined;
   // Linked, the file holds the compiled rules and the custom CSS: the document the page draws and hydrates carries
   // neither, so the server and the browser leave both out of the page alike.
+  const space = withoutTests(offlineData);
   const data = sheet
     ? {
-        ...offlineData,
-        schema: { ...offlineData.schema, settings: { ...offlineData.schema.settings, customCss: '' } },
-        style: { ...offlineData.style, cache: '', cacheHref: sheet.href }
+        ...space,
+        schema: { ...space.schema, settings: { ...space.schema.settings, customCss: '' } },
+        style: { ...space.style, cache: '', cacheHref: sheet.href }
       }
-    : offlineData;
+    : space;
   const json = escapeJson(JSON.stringify(data));
   const document: SpaceDocument = { json, hash: digest(json), data };
   documents.set(offlineData, document);

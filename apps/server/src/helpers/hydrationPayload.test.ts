@@ -45,6 +45,16 @@ describe('hydrationPayload', () => {
     expect(hydrationPayload(replaced, {})).toContain('second');
   });
 
+  // A space's tests went to every visitor of its pages: 4 KB of the website's document, and its test accounts' names.
+  it('never sends the space’s own tests, carried or linked', () => {
+    const tested = space('a');
+    tested.schema.tests = { e2e: [], accounts: [{ id: 'member', email: 'member@example.com' }] };
+
+    expect(hydrationPayload(tested, {}, carried)).toBe(hydrationPayload(space('a'), {}, carried));
+    expect(spaceDocument(tested).json).not.toContain('member');
+    expect(tested.schema.tests.accounts).toHaveLength(1);
+  });
+
   // A space with one protected page: a new copy per render wrote, escaped and hashed its document for every visit.
   it('sends the same copy of the space to every visitor sent the same schema, and its document with it', () => {
     const offlineData = space('a');
