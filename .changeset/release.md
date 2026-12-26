@@ -59,6 +59,11 @@
   with it. **Pause between steps** is set beside the page, for one test or all, while they play too; 0 plays at once.
 - **Play a test from its row**: its ▶ plays it in the list, its steps and its picture followed there. Press more and they
   wait their turn; open it for the page and every step.
+- **The pictures of the tests are there at once**: each is made a small image the first time it is drawn, instead of the
+  whole page drawn again each time the list or a test is opened. They show the element of their step wherever it is on the
+  page, with its ring where it was.
+- A test played on the canvas no longer changes how the page looks: the rules written for its pointer said again what the
+  elements are at rest, over what overrides it — a violet button turned grey, and text broke its lines elsewhere.
 - Tests opens on your tests at once after a reload, instead of an empty list first.
 - **You are no longer signed out while you work**, with one tab open or several (see Server).
 - **Choose which fields of a CMS reach your pages.** A connector has *Fields sent to pages*: all of them, as until now,

@@ -213,7 +213,9 @@ describeTarget('builder', subject => {
       await capture('play-in-list');
 
       await expect(row(phone).getByText('Passes', { exact: true })).toBeVisible({ timeout: 30_000 });
-      await expect(row(phone).locator('[data-test-picture]')).toBeVisible();
+      // Drawn once by a frame, its picture is a small image from then on: there at once each time the list is.
+      await expect(row(phone).locator('[data-test-thumbnail]')).toBeVisible();
+      await expect(row(phone).locator('[data-test-picture]')).toHaveCount(0);
       await expect(row(fails).getByText('Fails', { exact: true })).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('[data-offstage-canvas]')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Play all' })).toBeVisible();

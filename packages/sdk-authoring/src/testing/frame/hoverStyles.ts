@@ -22,17 +22,37 @@ const rulesIn = (holder: CSSStyleSheet | CSSGroupingRule): CSSRule[] => {
 
 const isGroup = (rule: CSSRule): rule is CSSGroupingRule => 'cssRules' in rule;
 
-/** The rules that read `:hover`, written again reading the mark, inside what they stand in: a media query, a layer. */
+/** The selectors of a list, apart: at each comma that is in no brackets. */
+const selectorsOf = (list: string): string[] =>
+  list.match(/(?:\([^()]*(?:\([^()]*\)[^()]*)*\)|\[[^\]]*\]|[^,])+/g) ?? [];
+
+/**
+ * The rules that read `:hover`, written again reading the mark, inside what they stand in: a media query, a layer, the
+ * rule they are nested in — which says nothing of its own again: written last, what it says at rest would win over
+ * what overrides it.
+ */
 export const markedRules = (rules: CSSRule[]): string =>
   rules
     .filter(rule => rule.cssText.includes(':hover'))
     .map(rule => {
+      const { cssText } = rule;
+      const opens = cssText.indexOf('{');
       // Told apart by what they have: the rules are of the frame's window, whose classes are not this one's.
-      if ('selectorText' in rule || !isGroup(rule)) {
-        return rule.cssText.replace(HOVER, `[${MARK}]`);
+      const nested = isGroup(rule) ? markedRules(rulesIn(rule)) : '';
+      if (!('selectorText' in rule)) {
+        return `${cssText.slice(0, opens)}{${nested}}`;
       }
 
-      return `${rule.cssText.slice(0, rule.cssText.indexOf('{'))}{${markedRules(rulesIn(rule))}}`;
+      const selectors = selectorsOf(String(rule.selectorText));
+      const hovered = selectors.filter(selector => selector.includes(':hover'));
+      const atRest = selectors.filter(selector => !selector.includes(':hover'));
+
+      return [
+        ...(hovered.length > 0
+          ? [`${hovered.join(',').trim()} ${cssText.slice(opens)}`.replace(HOVER, `[${MARK}]`)]
+          : []),
+        ...(atRest.length > 0 && nested ? [`${atRest.join(',').trim()} {${nested}}`] : [])
+      ].join('\n');
     })
     .join('\n');
 

@@ -147,6 +147,10 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
     its id when it has neither.
   - The pause between steps (250 ms) is set beside the page (`StepPause`), for one test and for all of them, mid-play
     too, and kept per person; 0 plays them at once.
+  - A step's picture (`pagePicture.ts`) is the page itself, copied: its rules — those given from code too — and what is
+    down to the end of its window, scrolled to the element the step is about. A small one is drawn in a frame once and
+    made an image (`thumbnail.ts`) when the browser is idle, never while a test plays; one with a file its site does not
+    let be read stays in its frame. Both are the tab's own: a reload starts without them.
   - Each play starts as a new visitor: the canvas is drawn again and the state emptied; the author's state comes back
     when the area closes.
   - And with none of the editor's session, as the server plays it — from the moment the journey is chosen, not only
