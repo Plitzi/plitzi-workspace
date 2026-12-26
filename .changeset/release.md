@@ -62,6 +62,9 @@
 - **The pictures of the tests are there at once**: each is made a small image the first time it is drawn, instead of the
   whole page drawn again each time the list or a test is opened. They show the element of their step wherever it is on the
   page, with its ring where it was.
+  How each test went, step by step, and its pictures are kept in the browser and there again after a reload — for a
+  week, or until the test changes. Once the space changes, a test no longer says it passes: it says to play it again.
+- The picture of a test being played no longer blinks: the next one takes its place once it is drawn.
 - A test played on the canvas no longer changes how the page looks: the rules written for its pointer said again what the
   elements are at rest, over what overrides it — a violet button turned grey, and text broke its lines elsewhere.
 - Tests opens on your tests at once after a reload, instead of an empty list first.
@@ -81,6 +84,8 @@
 
 ## CLI, authoring and MCP
 
+- **An agent saves one test without sending back the rest** (`plitzi_test`): `save` adds tests or replaces those of the
+  same id, `remove` deletes some, and a journey's steps may be written in words, as the CLI's.
 - **A journey can expect more**: how many (`expectCount`), what a field holds (`expectValue`), whether a control may be
   used (`expectEnabled`, `expectDisabled`) or is on (`expectChecked`, `expectUnchecked`), and where the page is
   (`expectPage`) — in the spec, in `--steps` and `plitzi test`'s words (`expect-count row 3`), over the MCP and in the

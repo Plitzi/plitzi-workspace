@@ -68,6 +68,34 @@ const listed = (page: Page) => page.getByRole('region', { name: 'Tests', exact: 
 
 const opened = (page: Page) => page.getByRole('region', { name: 'Test', exact: true });
 
+/** What the builder keeps in the browser of the tests played — each as if played on `space`, when one is given. */
+const keptTests = (page: Page, space?: string): Promise<unknown[]> =>
+  page.evaluate(
+    playedOn =>
+      new Promise<unknown[]>((resolve, reject) => {
+        const request = indexedDB.open('plitzi-tests');
+        request.onerror = () => reject(new Error('the browser keeps none'));
+        request.onsuccess = () => {
+          const database = request.result;
+          const transaction = database.transaction('tests', 'readwrite');
+          const store = transaction.objectStore('tests');
+          const all = store.getAll() as IDBRequest<{ played?: { state: { space?: string } } }[]>;
+          all.onsuccess = () =>
+            all.result.forEach(kept => {
+              if (kept.played && playedOn !== undefined) {
+                kept.played.state.space = playedOn;
+                store.put(kept);
+              }
+            });
+          transaction.oncomplete = () => {
+            database.close();
+            resolve(all.result);
+          };
+        };
+      }),
+    space
+  );
+
 const canvas = (page: Page) => page.frameLocator('iframe').first();
 
 const openTests = async (page: Page, origin: string): Promise<void> => {
@@ -234,6 +262,40 @@ describeTarget('builder', subject => {
         .getByRole('button', { name: `Stop “${phone}”` })
         .click();
       await expect(listed(page).getByText('Stopped', { exact: true })).toHaveCount(2);
+    });
+
+    test('keeps how a test went, and its pictures, through a reload — until the space changes', async ({ page }) => {
+      test.slow();
+      await openTests(page, subject.origin);
+      const phone = 'A visitor types their name on a phone';
+      const row = listed(page).getByRole('listitem').filter({ hasText: phone });
+      await row.getByRole('button', { name: `Play “${phone}”` }).click();
+      await expect(row.getByText('Passes', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(row.locator('[data-test-thumbnail]')).toBeVisible();
+      // Kept a moment after it is made, by the browser and out of the page's sight.
+      await expect.poll(async () => JSON.stringify(await keptTests(page))).toContain('data:image/webp');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(row.getByText('Passes', { exact: true })).toBeVisible({ timeout: 60_000 });
+      await expect(row.locator('[data-test-thumbnail]')).toBeVisible();
+      await expect(row.locator('[data-test-picture]')).toHaveCount(0);
+      await listed(page).getByRole('button', { name: phone, exact: true }).click();
+      await expect(opened(page).getByText(/^Passed 2 steps/)).toBeVisible();
+      await opened(page)
+        .getByRole('button', { name: /^See the page at step/ })
+        .first()
+        .click();
+      const whole = page.getByRole('region', { name: 'The page at a step' });
+      await expect(whole.frameLocator('[data-test-picture]').locator('body')).not.toBeEmpty();
+      await whole.getByRole('button', { name: 'Close' }).click();
+      await opened(page).getByRole('button', { name: 'All tests' }).click();
+
+      // Played on the space as it was before a change: it is not known to pass any more.
+      await keptTests(page, 'another space');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(row.getByText('Changed since', { exact: true })).toBeVisible({ timeout: 60_000 });
+      await expect(row.getByText(/^It passed before the space changed/)).toBeVisible();
+      await expect(row.getByText('Passes', { exact: true })).toHaveCount(0);
     });
 
     test('plays every test on the page in turn, and says of the one that fails what it found', async ({

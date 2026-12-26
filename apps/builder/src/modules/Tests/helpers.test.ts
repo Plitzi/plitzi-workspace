@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  asOfNow,
   STEP_KINDS,
   UNIT_KINDS,
   elementNameOf,
@@ -104,6 +105,13 @@ describe('how the tests stand, in a line', () => {
     expect(standing([passed, passed, failed, { state: 'idle' }])).toBe('2 pass · 1 fails · 1 not run');
     expect(standing([passed, passed])).toBe('All 2 tests pass');
     expect(standing([{ state: 'idle' }])).toBe('1 not run');
+  });
+
+  it('says to play again what went one way or the other before the space changed', () => {
+    const states = [asOfNow({ ...passed, space: 'a' }, 'b'), asOfNow({ ...failed, space: 'a' }, 'a'), passed];
+
+    expect(states).toEqual([{ state: 'outdated', was: 'passed' }, { ...failed, space: 'a' }, passed]);
+    expect(standing(states)).toBe('1 passes · 1 fails · 1 to play again');
   });
 });
 

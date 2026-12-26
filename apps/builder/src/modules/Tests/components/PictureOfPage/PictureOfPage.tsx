@@ -1,11 +1,11 @@
 import clsx from 'clsx';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { cropOf } from '../../studio/pagePicture';
+import usePageHtml from '../../studio/usePageHtml';
 import useThumbnail from '../../studio/useThumbnail';
 
 import type { PagePicture } from '../../studio/pagePicture';
-import type { SyntheticEvent } from 'react';
 
 export type PictureOfPageProps = {
   picture: PagePicture;
@@ -18,9 +18,15 @@ export type PictureOfPageProps = {
   onReady?: () => void;
 };
 
-/** Still: what moves in stands where it ends. */
-const STILL =
-  '<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}html{overflow:hidden!important}</style>';
+/** Small, a picture is one image wherever it is shown, made at the largest size there is. */
+const SMALL = { width: 128, height: 80 };
+
+/** The longest the files of a page are waited for once the page itself is there. */
+const FILES_MS = 400;
+
+/** Whether a frame holds its page, whatever files of it are still to come: before, it is blank. */
+const holdsPage = ({ contentDocument }: HTMLIFrameElement): boolean =>
+  contentDocument?.URL === 'about:srcdoc' && contentDocument.readyState !== 'loading';
 
 /**
  * The page as it was at a step, its element ringed: the page itself, drawn small, where nothing runs or is pressed. A
@@ -28,25 +34,44 @@ const STILL =
  */
 const PictureOfPage = ({ picture, width, height, whole = false, onReady }: PictureOfPageProps) => {
   const page = picture.kind === 'page' ? picture : undefined;
-  const html = useMemo(() => page && `${page.head}${STILL}${page.body}`, [page]);
+  const piece = useMemo(() => (page && !whole ? { ...cropOf(page, SMALL), ...SMALL } : undefined), [page, whole]);
+  const { image, onDrawn } = useThumbnail(picture, piece);
+  const html = usePageHtml(page, !image);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const settled = useRef<string>(undefined);
 
-  const crop = useMemo(
-    () => (page && !whole ? { ...cropOf(page, { width, height }), width, height } : undefined),
-    [height, page, whole, width]
-  );
-  const { image, onDrawn } = useThumbnail(picture, crop);
-
-  const handleLoad = useCallback(
-    (event: SyntheticEvent<HTMLIFrameElement>) => {
-      if (page) {
-        event.currentTarget.contentWindow?.scrollTo({ ...page.scroll, behavior: 'instant' });
-        onDrawn(event.currentTarget);
-      }
-
+  /** Drawn: put where the page was scrolled first, so it is never seen elsewhere. */
+  const settle = useCallback(() => {
+    if (page) {
+      settled.current = html;
+      frame.current?.contentWindow?.scrollTo({ ...page.scroll, behavior: 'instant' });
       onReady?.();
-    },
-    [onDrawn, onReady, page]
-  );
+    }
+  }, [html, onReady, page]);
+
+  const handleLoad = useCallback(() => {
+    settle();
+    if (frame.current) {
+      onDrawn(frame.current);
+    }
+  }, [onDrawn, settle]);
+
+  useEffect(() => {
+    if (html === undefined || settled.current === html) {
+      return undefined;
+    }
+
+    // One file slow to arrive holds back none of the page; a page not there yet is waited for, blank as it is.
+    const late = setInterval(() => {
+      if (settled.current === html) {
+        clearInterval(late);
+      } else if (frame.current && holdsPage(frame.current)) {
+        settle();
+      }
+    }, FILES_MS);
+
+    return () => clearInterval(late);
+  }, [html, settle]);
 
   if (!page) {
     return (
@@ -61,26 +86,28 @@ const PictureOfPage = ({ picture, width, height, whole = false, onReady }: Pictu
     );
   }
 
-  const { scale, left, top } = crop ?? {
-    scale: Math.min(width / page.width, height / page.height),
-    left: 0,
-    top: 0
-  };
+  const left = piece?.left ?? 0;
+  const top = piece?.top ?? 0;
+  const scale = piece
+    ? piece.scale * Math.max(width / SMALL.width, height / SMALL.height)
+    : Math.min(width / page.width, height / page.height);
   const { spot, tone } = page;
 
   return (
     <span className="relative block overflow-hidden" style={{ width, height }}>
-      {image ? (
+      {image && (
         <img
           src={image}
           alt=""
           decoding="sync"
           data-test-thumbnail=""
-          className="block h-full w-full"
+          className="block h-full w-full object-cover object-top-left"
           onLoad={onReady}
         />
-      ) : (
+      )}
+      {!image && html !== undefined && (
         <iframe
+          ref={frame}
           aria-hidden
           tabIndex={-1}
           title="The page at this step"

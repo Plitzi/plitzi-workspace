@@ -1,8 +1,11 @@
+import type { Text } from './packedText';
 import type { PagePicture } from './pagePicture';
 import type { E2eStep, E2eTest } from '@plitzi/sdk-shared';
 
 /** The pictures of the tests, by test and by step: a step moved keeps its own, one changed has none until it is played. */
-export type Pictures = Partial<Record<string, Partial<Record<string, PagePicture>>>>;
+export type Pictures = Partial<Record<string, PicturesOfTest>>;
+
+export type PicturesOfTest = Partial<Record<string, PagePicture>>;
 
 /** The most a session keeps, in characters of pages: past it, the tests seen longest ago lose theirs. */
 const MOST = 60_000_000;
@@ -15,9 +18,11 @@ const keyOf = (steps: readonly E2eStep[], index: number): string => {
   return `${String(same)}:${step}`;
 };
 
-const weightOf = (pictures: Partial<Record<string, PagePicture>>): number =>
+const lengthOf = (text: Text): number => (typeof text === 'string' ? text.length : text.size);
+
+const weightOf = (pictures: PicturesOfTest): number =>
   Object.values(pictures).reduce(
-    (sum, picture) => sum + (picture?.kind === 'page' ? picture.body.length : (picture?.src.length ?? 0)),
+    (sum, picture) => sum + (picture?.kind === 'page' ? lengthOf(picture.body) : (picture?.src.length ?? 0)),
     0
   );
 
@@ -34,7 +39,7 @@ export const withPicture = (
     each => each?.kind === 'page' && picture.kind === 'page' && each.head === picture.head
   );
   const kept = twin?.kind === 'page' && picture.kind === 'page' ? { ...picture, head: twin.head } : picture;
-  const next: [string, Partial<Record<string, PagePicture>>][] = Object.entries(others).flatMap(([key, value]) =>
+  const next: [string, PicturesOfTest][] = Object.entries(others).flatMap(([key, value]) =>
     value ? [[key, value]] : []
   );
   next.push([id, { ...own, [keyOf(steps, index)]: kept }]);

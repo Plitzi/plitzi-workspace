@@ -41,6 +41,55 @@ describe('plitzi_test', () => {
     });
   });
 
+  // Sent whole each time, the list lost whatever test the agent forgot to send back.
+  it('saves some and removes some, the rest left as they are', async () => {
+    const opens = e2e.test({ id: 'opens', title: 'Opens', page: '/', steps: [e2e.expectShown('hello')] });
+    const kept: Schema = {
+      ...schema,
+      tests: { e2e: [opens, { ...opens, id: 'other' }], accounts: [{ id: 'member' }] }
+    };
+    const saved: Schema[] = [];
+    const answer = await spaceTest(
+      {
+        action: 'save',
+        tests: {
+          e2e: [
+            { ...opens, title: 'Opens the page' },
+            { id: 'reads', title: 'Reads', page: '/', steps: 'click hello; expect-text hello = Hi' }
+          ]
+        }
+      },
+      contextOf(kept, saved)
+    );
+
+    expect(answer).toMatchObject({ saved: true, problems: [] });
+    expect(saved[0]?.tests?.e2e?.map(({ title }) => title)).toEqual(['Opens the page', 'Opens', 'Reads']);
+    expect(saved[0]?.tests?.e2e?.[2].steps).toEqual([
+      e2e.click('hello'),
+      { kind: 'expectText', element: 'hello', text: 'Hi', exact: true }
+    ]);
+    expect(saved[0]?.tests?.accounts).toEqual([{ id: 'member' }]);
+
+    await spaceTest({ action: 'remove', ids: ['opens', 'member'] }, contextOf(kept, saved));
+    expect(saved[1]?.tests).toEqual({ unit: [], e2e: [{ ...opens, id: 'other' }] });
+  });
+
+  it('says what it could not read or remove, and saves nothing', async () => {
+    const saved: Schema[] = [];
+    const wrong = { id: 'reads', title: 'Reads', page: '/', steps: 'jump hello' };
+
+    expect(await spaceTest({ action: 'save', tests: { e2e: [wrong] } }, contextOf(schema, saved))).toMatchObject({
+      saved: false,
+      problems: [expect.stringMatching(/^tests\.e2e\[0\]\.steps: step 1/)] as unknown
+    });
+    expect(await spaceTest({ action: 'remove', ids: ['gone'] }, contextOf(schema, saved))).toEqual({
+      saved: false,
+      problems: ['no test of the space is "gone"']
+    });
+    expect(await spaceTest({ action: 'remove' }, contextOf(schema, saved))).toMatchObject({ saved: false });
+    expect(saved).toEqual([]);
+  });
+
   it('runs the unit tests here, and the e2e ones where the deployment plays them — said as not run where it does not', async () => {
     const document: Schema = {
       ...schema,
@@ -81,7 +130,7 @@ describe('plitzi_test', () => {
     };
 
     expect(await spaceTest({ action: 'run' }, contextOf(schema))).toMatchObject({
-      nothingRan: "This space keeps no tests: write them with action 'set'."
+      nothingRan: "This space keeps no tests: write them with action 'save'."
     });
     expect(await spaceTest({ action: 'run', ids: ['open'] }, contextOf(kept))).toMatchObject({
       nothingRan: 'None of its tests is named so. It keeps: opens.',

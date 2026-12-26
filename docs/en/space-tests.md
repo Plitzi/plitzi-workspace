@@ -149,8 +149,17 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
     too, and kept per person; 0 plays them at once.
   - A step's picture (`pagePicture.ts`) is the page itself, copied: its rules — those given from code too — and what is
     down to the end of its window, scrolled to the element the step is about. A small one is drawn in a frame once and
-    made an image (`thumbnail.ts`) when the browser is idle, never while a test plays; one with a file its site does not
-    let be read stays in its frame. Both are the tab's own: a reload starts without them.
+    made an image (`thumbnails.ts`) when the browser is idle, never while a test plays; one with a file its site does
+    not let be read stays in its frame. The next one of a play takes the place of the one shown once it is drawn
+    (`LivePicture`), never blank.
+  - How each test went, step by step, and its pictures are kept in the browser (IndexedDB, `keptPlays.ts`), by space and
+    by draft or branch: there after a reload, small pictures as images and whole ones packed, read as they are opened.
+    Those of a test changed since — anything but its name and tags — or over a week old are deleted, as are those past
+    the 300 tests seen last.
+  - How a test went is of the space it was played on (`spaceFingerprint`: its pages, settings and styles). Once any of
+    it changes, whoever changed it, the test no longer says it passes or fails: it says **Changed since**, how it went
+    before, and to play it again. What the space does not hold — an API's data, a server action's code — is not seen:
+    the week is for that.
   - Each play starts as a new visitor: the canvas is drawn again and the state emptied; the author's state comes back
     when the area closes.
   - And with none of the editor's session, as the server plays it — from the moment the journey is chosen, not only
@@ -172,7 +181,7 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - Each step keeps the page as it was (`studio/pagePicture.ts`): a copy of the canvas' document with nothing in it that
     runs, drawn small beside the step with its element ringed, and whole in the canvas' place once pressed
     (`PageAtStep`). One that presses something is seen before it does, any other once it is done. The server's plays
-    bring theirs as images, shown the same way. Kept for the session only, the oldest let go first (`pictures.ts`).
+    bring theirs as images, shown the same way. In memory the oldest are let go first (`pictures.ts`).
 - **The CLI.**
   - `plitzi test [id…] [--unit|--e2e] [--tag <tags>] [--url] [--json]`.
   - `plitzi test --suggest` writes the journeys the space lacks as source (`e2eTestSource`), and runs none.
@@ -181,8 +190,9 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
   - `plitzi page play --journey <id>` plays a journey first, its checks held, and reads or plays on from where it
     leaves the page (`commands/page/playJourney.ts`).
 - **The MCP.**
-  - `plitzi_test`: `list`, `suggest` (`suggestedTests`), `set` (saved whole, refused as `SpaceSetTests` refuses), `run` (journeys on the draft
-    through the server's runner).
+  - `plitzi_test`: `list`, `suggest` (`suggestedTests`), `save` (those given laid over the list by id, the rest left),
+    `remove` (`ids`), `set` (the whole list) — each refused as `SpaceSetTests` refuses —, and `run` (journeys on the
+    draft through the server's runner). A journey's `steps` may be words, read by `parseE2eSteps`.
   - A batch that leaves a test unreadable says so in its warnings (`tools/shared/lintDraft.ts`).
   - The primer names the space's element checks and journeys by id and title, and the plan's counts.
 - **The server** (`plitzi-sdk-server`):

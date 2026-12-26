@@ -7,17 +7,20 @@ import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 
 import { canvasRun, deviceOf, documentOf, shownFromFirstStep, toneOf } from './flowPlay';
+import { fingerprintOf } from './keptPlays';
 import { takePicture } from './pagePicture';
 import { picturesOf, withPicture } from './pictures';
 import { checkTitleOf, stepElementOf, titleFrom } from './sentences';
+import { spaceFingerprint } from './spaceFingerprint';
 import { clearSpotlight, spotlight } from './spotlight';
 import { STEP_DELAY_MS, stepDelayOf } from './stepDelay';
 import { withStep } from './stepOfEvent';
 import TestStudioContext from './TestStudioContext';
+import useKeptPlays from './useKeptPlays';
 import usePlays from './usePlays';
 import useStudioCanvas from './useStudioCanvas';
 import useVisitorSlate from './useVisitorSlate';
-import { elementNameOf, newE2eTest, withE2eTest } from '../helpers';
+import { asOfNow, elementNameOf, newE2eTest, withE2eTest } from '../helpers';
 import useSaveSpaceTests from '../hooks/useSaveSpaceTests';
 
 import type { PlayHooks } from './flowPlay';
@@ -30,12 +33,14 @@ import type { E2eResult } from '@plitzi/sdk-authoring';
 import type { E2eExpectation, E2eStep, E2eTest, SpaceTests } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
+const NO_PLAYS: TestStudioValue['plays'] = [];
+
 const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   const { previewMode, setPreviewMode, displayMode, setDisplayMode } = use(AppContext);
   const { setTheme } = useTheme(SPACE_THEME_AREA);
   const [[navigate, flat, definition]] = useBuilderStore(['navigation.navigate', 'schema.flat', 'schema.definition']);
   const visitor = useVisitorSlate();
-  const [schema] = useBuilderStore('schema');
+  const [[schema, style]] = useBuilderStore(['schema', 'style']);
   const store = useSaveSpaceTests();
   // The person's own, kept as the builder keeps its other preferences.
   const [storedDelay, setStoredDelay] = useStorage<number>('builder-state.tests.stepPause', STEP_DELAY_MS);
@@ -63,17 +68,23 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   const dirtyRef = useRef(false);
   // What the builder was before the area opened — the author's state, preview, device — put back when it closes.
   const before = useRef<{ visitor: VisitorSlate; preview: boolean; device: typeof displayMode } | undefined>(undefined);
+  // The tests the area is opening on, until what is kept of them is read.
+  const entering = useRef<{ tests: SpaceTests } | undefined>(undefined);
   const flatRef = useRef(flat);
   flatRef.current = flat;
   // The document as edited, for the element checks a test holds — read when it plays, not a reason to play again.
   const schemaRef = useRef(schema);
   schemaRef.current = schema;
+  const styleRef = useRef(style);
+  styleRef.current = style;
   const canvas = useRef<HTMLIFrameElement | null>(null);
 
   const setStepDelay = useCallback((ms: number) => setStoredDelay(stepDelayOf(ms)), [setStoredDelay]);
 
   // The document as the area holds it: its tests as they stand here, saved or not — what a test opens and plays against.
   const spaceNow = useCallback(() => ({ ...schemaRef.current, tests: testsRef.current }), []);
+
+  const spacePrint = useCallback(() => spaceFingerprint(schemaRef.current, styleRef.current), []);
 
   const { canvasKey, settling, conceal, freshCanvas, pageOn, showVisitor, openOnCanvas, attach } = useStudioCanvas({
     canvas,
@@ -123,15 +134,17 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   const {
     suite,
     paused,
-    plays,
-    states,
-    stepPlays,
-    outcome,
+    plays: stepsPlayed,
+    states: played,
+    stepPlays: allStepsPlayed,
+    outcome: lastOutcome,
     atEnd,
     setOutcome,
     show,
     forget,
     forgetStates,
+    playedAs,
+    recall,
     report,
     play: playSteps,
     playAll,
@@ -141,7 +154,26 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
     resume,
     next,
     stop
-  } = usePlays({ canvas, playOnCanvas, flow: flowRef, tests: testsRef, delay: delayRef, setMode, picture });
+  } = usePlays({
+    canvas,
+    playOnCanvas,
+    flow: flowRef,
+    tests: testsRef,
+    delay: delayRef,
+    space: spacePrint,
+    setMode,
+    picture
+  });
+
+  const restore = useKeptPlays({
+    pictures: allPictures,
+    setPictures: setAllPictures,
+    states: played,
+    tests,
+    flow,
+    playedAs,
+    recall
+  });
 
   // A test the canvas could not show, said where its outcome is.
   const sayOpened = useCallback(
@@ -203,16 +235,27 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
       }
 
       setPreviewMode(true);
-      setActive(true);
-      setList(entered);
       forgetStates();
-      const last = entered.e2e?.find(each => each.id === lastFlow);
-      open(last, last?.id);
+      const coming = { tests: entered };
+      entering.current = coming;
+      // What is kept of them is read first: the list is never seen without it.
+      void restore(entered).then(() => {
+        if (entering.current !== coming) {
+          return;
+        }
+
+        entering.current = undefined;
+        setActive(true);
+        setList(coming.tests);
+        const last = coming.tests.e2e?.find(each => each.id === lastFlow);
+        open(last, last?.id);
+      });
     },
-    [displayMode, forgetStates, lastFlow, open, previewMode, setList, setPreviewMode, visitor]
+    [displayMode, forgetStates, lastFlow, open, previewMode, restore, setList, setPreviewMode, visitor]
   );
 
   const leave = useCallback(() => {
+    entering.current = undefined;
     stop();
     rest();
     void openOnCanvas(undefined).then(sayOpened);
@@ -229,6 +272,17 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
 
   const load = useCallback(
     (loaded: SpaceTests) => {
+      if (entering.current) {
+        entering.current.tests = loaded;
+
+        return;
+      }
+
+      // Changed by somebody else: how one went is of the test as it was.
+      const were = new Map(testsRef.current.e2e?.map(each => [each.id, fingerprintOf(each)]));
+      loaded.e2e
+        ?.filter(each => were.has(each.id) && were.get(each.id) !== fingerprintOf(each))
+        .forEach(({ id }) => forget(id));
       setList(loaded);
       if (!dirtyRef.current && savedId.current !== undefined) {
         const again = loaded.e2e?.find(each => each.id === savedId.current);
@@ -237,7 +291,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
         }
       }
     },
-    [setList, setOpen]
+    [forget, setList, setOpen]
   );
 
   const select = useCallback(
@@ -423,6 +477,21 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
     },
     [open, setList, store]
   );
+
+  // How each went, against the space as it is now: a play of it as it was before says nothing of how it goes.
+  const now = useMemo(() => (active ? spaceFingerprint(schema, style) : ''), [active, schema, style]);
+  const states = useMemo<TestStudioValue['states']>(
+    () =>
+      Object.fromEntries(Object.entries(played).flatMap(([id, state]) => (state ? [[id, asOfNow(state, now)]] : []))),
+    [now, played]
+  );
+  const stepPlays = useMemo(
+    () => Object.fromEntries(Object.entries(allStepsPlayed).filter(([id]) => states[id]?.state !== 'outdated')),
+    [allStepsPlayed, states]
+  );
+  const isOutdated = flow !== undefined && states[flow.id]?.state === 'outdated';
+  const plays = isOutdated ? NO_PLAYS : stepsPlayed;
+  const outcome = isOutdated ? undefined : lastOutcome;
 
   const pictures = useMemo(() => (flow ? picturesOf(allPictures, flow) : []), [allPictures, flow]);
 

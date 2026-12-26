@@ -1,5 +1,6 @@
 import { canvasElementOf, withoutRing } from './spotlight';
 
+import type { Text } from './packedText';
 import type { SpotlightTone } from './spotlight';
 
 /**
@@ -13,8 +14,8 @@ export type Box = { left: number; top: number; width: number; height: number };
 export type PagePicture =
   | {
       kind: 'page';
-      head: string;
-      body: string;
+      head: Text;
+      body: Text;
       /** The window it was drawn in, and how far down and across the page was. */
       width: number;
       height: number;
@@ -148,6 +149,8 @@ export const takePicture = (
   }
 
   copy.querySelectorAll(LIVE).forEach(node => node.remove());
+  // Drawn with the page, not a moment after it.
+  copy.querySelectorAll('img').forEach(node => node.setAttribute('decoding', 'sync'));
   copy.querySelectorAll('[autoplay]').forEach(node => node.removeAttribute('autoplay'));
   const head = copy.querySelector('head');
   const body = copy.querySelector('body');

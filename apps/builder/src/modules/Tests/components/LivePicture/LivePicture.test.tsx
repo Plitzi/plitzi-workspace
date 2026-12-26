@@ -26,12 +26,13 @@ describe('the picture of a page being played', () => {
     expect(sources(container)).toEqual(['c']);
   });
 
-  it('shows the next one all the same when something in it is slow to arrive', () => {
+  it('keeps the one shown while the next is blank, however long that takes', () => {
     vi.useFakeTimers();
     const { container, rerender } = render(<LivePicture picture={picture('a')} width={10} height={10} />);
     rerender(<LivePicture picture={picture('b')} width={10} height={10} />);
-    act(() => void vi.advanceTimersByTime(500));
+    act(() => void vi.advanceTimersByTime(5000));
     vi.useRealTimers();
-    expect(sources(container)).toEqual(['b']);
+    expect(sources(container)).toEqual(['a', 'b']);
+    expect(container.querySelectorAll('.opacity-0')).toHaveLength(1);
   });
 });

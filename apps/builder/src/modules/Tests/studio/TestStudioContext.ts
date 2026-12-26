@@ -25,15 +25,16 @@ export type StepPlay =
   | { state: 'notRun' };
 
 /**
- * Where a test stands: not played yet, waiting its turn, playing, how its last play ended — here, or `on` the server —
- * or one only the server plays.
+ * Where a test stands: not played yet, waiting its turn, playing, how its last play ended — here, or `on` the server,
+ * and of which `space` (`spaceFingerprint`) —, one played before the space changed, or one only the server plays.
  */
 export type FlowState =
   | { state: 'idle' }
   | { state: 'queued' }
   | { state: 'playing'; played: number }
-  | { state: 'passed'; ms: number; steps: number; on?: 'server' }
-  | { state: 'failed'; read: string; at?: number; on?: 'server' }
+  | { state: 'passed'; ms: number; steps: number; on?: 'server'; space?: string }
+  | { state: 'failed'; read: string; at?: number; on?: 'server'; space?: string }
+  | { state: 'outdated'; was: 'passed' | 'failed' }
   | { state: 'stopped' }
   | { state: 'server'; why: string };
 

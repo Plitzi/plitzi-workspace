@@ -3,7 +3,7 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { checkTitleOf, expectedOf, sentenceOf } from '../../studio/sentences';
 import TestStudioContext from '../../studio/TestStudioContext';
-import PictureOfPage from '../PictureOfPage';
+import LivePicture from '../LivePicture';
 import StepFailure from '../StepFailure';
 import StepMark from '../StepMark';
 import StepSentence from '../StepSentence';
@@ -110,7 +110,7 @@ const StudioStep = ({
             className="border-ui-line-strong shrink-0 cursor-pointer overflow-hidden rounded border after:absolute after:inset-0 disabled:cursor-default"
             onClick={handleLook}
           >
-            <PictureOfPage picture={picture} width={128} height={80} />
+            <LivePicture picture={picture} width={128} height={80} />
           </button>
         )}
         {/* On the picture's corner, so the words keep the width. */}

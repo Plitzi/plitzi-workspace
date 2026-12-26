@@ -40,8 +40,8 @@ export const space: SpaceSpec = {
 
 `plitzi test --unit` runs the element checks alone.
 
-- **Read with the space.** A test the space no longer answers — a page renamed, an element removed, a relation that is
-  none — is the warning `test-unreadable`, wherever the space was changed. Fix the test, or the space.
+- **Read with the space.** A test it no longer answers — a page renamed, an element removed — is the warning
+  `test-unreadable`: fix either.
 - **A journey may start on a wrong address** its space answers with its own 404 page, to test it.
 - **Both kinds at once.** `e2e.expectCheck('<element check id>')` holds an element check where the journey has got to —
   its element resolved for the page's state then, not the check's own `given.state`: write a rule once as a check, hold
@@ -55,6 +55,7 @@ export const space: SpaceSpec = {
 - **What must hold**: `e2e.expectShown(id)`, `expectHidden`, `expectText(id, words)`, `expectCount('row', 3)` (`'>='`,
   `'<='`), `expectValue(field, 'Ana')`, `expectEnabled`/`Disabled`, `expectChecked`/`Unchecked`, `expectPage('/thanks')`
   (`/r/:slug` for any). Check what each action changes, not only the end.
+- **Write the journey with the feature**; the person sees it played in the builder's **Tests**.
 - **`plitzi test --suggest`** writes the tests the space lacks: pages none opens, forms none fills, doors none tries.
 - **A `type` step names the element** — a form control's id — and replaces what the field inside it held; a select is
   chosen from (its option's value or label), a date, a time or a range set whole, a file field given a real file of the
@@ -67,8 +68,8 @@ export const space: SpaceSpec = {
   at the test's width fails as "hidden at this width": press what that width shows (the burger, then the item), or
   change the width.
 - **A plan keeps a number of journeys per space, and plays a number on the server a month**; element checks and plays in
-  the builder have no limit. A save past it is refused, naming the plan that keeps more: never delete a journey of the
-  space's to make room for yours — say so.
+  the builder have no limit. A save past it is refused, naming the plan that keeps more: say so, never delete one of the
+  space's to make room.
 - **What only a browser of its own plays** — `clock`, `answers`, `reload` — is played by the server's run ("Run on the
   server", `plitzi test`), not by the builder's canvas.
 

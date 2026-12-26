@@ -39,6 +39,7 @@ const studio = () => {
       flow: { current: undefined },
       tests: { current: { e2e: [testOf('one'), testOf('two'), testOf('three'), testOf('clock', { clock: 'now' })] } },
       delay: { current: 0 },
+      space: () => 'space',
       setMode,
       picture: vi.fn()
     })

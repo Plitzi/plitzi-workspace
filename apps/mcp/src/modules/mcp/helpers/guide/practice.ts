@@ -109,7 +109,10 @@ passing. Two kinds — the builder calls them **element checks** (unit) and **jo
 start to end — not an interaction's flow; its **Tests** list). \`plitzi_test { action: 'list' }\` says them and how the element checks
 stand; \`run\` plays the journeys on the draft, where the deployment has a browser — one play at a time per space, each
 journey counted against the plan's month (a refusal says why, and when it comes back); \`suggest\` answers the journeys
-the space lacks, whole: pages none opens, forms none fills, doors no guest tries. Write them whole with \`set\`:
+the space lacks, whole: pages none opens, forms none fills, doors no guest tries. Write them with \`save\` — only those
+you add or change: one of an id there is takes its place, the rest stay — and delete with \`remove\` and their \`ids\`
+(\`set\` writes the whole list, and what it leaves out is gone). A feature you build deserves its journey: write it with
+the change, \`run\` it, and tell the user what it holds; it is in the builder's Tests at once, for them to play and see.
 - \`unit\`: \`{ id, title, element, given: { state, sources }, expect: [{ kind: 'visible' | 'attribute' | 'style' |
   'variant' | 'state', … }] }\` — one element resolved for a state, no browser.
 - \`e2e\`: \`{ id, title, page, width, steps: [{ kind: 'click', element }, { kind: 'expectText', element, text }, …] }\`
@@ -122,6 +125,7 @@ the space lacks, whole: pages none opens, forms none fills, doors no guest tries
   check what each action changes.
   \`{ kind: 'expectCheck', check: '<unit id>' }\` holds an element check for the state the journey reached;
   \`given: { state: { … } }\` starts it with a state; \`as: '<account>'\` plays it signed in as a test account;
+  \`steps\` may be words instead, as the CLI's \`--steps\`: \`click add; expect-text cart-count = 1\`;
   \`tags: ['sign-in']\` sorts many (lower case words) — \`run\` with \`tags\` plays only those carrying one.
 - \`accounts\`: \`{ id, email?, roles? }\` — who a journey plays as, declared here alone: no real account and no
   password, so what the page asks the API it asks as a guest — a page for signed-in visitors, a role's view. Its roles
@@ -130,6 +134,6 @@ The primer names both kinds' ids and titles.
 A batch that leaves a test unreadable — an element it presses removed, the page it starts on renamed — says so in its
 warnings ("This change leaves a test of the space unreadable…"): fix the test in the same batch, or say why.
 When a test fails over a change the user asked for, say so and fix the test with them — never delete it to pass.
-The plan keeps a number of journeys per space (Free one): a \`set\` that adds past it is refused, naming the plan that
+The plan keeps a number of journeys per space (Free one): a \`save\` that adds past it is refused, naming the plan that
 keeps more — tell the user; never remove a journey of theirs to make room.
 `;

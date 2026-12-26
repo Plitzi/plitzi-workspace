@@ -7,7 +7,7 @@ import { elementNameOf } from '../../helpers';
 import { picturesOf } from '../../studio/pictures';
 import { checkTitleOf, expectedOf, sentenceOf } from '../../studio/sentences';
 import TestStudioContext from '../../studio/TestStudioContext';
-import PictureOfPage from '../PictureOfPage';
+import LivePicture from '../LivePicture';
 import StepFailure from '../StepFailure';
 import StepMark from '../StepMark';
 import StepSentence from '../StepSentence';
@@ -62,7 +62,7 @@ const TestSteps = ({ test, followed = false }: TestStepsProps) => {
               </span>
               {picture && (
                 <span className="border-ui-line-strong shrink-0 overflow-hidden rounded border">
-                  <PictureOfPage picture={picture} width={96} height={60} />
+                  <LivePicture picture={picture} width={96} height={60} />
                 </span>
               )}
               <StepSentence step={step} nameOf={nameOf} />

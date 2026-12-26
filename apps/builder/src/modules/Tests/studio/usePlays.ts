@@ -23,6 +23,8 @@ export type PlaysOptions = {
   tests: RefObject<SpaceTests>;
   /** The pause between two steps, in milliseconds: read as each is reached. */
   delay: RefObject<number>;
+  /** The space as it is now, told from the same one changed: what a play says is of it alone. */
+  space: () => string;
   setMode: Dispatch<SetStateAction<StudioMode>>;
   /** Keeps the page as it was at a step. */
   picture: (test: E2eTest, index: number, picture: PagePicture) => void;
@@ -39,7 +41,7 @@ export type PlayOptions = {
  * The plays of the Tests area: the test open, step by step, held and stopped as asked; the list, one after another; and
  * what each last said, here or on the server — where it stands in the list, its steps when it is opened.
  */
-const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }: PlaysOptions) => {
+const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, space, setMode, picture }: PlaysOptions) => {
   const [suite, setSuite] = useState<'page' | 'list'>();
   const [paused, setPaused] = useState(false);
   const [plays, setPlays] = useState<(StepPlay | undefined)[]>([]);
@@ -73,9 +75,10 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
     []
   );
   const kept = useCallback(
-    (id: string, how: PlayedTest) => {
-      played.current.set(id, how);
-      stateAt(id, how.state);
+    (id: string, { state, ...how }: PlayedTest, of: string) => {
+      const on = state.state === 'passed' || state.state === 'failed' ? { ...state, space: of } : state;
+      played.current.set(id, { ...how, state: on });
+      stateAt(id, on);
       stepsAt(id, how.plays);
     },
     [stateAt, stepsAt]
@@ -111,13 +114,36 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   }, []);
 
   /** What a play said of a test that is no longer the one it played. */
-  const forget = useCallback((id: string) => {
-    played.current.delete(id);
-    setStates(({ [id]: _gone, ...current }) => current);
-    setStepPlays(({ [id]: _gone, ...current }) => current);
-    setPlays([]);
-    setOutcome(undefined);
-  }, []);
+  const forget = useCallback(
+    (id: string) => {
+      played.current.delete(id);
+      setStates(({ [id]: _gone, ...current }) => current);
+      setStepPlays(({ [id]: _gone, ...current }) => current);
+      if (flow.current?.id === id) {
+        setPlays([]);
+        setOutcome(undefined);
+      }
+    },
+    [flow]
+  );
+
+  /** How a test went when it was last played, to be kept. */
+  const playedAs = useCallback((id: string): PlayedTest | undefined => played.current.get(id), []);
+
+  /** How a test went before the area was opened: unless it was played since, or is about to be. */
+  const recall = useCallback(
+    (id: string, how: PlayedTest) => {
+      const { now, waiting } = turn.current;
+      if (played.current.has(id) || now === id || waiting.some(each => each.id === id)) {
+        return;
+      }
+
+      played.current.set(id, how);
+      stateAt(id, how.state);
+      stepsAt(id, how.plays);
+    },
+    [stateAt, stepsAt]
+  );
 
   const forgetStates = useCallback(() => {
     played.current.clear();
@@ -128,7 +154,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
   const report = useCallback(
     (results: readonly TSpaceE2eResult[]) =>
       results.forEach(result => {
-        kept(result.id, playedOf(result, 'server'));
+        kept(result.id, playedOf(result, 'server'), space());
         const test = tests.current.e2e?.find(each => each.id === result.id);
         result.steps.forEach(({ frame }, index) => {
           if (test && frame) {
@@ -136,7 +162,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
           }
         });
       }),
-    [kept, picture, tests]
+    [kept, picture, space, tests]
   );
 
   /**
@@ -185,6 +211,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
       stateAt(test.id, { state: 'playing', played: 0 });
 
       const run = async (): Promise<boolean> => {
+        const of = space();
         const result = await playOnCanvas(test, {
           signal: controller.signal,
           beforeStep: async (step, index) => {
@@ -223,7 +250,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
           }
         });
         const how = playedOf(result);
-        kept(test.id, how);
+        kept(test.id, how, of);
         setPlays(how.plays);
         setOutcome(how.outcome);
         if (result.ok) {
@@ -257,7 +284,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
           }
         });
     },
-    [canvas, delay, flow, kept, playAt, playOnCanvas, see, setMode, stateAt]
+    [canvas, delay, flow, kept, playAt, playOnCanvas, see, setMode, space, stateAt]
   );
 
   /** One test of those played in turn, each of its steps said as it goes. */
@@ -267,6 +294,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
       abort.current = controller;
       turn.current.now = test.id;
       stateAt(test.id, { state: 'playing', played: 0 });
+      const of = space();
       const reached: StepPlay[] = [];
       const result = await playOnCanvas(test, {
         signal: controller.signal,
@@ -295,12 +323,12 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
         steps: [],
         problem: error instanceof Error ? error.message : String(error)
       }));
-      kept(test.id, playedOf(result));
+      kept(test.id, playedOf(result), of);
       turn.current.now = undefined;
 
       return controller;
     },
-    [canvas, delay, kept, playOnCanvas, see, stateAt, stepsAt]
+    [canvas, delay, kept, playOnCanvas, see, space, stateAt, stepsAt]
   );
 
   /** `list` played in turn, after what is already waiting: beside the `page`, or followed in the `list` they are in. */
@@ -387,6 +415,8 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, setMode, picture }
     show,
     forget,
     forgetStates,
+    playedAs,
+    recall,
     report,
     play,
     playAll,

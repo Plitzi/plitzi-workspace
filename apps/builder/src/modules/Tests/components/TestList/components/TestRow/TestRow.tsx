@@ -4,7 +4,7 @@ import { use, useCallback } from 'react';
 import RowAction from '@pmodules/App/components/RowAction';
 import StatusBadge from '@pmodules/App/components/StatusBadge';
 
-import { capitalized, DEVICES, deviceNameOf, statusOf } from '../../../../helpers';
+import { capitalized, deviceNameOf, DEVICES, outdatedText, statusOf } from '../../../../helpers';
 import { picturesOf } from '../../../../studio/pictures';
 import TestStudioContext from '../../../../studio/TestStudioContext';
 import LivePicture from '../../../LivePicture';
@@ -99,13 +99,15 @@ const TestRow = ({
               ? capitalized(state.read)
               : state.state === 'server'
                 ? `It needs its own browser (${state.why}). Run it on the server.`
-                : [
-                    `${String(test.steps.length)} ${test.steps.length === 1 ? 'step' : 'steps'}`,
-                    `from ${test.page}`,
-                    device,
-                    ...(test.as ? [`as ${test.as}`] : []),
-                    ...(test.tags ?? []).map(tag => `#${tag}`)
-                  ].join(' · ')}
+                : state.state === 'outdated'
+                  ? outdatedText(state.was)
+                  : [
+                      `${String(test.steps.length)} ${test.steps.length === 1 ? 'step' : 'steps'}`,
+                      `from ${test.page}`,
+                      device,
+                      ...(test.as ? [`as ${test.as}`] : []),
+                      ...(test.tags ?? []).map(tag => `#${tag}`)
+                    ].join(' · ')}
           </span>
         </div>
         {removable && (

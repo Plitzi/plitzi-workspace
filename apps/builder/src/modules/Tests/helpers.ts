@@ -221,6 +221,16 @@ export const deviceNameOf = (width = 1440): string => (width <= 480 ? 'Phone' : 
 /** What the player read, as a sentence of its own: `It reads "0"`. */
 export const capitalized = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
+/** How a test stands against the space as it is `now`: what a play said of it as it was before is no longer known. */
+export const asOfNow = (state: FlowState, now: string): FlowState =>
+  (state.state === 'passed' || state.state === 'failed') && state.space !== undefined && state.space !== now
+    ? { state: 'outdated', was: state.state }
+    : state;
+
+/** What is known of a test played before the space changed. */
+export const outdatedText = (was: 'passed' | 'failed'): string =>
+  `It ${was} before the space changed. Play it again to see how it goes now.`;
+
 /** How a test stands, as its badge says it. */
 export const statusOf = (state: FlowState, steps: number): { tone: StatusTone; label: string } => {
   switch (state.state) {
@@ -234,6 +244,8 @@ export const statusOf = (state: FlowState, steps: number): { tone: StatusTone; l
       return { tone: 'success', label: 'Passes' };
     case 'failed':
       return { tone: 'danger', label: 'Fails' };
+    case 'outdated':
+      return { tone: 'caution', label: 'Changed since' };
     case 'stopped':
       return { tone: 'neutral', label: 'Stopped' };
     case 'server':
@@ -245,7 +257,8 @@ export const statusOf = (state: FlowState, steps: number): { tone: StatusTone; l
 export const standing = (states: readonly FlowState[]): string => {
   const count = (kind: FlowState['state']): number => states.filter(each => each.state === kind).length;
   const [passed, failed] = [count('passed'), count('failed')];
-  const rest = states.length - passed - failed;
+  const outdated = count('outdated');
+  const rest = states.length - passed - failed - outdated;
   if (states.length > 0 && passed === states.length) {
     return passed === 1 ? 'The test passes' : `All ${String(passed)} tests pass`;
   }
@@ -253,6 +266,7 @@ export const standing = (states: readonly FlowState[]): string => {
   return [
     ...(passed > 0 ? [`${String(passed)} ${passed === 1 ? 'passes' : 'pass'}`] : []),
     ...(failed > 0 ? [`${String(failed)} ${failed === 1 ? 'fails' : 'fail'}`] : []),
+    ...(outdated > 0 ? [`${String(outdated)} to play again`] : []),
     ...(rest > 0 ? [`${String(rest)} not run`] : [])
   ].join(' · ');
 };

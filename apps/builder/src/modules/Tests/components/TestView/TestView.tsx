@@ -12,7 +12,16 @@ import PlayBar from './components/PlayBar';
 import SaveActions from './components/SaveActions';
 import StepList from './components/StepList';
 import TestSettings from './components/TestSettings';
-import { elementNameOf, elementOptions, emptyOf, flowProblemsOf, moved, stepKindOf, stepOf } from '../../helpers';
+import {
+  elementNameOf,
+  elementOptions,
+  emptyOf,
+  flowProblemsOf,
+  moved,
+  outdatedText,
+  stepKindOf,
+  stepOf
+} from '../../helpers';
 import useMayTest from '../../hooks/useMayTest';
 import { checkTitleOf, titleFrom } from '../../studio/sentences';
 import TestStudioContext from '../../studio/TestStudioContext';
@@ -46,6 +55,7 @@ const TestView = ({ externalStyle, problems }: TestViewProps) => {
     looking,
     look,
     outcome,
+    states,
     tests,
     edit,
     play,
@@ -56,6 +66,7 @@ const TestView = ({ externalStyle, problems }: TestViewProps) => {
   const [[flat, schema]] = useBuilderStore(['schema.flat', 'schema']);
   const { mayTest } = useMayTest();
   const confirm = useConfirm();
+  const state = flow && states[flow.id];
   const [editing, setEditing] = useState<number>();
   const [refused, setRefused] = useState<string>();
   // Played by anyone; written only by whoever may write the tests — for the rest, every field reads as it is.
@@ -176,6 +187,7 @@ const TestView = ({ externalStyle, problems }: TestViewProps) => {
           </div>
         )}
         {mode === 'playing' && paused && <Notice>Paused. The page shows the result of the last step.</Notice>}
+        {state?.state === 'outdated' && <Notice tone="caution">{outdatedText(state.was)}</Notice>}
         {mode !== 'playing' && outcome && <Notice tone={outcome.ok ? 'success' : 'danger'}>{outcome.said}</Notice>}
         {refused && <Notice tone="danger">{refused}</Notice>}
         {wrong.map(said => (
