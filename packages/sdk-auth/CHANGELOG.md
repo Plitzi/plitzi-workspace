@@ -1,5 +1,15 @@
 # @plitzi/sdk-auth
 
+## 0.40.22
+
+### Patch Changes
+
+- 60defa0: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [60defa0]
+  - @plitzi/sdk-navigation@0.40.22
+  - @plitzi/sdk-shared@0.40.22
+
 ## 0.40.21
 
 ### Patch Changes

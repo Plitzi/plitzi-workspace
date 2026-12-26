@@ -1,5 +1,20 @@
 # @plitzi/sdk-mcp
 
+## 0.40.22
+
+### Patch Changes
+
+- 60defa0: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [60defa0]
+  - @plitzi/plitzi-sdk@0.40.22
+  - @plitzi/sdk-server@0.40.22
+  - @plitzi/sdk-authoring@0.40.22
+  - @plitzi/sdk-kernel@0.40.22
+  - @plitzi/sdk-schema@0.40.22
+  - @plitzi/sdk-shared@0.40.22
+  - @plitzi/sdk-style@0.40.22
+
 ## 0.40.21
 
 ### Patch Changes
