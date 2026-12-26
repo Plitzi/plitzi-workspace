@@ -150,6 +150,12 @@ export type SSRSpaceDeployment = {
    */
   branch?: string;
   /**
+   * The version whose server half runs here — its actions, connectors, functions and data —, when it is another than
+   * the environment's own: a version's tests, played before it is published. What runs still runs in `environment`: its
+   * `kv`, its tenants, its jobs and its topics are that one's, so trying a version writes nothing where it will serve.
+   */
+  version?: SpaceRevision;
+  /**
    * This environment of the space is under maintenance (`SpaceMaintenance`): nothing of it runs — no call, route,
    * server element, webhook, job or schedule, whoever asks — and every page is its maintenance page, sent with a 503,
    * to its visitors and its own people alike: only an author's preview (`authoring`) draws its pages. Resolved with the

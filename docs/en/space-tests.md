@@ -156,10 +156,13 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
     by draft or branch: there after a reload, small pictures as images and whole ones packed, read as they are opened.
     Those of a test changed since — anything but its name and tags — or over a week old are deleted, as are those past
     the 300 tests seen last.
-  - How a test went is of the space it was played on (`spaceFingerprint`: its pages, settings and styles). Once any of
-    it changes, whoever changed it, the test no longer says it passes or fails: it says **Changed since**, how it went
-    before, and to play it again. What the space does not hold — an API's data, a server action's code — is not seen:
-    the week is for that.
+  - How a test went is of the space it was played on (`spaceFingerprint`): the pages it went through — those it was sent
+    on from too (`pagesVisited.ts`) — and what every page shares: the settings, the layouts, the components, how each
+    page is reached, the styles. Once any of it changes, whoever changed it, the test no longer says it passes or fails:
+    it says **Changed since**, how it went before, and to play it again. A change to what is on a page it never went
+    through, or to a class worn only there, leaves it as it was. One played on the server is of the whole space: the
+    server does not say its pages. What the space does not hold — an API's data, a server action's code — is not seen:
+    the week is for that. The gate of a publish is stricter on purpose: it plays every test on exactly what goes out.
   - Each play starts as a new visitor: the canvas is drawn again and the state emptied; the author's state comes back
     when the area closes.
   - And with none of the editor's session, as the server plays it — from the moment the journey is chosen, not only
@@ -237,8 +240,11 @@ of work (`plitzi-sdk-server`, `services/testGate`):
   `apps/builder/src/modules/Tests/gate`); `plitzi space snapshot` and `publish`, which wait for the play and take
   `--despite-tests`; `plitzi_publish` and `plitzi_branches`, which take `despiteTests`.
 
-**The limit.** What is played is the content's pages and styles on the page server, with the space's server actions,
-connectors and data as the draft has them now: a version is not played with the server code it froze.
+**What a version is played with.** Its own pages and styles, and the server half it froze: its actions, connectors,
+functions and data. What they write goes where the draft's does — the draft's `kv`, tenants, jobs and topics — so
+playing a version never touches what its visitors have. A request says so with its deployment's `version`
+(`SSRSpaceDeployment.version`, `versionServed` in `@plitzi/sdk-kernel/deployment`): what is read, at the version; where
+it runs, at the `environment`. A branch joined to the draft is played with the draft's: a branch carries none.
 
 ## Who writes them
 

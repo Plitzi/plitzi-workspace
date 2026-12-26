@@ -297,6 +297,8 @@ describe('a worker', () => {
 
 describe('a page server’s server elements, resolved on a worker', () => {
   const SECRET = 'a-render-secret-of-thirty-two-chars!';
+  /** Which version each action was read at. */
+  const readAt: unknown[] = [];
   /** A render action: what a page's server provider reads, here who is looking and what the address said. */
   const READ: ActionEntry = {
     id: 'read',
@@ -357,7 +359,11 @@ describe('a page server’s server elements, resolved on a worker', () => {
         space: {
           resolve: () => Promise.reject(new Error('a render ask says its space: the host is never read')),
           document: () => Promise.resolve(offlineData),
-          action: (_spaceId, actionId) => Promise.resolve(actionId === READ.id ? READ : undefined)
+          action: (_spaceId, actionId, at) => {
+            readAt.push(at);
+
+            return Promise.resolve(actionId === READ.id ? READ : undefined);
+          }
         }
       }
     });
@@ -374,6 +380,18 @@ describe('a page server’s server elements, resolved on a worker', () => {
     expect(req.ctx.actionRuns?.map(run => [run.actionId, run.status, run.elementId])).toEqual([
       ['read', 'completed', 'feed']
     ]);
+  });
+
+  it('reads the action of the version being tried, as the page server says it', async () => {
+    readAt.length = 0;
+    const base = await startRendering();
+    const version = { environment: 'production', revision: 7 } as const;
+    const req = request();
+    req.ctx.spaceDeployment = { ...req.ctx.spaceDeployment, version };
+    await resolveWith(base, SECRET, req);
+    await resolveWith(base, SECRET, request());
+
+    expect(readAt).toEqual([version, { environment: 'main', revision: 0 }]);
   });
 
   it('refuses a page server without its secret, and says so', async () => {

@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { openEventStream } from '@plitzi/sdk-kernel/http';
 import { onAbort } from '@plitzi/sdk-kernel/http';
 import { readCookies } from '@plitzi/sdk-kernel/identity';
@@ -103,7 +104,7 @@ export const admit = async (
   jobs?: JobLookup,
   admitSpace?: (spaceId: number) => Promise<string | undefined>
 ): Promise<Admission> => {
-  const { environment = 'main', spaceId, revision, tenant } = req.ctx.spaceDeployment ?? {};
+  const { environment = 'main', spaceId, tenant } = req.ctx.spaceDeployment ?? {};
   if (typeof spaceId !== 'number') {
     return { ok: false, answer: { status: 404, error: 'No space is served here', reason: 'not_found' } };
   }
@@ -117,7 +118,8 @@ export const admit = async (
     };
   }
 
-  const channels = await resolveChannels(spaceId, environment, revision);
+  const declared = versionServed(req.ctx.spaceDeployment);
+  const channels = await resolveChannels(spaceId, declared.environment, declared.revision);
   const spaceRefusal = await admitSpace?.(spaceId);
   const accepted = new Map<string, ChannelDeclaration>();
   const granted = new Map<string, string>();

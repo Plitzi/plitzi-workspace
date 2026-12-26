@@ -9,6 +9,7 @@ import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { dataLookupResolver, publicFileResolver } from './publicFileResolver';
 
 import type { RscResolveContext } from '@plitzi/sdk-kernel/engine';
+import type { SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 import type { Element } from '@plitzi/sdk-shared';
 
 let base: string;
@@ -104,7 +105,7 @@ describe('dataLookupResolver over a data folder', () => {
 
 describe('dataLookupResolver', () => {
   const asked: unknown[] = [];
-  const resolveFrom = (query: unknown, deployment?: { environment: string; revision: number }) =>
+  const resolveFrom = (query: unknown, deployment?: SSRSpaceDeployment) =>
     dataLookupResolver((spaceId, at) => {
       asked.push({ spaceId, at });
 
@@ -123,6 +124,13 @@ describe('dataLookupResolver', () => {
       data: [{ id: 1 }]
     });
     expect(asked.at(-1)).toEqual({ spaceId: 7, at: { environment: 'production', revision: 3 } });
+    // The version being tried, over the environment it is tried in.
+    await resolveFrom('/data/products.json', {
+      environment: 'main',
+      revision: 0,
+      version: { environment: 'production', revision: 7 }
+    });
+    expect(asked.at(-1)).toEqual({ spaceId: 7, at: { environment: 'production', revision: 7 } });
     // The draft when no deployment says otherwise.
     await resolveFrom('/data/products.json');
     expect(asked.at(-1)).toEqual({ spaceId: 7, at: { environment: 'main', revision: 0 } });

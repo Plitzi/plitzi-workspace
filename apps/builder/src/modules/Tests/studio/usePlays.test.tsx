@@ -5,7 +5,7 @@ import usePlays from './usePlays';
 
 import type { PlayHooks } from './flowPlay';
 import type { StudioMode } from './TestStudioContext';
-import type { E2eResult } from '@plitzi/sdk-authoring';
+import type { CanvasResult } from './usePlays';
 import type { E2eTest } from '@plitzi/sdk-shared';
 import type { SetStateAction } from 'react';
 
@@ -26,10 +26,10 @@ const studio = () => {
   };
   const playOnCanvas = vi.fn(
     (test: E2eTest, { signal }: PlayHooks) =>
-      new Promise<E2eResult>(resolve => {
-        const result = { id: test.id, title: test.title, ms: 1, steps: [{ ok: true, ms: 1 }] };
-        ends.set(test.id, () => resolve({ ...result, ok: true } as E2eResult));
-        signal.addEventListener('abort', () => resolve({ ...result, ok: false, stopped: true } as E2eResult));
+      new Promise<CanvasResult>(resolve => {
+        const result = { id: test.id, title: test.title, ms: 1, steps: [{ said: 'Press a', ok: true, ms: 1 }] };
+        ends.set(test.id, () => resolve({ ...result, ok: true, pages: ['home'] }));
+        signal.addEventListener('abort', () => resolve({ ...result, ok: false, stopped: true }));
       })
   );
   const { result } = renderHook(() =>
@@ -39,7 +39,7 @@ const studio = () => {
       flow: { current: undefined },
       tests: { current: { e2e: [testOf('one'), testOf('two'), testOf('three'), testOf('clock', { clock: 'now' })] } },
       delay: { current: 0 },
-      space: () => 'space',
+      space: () => pages => `space of ${pages?.join(', ') ?? 'every page'}`,
       setMode,
       picture: vi.fn()
     })
@@ -72,6 +72,17 @@ describe('tests played from their rows', () => {
     await waitFor(() => expect(result.current.suite).toBeUndefined());
     expect(result.current.states.two?.state).toBe('passed');
     expect(mode()).toBe('idle');
+  });
+
+  it('is of the pages it went through, or of the whole space where the server says none', async () => {
+    const { result, end } = studio();
+    act(() => result.current.playListed('one'));
+    end('one');
+    await waitFor(() => expect(result.current.states.one).toMatchObject({ space: 'space of home', pages: ['home'] }));
+
+    act(() => result.current.report([{ id: 'one', title: 'one', ok: true, ms: 1, steps: [] }]));
+    expect(result.current.states.one).toMatchObject({ on: 'server', space: 'space of every page' });
+    expect(result.current.states.one).not.toHaveProperty('pages');
   });
 
   it('stops the one playing and goes on with the rest, or takes out one waiting', async () => {

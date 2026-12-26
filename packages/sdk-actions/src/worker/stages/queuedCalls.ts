@@ -1,3 +1,4 @@
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { readRawBody, requestOrigin } from '@plitzi/sdk-kernel/http';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
@@ -62,7 +63,7 @@ export const createQueuedCallsStage = (config: EngineServerConfig, actions: Acti
     }
 
     ctx.operation = 'action:queued';
-    const { spaceId, environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
+    const { spaceId, environment = 'main' } = req.ctx.spaceDeployment ?? {};
     const jobs = actions.jobs;
     if (typeof spaceId !== 'number' || !jobs || !lookups) {
       send(res, 404, { error: 'This server keeps no calls for later', reason: 'not_found' });
@@ -109,7 +110,7 @@ export const createQueuedCallsStage = (config: EngineServerConfig, actions: Acti
       return true;
     }
 
-    const at = { environment, revision };
+    const at = versionServed(req.ctx.spaceDeployment);
     const entry = await lookups.getAction(spaceId, actionId, at);
     if (!entry) {
       send(res, 404, { error: 'Unknown action', reason: 'not_found' });

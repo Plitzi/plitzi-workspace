@@ -2,6 +2,7 @@ import { isExpectation } from '@plitzi/sdk-authoring';
 import { elementNameIn } from '@plitzi/sdk-shared/schema';
 import { parseTestProblem } from '@plitzi/sdk-shared/spaceTests';
 
+import type { SpacePrint } from './studio/spaceFingerprint';
 import type { FlowState } from './studio/TestStudioContext';
 import type { E2eStep, E2eTest, Element, SpaceTests, UnitExpectation, UnitTest } from '@plitzi/sdk-shared';
 import type { StatusTone } from '@pmodules/App/components/StatusBadge';
@@ -223,8 +224,10 @@ export const deviceNameOf = (width = 1440): string => (width <= 480 ? 'Phone' : 
 export const capitalized = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
 /** How a test stands against the space as it is `now`: what a play said of it as it was before is no longer known. */
-export const asOfNow = (state: FlowState, now: string): FlowState =>
-  (state.state === 'passed' || state.state === 'failed') && state.space !== undefined && state.space !== now
+export const asOfNow = (state: FlowState, now: SpacePrint): FlowState =>
+  (state.state === 'passed' || state.state === 'failed') &&
+  state.space !== undefined &&
+  state.space !== now(state.pages)
     ? { state: 'outdated', was: state.state }
     : state;
 

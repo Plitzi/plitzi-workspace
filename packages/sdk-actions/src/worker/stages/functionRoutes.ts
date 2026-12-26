@@ -1,3 +1,4 @@
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { writeWebResponse } from '@plitzi/sdk-kernel/http';
 import { clientIp, readRawBytes, requestOrigin } from '@plitzi/sdk-kernel/http';
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
@@ -19,7 +20,7 @@ export const createFunctionRoutesStage =
   (actions: ActionsModule): Stage<BaseContext> =>
   async ctx => {
     const { req } = ctx;
-    const { spaceId, environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
+    const { spaceId, environment = 'main' } = req.ctx.spaceDeployment ?? {};
     if (typeof spaceId !== 'number' || !req.path.startsWith(`${FUNCTION_ROUTES_PREFIX}/`)) {
       return false;
     }
@@ -30,7 +31,7 @@ export const createFunctionRoutesStage =
       {
         spaceId,
         environment,
-        at: { environment, revision },
+        at: versionServed(req.ctx.spaceDeployment),
         ...(req.ctx.user ? { user: req.ctx.user } : {}),
         callerId: req.ctx.user ? `user:${String(req.ctx.user.id)}` : `ip:${clientIp(ctx.raw, req)}`,
         ...(requestOrigin(req) ? { origin: requestOrigin(req) } : {}),

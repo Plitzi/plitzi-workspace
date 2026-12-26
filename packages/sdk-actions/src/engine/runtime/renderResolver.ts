@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { onAbort } from '@plitzi/sdk-kernel/http';
 import { triggerCacheMs } from '@plitzi/sdk-shared/actions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
@@ -61,15 +62,8 @@ export const createActionResolver = (
   const share = createRenderShare({ store });
 
   return async ({ element, input: resolved, routeParams, queryParams, spaceId, environment, user, req, signal }) => {
-    /**
-     * Which version of the space is being rendered — environment AND revision from the same record.
-     *
-     * Reading one from the deployment and the other from the resolve context would let them disagree, and the
-     * combination "this environment, that revision" names a snapshot nobody published.
-     */
-    const deployment = req.ctx.spaceDeployment;
     const tenant = runTenantOf(req);
-    const at = { environment: deployment?.environment ?? environment, revision: deployment?.revision ?? 0 };
+    const at = versionServed(req.ctx.spaceDeployment, environment);
     const { action: actionId } = element.attributes as ActionElementAttributes;
     // What it was saved with, and its bound input the page server reads — the address, the providers before it
     // (`resolveRscData` resolves them first); the browser asks with the same.

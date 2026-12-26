@@ -65,6 +65,7 @@ export const createRemoteRenderResolver = ({ url, secret }: RemoteRenderOptions)
       spaceId,
       environment: deployment?.environment ?? environment,
       revision: deployment?.revision ?? 0,
+      ...(deployment?.version ? { version: deployment.version } : {}),
       element,
       subtree: subtreeOf(flat, element.id),
       ...(input === undefined ? {} : { input }),

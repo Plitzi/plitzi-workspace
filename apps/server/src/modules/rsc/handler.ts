@@ -1,4 +1,4 @@
-import { placeServed } from '@plitzi/sdk-kernel/deployment';
+import { designServed } from '@plitzi/sdk-kernel/deployment';
 import { failureOf, requestAuthority } from '@plitzi/sdk-kernel/http';
 import { readDraftToken } from '@plitzi/sdk-kernel/identity';
 import { resolveDebugAuthorization } from '@plitzi/sdk-kernel/identity';
@@ -220,8 +220,9 @@ export const handleRsc = async (
 
   // No page render alongside this one, so the loader has nothing to join — it is here so an adapter reads the same way
   // on both paths, and so the debugging check below reads the space the adapter already fetched rather than again.
+  const design = designServed(req.ctx.spaceDeployment);
   const loadOfflineData = createOfflineDataLoader(() =>
-    config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision)
+    config.adapters.space.document(spaceId, design.place, design.revision)
   );
 
   const settings = async () => (await loadOfflineData())?.schema.settings;

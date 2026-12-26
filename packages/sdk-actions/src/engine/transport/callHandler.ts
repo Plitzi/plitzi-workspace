@@ -1,5 +1,4 @@
-import { placeServed } from '@plitzi/sdk-kernel/deployment';
-import { revisionResolverOf } from '@plitzi/sdk-kernel/deployment';
+import { placeServed, revisionResolverOf, versionServed } from '@plitzi/sdk-kernel/deployment';
 import { requestOrigin, requestAuthority } from '@plitzi/sdk-kernel/http';
 import { onAbort } from '@plitzi/sdk-kernel/http';
 import { resolveDebugAuthorization } from '@plitzi/sdk-kernel/identity';
@@ -172,7 +171,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
    * domain that follows its environment reads its latest NOW, and the action read, the run and a call kept for later
    * are that revision — a publish landing meanwhile is the next call's. Nothing published: none, and no action.
    */
-  const asked = { environment, revision };
+  const asked = versionServed(req.ctx.spaceDeployment);
   const at = (await revisionResolverOf(config.adapters.space)(spaceId, asked)) ?? asked;
   // As the space answers it: what is wrong with a document is this handler's to refuse in its own words.
   const entry = (await config.adapters.space.action?.(spaceId, body.actionId, at)) as ActionEntry | undefined;

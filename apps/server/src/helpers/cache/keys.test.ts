@@ -9,6 +9,24 @@ const req = (path: string, search = '', hostname = 'site.example.com', cookie?: 
   headers: { cookie, host }
 });
 
+// A version tried in an environment runs its own actions there: its pages and slices are never the environment's own.
+describe('a version tried over the one served', () => {
+  const trying = (revision?: number) => ({
+    ...req('/'),
+    ctx: {
+      spaceDeployment: revision === undefined ? {} : { version: { environment: 'production' as const, revision } }
+    }
+  });
+
+  it('has pages and slices of its own', () => {
+    const pages = [undefined, 3, 4].map(each => buildHtmlCacheKey(undefined, 1, 'staging', 3, trying(each), []));
+    const slices = [undefined, 3, 4].map(each => buildRscCacheKey(1, 'staging', 3, undefined, undefined, trying(each)));
+
+    expect(new Set(pages).size).toBe(3);
+    expect(new Set(slices).size).toBe(3);
+  });
+});
+
 /**
  * The rendered document wears the visitor's theme — on `<html>` and in the props the SDK hydrates with — so two
  * visitors with different choices must never be handed the same cached copy.

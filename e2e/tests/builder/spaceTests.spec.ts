@@ -2,6 +2,7 @@ import { authorSpace, button, e2e, form, formControl, heading, onClick, setState
 
 import { describeTarget, expect, test } from '../../fixtures';
 import { openPanel } from '../../helpers/panels';
+import { mockBackend } from '../../mock';
 
 import type { Page } from '@playwright/test';
 
@@ -11,7 +12,7 @@ import type { Page } from '@playwright/test';
  */
 
 /** `name` apart where a test saves: the backend keeps one set of tests per space, and tests run at the same time. */
-const greetingSpace = (name = 'greeting-flows') =>
+const greetingSpace = (name = 'greeting-flows', { greeting = 'Welcome back', about = 'About us' } = {}) =>
   authorSpace({
     name,
     permanentUrl: name,
@@ -50,7 +51,7 @@ const greetingSpace = (name = 'greeting-flows') =>
         name: 'Home',
         slug: '',
         body: [
-          text({ id: 'greeting', content: 'Welcome back' }),
+          text({ id: 'greeting', content: greeting }),
           button({
             id: 'hello',
             content: 'Say hello',
@@ -60,7 +61,7 @@ const greetingSpace = (name = 'greeting-flows') =>
           form({ id: 'signup', children: [formControl({ id: 'name', name: 'name', label: 'Name' })] })
         ]
       },
-      { id: 'about-page', name: 'About', slug: 'about', body: [heading('About us', { id: 'about', subType: 'h1' })] }
+      { id: 'about-page', name: 'About', slug: 'about', body: [heading(about, { id: 'about', subType: 'h1' })] }
     ]
   });
 
@@ -68,32 +69,23 @@ const listed = (page: Page) => page.getByRole('region', { name: 'Tests', exact: 
 
 const opened = (page: Page) => page.getByRole('region', { name: 'Test', exact: true });
 
-/** What the builder keeps in the browser of the tests played — each as if played on `space`, when one is given. */
-const keptTests = (page: Page, space?: string): Promise<unknown[]> =>
+/** What the builder keeps in the browser of the tests played. */
+const keptTests = (page: Page): Promise<unknown[]> =>
   page.evaluate(
-    playedOn =>
+    () =>
       new Promise<unknown[]>((resolve, reject) => {
         const request = indexedDB.open('plitzi-tests');
         request.onerror = () => reject(new Error('the browser keeps none'));
         request.onsuccess = () => {
           const database = request.result;
-          const transaction = database.transaction('tests', 'readwrite');
-          const store = transaction.objectStore('tests');
-          const all = store.getAll() as IDBRequest<{ played?: { state: { space?: string } } }[]>;
-          all.onsuccess = () =>
-            all.result.forEach(kept => {
-              if (kept.played && playedOn !== undefined) {
-                kept.played.state.space = playedOn;
-                store.put(kept);
-              }
-            });
-          transaction.oncomplete = () => {
+          const all: IDBRequest<unknown[]> = database.transaction('tests').objectStore('tests').getAll();
+          all.onerror = () => reject(new Error('the browser keeps none'));
+          all.onsuccess = () => {
             database.close();
             resolve(all.result);
           };
         };
-      }),
-    space
+      })
   );
 
 const canvas = (page: Page) => page.frameLocator('iframe').first();
@@ -264,7 +256,9 @@ describeTarget('builder', subject => {
       await expect(listed(page).getByText('Stopped', { exact: true })).toHaveCount(2);
     });
 
-    test('keeps how a test went, and its pictures, through a reload — until the space changes', async ({ page }) => {
+    test('keeps how a test went, and its pictures, through a reload — until a page it goes through changes', async ({
+      page
+    }) => {
       test.slow();
       await openTests(page, subject.origin);
       const phone = 'A visitor types their name on a phone';
@@ -290,8 +284,13 @@ describeTarget('builder', subject => {
       await whole.getByRole('button', { name: 'Close' }).click();
       await opened(page).getByRole('button', { name: 'All tests' }).click();
 
-      // Played on the space as it was before a change: it is not known to pass any more.
-      await keptTests(page, 'another space');
+      // A page the test never went to is changed: how it went still holds.
+      await mockBackend(page, greetingSpace(undefined, { about: 'Who we are' }));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(row.getByText('Passes', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+      // The page it goes through is: it is not known to pass any more.
+      await mockBackend(page, greetingSpace(undefined, { greeting: 'Welcome' }));
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(row.getByText('Changed since', { exact: true })).toBeVisible({ timeout: 60_000 });
       await expect(row.getByText(/^It passed before the space changed/)).toBeVisible();

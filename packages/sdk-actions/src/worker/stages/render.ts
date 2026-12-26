@@ -57,7 +57,12 @@ export const createRenderStage = (resolve: RscElementResolver, secret: string): 
     }
 
     // What the resolvers read off the request, said by the page server that rendered it.
-    req.ctx.spaceDeployment = { spaceId: ask.spaceId, environment: ask.environment, revision: ask.revision };
+    req.ctx.spaceDeployment = {
+      spaceId: ask.spaceId,
+      environment: ask.environment,
+      revision: ask.revision,
+      ...(ask.version ? { version: ask.version } : {})
+    };
     if (ask.user) {
       req.ctx.user = ask.user;
     }

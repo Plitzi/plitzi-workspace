@@ -1,4 +1,4 @@
-import { placeServed } from '@plitzi/sdk-kernel/deployment';
+import { designServed, versionServed } from '@plitzi/sdk-kernel/deployment';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
@@ -52,7 +52,7 @@ export const handleAction = async (
   config: EngineServerConfig,
   lookups: ConnectorLookups
 ): Promise<void> => {
-  const { environment = 'main', spaceId, revision = 0 } = req.ctx.spaceDeployment ?? {};
+  const spaceId = req.ctx.spaceDeployment?.spaceId;
   if (typeof spaceId !== 'number') {
     fail(res, 400, 'Invalid space deployment');
 
@@ -70,7 +70,8 @@ export const handleAction = async (
   }
 
   // The page's design — a branch's at its preview — holds the element: read where the page was drawn from.
-  const offlineData = await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision);
+  const { place, revision } = designServed(req.ctx.spaceDeployment);
+  const offlineData = await config.adapters.space.document(spaceId, place, revision);
   const element = offlineData?.schema.flat[body.elementId];
   if (!element || element.definition.runtime !== 'server') {
     fail(res, 404, 'Unknown provider element');
@@ -87,7 +88,7 @@ export const handleAction = async (
 
   // As of the revision this page was published at: the element, the connector it names and the endpoint it calls
   // shipped together.
-  const manifest = await lookups.getConnector(spaceId, connectorId, { environment, revision });
+  const manifest = await lookups.getConnector(spaceId, connectorId, versionServed(req.ctx.spaceDeployment));
   if (!manifest) {
     fail(res, 404, 'Unknown connector');
 

@@ -27,9 +27,8 @@ import type { PlayHooks } from './flowPlay';
 import type { PagePicture } from './pagePicture';
 import type { Pictures } from './pictures';
 import type { OfferedChecks, StudioMode, TestStudioValue } from './TestStudioContext';
-import type { PlayOptions } from './usePlays';
+import type { CanvasResult, PlayOptions } from './usePlays';
 import type { VisitorSlate } from './useVisitorSlate';
-import type { E2eResult } from '@plitzi/sdk-authoring';
 import type { E2eExpectation, E2eStep, E2eTest, SpaceTests } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
 
@@ -86,7 +85,18 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
 
   const spacePrint = useCallback(() => spaceFingerprint(schemaRef.current, styleRef.current), []);
 
-  const { canvasKey, settling, conceal, freshCanvas, pageOn, showVisitor, openOnCanvas, attach } = useStudioCanvas({
+  const {
+    canvasKey,
+    settling,
+    conceal,
+    freshCanvas,
+    pageOn,
+    seePage,
+    pagesVisited,
+    showVisitor,
+    openOnCanvas,
+    attach
+  } = useStudioCanvas({
     canvas,
     navigate,
     setDisplayMode,
@@ -99,7 +109,7 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
    * editor's session, as the server plays it (`journeyOnCanvas`): a guest, or the test's own account (`as`).
    */
   const playOnCanvas = useCallback(
-    async (played: E2eTest, hooks: PlayHooks): Promise<E2eResult> => {
+    async (played: E2eTest, hooks: PlayHooks): Promise<CanvasResult> => {
       // Laid before the page is drawn, and left as the play leaves it: what the canvas shows after is where it ended.
       showVisitor(played);
       // Out of sight until its first step: what the page does as it opens is none of the test's.
@@ -117,12 +127,21 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
         }
       });
 
+      const reached = () => {
+        shown.reveal();
+        seePage();
+      };
+
       // Its element checks as they stand in the area, saved or not.
-      return runE2eTest(page, played, canvasRun(played, shownFromFirstStep(hooks, shown.reveal), spaceNow())).finally(
-        shown.reveal
-      );
+      const result = await runE2eTest(
+        page,
+        played,
+        canvasRun(played, shownFromFirstStep(hooks, reached), spaceNow())
+      ).finally(shown.reveal);
+
+      return { ...result, pages: pagesVisited() };
     },
-    [conceal, freshCanvas, pageOn, setDisplayMode, setTheme, showVisitor, spaceNow]
+    [conceal, freshCanvas, pageOn, pagesVisited, seePage, setDisplayMode, setTheme, showVisitor, spaceNow]
   );
 
   const picture = useCallback(
@@ -479,10 +498,12 @@ const TestStudioProvider = ({ children }: { children: ReactNode }) => {
   );
 
   // How each went, against the space as it is now: a play of it as it was before says nothing of how it goes.
-  const now = useMemo(() => (active ? spaceFingerprint(schema, style) : ''), [active, schema, style]);
+  const now = useMemo(() => (active ? spaceFingerprint(schema, style) : undefined), [active, schema, style]);
   const states = useMemo<TestStudioValue['states']>(
     () =>
-      Object.fromEntries(Object.entries(played).flatMap(([id, state]) => (state ? [[id, asOfNow(state, now)]] : []))),
+      Object.fromEntries(
+        Object.entries(played).flatMap(([id, state]) => (state ? [[id, now ? asOfNow(state, now) : state]] : []))
+      ),
     [now, played]
   );
   const stepPlays = useMemo(

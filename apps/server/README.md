@@ -470,6 +470,10 @@ What it decides for you:
 - **`frame-ancestors` is derived on every resolution**, from the domains the space declared plus your floor. A page served **on** one of the floor's hosts — your builder, your console — is framed by itself alone (`'self'`): the floor lets your builder frame a space, never another site frame your builder. An author's preview served there is the builder's to frame, as before.
   Deriving it per branch is how a deployment ends up with one branch that forgets, and that branch serves a space
   framable by anyone.
+- **A version is tried without serving it** by answering `version` (`{ environment, revision }`) beside the environment,
+  usually from `decorate`, for the requests that try it: the actions, connectors, functions and data are that version's,
+  and they run in the request's `environment`, whose `kv`, tenants and jobs they write. The pages are the
+  `environment`'s, or those of the draft session the request carries.
 - **What a domain's pages are held to is kept with its resolution** — the `security` a row returns
   (`SSRDeploymentSecurity`): `hsts` (`'host'`, `'subdomains'` — every host under it, which on a domain of the owner's
   own reaches hosts you do not serve, so theirs to ask for — or `'off'`), `cspMode` over the server's,

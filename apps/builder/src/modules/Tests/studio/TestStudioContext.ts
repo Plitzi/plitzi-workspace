@@ -24,16 +24,20 @@ export type StepPlay =
   | { state: 'failed'; read: string }
   | { state: 'notRun' };
 
+/** The space a test was played on, as its print tells it, and the pages of it the test went through. */
+type PlayedOn = { space?: string; pages?: readonly string[] };
+
 /**
  * Where a test stands: not played yet, waiting its turn, playing, how its last play ended — here, or `on` the server,
- * and of which `space` (`spaceFingerprint`) —, one played before the space changed, or one only the server plays.
+ * and of which `space` (`spaceFingerprint`), by the `pages` it went through: whole where they are not known —, one played
+ * before the space changed, or one only the server plays.
  */
 export type FlowState =
   | { state: 'idle' }
   | { state: 'queued' }
   | { state: 'playing'; played: number }
-  | { state: 'passed'; ms: number; steps: number; on?: 'server'; space?: string }
-  | { state: 'failed'; read: string; at?: number; on?: 'server'; space?: string }
+  | ({ state: 'passed'; ms: number; steps: number; on?: 'server' } & PlayedOn)
+  | ({ state: 'failed'; read: string; at?: number; on?: 'server' } & PlayedOn)
   | { state: 'outdated'; was: 'passed' | 'failed' }
   | { state: 'stopped' }
   | { state: 'server'; why: string };

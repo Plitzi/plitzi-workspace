@@ -8,23 +8,27 @@ import { pauseBefore } from './stepDelay';
 
 import type { PlayHooks } from './flowPlay';
 import type { PagePicture } from './pagePicture';
+import type { SpacePrint } from './spaceFingerprint';
 import type { FlowState, Outcome, PlayedTest, StepPlay, StudioMode } from './TestStudioContext';
 import type { E2eResult } from '@plitzi/sdk-authoring';
 import type { E2eTest, SpaceTests } from '@plitzi/sdk-shared';
 import type { TSpaceE2eResult } from '@plitzi/sdk-shared/network';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
+/** How a test went on the canvas, and the pages it went through: none known where it never opened one. */
+export type CanvasResult = E2eResult & { pages?: readonly string[] };
+
 export type PlaysOptions = {
   canvas: RefObject<HTMLIFrameElement | null>;
   /** One test played on a fresh canvas, as a new visitor. */
-  playOnCanvas: (test: E2eTest, hooks: PlayHooks) => Promise<E2eResult>;
+  playOnCanvas: (test: E2eTest, hooks: PlayHooks) => Promise<CanvasResult>;
   /** The test open, and the list as saved: read when a play starts. */
   flow: RefObject<E2eTest | undefined>;
   tests: RefObject<SpaceTests>;
   /** The pause between two steps, in milliseconds: read as each is reached. */
   delay: RefObject<number>;
   /** The space as it is now, told from the same one changed: what a play says is of it alone. */
-  space: () => string;
+  space: () => SpacePrint;
   setMode: Dispatch<SetStateAction<StudioMode>>;
   /** Keeps the page as it was at a step. */
   picture: (test: E2eTest, index: number, picture: PagePicture) => void;
@@ -75,8 +79,9 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, space, setMode, pi
     []
   );
   const kept = useCallback(
-    (id: string, { state, ...how }: PlayedTest, of: string) => {
-      const on = state.state === 'passed' || state.state === 'failed' ? { ...state, space: of } : state;
+    (id: string, { state, ...how }: PlayedTest, of: SpacePrint, pages?: readonly string[]) => {
+      const playedOn = { space: of(pages), ...(pages ? { pages } : {}) };
+      const on = state.state === 'passed' || state.state === 'failed' ? { ...state, ...playedOn } : state;
       played.current.set(id, { ...how, state: on });
       stateAt(id, on);
       stepsAt(id, how.plays);
@@ -250,7 +255,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, space, setMode, pi
           }
         });
         const how = playedOf(result);
-        kept(test.id, how, of);
+        kept(test.id, how, of, result.pages);
         setPlays(how.plays);
         setOutcome(how.outcome);
         if (result.ok) {
@@ -315,7 +320,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, space, setMode, pi
 
           return Promise.resolve(undefined);
         }
-      }).catch((error: unknown): E2eResult => ({
+      }).catch((error: unknown): CanvasResult => ({
         id: test.id,
         title: test.title,
         ok: false,
@@ -323,7 +328,7 @@ const usePlays = ({ canvas, playOnCanvas, flow, tests, delay, space, setMode, pi
         steps: [],
         problem: error instanceof Error ? error.message : String(error)
       }));
-      kept(test.id, playedOf(result), of);
+      kept(test.id, playedOf(result), of, result.pages);
       turn.current.now = undefined;
 
       return controller;

@@ -108,9 +108,13 @@ describe('how the tests stand, in a line', () => {
   });
 
   it('says to play again what went one way or the other before the space changed', () => {
-    const states = [asOfNow({ ...passed, space: 'a' }, 'b'), asOfNow({ ...failed, space: 'a' }, 'a'), passed];
+    // Only the page `cart` changed.
+    const now = (pages?: readonly string[]) => (pages && !pages.includes('cart') ? 'a' : 'b');
+    const elsewhere = { ...failed, space: 'a', pages: ['home'] };
+    const states = [asOfNow({ ...passed, space: 'a', pages: ['home', 'cart'] }, now), asOfNow(elsewhere, now), passed];
 
-    expect(states).toEqual([{ state: 'outdated', was: 'passed' }, { ...failed, space: 'a' }, passed]);
+    expect(states).toEqual([{ state: 'outdated', was: 'passed' }, elsewhere, passed]);
+    expect(asOfNow({ ...passed, space: 'a' }, now)).toEqual({ state: 'outdated', was: 'passed' });
     expect(standing(states)).toBe('1 passes · 1 fails · 1 to play again');
   });
 });

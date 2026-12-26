@@ -1,6 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { ActionRunSummary, Element, Environment, SSRUser } from '@plitzi/sdk-shared';
+import type { ActionRunSummary, Element, Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
 import type { ServerTemplateData } from '@plitzi/sdk-shared/schema';
 
 /** Where a worker answers a page server's server elements (`render.secret`): never a browser's, never routed to it. */
@@ -11,7 +11,7 @@ export const RENDER_PATH = '/_render';
  * functions protocol's (D14): a minor adds what the other may ignore, a major is refused both ways, naming which side
  * to upgrade — so a rolling deploy says why its sections are empty instead of rendering them wrong.
  */
-export const RENDER_PROTOCOL = '1.0';
+export const RENDER_PROTOCOL = '1.1';
 
 /**
  * One server element, as the page server asks the worker for its data: the element and the subtree that reads it, what
@@ -23,6 +23,8 @@ export type RenderAsk = {
   spaceId: number;
   environment: Environment;
   revision: number;
+  /** The version being tried over them, when one is (`SSRSpaceDeployment.version`): since 1.1. */
+  version?: SpaceRevision;
   element: Element;
   /** The element and every element under it: what a connector's projection reads to send only the bound fields. */
   subtree: Record<string, Element>;

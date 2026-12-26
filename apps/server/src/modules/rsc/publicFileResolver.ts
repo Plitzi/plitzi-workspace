@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { PROJECT_DATA_PREFIX } from '@plitzi/sdk-shared/project/paths';
 
 import type { RscElementResolver } from '@plitzi/sdk-kernel/engine';
@@ -71,11 +72,7 @@ export const dataLookupResolver = (
       return undefined;
     }
 
-    const deployment = req.ctx.spaceDeployment;
-    const files = await getData(spaceId, {
-      environment: deployment?.environment ?? environment,
-      revision: deployment?.revision ?? 0
-    });
+    const files = await getData(spaceId, versionServed(req.ctx.spaceDeployment, environment));
     const text = files?.[pathname.slice(PROJECT_DATA_PREFIX.length)];
     if (text === undefined) {
       return null;

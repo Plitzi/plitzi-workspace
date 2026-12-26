@@ -16,9 +16,9 @@ import type { E2eTest } from '@plitzi/sdk-shared';
  * so. It is a cache: where the browser keeps nothing (a private window, a full disk), it lasts until the reload.
  */
 
-/** Where they are kept; its version goes up when what a picture holds or how it is drawn changes: the old ones go. */
+/** Where they are kept; its version goes up when what is kept of a test or how it is told changes: the old ones go. */
 const NAME = 'plitzi-tests';
-const VERSION = 1;
+const VERSION = 2;
 const STORE = 'tests';
 
 const LONGEST_MS = 7 * 24 * 60 * 60 * 1000;

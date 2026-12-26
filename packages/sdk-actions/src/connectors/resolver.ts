@@ -1,3 +1,4 @@
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 
 import { fetchConnectorRecords } from './engine';
@@ -79,10 +80,7 @@ const toPage = (queryParams: Record<string, string>, attributes: ProviderAttribu
 export const createConnectorResolver =
   ({ getConnector, getCredential, fetchImpl }: ConnectorLookups, outbound?: OutboundOptions): RscElementResolver =>
   async ({ element, flat, routeParams, queryParams, spaceId, environment, req }) => {
-    // Environment AND revision from the same record: read one from the deployment and the other from the resolve
-    // context and the pair can name a snapshot nobody published.
-    const deployment = req.ctx.spaceDeployment;
-    const at = { environment: deployment?.environment ?? environment, revision: deployment?.revision ?? 0 };
+    const at = versionServed(req.ctx.spaceDeployment, environment);
     const attributes = element.attributes as ProviderAttributes;
     const { connector: connectorId, endpoint, resource, limit, singleRecord = false, filters } = attributes;
     if (!connectorId) {

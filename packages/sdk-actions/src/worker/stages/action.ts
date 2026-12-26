@@ -1,3 +1,4 @@
+import { versionServed } from '@plitzi/sdk-kernel/deployment';
 import { clientIp, readRawBody } from '@plitzi/sdk-kernel/http';
 
 import { connectorLookupsOf } from '../../engine/configSeam';
@@ -71,11 +72,11 @@ export const createActionStage =
         return true;
       }
 
-      const { spaceId, environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
+      const spaceId = req.ctx.spaceDeployment?.spaceId;
       await handleActionCatalog({
         res: ctx.res,
         module: actions,
-        ...(typeof spaceId === 'number' ? { spaceId, at: { environment, revision } } : {})
+        ...(typeof spaceId === 'number' ? { spaceId, at: versionServed(req.ctx.spaceDeployment) } : {})
       });
 
       return true;

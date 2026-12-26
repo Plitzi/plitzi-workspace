@@ -11,6 +11,8 @@ import { ssrPaintedCookieName } from '../paintedCookie';
 import { visitorScheme } from '../visitorScheme';
 import { canonicalSearch } from './queryParams';
 
+import type { SpaceRevision } from '@plitzi/sdk-shared';
+
 /** What a cache key reads off a request: where it is, and — from the resolved deployment — what the flags are at. */
 type CacheKeyRequest = {
   hostname: string;
@@ -20,6 +22,7 @@ type CacheKeyRequest = {
     spaceDeployment?: {
       flagsVersion?: string;
       draftVersion?: string;
+      version?: SpaceRevision;
       tenant?: { id: string; slug: string; version: string };
     };
     audienceKey?: string;
@@ -27,6 +30,13 @@ type CacheKeyRequest = {
 };
 
 const flagsVersionOf = (req: CacheKeyRequest): string => req.ctx?.spaceDeployment?.flagsVersion ?? '';
+
+/** The version whose server half is tried over the one served, or none: what it answers is never the served one's. */
+const triedVersionOf = (req: CacheKeyRequest): string => {
+  const version = req.ctx?.spaceDeployment?.version;
+
+  return version ? `${version.environment}@${String(version.revision)}` : '';
+};
 
 const draftVersionOf = (req: CacheKeyRequest): string => req.ctx?.spaceDeployment?.draftVersion ?? '';
 
@@ -50,6 +60,7 @@ const HTML_KEY_FIELDS = [
   'spaceId',
   'environment',
   'revision',
+  'version',
   'flags',
   'draft',
   'tenant',
@@ -131,6 +142,7 @@ export const buildHtmlCacheKey = (
     spaceId: String(spaceId ?? 1),
     environment,
     revision: String(revision),
+    version: triedVersionOf(req),
     flags: flagsVersionOf(req),
     draft: draftVersionOf(req),
     tenant: tenantOf(req),
@@ -203,6 +215,7 @@ const RSC_KEY_FIELDS = [
   'spaceId',
   'environment',
   'revision',
+  'version',
   'flags',
   'tenant',
   'rollout',
@@ -232,6 +245,7 @@ export const buildRscCacheKey = (
     spaceId: String(spaceId),
     environment,
     revision: String(revision),
+    version: triedVersionOf(req),
     flags: flagsVersionOf(req),
     tenant: tenantOf(req),
     rollout: cookieFromHeader(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',

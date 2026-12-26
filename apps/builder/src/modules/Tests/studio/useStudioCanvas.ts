@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { journeyAccount, settle } from '@plitzi/sdk-authoring';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -6,6 +6,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { addressOf, createCanvasPage } from './canvasPage';
 import { canvasWaits } from './canvasWaits';
 import { deviceOf } from './flowPlay';
+import { createPagesVisited } from './pagesVisited';
 
 import type { DisplayMode, E2eTest, Schema } from '@plitzi/sdk-shared';
 import type { RefObject } from 'react';
@@ -35,9 +36,12 @@ const useStudioCanvas = ({
 }) => {
   const [, setJourneyOnCanvas] = useBuilderStore('journeyOnCanvas');
   const [, setTestAccount] = useBuilderStore('runtime.testAccount');
-  const [href] = useBuilderStore('navigation.href');
+  const [[href, pageId]] = useBuilderStore(['navigation.href', 'navigation.currentPageId']);
   const hrefRef = useRef(href);
   hrefRef.current = href;
+  const pageIdRef = useRef(pageId);
+  pageIdRef.current = pageId;
+  const [visited] = useState(createPagesVisited);
   const [canvasKey, setCanvasKey] = useState(0);
   const [waits] = useState(() => canvasWaits(CANVAS_MS));
   // Whether the page just drawn is still moving — sent on by its own load, as a sign-in page sends a signed-in visitor
@@ -88,18 +92,41 @@ const useStudioCanvas = ({
     };
   }, []);
 
+  // Each address the canvas is at: a page that sends the visitor on is one the test went through too.
+  useEffect(() => visited.at(pageId), [href, pageId, visited]);
+
+  /** The page shown now, one the test went through: opened on the page it was already on, no address changed. */
+  const seePage = useCallback(() => visited.at(pageIdRef.current), [visited]);
+
+  /** The pages gone through since the last test opened its own, the one shown now among them. */
+  const pagesVisited = useCallback((): string[] => {
+    seePage();
+
+    return visited.all();
+  }, [seePage, visited]);
+
   /** The canvas drawn in `iframe` as the page a test is played on. */
   const pageOn = useCallback(
-    (iframe: HTMLIFrameElement, scheme: (scheme: 'light' | 'dark') => void = () => undefined) =>
-      createCanvasPage({
+    (iframe: HTMLIFrameElement, scheme: (scheme: 'light' | 'dark') => void = () => undefined) => {
+      let isOpen = false;
+
+      return createCanvasPage({
         iframe,
-        navigate,
+        navigate: path => {
+          if (!isOpen) {
+            isOpen = true;
+            visited.begin(addressOf(hrefRef.current) === path ? pageIdRef.current : undefined);
+          }
+
+          navigate(path);
+        },
         back: () => window.history.back(),
         resize: width => setDisplayMode(deviceOf(width)),
         scheme,
         address: () => addressOf(hrefRef.current)
-      }),
-    [navigate, setDisplayMode]
+      });
+    },
+    [navigate, setDisplayMode, visited]
   );
 
   /**
@@ -144,7 +171,18 @@ const useStudioCanvas = ({
     [canvas, waits]
   );
 
-  return { canvasKey, settling, conceal, freshCanvas, pageOn, showVisitor, openOnCanvas, attach };
+  return {
+    canvasKey,
+    settling,
+    conceal,
+    freshCanvas,
+    pageOn,
+    seePage,
+    pagesVisited,
+    showVisitor,
+    openOnCanvas,
+    attach
+  };
 };
 
 export default useStudioCanvas;

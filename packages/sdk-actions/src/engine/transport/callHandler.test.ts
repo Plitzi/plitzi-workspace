@@ -1,182 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { handleActionCall } from './callHandler';
+import { asked, buildConfig, call, callTrigger, entry, node } from './tests/callAsked';
 import { tasksOf } from '../../functions/tests/tasksOf';
 import { readKeptCall } from '../jobs/calls';
 import { createMemoryJobQueue } from '../jobs/memoryQueue';
 import { actionsModuleOf } from '../module';
 
-import type { EngineServerConfig } from '../../types';
 import type { ActionsModule } from '../module';
-import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
-import type { ActionDocument, ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
 import type { FunctionTask } from '@plitzi/sdk-shared/functions';
-
-const node = (id: string, overrides: Partial<ElementInteraction> = {}): ElementInteraction => ({
-  id,
-  title: id,
-  type: 'task',
-  action: '',
-  params: {},
-  preview: {},
-  elementId: null,
-  beforeNode: '',
-  afterNode: '',
-  flowId: 'flow',
-  enabled: true,
-  ...overrides
-});
-
-/** The `call` trigger step: what starts the action, who may, and what it takes — all on the step. */
-const callTrigger = (params: Record<string, unknown> = {}, afterNode = 'compute') =>
-  node('start', {
-    type: 'trigger',
-    action: 'call',
-    params: { access: 'public', input: '{"amount":{"type":"number","required":true}}', ...params },
-    afterNode
-  });
-
-const document = (overrides: Partial<ActionDocument> = {}): ActionDocument => ({
-  name: 'Quote',
-  output: { total: { type: 'number' } },
-  nodes: {
-    start: callTrigger(),
-    compute: node('compute', { action: 'flow.output', params: { values: '{"total": {{ input.amount }}}' } })
-  },
-  ...overrides
-});
-
-const entry = (overrides: Partial<ActionDocument> = {}): ActionEntry => ({
-  id: 'quote',
-  document: document(overrides)
-});
-
-/** A raw response the streaming path can write into, recording the frames a caller would have received. */
-const buildRaw = () => {
-  const written: string[] = [];
-  const head: Record<string, string> = {};
-  const raw = {
-    headersSent: false,
-    statusCode: 200,
-    setHeader: () => undefined,
-    removeHeader: () => undefined,
-    getHeaders: () => ({}),
-    writeHead(status: number, headers?: Record<string, string | number | readonly string[]>) {
-      this.statusCode = status;
-      this.headersSent = true;
-      Object.entries(headers ?? {}).forEach(([name, value]) => {
-        head[name] = String(value);
-      });
-
-      return undefined;
-    },
-    write: (chunk: string) => {
-      written.push(chunk);
-
-      return undefined;
-    },
-    end: () => undefined
-  };
-
-  return { raw, written, head };
-};
-
-const buildRes = () => {
-  const sent: { status: number; body: string; headers: Record<string, string | string[]> } = {
-    status: 200,
-    body: '',
-    headers: {}
-  };
-  const res: SSRResponseHelpers = {
-    status: 200,
-    headers: {},
-    setHeader: (name, value) => {
-      sent.headers[name] = value;
-    },
-    removeHeader: () => undefined,
-    setStatus: code => {
-      sent.status = code;
-    },
-    send: body => {
-      sent.body = typeof body === 'string' ? body : body.toString('utf-8');
-    },
-    write: () => undefined,
-    end: () => undefined
-  };
-
-  return { res, sent };
-};
-
-/** Records how the handler asked, so the revision it passes can be asserted. */
-const asked: { spaceId?: number; actionId?: string; at?: { environment: string; revision: number } }[] = [];
-
-type Extra = Record<string, unknown> & { adapters?: { space?: Record<string, unknown>; [group: string]: unknown } };
-
-/** A config whose space answers `action`, with whatever else a test adds — to the space, or beside it. */
-const buildConfig = (action: ActionEntry | undefined, { adapters = {}, ...extra }: Extra = {}): EngineServerConfig => {
-  const { space, ...groups } = adapters;
-
-  return {
-    adapters: {
-      ...groups,
-      space: {
-        action: (spaceId: number, actionId: string, at?: { environment: string; revision: number }) => {
-          asked.push({ spaceId, actionId, at });
-
-          return Promise.resolve(action);
-        },
-        ...space
-      }
-    },
-    ...extra
-  } as unknown as EngineServerConfig;
-};
-
-const request = (
-  body: unknown,
-  authoring = false,
-  user?: { id: number; permissions: string[]; confirming?: boolean },
-  following = false
-): SSRRequest =>
-  ({
-    method: 'POST',
-    path: '/_action',
-    body: JSON.stringify(body),
-    query: {},
-    headers: {},
-    // A pinned revision, or — `following` — a domain that follows its environment (`revision: 0`).
-    ctx: { spaceDeployment: { spaceId: 3, environment: 'production', revision: following ? 0 : 1, authoring }, user }
-  }) as unknown as SSRRequest;
-
-const call = async (
-  config: EngineServerConfig,
-  body: unknown,
-  options: {
-    module?: ActionsModule;
-    authoring?: boolean;
-    signal?: AbortSignal;
-    lineage?: string[];
-    headers?: Record<string, string>;
-    user?: { id: number; permissions: string[]; confirming?: boolean };
-    following?: boolean;
-  } = {}
-) => {
-  const { res, sent } = buildRes();
-  const { raw, written, head } = buildRaw();
-  const module = options.module ?? actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
-  await handleActionCall({
-    req: { ...request(body, options.authoring, options.user, options.following), headers: options.headers ?? {} },
-    res,
-    raw: raw,
-    config,
-    module,
-    signal: options.signal ?? new AbortController().signal,
-    callerId: 'ip:127.0.0.1',
-    lineage: options.lineage ?? []
-  });
-
-  return { sent, written, head, payload: JSON.parse(sent.body || '{}') as Record<string, unknown>, module };
-};
 
 describe('handleActionCall', () => {
   // A page and the flows it calls ship together: a page published at revision 1 must call the action as it read
@@ -187,6 +18,24 @@ describe('handleActionCall', () => {
     await call(buildConfig(entry()), { actionId: 'quote', input: { amount: 1 } });
 
     expect(asked[0]).toMatchObject({ actionId: 'quote', at: { environment: 'production', revision: 1 } });
+  });
+
+  // A version's tests ran the draft's actions: they passed, or failed, on code the version does not hold.
+  it('runs the action of the version being tried in the environment it is tried in, never in the version’s', async () => {
+    asked.length = 0;
+    const built = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const runAction = vi.fn<ActionsModule['runAction']>(built.runAction);
+    const version = { environment: 'production', revision: 7 } as const;
+
+    const { sent } = await call(
+      buildConfig(entry()),
+      { actionId: 'quote', input: { amount: 1 } },
+      { module: { ...built, runAction }, deployment: { spaceId: 3, environment: 'main', revision: 0, version } }
+    );
+
+    expect(sent.status).toBe(200);
+    expect(asked[0]).toMatchObject({ actionId: 'quote', at: version });
+    expect(runAction.mock.calls[0][0]).toMatchObject({ environment: 'main', at: version });
   });
 
   // One run, one revision: on a domain that follows its environment, the revision is worked out once, as the call

@@ -1,6 +1,6 @@
 import type { TenantHint } from './tenants';
 import type { SSRCredential, SSRDeploymentSecurity, SSRRequest, SSRTemplateProps } from '@plitzi/sdk-kernel/types';
-import type { Environment, PluginSource } from '@plitzi/sdk-shared';
+import type { Environment, PluginSource, SpaceRevision } from '@plitzi/sdk-shared';
 
 /**
  * Which space a request resolved to, before the server fills in what is the same for everybody.
@@ -16,6 +16,8 @@ export interface SpaceResolution {
   revision?: number;
   /** A branch of `environment`, by name, previewed at its address — see `SSRSpaceDeployment.branch`. */
   branch?: string;
+  /** The version whose server half runs here, over `environment` — see `SSRSpaceDeployment.version`. */
+  version?: SpaceRevision;
   /** The Site passwords that open it, any one of them (`SSRSpaceDeployment.credentials`); none, and it is open. */
   credentials?: SSRCredential[];
   /**
