@@ -2,8 +2,6 @@
 .gitlab-ci.yml
 .eslintrc.js
 .scripts
-.storybook
-stories
 src
 yarn.lock
 README.md

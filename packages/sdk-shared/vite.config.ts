@@ -97,7 +97,7 @@ type Options = {
 const SOURCE_MODULE = /\.(ts|tsx|js|mjs)$/;
 /** Matched against the path under `src`, so a whole test-only folder is excluded, not just suffixed file names. */
 const NOT_A_MODULE = new RegExp(
-  ['(^|/)(tests|__mocks__)(/|$)', '\\.(test|spec|stories[^.]*|bench)\\.(ts|tsx|js|mjs)$', '\\.d\\.ts$'].join('|')
+  ['(^|/)(tests|__mocks__)(/|$)', '\\.(test|spec|bench)\\.(ts|tsx|js|mjs)$', '\\.d\\.ts$'].join('|')
 );
 
 export function getEntries(options: Options = {}) {
@@ -139,7 +139,6 @@ export default defineConfig(({ mode, command }) => {
         exclude: [
           '**/*.(test|bench).(ts|tsx)',
           '**/tests/**',
-          '**/*.stories.(ts|tsx)',
           'vite.config.ts',
           'setupTests.ts'
         ],
@@ -256,7 +255,7 @@ export default defineConfig(({ mode, command }) => {
         reporter: ['text', 'html'],
         reportsDirectory: 'tests',
         include: ['src'],
-        exclude: ['**/*.test.tsx', '**/tests/**', '**/*.stories.ts', '**/*.stories.tsx'] // , 'src/index.ts'
+        exclude: ['**/*.test.tsx', '**/tests/**'] // , 'src/index.ts'
       },
       server: {
         deps: {

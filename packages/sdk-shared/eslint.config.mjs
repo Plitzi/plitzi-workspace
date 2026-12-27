@@ -5,7 +5,6 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tsEslint from 'typescript-eslint';
 import react from 'eslint-plugin-react';
 import prettier from 'eslint-plugin-prettier';
-import storybook from 'eslint-plugin-storybook';
 import importEslint from 'eslint-plugin-import';
 import { globalIgnores } from 'eslint/config';
 
@@ -26,10 +25,7 @@ export default tsEslint.config(
       ecmaVersion: 2023,
       globals: globals.browser,
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['.storybook/*.ts', '.storybook/*.tsx'],
-          defaultProject: './tsconfig.json'
-        },
+        projectService: true,
         tsconfigRootDir: import.meta.dirname
       }
     },
@@ -39,8 +35,7 @@ export default tsEslint.config(
       'react-refresh': reactRefresh,
       react,
       prettier,
-      jsxRuntime: react.configs.flat['jsx-runtime'],
-      storybook
+      jsxRuntime: react.configs.flat['jsx-runtime']
     },
     rules: {
       ...reactHooks.configs.recommended.rules,

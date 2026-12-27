@@ -9,7 +9,6 @@
 | Tests | Vitest + Testing Library |
 | Styles | Tailwind CSS v4 |
 | Package manager | Yarn 4 workspaces |
-| UI docs | Storybook |
 
 ## Workspace commands
 

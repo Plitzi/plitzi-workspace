@@ -34,8 +34,6 @@
     "build:prod-analyze": "turbo build:prod-analyze --parallel --concurrency=20",
     "build-vendor:dev": "turbo build-vendor:dev",
     "build-vendor:prod": "turbo build-vendor:prod",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
     "changeset": "changeset",
     "generate-tarballs": "yarn workspaces foreach -A --no-private --exclude @plitzi/plitzi-workspace exec yarn pack",
     "check-tgz": "yarn generate-tarballs && bash -c 'for tgz in packages/*/*.tgz apps/*/*.tgz; do echo \"---- $tgz ----\"; if tar -xOzf \"$tgz\" package/package.json | grep -qF \"\\\"workspace:\"; then echo \"⚠️  Contiene workspace:*\"; else echo \"✅ No workspace:*\"; fi; done'",
@@ -60,7 +58,6 @@
   },
   "resolutions": {
     "domutils@npm:^3.2.2": "npm:^4.1.2",
-    "glob@npm:^13.0.1": "npm:^14.0.9",
     "semver@npm:~7.7.4": "npm:^7.8.6"
   },
   "packageManager": "yarn@4.2.2",

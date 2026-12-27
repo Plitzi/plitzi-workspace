@@ -36,6 +36,9 @@ if (typeof window !== 'undefined') {
     }))
   });
 
+  // jsdom animates nothing and has no `getAnimations`: a preview asking on its first frame finds none playing.
+  Element.prototype.getAnimations = () => [];
+
   // jsdom lays nothing out and leaves this one out altogether, where an element's answers zeros.
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 }

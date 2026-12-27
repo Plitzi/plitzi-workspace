@@ -127,7 +127,6 @@ the four `AGENTS.md` in the same change. The person you work with is the maintai
 - **Testing**: Vitest + `@testing-library/react`; Playwright for `e2e/`
 - **Styling**: Tailwind CSS v4
 - **Package manager**: Yarn 4 (workspaces)
-- **Storybook**: for UI component development
 
 ## Commands
 
@@ -297,7 +296,6 @@ WorkflowNode/
   WorkflowNode.tsx
   index.ts
   WorkflowNode.test.tsx
-  WorkflowNode.stories.tsx
   components/
     NodeBody/
       NodeBody.tsx
@@ -333,9 +331,8 @@ export type ButtonProps = {
 const Button = ({ label, onClick }: ButtonProps) => { ... };
 ```
 
-**Co-located tests and stories.** `Component.test.tsx` and `Component.stories.tsx` sit next to `Component.tsx`. What
-only tests use — a fake platform, fixtures, shared setup — lives in a `tests/` folder, never beside the code: the builds
-leave `tests/` out of `dist`, and `checkDistExports` fails one that ships it. (`testing/` is a package's PUBLIC testing
+**Co-located tests.** `Component.test.tsx` sits next to `Component.tsx`. What only tests use — a fake platform,
+fixtures, shared setup — lives in a `tests/` folder, never beside the code: the builds leave `tests/` out of `dist`, and `checkDistExports` fails one that ships it. (`testing/` is a package's PUBLIC testing
 API, `@plitzi/sdk-authoring`'s, not a place for test helpers.)
 
 ### Component Rules

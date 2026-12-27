@@ -360,8 +360,6 @@ export default defineConfig(({ mode, command }) => {
         exclude: [
           '**/*.(test|bench).(ts|tsx)',
           '**/tests/**',
-          '**/*.stories.ts',
-          '**/*.stories.tsx',
           'vite.config.ts',
           'setupTests.ts',
           'vendor-entry.ts'
@@ -520,7 +518,7 @@ export default defineConfig(({ mode, command }) => {
         reporter: ['text', 'html'],
         reportsDirectory: 'tests',
         include: ['src'],
-        exclude: ['**/*.test.tsx', '**/tests/**', '**/*.stories.ts', '**/*.stories.tsx'] // , 'src/index.ts'
+        exclude: ['**/*.test.tsx', '**/tests/**'] // , 'src/index.ts'
       },
       server: {
         deps: {

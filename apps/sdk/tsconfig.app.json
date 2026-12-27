@@ -8,5 +8,5 @@
       "@components/*": ["./src/components/*"]
     }
   },
-  "include": ["src", "**/*.json", "stories", ".stories"]
+  "include": ["src", "**/*.json"]
 }

@@ -42,7 +42,6 @@ yarn lint          # ESLint across the monorepo
 yarn typecheck     # TypeScript check
 yarn build:dev     # development build
 yarn build:prod    # production build
-yarn storybook     # UI components (port 6006)
 ```
 
 ## Local environment
