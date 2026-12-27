@@ -1998,9 +1998,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@plitzi/nexus@npm:^1.5.1":
-  version: 1.5.1
-  resolution: "@plitzi/nexus@npm:1.5.1"
+"@plitzi/nexus@npm:^1.5.2":
+  version: 1.5.2
+  resolution: "@plitzi/nexus@npm:1.5.2"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
@@ -2012,7 +2012,7 @@ __metadata:
       optional: true
     vue:
       optional: true
-  checksum: 10c0/042803fae1e94b1244285a887179d5aa51ffcda4df4d4b06c6a3b40d650bcca5587110f89e154ff0b3b6749e87c974c3ea00a6ad2a9e670d5657600302ec6fee
+  checksum: 10c0/d837f8416c5795be32bd68b3469f16edff5cbb9a0411de2ee0ca605cb0364a40e45e2a987678d9cf19a72aed3f602525dcac566c96a2ba3da0a9bd5f7bf7a9be
   languageName: node
   linkType: hard
 
@@ -2027,7 +2027,7 @@ __metadata:
     "@codemirror/view": "npm:^6.43.15"
     "@fontsource/balsamiq-sans": "npm:5.3.1"
     "@fortawesome/fontawesome-free": "npm:^7.3.1"
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/plitzi-sdk": "workspace:*"
     "@plitzi/plitzi-ui": "npm:^1.6.57"
     "@plitzi/sdk-auth": "workspace:*"
@@ -2088,7 +2088,7 @@ __metadata:
   dependencies:
     "@dr.pogodin/react-helmet": "npm:^3.3.2"
     "@fortawesome/fontawesome-free": "npm:^7.3.1"
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/plitzi-ui": "npm:^1.6.57"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-dev-tools": "workspace:*"
@@ -2226,7 +2226,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-auth@workspace:packages/sdk-auth"
   dependencies:
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/sdk-navigation": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
     eslint: "npm:^9.39.5"
@@ -2269,7 +2269,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-dev-tools@workspace:packages/sdk-dev-tools"
   dependencies:
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/plitzi-ui": "npm:^1.6.57"
     "@plitzi/sdk-schema": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
@@ -2293,7 +2293,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-elements@workspace:packages/sdk-elements"
   dependencies:
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/plitzi-ui": "npm:^1.6.57"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-event-bridge": "workspace:*"
@@ -2539,7 +2539,7 @@ __metadata:
   dependencies:
     "@apollo/client": "npm:^4.3.8"
     "@eslint/js": "npm:^10.0.1"
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^19.3.0"
@@ -2587,7 +2587,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-style@workspace:packages/sdk-style"
   dependencies:
-    "@plitzi/nexus": "npm:^1.5.1"
+    "@plitzi/nexus": "npm:^1.5.2"
     "@plitzi/plitzi-ui": "npm:^1.6.57"
     "@plitzi/sdk-event-bridge": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"

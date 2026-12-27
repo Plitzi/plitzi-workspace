@@ -33,7 +33,7 @@
     "@codemirror/view": "^6.43.15",
     "@fontsource/balsamiq-sans": "5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@plitzi/nexus": "^1.5.1",
+    "@plitzi/nexus": "^1.5.2",
     "@plitzi/plitzi-sdk": "workspace:*",
     "@plitzi/plitzi-ui": "^1.6.57",
     "@plitzi/sdk-auth": "workspace:*",

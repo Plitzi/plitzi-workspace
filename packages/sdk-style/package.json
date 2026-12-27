@@ -32,7 +32,7 @@
     "build:prod": "vite build"
   },
   "dependencies": {
-    "@plitzi/nexus": "^1.5.1",
+    "@plitzi/nexus": "^1.5.2",
     "@plitzi/plitzi-ui": "^1.6.57",
     "@plitzi/sdk-event-bridge": "workspace:*",
     "@plitzi/sdk-shared": "workspace:*",

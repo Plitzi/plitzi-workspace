@@ -38,7 +38,7 @@
     "build:prod": "vite build"
   },
   "dependencies": {
-    "@plitzi/nexus": "^1.5.1",
+    "@plitzi/nexus": "^1.5.2",
     "date-fns": "^4.4.0",
     "zod": "^4.6.7"
   },
