@@ -1,6 +1,6 @@
 {
   "name": "@plitzi/sdk-dev-tools",
-  "version": "0.40.26",
+  "version": "0.40.27",
   "license": "AGPL-3.0",
   "files": [
     "dist"
