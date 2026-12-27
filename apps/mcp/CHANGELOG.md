@@ -1,5 +1,20 @@
 # @plitzi/sdk-mcp
 
+## 0.40.28
+
+### Patch Changes
+
+- cf1e8ea: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [cf1e8ea]
+  - @plitzi/plitzi-sdk@0.40.28
+  - @plitzi/sdk-server@0.40.28
+  - @plitzi/sdk-authoring@0.40.28
+  - @plitzi/sdk-kernel@0.40.28
+  - @plitzi/sdk-schema@0.40.28
+  - @plitzi/sdk-shared@0.40.28
+  - @plitzi/sdk-style@0.40.28
+
 ## 0.40.27
 
 ### Patch Changes
