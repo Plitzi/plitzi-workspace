@@ -59,7 +59,9 @@
     "node": "^24.24.0 || >=26.15.0"
   },
   "resolutions": {
-    "domutils@npm:^3.2.2": "npm:^4.1.2"
+    "domutils@npm:^3.2.2": "npm:^4.1.2",
+    "glob@npm:^13.0.1": "npm:^14.0.9",
+    "semver@npm:~7.7.4": "npm:^7.8.6"
   },
   "packageManager": "yarn@4.2.2",
   "workspaces": [
