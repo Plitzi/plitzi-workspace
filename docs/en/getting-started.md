@@ -3,7 +3,7 @@
 ## Requirements
 
 - **Node.js** ≥ 20
-- **Yarn** 4 (the repo pins `yarn@4.2.2` via `packageManager` in the root `package.json`)
+- **Yarn** 4 (the repo pins `yarn@4.17.0` via `packageManager` in the root `package.json`)
 
 ## Clone and install
 
