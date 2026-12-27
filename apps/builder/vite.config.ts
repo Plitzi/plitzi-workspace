@@ -154,6 +154,9 @@ export default defineConfig(({ mode, command }) => {
       onlyAnalyze && visualizer({ filename: './dist/stats.html', open: true })
     ],
     optimizeDeps: {
+      // Named, because `index.html` is a template Vite cannot read an entry from, and nothing imports the Functions
+      // panel's worker. A dependency found once pages are open reloads all of them, whatever each was in the middle of.
+      entries: ['src/index.tsx', 'src/vendor-entry.ts', 'src/modules/Functions/editor/typescriptWorker.ts'],
       include: [
         'style-to-js',
         'debug',

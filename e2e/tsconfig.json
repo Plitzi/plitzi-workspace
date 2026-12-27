@@ -17,6 +17,8 @@
     "warmUp.ts",
     "launch.ts",
     "launchConfig.ts",
+    "lateDependencies.ts",
+    "globalTeardown.ts",
     "ciParts.ts",
     "warmUp.setup.ts",
     "vite.config.ts",

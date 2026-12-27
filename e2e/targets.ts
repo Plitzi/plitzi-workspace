@@ -70,7 +70,7 @@ export type Target = {
   /** What this surface is for, one line. */
   what: string;
   /** Loaded once before the specs, because it is a Vite dev server: the first page load is what makes Vite
-   *  discover and pre-bundle dependencies, and it charges that work to whoever asks first. See `warmUp.ts`. */
+   *  transform every module, and it charges that work to whoever asks first. See `warmUp.ts`. */
   warmUp?: boolean;
   gate?: TargetGate;
 };
@@ -312,8 +312,7 @@ export const targets: Target[] = [
     /** No gate: mocked it needs nothing, so it always runs. Exporting a token from `yarn token 1 --user admin`
      *  is what upgrades the same specs to a real server. */
     what: 'The visual builder — its own instance, never the one you are developing in',
-    /** The one that needs it most: the largest module graph in the repo, and the only target whose whole category
-     *  failed on a cold dependency cache. */
+    /** The one that needs it most: the largest module graph in the repo. */
     warmUp: true
   }
 ];

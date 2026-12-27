@@ -60,6 +60,7 @@ export default defineConfig({
   // No top-level `testDir`: every project declares its own, and a parent that also claims the whole tree makes
   // UI mode attribute files to the wrong project.
   outputDir: `${artifacts}/test-results`,
+  globalTeardown: './globalTeardown.ts',
   fullyParallel: true,
   /** Assertions auto-wait, so a high ceiling costs nothing when the page is quick and removes a whole class of
    *  cold-start flake: a Vite dev server optimises its dependency graph on the first request, which on a fresh

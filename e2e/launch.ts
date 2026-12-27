@@ -4,6 +4,7 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 
+import { lateDependencies } from './lateDependencies';
 import { LAUNCH_TARGETS_ENV, LAUNCHER_PORT } from './launchConfig';
 import { target } from './targets';
 
@@ -76,6 +77,9 @@ const listenerFolder = (port: number): { pid: string; folder?: string } | undefi
 
 const children: ChildProcess[] = [];
 
+/** What each Vite dev server found too late, one line per find: the run fails on any — see `globalTeardown.ts`. */
+const late: string[] = [];
+
 /** Set once the run is over: a server stopping then is this process taking it down, not one that died. */
 let stopping = false;
 
@@ -118,7 +122,7 @@ const bring = async (candidate: Target): Promise<'started' | 'reused'> => {
   const child = spawn(candidate.command ?? `yarn workspace ${candidate.workspace} start`, {
     shell: true,
     detached: true,
-    stdio: ['ignore', showServerLogs ? 'inherit' : 'ignore', 'pipe'],
+    stdio: ['ignore', candidate.warmUp ? 'pipe' : showServerLogs ? 'inherit' : 'ignore', 'pipe'],
     /**
      * One process each unless a target's own config says otherwise (`workers-server`'s `workers: 2`, which wins over
      * the environment). A server started with `NODE_ENV=production` forks one per core: on a four-core runner the
@@ -127,8 +131,15 @@ const bring = async (candidate: Target): Promise<'started' | 'reused'> => {
     env: { ...process.env, SDK_SERVER_WORKERS: process.env.SDK_SERVER_WORKERS ?? '1' }
   });
   children.push(child);
+  const read = lateDependencies(found => late.push(`${candidate.id}: ${found}`));
+  child.stdout?.on('data', (chunk: Buffer) => {
+    read(chunk.toString());
+    if (showServerLogs) {
+      process.stdout.write(chunk);
+    }
+  });
   let said = '';
-  child.stderr.on('data', (chunk: Buffer) => {
+  child.stderr?.on('data', (chunk: Buffer) => {
     said = `${said}${chunk.toString()}`.slice(-SAID_KEPT);
     process.stderr.write(`[${candidate.id}] ${chunk.toString()}`);
   });
@@ -178,7 +189,7 @@ const main = async (): Promise<void> => {
       (reused.length > 0 ? ` (already running: ${reused.join(', ')})` : '')
   );
 
-  http.createServer((_, res) => res.end('ready')).listen(LAUNCHER_PORT, '127.0.0.1');
+  http.createServer((_, res) => res.end(JSON.stringify(late))).listen(LAUNCHER_PORT, '127.0.0.1');
 };
 
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {

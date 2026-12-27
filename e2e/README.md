@@ -35,12 +35,17 @@ what cannot be expressed as a flag.
 ### The `warm-up` project
 
 Every category depends on one setup test, so it runs first and you will see it in the list. It loads each Vite
-dev server once, because Vite pre-bundles dependencies while serving the **first** page that asks for them: mid
-crawl it answers requests already in flight with `504 (Outdated Optimize Dep)` and reloads the page. Charged to a
-spec, that is a red run followed by a green re-run with nothing changed in between — the failure shape that
-teaches you to press play again instead of to read. Charged here, it is ten seconds once.
+dev server once: Vite transforms every module on the first request for it, and on a busy machine that is longer
+than a spec waits. It is a setup project rather than a `globalSetup` because only the setup project also runs in
+UI mode.
 
-It is a setup project rather than a `globalSetup` for one reason: only the setup project also runs in UI mode.
+### A dependency found late fails the run
+
+Vite bundles a dev server's dependencies before it listens — the ones it can see. One it finds later, because a
+spec opened the panel that imports it, it bundles then, and **reloads every open page**: the spec that breaks is
+whichever ran beside it, now and then, and more on a busy machine. So the launcher reads each dev server's log and
+`globalTeardown.ts` fails the run on such a find, naming the server and the dependency. The fix is one line: the
+file that imports it, in `optimizeDeps.entries` of that server's `vite.config.ts`.
 
 ## Categories
 
