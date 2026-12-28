@@ -16,11 +16,14 @@ export const PART_PATH = '/_plitzi/space/part/';
 /** What a page needs before it is drawn: nothing, its parts fetched, or a load of its address from the server. */
 export type PartsNeed = 'held' | 'fetch' | 'server';
 
+/** `alone`: the page without the others at its address (`missingParts`). */
+export type PartsAsk = { alone?: boolean };
+
 export type SpaceParts = {
   /** What drawing `pageId` here would need. */
-  need: (pageId: string) => PartsNeed;
+  need: (pageId: string, ask?: PartsAsk) => PartsNeed;
   /** Fetches what `pageId` needs and puts it in the space: true once the page can be drawn, false if only the server can. */
-  ensure: (pageId: string) => Promise<boolean>;
+  ensure: (pageId: string, ask?: PartsAsk) => Promise<boolean>;
 };
 
 /** A document with no parts: every page is held. */

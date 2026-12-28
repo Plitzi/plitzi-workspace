@@ -35,7 +35,8 @@ export const AUTH_PAGES = {
   memberHome: 'member-home',
   login: 'login-page',
   account: 'account-page',
-  staff: 'staff-page'
+  staff: 'staff-page',
+  upload: 'upload-page'
 };
 
 export const AUTH_REFS = {
@@ -237,6 +238,23 @@ export const authSpace = ({ sessionHintCookie = 'e2e_session_hint' }: AuthSpaceO
         accessLevel: 'authenticated',
         whenRefused: 'notFound',
         body: [heading('Staff only', { id: 'staff-title', subType: 'h1' })]
+      },
+      /** `/upload`, for everybody: a file picked, whose name the form says. */
+      {
+        id: AUTH_PAGES.upload,
+        name: 'Upload',
+        slug: 'upload',
+        body: [
+          form({
+            id: 'upload-form',
+            managedByInteractions: true,
+            method: 'post',
+            children: [
+              formControl({ id: 'upload-file', subType: 'file', name: 'cv', label: 'CV' }),
+              paragraph('', { id: 'upload-name', bind: { content: 'upload-form.values.cv.name' } })
+            ]
+          })
+        ]
       },
       /** `/always`, for everybody: the one page a sign-out leaves standing, along with the provider on it. */
       {

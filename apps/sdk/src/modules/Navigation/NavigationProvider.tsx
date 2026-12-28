@@ -34,6 +34,7 @@ import { browserHost, moveDrawn } from './viewTransition';
 import { SpacePartsContext } from '../Network/spaceParts';
 
 import type { RedirectedAs } from './redirects';
+import type { SpaceParts } from '../Network/spaceParts';
 import type { CommonState, Element, NavigateHow, NavigationStatus, PageFolder } from '@plitzi/sdk-shared';
 import type { SectionScroll } from '@plitzi/sdk-shared/helpers';
 import type { RedirectAnswer, RedirectingSpace } from '@plitzi/sdk-shared/navigation';
@@ -185,6 +186,18 @@ const NavigationCore = ({
 
   const visitorChanged =
     (sessionChangedHere === true || sentToNobody) && visitorNow !== undefined && visitorNow !== documentVisitor.current;
+  const documentParts = use(SpacePartsContext);
+  /** The document's parts, a page's asked alone once its visitor is another: the others at its address may not be theirs. */
+  const spaceParts = useMemo<SpaceParts>(
+    () =>
+      visitorChanged
+        ? {
+            need: pageId => documentParts.need(pageId, { alone: true }),
+            ensure: pageId => documentParts.ensure(pageId, { alone: true })
+          }
+        : documentParts,
+    [documentParts, visitorChanged]
+  );
   const visitorChangedRef = useRef(visitorChanged);
   visitorChangedRef.current = visitorChanged;
   useMaintenanceReload({ enabled: ownsAddress, store });
@@ -206,7 +219,6 @@ const NavigationCore = ({
   );
   // Where the router is mounted (`server.basePath`: a tenant's `/acme`), for an address a route is turned into.
   const routerBase = (server.basePath ?? '/').replace(/\/+$/, '');
-  const spaceParts = use(SpacePartsContext);
   /** The page a target opens, for what it needs before it is drawn — read when it is asked, not when it was made. */
   const pageAt = useRef<(target: string) => string | undefined>(() => undefined);
   pageAt.current = target => matchRoutePath(paths, pathOf(target), authenticated).pageId;

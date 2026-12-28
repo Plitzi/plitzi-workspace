@@ -106,4 +106,25 @@ describeTarget('auth-server', subject => {
 
     await expect(page.getByRole('heading', { name: editor.username })).toBeVisible();
   });
+
+  // Its field was emptied as the page hydrated, and what was picked with it.
+  test('a file picked before the page answers is still picked once it does', async ({ page }) => {
+    let arrive: () => void = () => undefined;
+    const picked = new Promise<void>(resolve => {
+      arrive = resolve;
+    });
+    await page.route('**/plitzi-sdk.js*', async route => {
+      await picked;
+      await route.continue();
+    });
+    await page.goto(`${subject.origin}/upload`, { waitUntil: 'commit' });
+    const field = page.locator('input[type="file"]');
+    // One on disk: the browser picks it, as a person does. Given its bytes, Playwright makes the event up.
+    await field.setInputFiles(import.meta.filename);
+    arrive();
+    await page.locator('[data-hydrated]').first().waitFor({ state: 'attached' });
+
+    await expect(page.getByText('queries.spec.ts')).toBeVisible();
+    expect(await field.evaluate(input => (input as HTMLInputElement).files?.length)).toBe(1);
+  });
 });

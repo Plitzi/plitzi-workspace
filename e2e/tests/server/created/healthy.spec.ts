@@ -46,6 +46,8 @@ test.describe('a new project', () => {
         expect(await (await request.get(`${project.origin}/health`)).json()).toMatchObject({ advice: [] });
         expect(await foundBy(dir, project.port)).toEqual([]);
         expect(project.said()).not.toContain('Fix: ');
+        // Left before the server stops: the page listens to it while developing, and a stream cut is an error it logs.
+        await page.goto('about:blank');
       } finally {
         await project.stop();
       }

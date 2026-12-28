@@ -131,10 +131,14 @@ export const splitSchema = (
  * too — is not among them: the router changes to it only once the visitor changes, and a page kept from the visitor the
  * document was sent for is loaded from the server then. Counted, a guest's every link to the home loaded the whole page
  * from the server, for the signed-in home beside it.
+ *
+ * `alone` leaves out the pages at its address: for a visitor who is no longer the one the document was sent for. The
+ * signed-in home, asked for by one who had just signed out, was refused, and the home of theirs with it.
  */
 export const missingParts = (
   schema: Pick<Schema, 'flat' | 'parts' | 'pages'> & Partial<Pick<Schema, 'settings'>>,
-  pageId: string
+  pageId: string,
+  { alone = false }: { alone?: boolean } = {}
 ): string[] => {
   const { parts } = schema;
   if (!parts) {
@@ -151,7 +155,7 @@ export const missingParts = (
       : undefined;
   const address = addressOf(page);
   const together =
-    address === undefined
+    alone || address === undefined
       ? []
       : schema.pages.filter(
           other => other !== pageId && addressOf(schema.flat[other] as Element | undefined) === address

@@ -135,6 +135,12 @@
 
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
+    <% if (!locals.ssrOnly) { %>
+    <%# Taps, sends and typing before React listens, kept and made again: views/inline/keepTaps.js says how. %>
+    <script<%- locals.nonce ? ` nonce="${locals.nonce}"` : '' %>>
+<%- inline('keepTaps.js') %>
+    </script>
+    <% } %>
     <div id="plitzi" class="plitzi-root-container"><%- locals.html || '' %></div>
     <%# Seen as soon as it is parsed: views/inline/motionSeen.js says why. %>
     <script<%- locals.nonce ? ` nonce="${locals.nonce}"` : '' %>>
@@ -162,8 +168,6 @@
       <% const activePlugins = (locals.plugins || []).filter(p => p.js); %>
       <% const drawnPlugins = activePlugins.filter(p => !p.deferred); %>
       <% const json = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c'); %>
-      <%# Taps, sends and typing before React listens, kept and made again: views/inline/keepTaps.js says how. %>
-<%- inline('keepTaps.js') %>
       if (document.visibilityState !== 'hidden') {
         await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
       }

@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures';
+import { drawnMarkup } from '../../helpers/drawnMarkup';
 import { openHarness, renderSpace } from '../../helpers/harness';
 import { authSpace } from '../../spaces/auth';
 import { target } from '../../targets';
@@ -38,9 +39,9 @@ test.describe('access levels, with and without a server', () => {
    *  still mean it was sent to somebody who may not have it. */
   test('the server sends a visitor no member-only markup', async ({ request }) => {
     const html = await (await request.get(target('auth-server').origin)).text();
-    const body = html.slice(html.indexOf('<body'));
-    const rendered = body.slice(0, body.indexOf('<script'));
+    const rendered = drawnMarkup(html);
 
+    expect(rendered).toContain('Welcome, guest');
     expect(rendered, 'a guest was served the member page').not.toContain('Sign out');
   });
 });

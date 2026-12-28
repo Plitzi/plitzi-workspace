@@ -105,6 +105,28 @@ describeTarget('auth-server', subject => {
     expect(body, 'the email was not in the server-rendered markup').toContain(editor.email);
   });
 
+  // Home's address has a page for members too, which the page signed out of still named: asked for by a guest, it was
+  // refused, and home was loaded whole from the server.
+  test('signing out on a page opened by its address goes home, asking for nothing that is refused', async ({
+    page
+  }) => {
+    await page.goto(`${subject.origin}/login`);
+    await signIn(page, editor);
+    await expect(page.getByRole('heading', { name: editor.username })).toBeVisible();
+    await page.goto(`${subject.origin}/account`);
+
+    const documents: string[] = [];
+    page.on('request', request => {
+      if (request.isNavigationRequest()) {
+        documents.push(request.url());
+      }
+    });
+    await page.getByRole('button', { name: 'Sign out' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Welcome, guest' })).toBeVisible();
+    expect(documents, 'home was loaded from the server').toEqual([]);
+  });
+
   test('a second account sees its own identity, not the first one cached', async ({ page }) => {
     await page.goto(`${subject.origin}/login`);
     await signIn(page, viewer);

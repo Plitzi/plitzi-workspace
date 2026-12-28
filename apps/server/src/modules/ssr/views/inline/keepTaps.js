@@ -13,7 +13,9 @@
  * press of a form's own button is held as well: hydrated and not put back yet, the fields are empty, and the browser
  * refused the send itself, with no event to hold.
  *
- * Inlined in the page's module script (`template.ejs`), whose `render` call is preceded by `__plitziListening()`.
+ * Inlined before the page's markup (`template.ejs`), so a field is listened to from the moment it is there: in the
+ * module script, which runs once the whole document has been read, what was typed while the rest arrived was lost. That
+ * script calls `__plitziListening()` before its `render`.
  */
 const __plitziTyped = new Map();
 const __plitziKeepTyped = event => {
@@ -22,11 +24,14 @@ const __plitziKeepTyped = event => {
     event.isTrusted &&
     (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)
   ) {
+    const type = field instanceof HTMLInputElement ? field.type : '';
     __plitziTyped.set(
       field,
-      field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')
-        ? { checked: field.checked }
-        : { value: field.value }
+      type === 'file'
+        ? { files: [...field.files] }
+        : type === 'checkbox' || type === 'radio'
+          ? { checked: field.checked }
+          : { value: field.value }
     );
   }
 };
@@ -94,6 +99,15 @@ const __plitziListening = () => {
       if ('checked' in kept) {
         field.checked = !kept.checked;
         field.click();
+      } else if ('files' in kept) {
+        // The files themselves, in a list made anew: hydrating empties the field, and the list it had with it.
+        const picked = new DataTransfer();
+        for (const file of kept.files) {
+          picked.items.add(file);
+        }
+
+        field.files = picked.files;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
       } else {
         field.value = kept.value === '' ? ' ' : '';
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, kept.value);

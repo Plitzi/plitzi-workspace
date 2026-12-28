@@ -199,10 +199,10 @@ describe('the SSR document / bootstrap', () => {
    * time are kept from the start, and handed back only as the SDK is handed the page. What the browser does with them
    * — kept or made again, once hydrated — is played in a browser by the visual suite (auth.spec.ts).
    */
-  it('keeps what the visitor does before React listens, from before the wait to the render call', () => {
+  it('keeps what the visitor does before React listens, from before the first field to the render call', () => {
     const html = bootstrap('{}');
     const at = (needle: string) => html.indexOf(needle);
-    const paint = at('requestAnimationFrame(() => setTimeout(resolve))');
+    const page = at('id="plitzi"');
 
     for (const kept of [
       "addEventListener('click', __plitziKeepTap, true)",
@@ -210,10 +210,10 @@ describe('the SSR document / bootstrap', () => {
       "addEventListener('input', __plitziKeepTyped, true)"
     ]) {
       expect(at(kept)).toBeGreaterThan(-1);
-      expect(at(kept)).toBeLessThan(paint);
+      expect(at(kept)).toBeLessThan(page);
     }
 
-    expect(at('__plitziListening();')).toBeGreaterThan(paint);
+    expect(at('__plitziListening();')).toBeGreaterThan(at('type="module"'));
     expect(at('__plitziListening();')).toBeLessThan(at("render('plitzi'"));
   });
 
@@ -227,6 +227,8 @@ describe('the SSR document / bootstrap', () => {
 
   it('ships no bootstrap for a page that renders on the server only', () => {
     expect(compileTemplate()({ html: '<div />', offlineData: '{}', ssrOnly: true })).not.toContain('plitzi-ssr-data');
+    // Held with nothing to send it again, a form of such a page would never be sent.
+    expect(compileTemplate()({ html: '<div />', offlineData: '{}', ssrOnly: true })).not.toContain('__plitziHoldSend');
   });
 });
 

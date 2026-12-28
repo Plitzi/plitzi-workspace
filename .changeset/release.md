@@ -21,3 +21,9 @@
 - **A page kept from guests as if it did not exist (`whenRefused: 'notFound'`) opens for a visitor whose session had
   expired.** The server found nobody and answered "not found"; the page renewed the session as it started, and stayed at
   "not found" until somebody reloaded it. Now the server is asked again, once, as soon as the session is renewed.
+- **What a visitor types while the page is still arriving is kept.** It was listened for once the whole document had been
+  read: on a slow line, a name typed in the first field was gone when the page answered, and the form sent said "This
+  field is required" over it. It is listened for from before the first field now, and so are taps and sends. A file
+  picked that early is kept too: it was dropped.
+- **Signing out goes home without loading the page again.** The home's address often has a page for members too, and the
+  page signed out of asked for both: the members' was refused, and home was loaded whole from the server.

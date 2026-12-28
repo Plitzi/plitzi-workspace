@@ -136,6 +136,7 @@ describe('a space sent in parts', () => {
     expect(shell.parts?.console).toBe('');
     expect(missingParts(shell, 'about')).toEqual(['about', 'site']);
     expect(missingParts(shell, 'account')).toEqual(['console', 'site', 'about']);
+    expect(missingParts(shell, 'account', { alone: true })).toEqual(['console', 'site']);
   });
 
   it('leaves a document with nothing to split as it came, and one without parts untouched', () => {

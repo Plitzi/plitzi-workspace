@@ -1,6 +1,7 @@
 import http from 'node:http';
 
 import { describeTarget, expect, test } from '../../../fixtures';
+import { drawnMarkup } from '../../../helpers/drawnMarkup';
 import { expectPageWhole } from '../../../helpers/harness';
 import { expectSampleSpaceContent } from '../../../helpers/space';
 import { sampleAuthored } from '../../../spaces';
@@ -28,8 +29,7 @@ const fetchFresh = (url: string): Promise<Answer> =>
   });
 
 /** What must not differ between two renders of the same page — the markup, without the per-response noise. */
-const markupOf = (html: string): string =>
-  (/<body[^>]*>([\s\S]*?)<script/.exec(html)?.[1] ?? html).replace(/\?v=[\w-]+/g, '');
+const markupOf = (html: string): string => drawnMarkup(html).replace(/\?v=[\w-]+/g, '');
 
 describeTarget('workers-server', subject => {
   test('spreads its connections across more than one process', async () => {

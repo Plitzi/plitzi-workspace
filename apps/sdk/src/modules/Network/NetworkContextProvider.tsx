@@ -9,7 +9,7 @@ import { useRenderSettings, useSdkStoreSetter } from '@plitzi/sdk-shared/store';
 import { askSpace } from './askSpace';
 import { fetchPart, SpacePartsContext } from './spaceParts';
 
-import type { PartsNeed, SpaceParts } from './spaceParts';
+import type { PartsAsk, PartsNeed, SpaceParts } from './spaceParts';
 import type { OfflineDataRaw, Server, ServerSSR, ComponentPluginWithHOC } from '@plitzi/sdk-shared';
 import type { NetworkInternalContextValue, NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode, RefObject } from 'react';
@@ -187,18 +187,18 @@ const NetworkContextProvider = ({
     });
   }, [schema]);
   // Asked only of a page that is drawn, which there is a space for: with none, nothing is missing from it.
-  const need = useCallback((pageId: string): PartsNeed => {
+  const need = useCallback((pageId: string, ask?: PartsAsk): PartsNeed => {
     const held = latest.current?.schema;
-    const roots = held ? missingParts(held, pageId) : [];
+    const roots = held ? missingParts(held, pageId, ask) : [];
     if (!held || roots.length === 0) {
       return 'held';
     }
 
     return roots.some(root => !held.parts?.[root]) ? 'server' : 'fetch';
   }, []);
-  const ensure = useCallback(async (pageId: string): Promise<boolean> => {
+  const ensure = useCallback(async (pageId: string, ask?: PartsAsk): Promise<boolean> => {
     const drawn = latest.current?.schema;
-    const roots = drawn ? missingParts(drawn, pageId) : [];
+    const roots = drawn ? missingParts(drawn, pageId, ask) : [];
     if (!drawn || roots.length === 0) {
       return true;
     }
