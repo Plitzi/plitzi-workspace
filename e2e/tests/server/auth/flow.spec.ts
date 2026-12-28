@@ -152,4 +152,53 @@ describeTarget('auth-server', subject => {
     // Where the guest was going goes with them, as in the browser.
     expect(response.headers().location).toBe(`/login?redirect=${encodeURIComponent(`${subject.origin}/account`)}`);
   });
+
+  test.describe('a page kept from guests as if it did not exist', () => {
+    // The document itself is the 404 these are about, and the 401 is what the page renews at: the browser logs both.
+    test.use({ allowedConsoleErrors: [/404 \(Not Found\)|401 \(Unauthorized\)/] });
+
+    const documentsOf = (page: import('@playwright/test').Page): number[] => {
+      const statuses: number[] = [];
+      page.on('response', response => {
+        if (response.request().isNavigationRequest() && new URL(response.url()).pathname === '/staff') {
+          statuses.push(response.status());
+        }
+      });
+
+      return statuses;
+    };
+
+    // The server found nobody, whose session the page renewed as it started: "not found" stayed until a reload.
+    test('opens for a visitor whose session was past its time, once renewed', async ({ page, context }) => {
+      await page.goto(`${subject.origin}/login`);
+      await signIn(page, viewer);
+      await expect(page.getByRole('heading', { name: viewer.username })).toBeVisible();
+
+      const documents = documentsOf(page);
+      for (const statuses of [
+        [404, 200],
+        [404, 200, 404, 200]
+      ]) {
+        // What the browser does with the cookie as its token dies; the credential that renews it stays.
+        await context.clearCookies({ name: 'e2e_session' });
+        await page.goto(`${subject.origin}/staff`);
+
+        await expect(page.getByRole('heading', { name: 'Staff only' })).toBeVisible();
+        expect(documents).toEqual(statuses);
+        // The page the server answered with has started, and forgotten that it was asked for.
+        await expect
+          .poll(() => page.evaluate(() => Object.keys(sessionStorage).filter(key => key.endsWith(':/staff'))))
+          .toEqual([]);
+      }
+    });
+
+    test('is asked once by a guest', async ({ page }) => {
+      const documents = documentsOf(page);
+      await page.goto(`${subject.origin}/staff`);
+      await page.waitForLoadState('networkidle');
+
+      await expect(page.getByRole('heading', { name: 'Staff only' })).toBeHidden();
+      expect(documents).toEqual([404]);
+    });
+  });
 });

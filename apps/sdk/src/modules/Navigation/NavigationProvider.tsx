@@ -27,6 +27,7 @@ import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-sha
 
 import { movedTo, redirectsFirst } from './movedTo';
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
+import { forgetServerAsked, markServerAsked, serverAsked } from './serverAsked';
 import useMaintenanceReload from './useMaintenanceReload';
 import useScrollOnNavigation from './useScrollOnNavigation';
 import { browserHost, moveDrawn } from './viewTransition';
@@ -72,32 +73,6 @@ const isSectionOf = (target: string, here: string): boolean => {
 
 /** A page the document keeps from its visitor: withheld, drawn as a refusal, until the server is asked again. */
 const keptFromVisitor = (page: Element | undefined): boolean => pageWithheldOf(page?.attributes) !== undefined;
-
-/**
- * Whether the server was already asked for `here` for this visitor (`markServerAsked`): asked once, a page they truly
- * may not see is drawn as its refusal rather than loaded again and again. A browser that keeps nothing cannot tell a
- * second load from a first, so it is drawn as the document says.
- */
-const serverAskedKey = (visitor: string | undefined, here: string): string =>
-  `plitzi:visitor-load:${visitor ?? ''}:${here}`;
-
-const serverAsked = (visitor: string | undefined, here: string): boolean => {
-  try {
-    return window.sessionStorage.getItem(serverAskedKey(visitor, here)) !== null;
-  } catch {
-    return true;
-  }
-};
-
-const markServerAsked = (visitor: string | undefined, here: string): boolean => {
-  try {
-    window.sessionStorage.setItem(serverAskedKey(visitor, here), '1');
-
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /** A target's path alone, as a route is matched: no query, no fragment. */
 const pathOf = (target: string): string => target.split(/[?#]/, 1)[0] || '/';
@@ -182,11 +157,17 @@ const NavigationCore = ({
   pageFoldersRef.current = pageFolders;
   const { authenticated, signedOutHere, user, testAccount, state: authState, sessionChangedHere } = use(AuthContext);
   /**
+   * Whether the page owns the browser's address — never in the builder's canvas, a widget, a space drawn inside another
+   * nor an application's: only such a page loads itself again, or moves its address, for a maintenance.
+   */
+  const ownsAddress = !builder && !enclosed && renderMode !== 'widget' && server.embed === undefined;
+  /**
    * Who this document was sent for: the visitor of the first settled session — the one the page server drew. A page
    * server sends a visitor only what is theirs (pages withheld, parts named `''`), so once somebody signs in or out on
    * the page (`sessionChangedHere`), what the document keeps from the visitor it was sent for is loaded from the server,
-   * which sends this one theirs. A session settling as the page starts is no change; a test account of the dev tools is
-   * no visitor of the server's.
+   * which sends this one theirs. A session settling as the page starts is no change — unless the server found nobody:
+   * it was sent a session past its time, which the page renews as it starts. A test account of the dev tools is no
+   * visitor of the server's.
    */
   const visitorNow =
     testAccount !== undefined
@@ -196,20 +177,16 @@ const NavigationCore = ({
         : authState === 'guest'
           ? ''
           : undefined;
-  const documentVisitor = useRef<string | undefined>(undefined);
+  const sentToNobody = ownsAddress && server.authenticated === false;
+  const documentVisitor = useRef<string | undefined>(sentToNobody ? '' : undefined);
   if (documentVisitor.current === undefined && visitorNow !== undefined) {
     documentVisitor.current = visitorNow;
   }
 
   const visitorChanged =
-    sessionChangedHere === true && visitorNow !== undefined && visitorNow !== documentVisitor.current;
+    (sessionChangedHere === true || sentToNobody) && visitorNow !== undefined && visitorNow !== documentVisitor.current;
   const visitorChangedRef = useRef(visitorChanged);
   visitorChangedRef.current = visitorChanged;
-  /**
-   * Whether the page owns the browser's address — never in the builder's canvas, a widget, a space drawn inside another
-   * nor an application's: only such a page loads itself again, or moves its address, for a maintenance.
-   */
-  const ownsAddress = !builder && !enclosed && renderMode !== 'widget' && server.embed === undefined;
   useMaintenanceReload({ enabled: ownsAddress, store });
   const routerNavigate = router?.navigate;
   /**
@@ -652,11 +629,13 @@ const NavigationCore = ({
   }, [visitorChanged, visitorNow, heldForServer, shownPageId, pageDefinitions, spaceParts, location, loadFromServer]);
 
   /**
-   * An address this router has no page for, reached in the browser — a link, a redirect after signing in — in a space
-   * that serves tenants: it may be a tenant's, whose pages are not this router's, so the server is asked for it, once
-   * per visitor and address. The address the server sent the document for is never asked again: there "not found" is
-   * the server's own answer. Drawn here, the owner who signed in on the space's page was shown "Nothing here" for her
-   * salon's dashboard, which the server serves.
+   * An address this router has no page for, asked of the server once per visitor and address when the answer may be
+   * another there: the visitor is no longer the one the document was sent for, who may have been kept from the page as
+   * if it did not exist (`whenRefused: 'notFound'`); or the address was reached in the browser — a link, a redirect after
+   * signing in — in a space that serves tenants, whose pages are not this router's. The address the server sent the
+   * document for is never asked again for the same visitor: there "not found" is the server's own answer. Drawn here,
+   * the owner who signed in on the space's page was shown "Nothing here" for her salon's dashboard, which the server
+   * serves.
    */
   const delivered = useRef(`${location.pathname}${location.search}`);
   useEffect(() => {
@@ -665,7 +644,8 @@ const NavigationCore = ({
     }
 
     const here = `${location.pathname}${location.search}`;
-    if (here === delivered.current || store.get('schema.settings.tenants') === undefined || redirectAt(here)) {
+    const mayBeATenants = here !== delivered.current && store.get('schema.settings.tenants') !== undefined;
+    if ((!visitorChanged && !mayBeATenants) || redirectAt(here)) {
       return;
     }
 
@@ -674,7 +654,18 @@ const NavigationCore = ({
     }
 
     loadFromServer(`${here}${location.hash}`);
-  }, [action.type, location, redirectAt, renderMode, store, visitorNow, loadFromServer]);
+  }, [action.type, location, redirectAt, renderMode, store, visitorChanged, visitorNow, loadFromServer]);
+
+  /**
+   * An address the server answered with its page may be asked again: a session past its time once more, hours later in
+   * the same tab, was left at "not found" for having been asked the first time.
+   */
+  const served = action.type === 'normal' && !visitorChanged && !keptFromVisitor(pageDefinitions[shownPageId]);
+  useEffect(() => {
+    if (served && visitorNow !== undefined) {
+      forgetServerAsked(visitorNow, delivered.current);
+    }
+  }, [served, visitorNow]);
 
   useSdkStoreSync(
     [

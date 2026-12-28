@@ -1,3 +1,4 @@
+import { outliveStraySocketErrors } from './strayErrors';
 import { serverLog } from '../log/serverLog';
 
 /** Anything that closes the way a server from `createServer` does. */
@@ -24,6 +25,8 @@ export type CloseOnSignalsOptions = {
  * closeOnSignals(server, { afterClose: () => pool.end() });
  * ```
  *
+ * Until then a connection's error nobody caught does not end it (`outliveStraySocketErrors`): any other does.
+ *
  * A second signal while it is closing exits at once — the ^C a person presses when waiting is not what they want.
  * Answers a function that removes the handlers again.
  */
@@ -32,6 +35,7 @@ export const closeOnSignals = (
   { signals = ['SIGTERM', 'SIGINT'], afterClose }: CloseOnSignalsOptions = {}
 ): (() => void) => {
   let closing = false;
+  const stopOutliving = outliveStraySocketErrors();
 
   const onSignal = (signal: NodeJS.Signals): void => {
     if (closing) {
@@ -60,6 +64,7 @@ export const closeOnSignals = (
   }
 
   return () => {
+    stopOutliving();
     for (const signal of signals) {
       process.off(signal, onSignal);
     }

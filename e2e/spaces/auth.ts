@@ -34,7 +34,8 @@ export const AUTH_PAGES = {
   guestHome: 'guest-home',
   memberHome: 'member-home',
   login: 'login-page',
-  account: 'account-page'
+  account: 'account-page',
+  staff: 'staff-page'
 };
 
 export const AUTH_REFS = {
@@ -227,6 +228,15 @@ export const authSpace = ({ sessionHintCookie = 'e2e_session_hint' }: AuthSpaceO
           paragraph('', { id: 'account-email', bind: { content: 'auth.details.email' } }),
           signOut(AUTH_REFS.accountLogout)
         ]
+      },
+      /** `/staff`, members only, and a guest asking for it is answered as if it did not exist. */
+      {
+        id: AUTH_PAGES.staff,
+        name: 'Staff',
+        slug: 'staff',
+        accessLevel: 'authenticated',
+        whenRefused: 'notFound',
+        body: [heading('Staff only', { id: 'staff-title', subType: 'h1' })]
       },
       /** `/always`, for everybody: the one page a sign-out leaves standing, along with the provider on it. */
       {

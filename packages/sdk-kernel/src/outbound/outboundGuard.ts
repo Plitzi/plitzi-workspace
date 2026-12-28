@@ -202,38 +202,48 @@ const vet = (hostname: string, addresses: { address: string }[]) => {
 
 type LookupCallback = (error: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void;
 
+/** What a name was judged to, of the family asked for. */
+const judgedAddresses = (hostname: string, { family: asked }: LookupOneOptions | LookupAllOptions): LookupAddress[] => {
+  const entry = vetted.get(hostname.toLowerCase());
+  const family = asked === 'IPv4' ? 4 : asked === 'IPv6' ? 6 : asked;
+
+  return (entry && entry.until > Date.now() ? entry.addresses : []).filter(
+    address => !family || address.family === family
+  );
+};
+
 /**
  * How a guarded request's socket finds its peer: among the addresses the name was judged to, never by asking DNS
  * again. A name nobody judged — one that did not resolve when it was — is not found, rather than resolved now.
+ *
+ * Answered after the call, as `dns.lookup` does: within it, a peer there is no route to (a name with IPv6 addresses
+ * alone, on a network without IPv6) fails the socket before the transport listens to it, and an error nobody listens to
+ * ends the process — every space's runs with it, for one request of one of them.
  */
 export const connectLookup = (
   hostname: string,
   options: LookupOneOptions | LookupAllOptions,
   callback: LookupCallback
 ): void => {
-  const entry = vetted.get(hostname.toLowerCase());
-  const family = options.family === 'IPv4' ? 4 : options.family === 'IPv6' ? 6 : options.family;
-  const addresses = (entry && entry.until > Date.now() ? entry.addresses : []).filter(
-    address => !family || address.family === family
-  );
+  const addresses = judgedAddresses(hostname, options);
   if (addresses.length === 0) {
     const error: NodeJS.ErrnoException = new Error(
       `getaddrinfo ENOTFOUND ${hostname} (not judged by the outbound guard)`
     );
     error.code = 'ENOTFOUND';
-    callback(error, []);
+    process.nextTick(callback, error, []);
 
     return;
   }
 
   if (options.all) {
-    callback(null, addresses);
+    process.nextTick(callback, null, addresses);
 
     return;
   }
 
   const [first] = addresses;
-  callback(null, first.address, first.family);
+  process.nextTick(callback, null, first.address, first.family);
 };
 
 let pinned: Promise<Dispatcher> | undefined;

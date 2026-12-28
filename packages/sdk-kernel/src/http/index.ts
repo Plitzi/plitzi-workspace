@@ -49,6 +49,7 @@ export { verifySignature } from './signature';
 export { createHttpServer } from './server';
 export { socketResponse } from './socketResponse';
 export { openEventStream } from './sse';
+export { isStraySocketError, outliveStraySocketErrors } from './strayErrors';
 export { refusedCrossSite, crossSiteWritesStage } from './stages/crossSiteWrites';
 export { renderGrantCorsStage, renderGrantPreflightStage } from './stages/renderGrantCors';
 export { healthStage } from './stages/health';

@@ -339,6 +339,27 @@ describe('a guarded request connects to what was judged', () => {
     expect(one).toEqual(['93.184.216.34', 4]);
   });
 
+  // Answered within the call, a peer with no route to it failed the socket before the transport was listening: an
+  // error of nobody's, which ended the whole process (a name with IPv6 addresses alone, where there is no IPv6).
+  it('answers after the call that asked, found or not', async () => {
+    const base = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
+    await fetchOutbound(base, new URL('https://later.example/'), {}, { lookup: publicLookup });
+
+    for (const [hostname, options] of [
+      ['later.example', { all: true }],
+      ['later.example', { family: 4 }],
+      ['never-judged.example', { all: true }]
+    ] as const) {
+      const answered = vi.fn();
+      connectLookup(hostname, options, answered);
+
+      expect(answered, `${hostname} answered within the call`).not.toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(answered).toHaveBeenCalledTimes(1);
+      });
+    }
+  });
+
   it("reaches the deployment's own origins as it always did", async () => {
     const base = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'));
 

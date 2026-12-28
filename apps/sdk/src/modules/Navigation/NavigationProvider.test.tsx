@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { AuthContext } from '@plitzi/sdk-auth';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 
 import NavigationProvider from './NavigationProvider';
 import { SpacePartsContext } from '../Network/spaceParts';
 
 import type { SpaceParts } from '../Network/spaceParts';
 import type { AuthContextValue, SdkState, SpaceRedirect } from '@plitzi/sdk-shared';
+import type { NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 import type { RefObject } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 
@@ -96,6 +98,73 @@ describe('an address this router has no page for', () => {
     visit({ tenants: { brand: {} } }, '/gone');
 
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Plitzi's own staff pages answer "not found" to whoever may not see them. Opened with a session past its time, the
+ * server found nobody and sent that; the page renewed the session as it started, and stayed at "not found" until
+ * somebody reloaded it.
+ */
+describe('an address the server answered "not found" to a visitor whose session the page then renewed', () => {
+  const assign = vi.fn();
+  beforeEach(() => {
+    browserAt(assign);
+  });
+
+  afterEach(() => {
+    assign.mockReset();
+    vi.unstubAllGlobals();
+    window.sessionStorage.clear();
+  });
+
+  const openAt = (at: string, { sentTo, state = 'authenticated' }: { sentTo: 'nobody' | 'them'; state?: string }) =>
+    render(
+      <MemoryRouter initialEntries={[at]}>
+        <StoreProvider store={spaceStore({})}>
+          <NetworkContext
+            value={
+              { server: { authenticated: sentTo === 'them' } } as NetworkContextValue /* What the navigation reads. */
+            }
+          >
+            <AuthContext
+              value={
+                {
+                  authenticated: state === 'authenticated',
+                  state,
+                  user: { details: { id: 7 } }
+                } as unknown as AuthContextValue /* What the navigation reads of a session. */
+              }
+            >
+              <NavigationProvider>
+                <i />
+              </NavigationProvider>
+            </AuthContext>
+          </NetworkContext>
+        </StoreProvider>
+      </MemoryRouter>
+    ).unmount();
+
+  it('is asked of the server again, once', () => {
+    openAt('/staff?tab=runs', { sentTo: 'nobody' });
+    openAt('/staff?tab=runs', { sentTo: 'nobody' });
+
+    expect(assign.mock.calls).toEqual([['/staff?tab=runs']]);
+  });
+
+  it('is not when the server knew them, nor while nobody is signed in', () => {
+    openAt('/staff', { sentTo: 'them' });
+    openAt('/staff', { sentTo: 'nobody', state: 'guest' });
+    openAt('/staff', { sentTo: 'nobody', state: 'initLoading' });
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('may be asked another time once the server has answered it with its page', () => {
+    window.sessionStorage.setItem('plitzi:visitor-load:7:/sign-in', '1');
+    openAt('/sign-in', { sentTo: 'them' });
+
+    expect(window.sessionStorage.getItem('plitzi:visitor-load:7:/sign-in')).toBeNull();
   });
 });
 

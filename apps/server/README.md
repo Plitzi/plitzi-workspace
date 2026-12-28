@@ -1955,8 +1955,11 @@ turn the server into a fork loop. A replacement that fails to start is retried t
 serving. Two exceptions: a worker that dies before any has served stops the server with a non-zero exit (a port in use
 would fail the same way every time), and a server that is killed outright takes its workers with it.
 
-`closeOnSignals(server)` stops them all on SIGTERM, each finishing what it is serving. The workers of one machine are
-one replica; several machines are several replicas, and what must hold across those still needs a shared store — see
+`closeOnSignals(server)` stops them all on SIGTERM, each finishing what it is serving. Until then it keeps the process
+past a connection's error nobody caught, said in the log (`outliveStraySocketErrors`); any other uncaught error ends it.
+A deployment with an `uncaughtException` handler of its own tells the first from the rest by `isStraySocketError`.
+
+The workers of one machine are one replica; several machines are several replicas, and what must hold across those still needs a shared store — see
 below.
 
 A process that starts servers of its own beside this one (an Express app on another port) should say `workers:
