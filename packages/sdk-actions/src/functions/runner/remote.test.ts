@@ -129,6 +129,26 @@ describe('the runner service, through the remote runner', () => {
     expect(secondLoad).not.toHaveBeenCalled();
   });
 
+  it('gives back the isolate of an invocation whose code could not be read', async () => {
+    const isolates = async (): Promise<unknown> => {
+      const address = `http://127.0.0.1:${String(service.address().port)}/_stats`;
+      const read = await fetch(address, { headers: { authorization: `Bearer ${SECRET}` } });
+
+      return ((await read.json()) as { load: { slots: { isolates: { used: number } } } }).load.slots.isolates.used;
+    };
+
+    await expect(
+      remote.invoke({
+        bundle: { id: 'bundle-unread', load: () => Promise.reject(new Error('the storage is not answering')) },
+        invocation,
+        limits: LIMITS,
+        answer: () => Promise.resolve(null),
+        signal: new AbortController().signal
+      })
+    ).rejects.toThrow('The functions could not be read: the storage is not answering');
+    await expect.poll(isolates).toBe(0);
+  });
+
   it('carries back what the invocation spent', async () => {
     const onUsage = vi.fn();
     await remote.invoke({

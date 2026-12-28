@@ -273,6 +273,53 @@ describe('one connection', () => {
   });
 });
 
+describe('a bundle the platform never sends', () => {
+  const ended = async (address: string): Promise<number> => {
+    const read = await fetch(`http://${address}/_stats`, { headers: { authorization: `Bearer ${SECRET}` } });
+    const { series } = (await read.json()) as { series: { runs?: number }[] };
+
+    return series.reduce((sum, minute) => sum + (minute.runs ?? 0), 0);
+  };
+
+  /** What the isolates do: the code first, then the run. */
+  const loadingEngine: FunctionRunner = {
+    describe: () => Promise.resolve({}),
+    invoke: request => request.bundle.load()
+  };
+
+  // The platform hangs up when it cannot read the code: kept, each held its isolate and its memory until a restart.
+  it('ends the invocation when the platform goes away, and gives its room back', async () => {
+    // Room for one invocation alone (44 MB whole).
+    const address = await serve(loadingEngine, { limitMb: 200 });
+    const first = connect(address);
+    await first.send(invoke());
+    await first.next('needBundle');
+    first.close();
+    await first.closed;
+    await expect.poll(() => ended(address)).toBe(1);
+
+    const second = connect(address);
+    await second.send(invoke());
+    await second.next('needBundle');
+    await second.send({ type: 'bundle', bundle: { id: 'b1', code: 'the code' } });
+
+    expect((await second.closed).at(-1)).toEqual({ type: 'done', value: 'the code' });
+  });
+
+  it('ends it as aborted when the run is, without waiting for the code', async () => {
+    const client = connect(await serve(loadingEngine));
+    await client.send(invoke());
+    await client.next('needBundle');
+    await client.send({ type: 'abort' });
+
+    expect((await client.closed).at(-1)).toEqual({
+      type: 'failed',
+      reason: 'aborted',
+      error: 'The run was aborted'
+    });
+  });
+});
+
 describe('what it admits', () => {
   it('reserves each invocation whole, and turns away the one past its share of memory', async () => {
     // 170 MB to admit by, 100 held idle: one small invocation (44 MB whole) fits, a second does not.

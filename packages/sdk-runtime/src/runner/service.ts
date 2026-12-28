@@ -29,6 +29,7 @@ import {
 
 import { DEFAULT_CONCURRENCY, createIsolateRunner } from './isolate';
 import { createMemoryGuard } from './memoryGuard';
+import { failureOfStop } from './stops';
 
 import type { IsolateRunnerOptions } from './isolate';
 import type { MemoryReading, RunEnd, RunLabel, StatsConfig, StatsRecorder } from '@plitzi/sdk-kernel/stats';
@@ -271,6 +272,28 @@ const serveConnection = (socket: WebSocket, runner: FunctionRunner, stats: Conne
       send({ type: 'call', id, call });
     });
 
+  /**
+   * The code, asked of the platform. It hangs up when it cannot read it, and may abort meanwhile: either ends the wait —
+   * kept, the invocation held its isolate and its memory for as long as the runner lived.
+   */
+  const askBundle = (limits: FunctionLimits): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const { signal } = controller;
+      const giveUp = (): void => reject(failureOfStop('aborted', limits));
+      if (signal.aborted) {
+        giveUp();
+
+        return;
+      }
+
+      signal.addEventListener('abort', giveUp, { once: true });
+      waitingBundle = code => {
+        signal.removeEventListener('abort', giveUp);
+        resolve(code);
+      };
+      send({ type: 'needBundle' });
+    });
+
   const onMessage = (data: Parameters<typeof frameText>[0]): void => {
     const message = readRequestMessage(frameText(data));
     if (!message) {
@@ -400,11 +423,7 @@ const serveConnection = (socket: WebSocket, runner: FunctionRunner, stats: Conne
         // The code only if the engine has never kept this id: asked of the platform on this same connection.
         bundle: {
           id: bundleId,
-          load: () =>
-            new Promise<string>(resolve => {
-              waitingBundle = resolve;
-              send({ type: 'needBundle' });
-            })
+          load: () => askBundle(limits)
         },
         invocation,
         limits,
