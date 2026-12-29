@@ -42,6 +42,8 @@ export type StatsWindow = {
   runs: number;
   /** Failed runs, by why: `error`, `aborted`, `busy`… — the reasons the process's work names. Faults, every one. */
   failures: Record<string, number>;
+  /** Runs that failed and are tried again by themselves, by why: not among `failures` ({@link RunEnd}). */
+  retries: Record<string, number>;
   /** Runs stopped at a limit of what they may spend, by which: `cpu`, `memory`, `time`, `steps`… — see {@link RunEnd}. */
   limits: Record<string, number>;
   /** Requests that never became runs, by why: `over_capacity`, a version refused (`protocol`), `forbidden`… */
@@ -72,17 +74,25 @@ export type EnvironmentWork = { runs: number; failed: number; limited: number; r
  *
  * - `failed`: it broke — its code threw, the process could not run it. A fault: what an error rate counts, and what
  *   turns an instance `degraded`.
+ *   With `retried` it is tried again by itself: counted apart (`retries`), since the last attempt says how the work ended.
  * - `limit`: it was stopped at a limit of what it may spend — its CPU, memory or time, its steps or requests, its plan's
  *   budget. Working as meant: the run asked for more than it may, and the process is fine.
  * - `refused`: its own code refused on purpose, with an answer for whoever asked. Not a fault at all.
  */
-export type RunEnd = { failed: string } | { limit: string } | { refused: true };
+export type RunEnd = { failed: string; retried?: true } | { limit: string } | { refused: true };
 
 /**
  * One run of a minute's slowest, or one that did not answer: what it was, how long it took, when it ended, and how —
- * `failure` when it failed, `limit` when it reached one, `refused` when its code refused ({@link RunEnd}).
+ * `failure` when it failed (`retried` when it is tried again), `limit` when it reached one, `refused` when its code refused ({@link RunEnd}).
  */
-export type SlowRun = RunLabel & { at: string; durationMs: number; failure?: string; limit?: string; refused?: true };
+export type SlowRun = RunLabel & {
+  at: string;
+  durationMs: number;
+  failure?: string;
+  retried?: true;
+  limit?: string;
+  refused?: true;
+};
 
 /** What one action or function did in a minute, among the ones that took the most of it. */
 export type NamedWork = RunLabel & { runs: number; failed: number; limited: number; totalMs: number; maxMs: number };
@@ -96,6 +106,8 @@ export type StatsMinute = {
   at: string;
   runs: number;
   failed: number;
+  /** Runs that failed and are tried again ({@link RunEnd}): not among `failed`. */
+  retried: number;
   /** Runs stopped at a limit ({@link RunEnd}): not among `failed`. */
   limited: number;
   /** Requests refused before they became runs. */

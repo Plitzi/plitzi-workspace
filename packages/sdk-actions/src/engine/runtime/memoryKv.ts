@@ -7,8 +7,11 @@ export type KvEntry = { value: string; expiresAt?: number };
 /** How many writes go by before the map is swept. Cheap enough to be unnoticeable, often enough to bound it. */
 const SWEEP_EVERY = 256;
 
+/** What a store is asked across processes: `back` is its own process's to say, so the others ask again instead. */
+export type KvCommands = Omit<ActionKvAdapter, 'back'>;
+
 /** Every method of the store, for the copy a server's workers share (`FleetStores`, `core/server/fleet/link.ts`). */
-export const KV_METHODS: StoreMethods<ActionKvAdapter> = {
+export const KV_METHODS: StoreMethods<KvCommands> = {
   get: true,
   set: true,
   delete: true,

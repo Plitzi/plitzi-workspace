@@ -1,4 +1,5 @@
 import type { RouteRunRecord } from '../../functions/routes';
+import type { SliceRunRecord } from '../jobs/sliceRecord';
 import type { ActionRunRecord } from '../types';
 import type { RunEnd, StatsRecorder } from '@plitzi/sdk-kernel/stats';
 
@@ -19,7 +20,10 @@ const endOf = (record: ActionRunRecord): RunEnd | undefined => {
     return { refused: true };
   }
 
-  return { failed: record.reason ?? (record.status === 'aborted' ? 'aborted' : 'error') };
+  return {
+    failed: record.reason ?? (record.status === 'aborted' ? 'aborted' : 'error'),
+    ...(record.retried ? { retried: true } : {})
+  };
 };
 
 /**
@@ -51,5 +55,18 @@ export const recordedRoute =
       name: record.name,
       trigger: 'route',
       environment: record.environment
+    });
+  };
+
+/** A slice of a function's job as the process's stats count it: a run of kind `job`, as its runner names it too. */
+export const recordedSlice =
+  (stats: StatsRecorder) =>
+  ({ job, durationMs, end }: SliceRunRecord): void => {
+    stats.run(durationMs, end, {
+      spaceId: job.spaceId,
+      kind: 'job',
+      name: job.target.name,
+      trigger: 'job',
+      environment: job.environment
     });
   };

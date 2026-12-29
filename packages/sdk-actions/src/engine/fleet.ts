@@ -4,6 +4,7 @@ import { fleetStore } from '@plitzi/sdk-kernel/http';
 import { createMemoryJobQueue, JOB_QUEUE_METHODS } from './jobs/memoryQueue';
 import { createMemoryKv, KV_METHODS } from './runtime/memoryKv';
 
+import type { KvCommands } from './runtime/memoryKv';
 import type { ActionKvAdapter } from './types';
 import type { JobQueue } from '../types';
 import type { FleetStores } from '@plitzi/sdk-kernel/http';
@@ -20,7 +21,7 @@ let deploymentJobs: JobQueue | undefined;
  * each would hold its own copy of the file and write it over the others'.
  */
 export const fleetKv = (make: () => ActionKvAdapter): ActionKvAdapter => {
-  const remote = fleetStore<ActionKvAdapter>('actions.kv', KV_METHODS);
+  const remote = fleetStore<KvCommands>('actions.kv', KV_METHODS);
   if (remote) {
     return remote;
   }

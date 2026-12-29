@@ -55,6 +55,26 @@ describe('serverLog — levels', () => {
     expect(logLevelOf(refused)).toBe('warn');
   });
 
+  it('warns of a run that failed and is tried again, and says so on its line', () => {
+    const event: ServerLogEvent = {
+      kind: 'run',
+      name: 'world-skies',
+      spaceId: 34,
+      environment: 'production',
+      trigger: 'schedule',
+      status: 'failed',
+      steps: ['fetch:failed'],
+      durationMs: 40,
+      ok: false,
+      error: 'no answer',
+      retried: true,
+      timestamp: '2026-11-05T00:00:00.000Z'
+    };
+
+    expect(logLevelOf(event)).toBe('warn');
+    expect(renderLogEvent(event)).toMatch(/ERROR no answer \[fetch:failed\] — it is tried again$/);
+  });
+
   it('leaves a run that worked to debug, and says a slow one as a warning, its steps on the line', () => {
     const run = (ok: boolean, durationMs: number): ServerLogEvent => ({
       kind: 'run',

@@ -48,6 +48,11 @@ export type RedisConnection = {
    */
   client: () => RedisClient | undefined;
   /**
+   * Settles once the client is there again (at once when it is): what waits for it — a run's `kv` — goes on then.
+   * Without it, `client` is asked again a few times, further apart each time.
+   */
+  back?: () => Promise<void>;
+  /**
    * Put in front of every key and channel the server writes — `plitzi:dev:` — so several environments share one Redis
    * apart. Default `plitzi:`.
    */

@@ -315,7 +315,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
 | `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
-| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the renders' reused answers (`cacheSeconds`), the sign-in rate limit, the sessions' revocations, and the spaces' documents by their version (`space.version`: the store is asked once per version for every replica, and a replica started while it is gone takes them from Redis) — see [Several replicas](#several-replicas). |
+| `redis` | `{ client: () => RedisClient \| undefined; back?; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the renders' reused answers (`cacheSeconds`), the sign-in rate limit, the sessions' revocations, and the spaces' documents by their version (`space.version`: the store is asked once per version for every replica, and a replica started while it is gone takes them from Redis). `back` settles once the client is there again: what waits for it goes on at once — see [Several replicas](#several-replicas). |
 | `maintenance` | `false \| { file?, everyMs? }` | on | Whether it reads maintenance, and where: the deployment's `redis` (every replica the same), else `file` (`tmp/maintenance.json`). While it lasts every page and call is answered 503 — see [Releasing](#releasing-maintenance-migrations-and-rolling-back). `false` reads none. |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
@@ -652,7 +652,7 @@ given its DDL by the deployment refuses to open behind its build, naming what to
 or an MCP server answers `GET /_stats` behind its secret (`Authorization: Bearer <secret>`, 32 characters or more —
 refused at start otherwise): its pool and instance, its version, its load (runs in flight against its slots — `calls`,
 `renders` — CPU, memory, the event loop's p99 delay), how its runs went over the last minute, quarter and hour (failures
-and refusals by reason, p50 and p95), and `healthy` or `degraded` with why. A functions runner answers the same behind
+and refusals by reason, the failures tried again by themselves apart as `retries`, p50 and p95), and `healthy` or `degraded` with why. A functions runner answers the same behind
 its protocol's secret, with its `isolates` and the protocol it speaks. Kept in memory, in one-minute buckets.
 
 ```ts

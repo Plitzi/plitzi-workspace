@@ -449,6 +449,11 @@ export type ActionRunRecord = {
    * doing and not a fault: what a process's error rate leaves out. See {@link ActionRunLimit}.
    */
   limit?: ActionRunLimit;
+  /**
+   * It failed and is tried again by itself (a job with attempts left): the attempt after it says how the work ended, so
+   * this one is no failure to count — the last attempt's is, when it fails too.
+   */
+  retried?: true;
 };
 
 /**

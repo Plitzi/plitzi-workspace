@@ -46,6 +46,10 @@ export const SET_ASIDE_LIMITS = new Set<ActionRunLimit>([
   'quota'
 ]);
 
+/** Whether a run stopped at `limit` is over: set aside, or its account's next minute's, never this failure tried again. */
+export const neverRetried = (limit: ActionRunLimit | undefined): boolean =>
+  limit !== undefined && (limit === 'cpuBudget' || SET_ASIDE_LIMITS.has(limit));
+
 const HOUR_MS = 60 * 60_000;
 
 /** Why a schedule waits on the fire before it, and when it tries one by itself. */

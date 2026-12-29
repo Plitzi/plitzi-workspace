@@ -11,8 +11,8 @@ import type { PubSubAdapter } from '@plitzi/sdk-shared';
 const kvs = new WeakMap<RedisConnection, ActionKvAdapter>();
 
 /**
- * The actions' `kv` in the deployment's Redis (`redis`), under `<prefix>kv:`. A Redis not connected fails the step that
- * reads it — a rate limit that stops limiting and a retried webhook that charges twice are what a silent miss would be.
+ * The actions' `kv` in the deployment's Redis (`redis`), under `<prefix>kv:`. A Redis not connected is waited for
+ * a few seconds (`patientKv`), then fails the step that reads it — a rate limit that stops limiting and a retried webhook that charges twice are what a silent miss would be.
  */
 export const redisKvOf = (redis: RedisConnection): ActionKvAdapter => {
   const existing = kvs.get(redis);
@@ -20,9 +20,12 @@ export const redisKvOf = (redis: RedisConnection): ActionKvAdapter => {
     return existing;
   }
 
-  const kv = createRedisKv(() => redisClientOf(redis, "The actions' key/value store"), {
-    prefix: `${redisPrefixOf(redis)}kv:`
-  });
+  const kv = {
+    ...createRedisKv(() => redisClientOf(redis, "The actions' key/value store"), {
+      prefix: `${redisPrefixOf(redis)}kv:`
+    }),
+    ...(redis.back ? { back: redis.back } : {})
+  };
   kvs.set(redis, kv);
 
   return kv;

@@ -18,6 +18,7 @@ import {
   runnersFull,
   tryAgainMs
 } from './notNow';
+import { sliceRecordOf } from './sliceRecord';
 import { tally } from './tally';
 import { ActionRunError, limitOf } from '../runtime/errors';
 
@@ -45,6 +46,7 @@ export const createJobWorker = ({
   lookups,
   module,
   functionJobs,
+  onSlice,
   workers = 4,
   pollMs = 1_000,
   wake,
@@ -160,6 +162,11 @@ export const createJobWorker = ({
     try {
       await jobs.announce(job.spaceId, job.id);
       const outcome = await jobs.slice(job, controller.signal, workerId);
+      const ran = sliceRecordOf(job, outcome);
+      if (ran) {
+        onSlice?.(ran);
+      }
+
       const base = { jobId: job.id, workerId };
       switch (outcome.kind) {
         case 'wait':
@@ -385,6 +392,8 @@ export const createJobWorker = ({
         // In the tenant it was kept or set from, as the run that started it was.
         ...(target.tenant ? { tenant: target.tenant } : {}),
         runId: run.runId,
+        // As `fail` below decides it: a kept call answers its caller once, whatever it answered.
+        ...(!call && job.attempts < job.maxAttempts ? { triedAgain: true } : {}),
         signal: run.controller.signal
       });
       // What its caller reads once it ran (`readKeptCall`): the answer the page would have had then.

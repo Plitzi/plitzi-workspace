@@ -12,6 +12,7 @@ import { resolveLimits } from './runtime/limits';
 import { maintenanceRefusal } from './runtime/maintenance';
 import { createMemoryKv, KV_METHODS } from './runtime/memoryKv';
 import { namespaceKv, spaceKv } from './runtime/namespaceKv';
+import { patientKv } from './runtime/patientKv';
 import { createActionRunner } from './runtime/runAction';
 import { createTaskRegistry } from './tasks/registry';
 import { functionCeilings } from '../functions/config';
@@ -22,15 +23,9 @@ import { createSpaceRegistries, prepareFunctions } from '../functions/space';
 
 import type { ActionJobs } from './jobs/jobs';
 import type { RunGuards } from './runtime/guards';
+import type { KvCommands } from './runtime/memoryKv';
 import type { ActionRunner } from './runtime/runAction';
-import type {
-  ActionKvAdapter,
-  ActionRunRequest,
-  ActionsConfig,
-  ActionTaskRegistry,
-  ResolvedActionLimits,
-  SpaceRevision
-} from './types';
+import type { ActionRunRequest, ActionsConfig, ActionTaskRegistry, ResolvedActionLimits, SpaceRevision } from './types';
 import type { FunctionsSource } from '../functions/build';
 import type { ManifestReading } from '../functions/manifest';
 import type { RouteHandler, RouteVisit } from '../functions/routes';
@@ -129,7 +124,7 @@ const withFleetKv = (config: ActionsConfig): ActionsConfig => {
   // left to default each, they made a Map apiece, and a key a flow wrote was not the key a guard or a webhook read.
   const kv = config.redis
     ? redisKvOf(config.redis)
-    : (fleetStore<ActionKvAdapter>('actions.kv', KV_METHODS) ?? createMemoryKv());
+    : (fleetStore<KvCommands>('actions.kv', KV_METHODS) ?? createMemoryKv());
 
   return { ...config, kv };
 };
@@ -247,7 +242,7 @@ export const actionsModuleOf = (given: ActionsConfig): ActionsModule => {
     config.kv,
     config.idempotency
   );
-  const kv = createKvStore(config.kv ?? createMemoryKv());
+  const kv = createKvStore(config.kv ? patientKv(config.kv) : createMemoryKv());
   const limitsFor = async (spaceId: number, document: ActionDocument) =>
     resolveLimits(config.limits, document.limits, await config.limitsFor?.(spaceId));
   const module: ActionsModule = {
@@ -294,7 +289,7 @@ export const actionsModuleOf = (given: ActionsConfig): ActionsModule => {
       );
     }
 
-    module.jobs = createActionJobs(config.jobs ?? {}, module, config.lookups, functionJobs);
+    module.jobs = createActionJobs(config.jobs ?? {}, module, config.lookups, functionJobs, config.onSlice);
     jobsQueue = module.jobs.queue;
     // The door `$job:<id>` opens through: who started the job, and who its `watch` lets in.
     const queue = module.jobs.queue;

@@ -1,3 +1,4 @@
+import type { SliceRunRecord } from './jobs/sliceRecord';
 import type { RouteRunRecord } from '../functions/routes';
 import type { ActionEmailSender } from './runtime/email';
 import type { SpaceSigning } from './runtime/signing';
@@ -111,6 +112,11 @@ export type ActionKvAdapter = {
    * read, change and write the same value without one of them silently undoing the other.
    */
   swap: (key: string, expected: string | undefined, next: string, ttlSeconds?: number) => Promise<boolean>;
+  /**
+   * Settles once the store answers again, for one that knows: a run waiting for it goes on at once. Without it the store
+   * is asked again a few times, further apart each time.
+   */
+  back?: () => Promise<void>;
 };
 
 /** Re-exported so the module's files import one place. One type for actions and connectors: it is one concept. */
@@ -610,6 +616,8 @@ export type ActionsConfig = {
   onDataChanged?: (change: SpaceDataChange) => void;
   /** Called once per request a space's route (`/fn/…`) answered or failed: what the process's stats count it by. */
   onRoute?: (record: RouteRunRecord) => void;
+  /** Told how each slice of a function's job ended (`SliceRunRecord`): what the process's stats count. */
+  onSlice?: (record: SliceRunRecord) => void;
   /**
    * Called once per request that was REFUSED before it became a run.
    *
@@ -674,6 +682,8 @@ export type ActionRunRequest = {
   /** The public origin of the request that started it — see {@link ActionTaskContext.origin}. */
   origin?: string;
   runId: string;
+  /** Whatever started this run starts it again if it fails (a job with attempts left): its record says so (`retried`). */
+  triedAgain?: boolean;
   /** Chain of run ids that caused this one; a run naming its own action is refused before its first node. */
   lineage?: string[];
   /**

@@ -50,7 +50,7 @@ const renderRun = (event: Extract<ServerLogEvent, { kind: 'run' }>): string => {
   const steps = (event.ok && !slow) || event.steps.length === 0 ? '' : ` [${event.steps.join(' → ')}]`;
   const outcome = slow ? `ok SLOW (${String(slowRunMs)}ms or more)` : outcomeOf(event);
 
-  return `[Action] ${event.name} via ${event.trigger} space=${event.spaceId} ${event.status} ${Math.round(event.durationMs)}ms ${outcome}${steps}`;
+  return `[Action] ${event.name} via ${event.trigger} space=${event.spaceId} ${event.status} ${Math.round(event.durationMs)}ms ${outcome}${steps}${event.retried ? ' — it is tried again' : ''}`;
 };
 
 /** A refusal reads as what refused it: `[Action] checkout via webhook space=1 REFUSED invalid_signature`. The
@@ -101,7 +101,7 @@ const RANK: Record<LogLevel | 'silent', number> = { silent: 0, error: 1, warn: 2
 /**
  * How severe an event is: what it says it is, or — for a request, a tool call, a run — whether it went wrong. A
  * refusal is never `ok` yet never the server's failure: the caller was turned away, which is a `warn`. A run that
- * worked is `debug`, unless it was slow ({@link SLOW_RUN_MS}): then `warn`.
+ * worked is `debug`, unless it was slow ({@link SLOW_RUN_MS}): then `warn`, as one that failed and is tried again.
  */
 export const logLevelOf = (event: ServerLogEvent): LogLevel => {
   if (event.kind === 'message') {
@@ -114,6 +114,10 @@ export const logLevelOf = (event: ServerLogEvent): LogLevel => {
 
   if (event.kind === 'run' && event.ok) {
     return isSlowRun(event) ? 'warn' : 'debug';
+  }
+
+  if (event.kind === 'run' && event.retried) {
+    return 'warn';
   }
 
   return event.ok ? 'info' : 'error';

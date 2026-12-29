@@ -16,7 +16,7 @@ import type { ActionRejectRecord, ActionRunRecord } from '@plitzi/sdk-shared';
  * since `onRun` is one function.
  *
  * Held to the server's `logLevel` like everything else on the stream: a run that completed is `debug` — or `warn` when it
- * was slow (`SLOW_RUN_MS`) — and one that did not is `error`.
+ * was slow (`SLOW_RUN_MS`) — and one that did not is `error`, or `warn` while it is tried again.
  *
  * Never throws: the runner treats the record as best-effort, and a logging outage must not take an action down.
  */
@@ -38,6 +38,7 @@ export const createRunLogger =
         // on every other event in this stream — an aborted run is a failure from the caller's side too.
         ok: record.status === 'completed',
         ...(record.error === undefined ? {} : { error: record.error }),
+        ...(record.retried ? { retried: record.retried } : {}),
         timestamp: new Date().toISOString()
       });
     } catch {

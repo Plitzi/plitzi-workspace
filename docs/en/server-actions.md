@@ -592,7 +592,9 @@ Four properties follow, and they are the reason the design looks the way it does
 
 A failed run is retried with a widening backoff, up to the attempts the deployment allows (3 by default), and then set
 aside (**paused**) for somebody: its runs and every attempt's error say why, and it is resumed once fixed — with every
-attempt again — or cancelled. The worker says so in its log. **dead** is left for a job that can never run: its action
+attempt again — or cancelled. The worker says so in its log. An attempt that failed and is tried again is recorded with
+`retried` (`onRun`), a `warn` in the log and counted apart in the process's stats (`retries`, `plitzi_process_run_retries`):
+only work whose last attempt failed is a failure. **dead** is left for a job that can never run: its action
 is gone or switched off, or a visitor's call was kept past a day.
 
 Missed fires are **not** replayed as a burst. After an outage the overdue fire runs once and the schedule jumps to
@@ -1048,6 +1050,13 @@ then the server opens no file of its own for it. What it does keep — the `kv` 
 the queue in `jobs.json` when it names no `action.jobs.queue` — is in `state/`, or in the folder `PLITZI_STATE_DIR`
 names: the visual suite's own server keeps its own there (`tmp/visual/state`), and a store the project opens itself (a
 SQLite database) follows that variable too, or the suite writes into the person's.
+
+**A store that pauses is waited for.** A run's `kv` — and the key that keeps a call from running twice — asks a store
+that does not answer again, for some five seconds in all: after 100 ms, 100, 200, 300, 500, 800, 1300 and 2100, or as
+soon as the store says it is back (the adapter's optional `back`, `redis.back` for a `redis`). Then the step fails with
+the store's own error, and for the next minute at once: an outage costs one wait, not one per command. `increment` and
+`swap` are asked again only when they never reached the store (`ECONNREFUSED`), since doing them twice is not doing them
+once.
 
 The keys an adapter receives are the server's — prefixed per space (`kv:action:<spaceId>:…`) — and are not a
 contract: an adapter stores them as it gets them, and keeps them all.

@@ -19,6 +19,7 @@ import type { RealtimeHub, RealtimeSpace } from './hub';
 import type { JobLookup } from './jobs';
 import type { RealtimePresenceMember } from './presence';
 import type { MaintenanceRefusal } from '../engine/runtime/maintenance';
+import type { KvCommands } from '../engine/runtime/memoryKv';
 import type { ActionKvAdapter, ActionRealtime } from '../engine/types';
 import type { EngineConfig } from '../types';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
@@ -268,7 +269,7 @@ export const realtimeModuleFor = (config: RealtimeHost): RealtimeModule | undefi
     kv:
       config.action?.kv ??
       (config.redis ? redisKvOf(config.redis) : undefined) ??
-      fleetStore<ActionKvAdapter>('realtime.kv', KV_METHODS) ??
+      fleetStore<KvCommands>('realtime.kv', KV_METHODS) ??
       createMemoryKv(),
     ...(config.realtime?.path ? { path: config.realtime.path } : {}),
     ...(config.realtime?.transport ? { transport: config.realtime.transport } : {}),

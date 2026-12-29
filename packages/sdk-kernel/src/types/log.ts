@@ -80,6 +80,8 @@ export type ActionRunLogEvent = ServerLogEventBase & {
   userId?: number;
   /** Each step as `action:status`, in order — enough to see where a flow stopped without keeping what it held. */
   steps: string[];
+  /** It failed and is tried again by itself: a `warn`, the last attempt being the one that says how the work ended. */
+  retried?: true;
 };
 
 /** One request that was REFUSED before it became a run — a webhook whose signature did not verify, a caller over

@@ -73,7 +73,13 @@ const windowGauges = (
     },
     ...Object.entries(outcome.failures).map(([reason, value]) => ({
       name: 'plitzi_process_run_failures',
-      help: 'Runs that failed in the window — faults — by why',
+      help: 'Runs that failed in the window — faults, none of them tried again — by why',
+      value,
+      labels: { ...at, reason }
+    })),
+    ...Object.entries(outcome.retries).map(([reason, value]) => ({
+      name: 'plitzi_process_run_retries',
+      help: 'Runs that failed in the window and are tried again by themselves, by why: the last attempt says how it ended',
       value,
       labels: { ...at, reason }
     })),

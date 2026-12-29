@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { sampleProcessMemory } from '@plitzi/sdk-kernel/stats';
 
 import { ActionRunError } from './errors';
+import { patientSwap } from './patientKv';
 
 import type { ActionKvAdapter } from '../types';
 import type { MemoryReading } from '@plitzi/sdk-kernel/stats';
@@ -57,7 +58,7 @@ export type ActiveRun = {
  * where none is, with its lifetime, at once; `get`/`set` are what carry a cancellation and a replayable answer between
  * replicas.
  */
-export type RunKeyStore = Pick<ActionKvAdapter, 'get' | 'set' | 'swap' | 'delete'>;
+export type RunKeyStore = Pick<ActionKvAdapter, 'get' | 'set' | 'swap' | 'delete' | 'back'>;
 
 export type RunGuardsConfig = {
   /**
@@ -293,8 +294,14 @@ export const createRunGuards = (
    */
   const ttlSeconds = (ttlMs: number): number => Math.max(1, Math.ceil(ttlMs / 1000));
 
-  const takeShared = async (runKey: string, runId: string, ttlMs: number): Promise<boolean> =>
-    store ? store.swap(`${keyPrefix}${runKey}`, undefined, runId, ttlSeconds(ttlMs)) : true;
+  const patiently = store ? patientSwap(store) : undefined;
+
+  /** A call waits for a store that pauses; a page being drawn does not. */
+  const takeShared = async (runKey: string, runId: string, ttlMs: number, kind: RunKind): Promise<boolean> => {
+    const swap = kind === 'call' ? patiently : store?.swap;
+
+    return swap ? swap(`${keyPrefix}${runKey}`, undefined, runId, ttlSeconds(ttlMs)) : true;
+  };
 
   const begin = async (params: BeginRunParams): Promise<ActiveRun> => {
     sweep();
@@ -365,7 +372,7 @@ export const createRunGuards = (
 
     try {
       // And only THEN the shared one, so a run refused locally never leaves a key another replica has to wait out.
-      if (!(await takeShared(runKey, run.runId, params.ttlMs))) {
+      if (!(await takeShared(runKey, run.runId, params.ttlMs, kind))) {
         throw new ActionRunError('duplicate', 'This action is already running');
       }
     } catch (error) {

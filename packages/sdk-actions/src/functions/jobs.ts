@@ -9,11 +9,13 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { answerCall, readCall } from './capabilities';
 import { invocationLimitsFor } from './config';
 import { functionContextFor } from './context';
+import { limitOf } from '../engine/runtime/errors';
 
 import type { FunctionsConfig } from './config';
 import type { TaskContextSource } from '../engine/runtime/runAction';
 import type { JobQueue } from '../types';
 import type {
+  ActionRunLimit,
   FunctionJobTarget,
   Job,
   Environment,
@@ -101,7 +103,7 @@ export type JobSliceOutcome =
   | { kind: 'done'; result: unknown; spentMs: number }
   | { kind: 'stopped'; stop: FunctionJobStop; saved: boolean; spentMs: number }
   /** `final`: no attempt would change it — a refusal, a job no code declares, a job out of its time. */
-  | { kind: 'failed'; error: string; final: boolean; refused: boolean; spentMs: number }
+  | { kind: 'failed'; error: string; final: boolean; refused: boolean; limit?: ActionRunLimit; spentMs: number }
   /** Not started: the account runs as many jobs as it may, or may not run code right now. */
   | { kind: 'wait'; delayMs: number; why: string }
   /**
@@ -526,6 +528,7 @@ export const createFunctionJobs = ({
           error: `ran for ${String(Math.round(maxMs / 1000))} s, the most a job may`,
           final: true,
           refused: false,
+          limit: 'time',
           spentMs: spent()
         };
       }
@@ -549,7 +552,16 @@ export const createFunctionJobs = ({
         return { kind: 'stopped', stop, saved, spentMs: spent() };
       }
 
-      return { kind: 'failed', error: messageOf(error), final: false, refused: false, spentMs: spent() };
+      const limit = limitOf(error);
+
+      return {
+        kind: 'failed',
+        error: messageOf(error),
+        final: false,
+        refused: false,
+        ...(limit ? { limit } : {}),
+        spentMs: spent()
+      };
     };
 
     const slicePart = { id: job.id, attempt: job.attempts, ...(job.state === undefined ? {} : { state: job.state }) };

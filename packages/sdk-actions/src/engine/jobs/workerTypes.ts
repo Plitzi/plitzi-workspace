@@ -1,4 +1,5 @@
 import type { MemoryReading } from './memoryWatch';
+import type { SliceRunRecord } from './sliceRecord';
 import type { FunctionJobsService } from '../../functions/jobs';
 import type { JobClaimMemory, JobQueue, JobSpaces, JobWake } from '../../types';
 import type { ActionsModule } from '../module';
@@ -12,6 +13,8 @@ export type JobWorkerOptions = {
   module: ActionsModule;
   /** What runs a job of a space's functions (`function` on the job), slice by slice. Absent, such a job waits. */
   functionJobs?: FunctionJobsService;
+  /** Told how each slice it ran ended: what the process's stats count (`recordedSlice`). */
+  onSlice?: (record: SliceRunRecord) => void;
   /**
    * How many jobs this replica runs AT ONCE.
    *

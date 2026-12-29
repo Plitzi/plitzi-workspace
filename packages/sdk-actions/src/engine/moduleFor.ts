@@ -5,7 +5,7 @@ import { actionLookupsOf, dbDriversOf, functionsConfigOf } from './configSeam';
 import { DEFAULT_JOB_WORKERS } from './jobs/jobs';
 import { actionsModuleOf } from './module';
 import { realtimeModuleFor } from '../realtime';
-import { recordedRoute, recordedRun } from './runtime/runStats';
+import { recordedRoute, recordedRun, recordedSlice } from './runtime/runStats';
 
 import type { ActionsModule } from './module';
 import type { EngineConfig } from '../types';
@@ -56,7 +56,7 @@ export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefine
     outbound: { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) },
     onRun: stats ? recordedRun(stats, config.action?.onRun) : config.action?.onRun,
     ...(config.action?.onDataChanged ? { onDataChanged: config.action.onDataChanged } : {}),
-    ...(stats ? { onRoute: recordedRoute(stats) } : {}),
+    ...(stats ? { onRoute: recordedRoute(stats), onSlice: recordedSlice(stats) } : {}),
     realtime: realtimeModuleFor(config)
   });
   if (stats) {

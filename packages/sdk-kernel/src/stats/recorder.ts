@@ -34,6 +34,7 @@ type Bucket = {
   seen: number;
   durations: number[];
   failures: Map<string, number>;
+  retries: Map<string, number>;
   limits: Map<string, number>;
   refusals: Map<string, number>;
   /** The load's samples taken in this minute: their mean CPU, and the most memory and lag any of them saw. */
@@ -75,6 +76,9 @@ export type StatsRecorder = {
   snapshot: () => ProcessStats;
 };
 
+/** Whether a run ended as a fault nobody tries again. */
+const failedForGood = (end: RunEnd | undefined): boolean => end !== undefined && 'failed' in end && !end.retried;
+
 const add = (map: Map<string, number>, key: string): void => {
   map.set(key, (map.get(key) ?? 0) + 1);
 };
@@ -103,6 +107,7 @@ const seriesOf = (buckets: Bucket[], minute: number): StatsMinute[] => {
       at: new Date(at * MINUTE).toISOString(),
       runs: bucket?.runs ?? 0,
       failed: bucket ? total(bucket.failures) : 0,
+      retried: bucket ? total(bucket.retries) : 0,
       limited: bucket ? total(bucket.limits) : 0,
       refused: bucket ? total(bucket.refusals) : 0,
       ...(p95Ms === undefined ? {} : { p95Ms }),
@@ -162,7 +167,7 @@ const keepName = (bucket: Bucket, label: RunLabel, durationMs: number, end: RunE
     maxMs: 0
   };
   work.runs += 1;
-  work.failed += end && 'failed' in end ? 1 : 0;
+  work.failed += Number(failedForGood(end));
   work.limited += end && 'limit' in end ? 1 : 0;
   work.totalMs += durationMs;
   work.maxMs = Math.max(work.maxMs, durationMs);
@@ -171,6 +176,7 @@ const keepName = (bucket: Bucket, label: RunLabel, durationMs: number, end: RunE
 
 const windowOf = (buckets: Bucket[]): StatsWindow => {
   const failures: Record<string, number> = {};
+  const retries: Record<string, number> = {};
   const limits: Record<string, number> = {};
   const refusals: Record<string, number> = {};
   const durations: number[] = [];
@@ -178,6 +184,7 @@ const windowOf = (buckets: Bucket[]): StatsWindow => {
   for (const bucket of buckets) {
     runs += bucket.runs;
     bucket.failures.forEach((count, reason) => (failures[reason] = (failures[reason] ?? 0) + count));
+    bucket.retries.forEach((count, reason) => (retries[reason] = (retries[reason] ?? 0) + count));
     bucket.limits.forEach((count, limit) => (limits[limit] = (limits[limit] ?? 0) + count));
     bucket.refusals.forEach((count, reason) => (refusals[reason] = (refusals[reason] ?? 0) + count));
     durations.push(...bucket.durations);
@@ -190,6 +197,7 @@ const windowOf = (buckets: Bucket[]): StatsWindow => {
   return {
     runs,
     failures,
+    retries,
     limits,
     refusals,
     ...(p50Ms === undefined ? {} : { p50Ms }),
@@ -230,6 +238,7 @@ export const createStatsRecorder = (
       seen: 0,
       durations: [],
       failures: new Map(),
+      retries: new Map(),
       limits: new Map(),
       refusals: new Map(),
       slow: [],
@@ -289,7 +298,9 @@ export const createStatsRecorder = (
           ...label,
           at: new Date(now()).toISOString(),
           durationMs: Math.round(durationMs),
-          ...(end && 'failed' in end ? { failure: end.failed } : {}),
+          ...(end && 'failed' in end
+            ? { failure: end.failed, ...(end.retried ? { retried: true as const } : {}) }
+            : {}),
           ...(end && 'limit' in end ? { limit: end.limit } : {}),
           ...(end && 'refused' in end ? { refused: true as const } : {})
         });
@@ -308,7 +319,7 @@ export const createStatsRecorder = (
       }
 
       if (end && 'failed' in end) {
-        add(bucket.failures, end.failed);
+        add(end.retried ? bucket.retries : bucket.failures, end.failed);
       }
 
       if (end && 'limit' in end) {
@@ -318,7 +329,7 @@ export const createStatsRecorder = (
       if (label?.environment) {
         const work = workOf(bucket, label.environment);
         work.runs += 1;
-        work.failed += Number(end !== undefined && 'failed' in end);
+        work.failed += Number(failedForGood(end));
         work.limited += Number(end !== undefined && 'limit' in end);
       }
     },
@@ -351,7 +362,10 @@ export const createStatsRecorder = (
 
       const reasons: string[] = [];
       const quarter = outcomes['15m'];
-      const failed = Object.values(quarter.failures).reduce((sum, count) => sum + count, 0);
+      // Every attempt, tried again or not: a process that cannot run anything says so from the first.
+      const failed = [quarter.failures, quarter.retries]
+        .flatMap(byReason => Object.values(byReason))
+        .reduce((sum, count) => sum + count, 0);
       if (quarter.runs >= RATE_FLOOR && failed / quarter.runs > thresholds.errorRate) {
         reasons.push(`${String(failed)} of ${String(quarter.runs)} runs failed in 15 minutes`);
       }

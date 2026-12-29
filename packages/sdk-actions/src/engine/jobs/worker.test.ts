@@ -7,6 +7,7 @@ import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { keepCall, readKeptCall } from './calls';
 import { SPACE_MAINTENANCE_RETRY_MS } from './notNow';
 import { MIDNIGHT, jobInput, node, settle, world } from './tests/jobWorld';
+import { ActionRunError } from '../runtime/errors';
 
 import type { FunctionJobsService } from '../../functions/jobs';
 import type { ActionEntry } from '@plitzi/sdk-shared';
@@ -270,6 +271,47 @@ describe('createJobWorker', () => {
       { attempt: 1, status: 'failed' },
       { attempt: 2, status: 'failed' }
     ]);
+    // One failure of the work, not two: the first attempt says another follows it.
+    expect(test.runs.map(run => [run.status, run.retried])).toEqual([
+      ['failed', true],
+      ['failed', undefined]
+    ]);
+  });
+
+  it('says an attempt that another one recovered from was tried again, never a failure of the work', async () => {
+    const run = vi
+      .fn((): unknown => ({ ok: true }))
+      .mockImplementationOnce(() => {
+        throw new Error('the provider said no');
+      });
+    const test = world(run);
+    await test.job();
+
+    await test.worker().poll();
+    await settle();
+    test.advance(10 * 60_000);
+    await test.worker().poll();
+    await settle();
+
+    expect((await test.read()).status).toBe('succeeded');
+    expect(test.runs.map(each => [each.status, each.retried])).toEqual([
+      ['failed', true],
+      ['completed', undefined]
+    ]);
+  });
+
+  it('counts at once a run stopped at a limit every attempt would meet: nothing tries it again', async () => {
+    const test = world(() => {
+      throw new ActionRunError('over_capacity', 'its requests are spent', 'requests');
+    });
+    await test.job();
+
+    await test.worker().poll();
+    await settle();
+
+    expect((await test.read()).status).toBe('paused');
+    expect(test.runs).toMatchObject([{ status: 'failed', limit: 'requests' }]);
+    expect(test.runs[0].retried).toBeUndefined();
   });
 
   // "The flow ended failed" is true of every failure there is. What an operator opening the queue needs is which step

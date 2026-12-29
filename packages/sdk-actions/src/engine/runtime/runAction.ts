@@ -15,10 +15,12 @@ import { createKvStore } from './kvStore';
 import { resolveLimits } from './limits';
 import { maintenanceRefusal } from './maintenance';
 import { createMemoryKv } from './memoryKv';
+import { patientKv } from './patientKv';
 import { precheckRun } from './precheck';
 import { createRedactor, projectUser } from './scope';
 import { createSigning } from './signing';
 import { createRunFetch, taskContextFor } from './taskContext';
+import { neverRetried } from '../jobs/endings';
 import { DEFAULT_MAX_ATTEMPTS } from '../jobs/schedules';
 
 import type { TaskContextRequest } from './taskContext';
@@ -365,7 +367,7 @@ export const createActionRunner = (
   /** The space's jobs, for a function's `ctx.jobs` — made beside the runner, and reading back its `taskContext`. */
   functionJobs?: FunctionJobsService
 ): ActionRunner & { taskContext: TaskContextSource } => {
-  const kv = createKvStore(config.kv ?? createMemoryKv());
+  const kv = createKvStore(config.kv ? patientKv(config.kv) : createMemoryKv());
   // Over the server's own store rather than a space's: the counter that limits a flow is not a key the flow can reach.
   const emailSender = createEmailSender({ ...config.email, kv });
   const signing = config.signingSecret ? createSigning(config.signingSecret) : undefined;
@@ -794,7 +796,11 @@ export const createActionRunner = (
       ...(failure === undefined ? {} : { error: redact(failure) }),
       ...(fatal ? { reason: fatal.reason } : {}),
       ...(refusal === undefined ? {} : { refused: true as const }),
-      ...(limit ? { limit } : {})
+      ...(limit ? { limit } : {}),
+      // Stopped from outside it is over; one that failed with attempts left is not, and the last of them says how it ended.
+      ...(status !== 'completed' && request.triedAgain && !request.signal?.aborted && !neverRetried(limit)
+        ? { retried: true as const }
+        : {})
     });
 
     // Only now, with the record written: the caller hears a status code, and the space's history still has the

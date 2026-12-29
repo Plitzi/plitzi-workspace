@@ -65,9 +65,30 @@ describe('a process’s stats', () => {
       at: new Date(101 * MINUTE).toISOString(),
       runs: 0,
       failed: 0,
+      retried: 0,
       limited: 0,
       refused: 0
     });
+  });
+
+  it('counts a failure that is tried again apart, and still tells a process whose every run fails', () => {
+    const stats = createStatsRecorder({ pool: 'worker', instance: 'w-1' }, () => 100 * MINUTE);
+    const label = { spaceId: 1, kind: 'action', name: 'sweep', environment: 'main' };
+
+    stats.run(10, { failed: 'error', retried: true }, label);
+    const read = stats.snapshot();
+    expect(read.outcomes['1m']).toMatchObject({ runs: 1, failures: {}, retries: { error: 1 } });
+    expect(read.series.at(-1)).toMatchObject({
+      failed: 0,
+      retried: 1,
+      environments: { main: { runs: 1, failed: 0 } },
+      names: [{ name: 'sweep', failed: 0 }],
+      runsOf: [{ failure: 'error', retried: true }]
+    });
+    expect(read.health.status).not.toBe('degraded');
+
+    Array.from({ length: 10 }, () => stats.run(10, { failed: 'error', retried: true }));
+    expect(stats.snapshot().health.reasons.join()).toContain('11 of 11 runs failed');
   });
 
   it('names what made a minute slow: its failures and limits reached first, then its slowest, and the busiest names', () => {

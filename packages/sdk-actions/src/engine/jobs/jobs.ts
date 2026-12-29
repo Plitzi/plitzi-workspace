@@ -6,6 +6,7 @@ import { createJobWorker } from './worker';
 import { fleetJobQueue } from '../fleet';
 
 import type { Scheduler } from './scheduler';
+import type { SliceRunRecord } from './sliceRecord';
 import type { JobWorker } from './worker';
 import type { FunctionJobsService } from '../../functions/jobs';
 import type { JobQueue } from '../../types';
@@ -40,7 +41,8 @@ export const createActionJobs = (
   config: ActionJobsConfig,
   module: ActionsModule,
   lookups: ActionLookups,
-  functionJobs?: FunctionJobsService
+  functionJobs?: FunctionJobsService,
+  onSlice?: (record: SliceRunRecord) => void
 ): ActionJobs => {
   const queue = wakingQueue(
     codeMarkingQueue(config.queue ?? fleetJobQueue(() => createMemoryJobQueue()), lookups, module.runsCode),
@@ -65,6 +67,7 @@ export const createActionJobs = (
     lookups,
     module,
     ...(functionJobs ? { functionJobs } : {}),
+    ...(onSlice ? { onSlice } : {}),
     workers,
     ...(config.pollMs ? { pollMs: config.pollMs } : {}),
     ...(config.wake ? { wake: config.wake } : {}),
