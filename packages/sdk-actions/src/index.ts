@@ -18,6 +18,7 @@ export { ActionRunError } from './engine/runtime/errors';
 export { createFileKv } from './engine/runtime/fileKv';
 export { MAX_LIST_BYTES, MAX_LIST_ENTRIES } from './engine/runtime/kvList';
 export { createKvStore } from './engine/runtime/kvStore';
+export { patientKv } from './engine/runtime/patientKv';
 export { DEFAULT_LIMITS } from './engine/runtime/limits';
 export { createMemoryKv } from './engine/runtime/memoryKv';
 export { spaceKvPatterns } from './engine/runtime/namespaceKv';
