@@ -1,5 +1,9 @@
 # @plitzi/sdk-shared
 
+## 0.40.30
+
+No changes in this release.
+
 ## 0.40.29
 
 ### Patch Changes
