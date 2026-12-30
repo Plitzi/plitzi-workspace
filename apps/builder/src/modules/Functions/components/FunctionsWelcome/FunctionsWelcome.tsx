@@ -40,7 +40,7 @@ const FunctionsWelcome = ({ onStart }: FunctionsWelcomeProps) => (
     />
     <WelcomePoints points={POINTS} />
     <span className="text-ui-fg-subtle text-xs">
-      Or work in your own editor: <code>plitzi functions pull</code> edits these same files.
+      Or work in your own editor: <code>plitzi space pull functions</code> edits these same files.
     </span>
   </ViewPage>
 );

@@ -35,7 +35,8 @@ const RuntimeCodeNote = ({ pushed, idleMinutes }: RuntimeCodeNoteProps) => (
       <li className="flex items-start gap-3">
         <span className={STEP}>2</span>
         <span>
-          <code className={CODE}>plitzi runtime push</code> to upload it as the draft’s runtime, which then starts.
+          <code className={CODE}>plitzi space push runtime</code> to upload it as the draft’s runtime, which then
+          starts.
         </span>
       </li>
       <li className="flex items-start gap-3">

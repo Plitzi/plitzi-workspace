@@ -39,8 +39,8 @@ const refreshWhile =
 /**
  * The space's runtime: its own server code, run as a process of its own beside the platform — for what functions
  * cannot be (Node and its packages, connections that stay open, an agent's endpoint). Its code is pushed from the
- * project that holds it (`plitzi runtime push`), which the panel says in so many words; here is how each environment's
- * is doing, and what it starts with.
+ * project that holds it (`plitzi space push runtime`), which the panel says in so many words; here is how each
+ * environment's is doing, and what it starts with.
  */
 const Runtime = () => {
   const [watchUntil, setWatchUntil] = useState(0);

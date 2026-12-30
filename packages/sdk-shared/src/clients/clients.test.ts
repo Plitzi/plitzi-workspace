@@ -57,7 +57,7 @@ describe('a server of a customer’s own', () => {
 
     expect(verdict).toMatchObject({ kind: 'refused', surface: 'sdkServer', oldest: '0.39.0' });
     expect(verdict.kind === 'refused' && outdatedText(verdict)).toBe(
-      'This server is 0.38.4, and the platform (0.40.2) takes 0.39.0 and later: update @plitzi/sdk-server, build the server again (plitzi build --ssr) and deploy it.'
+      'This server is 0.38.4, and the platform (0.40.2) takes 0.39.0 and later: update @plitzi/sdk-server, build the server again (plitzi-server build) and deploy it.'
     );
   });
 });

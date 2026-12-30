@@ -63,7 +63,7 @@ const NO_USERS: readonly TaskUser[] = [];
  * The space's own server code: its tasks, routes and jobs as the code declares them — listed as it is typed — its files,
  * edited with TypeScript that knows the contract, and the selected task's time limit and test run beside them. Saved as
  * the draft, built and checked on the platform; the live site runs what the space was last published with. A
- * project's `plitzi functions pull` edits the same files.
+ * project's `plitzi space pull functions` edits the same files.
  */
 const Functions = () => {
   const { functionsWorkerUrl } = use(AppContext);

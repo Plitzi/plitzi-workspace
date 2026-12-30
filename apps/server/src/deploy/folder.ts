@@ -4,8 +4,8 @@ import path from 'node:path';
 import type { SiteUploader, UploadResult } from './types';
 
 /**
- * A site written into a folder of this machine — what `plitzi build --spa|--static` leaves for a customer's own CI to
- * ship, and the simplest provider to try a build with. A path that would leave the folder is refused, never written.
+ * A site written into a folder of this machine — for a customer's own CI to ship, and the simplest provider to try a
+ * build with. A path that would leave the folder is refused, never written.
  */
 export const folderUploader = (folder: string): SiteUploader => ({
   name: `the folder ${folder}`,

@@ -20,7 +20,7 @@ export type ClientSurface = (typeof CLIENT_SURFACES)[number];
 export const CLIENT_UPGRADE: Record<ClientSurface, string> = {
   cli: 'in a project, plitzi upgrade packages (the CLI is one of them); elsewhere, npx @plitzi/cli@latest',
   builder: 'reload the builder: it loads the platform’s own',
-  sdkServer: 'update @plitzi/sdk-server, build the server again (plitzi build --ssr) and deploy it'
+  sdkServer: 'update @plitzi/sdk-server, build the server again (plitzi-server build) and deploy it'
 };
 
 const SURFACE_NAMES: Record<ClientSurface, string> = { cli: 'CLI', builder: 'builder', sdkServer: 'server' };

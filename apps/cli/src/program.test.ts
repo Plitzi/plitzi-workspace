@@ -21,6 +21,13 @@ const SKILLS = [path.join(SRC, '../skills'), path.join(SRC, '../../../packages/s
 /** The workspace's pages on the CLI's agents and tools, for whoever works on it. */
 const DOCS = ['agent-runs.md', 'agent-tooling.md'].map(file => path.join(SRC, '../../../docs/en', file));
 
+/** What else tells someone to run the CLI: the builder's panels, the servers' messages, the packages both are made of. */
+const REPO = path.join(SRC, '../../..');
+const SPEAKERS = [
+  ...['builder', 'sdk', 'server'].map(app => path.join(REPO, 'apps', app, 'src')),
+  ...fs.readdirSync(path.join(REPO, 'packages')).map(name => path.join(REPO, 'packages', name, 'src'))
+].filter(dir => fs.existsSync(dir));
+
 const filesUnder = (dir: string, ext: RegExp): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const at = path.join(dir, entry.name);
@@ -28,7 +35,7 @@ const filesUnder = (dir: string, ext: RegExp): string[] =>
       return ['node_modules', 'dist', 'tests'].includes(entry.name) ? [] : filesUnder(at, ext);
     }
 
-    return ext.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [at] : [];
+    return ext.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [at] : [];
   });
 
 /** Where a skill writes a command: its code — inline and fenced — never its prose. */
@@ -40,12 +47,20 @@ const codeOfMarkdown = (text: string): string[] => [
 /** What a template fills in, in the strings read: a word of the command, never one of its options. */
 const FILLED = '¶';
 
-/** What the code says to someone: its strings, a template's parts joined by a stand-in for what it fills in. */
+/**
+ * What the code says to someone: its strings, a template's parts joined by a stand-in for what it fills in, the text of
+ * its JSX. A comment in a file the CLI writes is one of its strings: a command wrapped over two of its lines is read whole.
+ */
 const stringsOfSource = (file: string): string[] => {
-  const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf-8'), ts.ScriptTarget.Latest, true);
+  const text = fs.readFileSync(file, 'utf-8');
+  if (!/plitzi /i.test(text) && !file.startsWith(SRC)) {
+    return [];
+  }
+
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isJsxText(node)) {
       found.push(node.text);
     } else if (ts.isTemplateExpression(node)) {
       found.push([node.head.text, ...node.templateSpans.map(span => `${FILLED}${span.literal.text}`)].join(''));
@@ -55,7 +70,7 @@ const stringsOfSource = (file: string): string[] => {
   };
   visit(source);
 
-  return found;
+  return found.map(each => each.replace(/\n \* (?=\S)/g, ' '));
 };
 
 const program = buildProgram();
@@ -155,9 +170,10 @@ const commandsIn = (
 
 /**
  * Written like a command and none: `decided.ts` keeps why there is no `plitzi link`, and the agent's prompt names its CLI
- * `PLITZI` ("PLITZI below") before it writes any command with it.
+ * `PLITZI` ("PLITZI below") before it writes any command with it. `plitzi blind index` names the key a sealed value is looked
+ * up by (`sealing`).
  */
-const NOT_COMMANDS = new Set(['plitzi link', 'PLITZI below']);
+const NOT_COMMANDS = new Set(['plitzi link', 'PLITZI below', 'plitzi blind index']);
 
 const problemsIn = (texts: readonly string[], where: string, { code = false }: { code?: boolean } = {}): string[] =>
   texts.flatMap(text =>
@@ -323,6 +339,15 @@ describe('the commands the CLI tells anyone to run', () => {
   it('are in what it says — prompts, refusals, their ways out — as it takes them', () => {
     const problems = filesUnder(SRC, /\.ts$/).flatMap(file =>
       problemsIn(stringsOfSource(file), path.relative(SRC, file))
+    );
+
+    expect(problems).toEqual([]);
+  });
+
+  // The builder's Runtime tab went on telling to run `plitzi runtime push` once it was `plitzi space push runtime`.
+  it('are in what the builder, the servers and the packages say, as it takes them', () => {
+    const problems = SPEAKERS.flatMap(dir => filesUnder(dir, /\.tsx?$/)).flatMap(file =>
+      problemsIn(stringsOfSource(file), path.relative(REPO, file))
     );
 
     expect(problems).toEqual([]);

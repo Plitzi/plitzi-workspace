@@ -67,7 +67,7 @@ export const REFUSALS = {
   },
   'not-on-a-branch': {
     means: 'a branch carries the design alone — structure, styles, pages, components — and this is the draft’s',
-    next: 'make it on the draft (env main, or plitzi space push without --branch), or keep the branch to the design',
+    next: 'make it on the draft (env main; a project follows it with plitzi space pull --environment main), or keep the branch to the design',
     surfaces: ['cli', 'mcp']
   },
   'not-allowed': {

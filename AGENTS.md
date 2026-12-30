@@ -719,8 +719,9 @@ Rules:
 - **Messages are documentation.** A refusal, a warning, `explain` and a CLI line are read before any page: they say
   the fix in the terms the docs use, and a hint applies to the field it is about. An option a message tells of is
   written with its command (`plitzi task next --role lead`, never `(--follow)` alone): `apps/cli` `program.test.ts`
-  holds every command a text names to the CLI as it is, and fails an option in the run library's texts with no command
-  before it — a retired option once lived on in five hints no check could see.
+  holds every command a text names — the CLI's, the builder's, the servers' and the packages' — to the CLI as it is, and
+  fails an option in the run library's texts with no command before it — a retired option once lived on in five hints no
+  check could see, and a renamed command in two panels of the builder.
 - **Budgets are part of the design.** Skills are held to token budgets (`apps/cli/src/scaffold/skills.test.ts`, which
   owns the numbers: a core `SKILL.md` — what it is for, the rules that go wrong most, a table routing each task to its
   one file —, a `CHEATSHEET.md`, a reference, a recipe). Over budget, cut what another surface owns — never the rule

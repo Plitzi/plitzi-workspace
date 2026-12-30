@@ -25,8 +25,8 @@ export interface AddRuntimeOptions extends DryRunOptions {
 const RUNTIME_MODULE = `import { defineRuntime } from '@plitzi/sdk-runtime';
 
 /**
- * The space's runtime: its own server code, run as a process of its own beside the space on Plitzi (\`plitzi runtime
- * push\`), and in this project's server while developing (\`npm start\`). \`start\` is handed its variables — set with
+ * The space's runtime: its own server code, run as a process of its own beside the space on Plitzi (\`plitzi space push
+ * runtime\`), and in this project's server while developing (\`npm start\`). \`start\` is handed its variables — set with
  * \`plitzi runtime vars set\` on the platform, this process's environment here — and answers what it serves:
  *
  * - \`endpoints\`: paths it answers on the space's own host, each with everything beneath it.
