@@ -169,7 +169,8 @@ const problemsIn = (texts: readonly string[], where: string, { code = false }: {
   );
 
 /** Another program's command — the project's linter, formatter, test runner — whose options are its own. */
-const OTHER_TOOLS = /(?<![\w./@-])(?:eslint|prettier|node|npx|npm|playwright|vitest|tsc)\b[^`'"“”—;|),\n]*/g;
+const OTHER_TOOLS =
+  /(?<![\w./@-])(?:eslint|prettier|node|npx|npm|playwright|vitest|tsc|plitzi-server)\b[^`'"“”—;|),\n]*/g;
 
 /** What every command of a run takes — who calls (`--token`, `--agent`): an option of each, named by none. */
 const EVERY_RUN_COMMANDS = (() => {

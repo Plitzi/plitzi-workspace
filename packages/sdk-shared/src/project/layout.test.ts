@@ -413,7 +413,7 @@ describe('the settings', () => {
         code: 'env-in-src',
         level: 'error',
         message:
-          "src/.env is never read: Node reads the project's settings from the .env at its root, as its scripts start it (--env-file-if-exists=.env).",
+          "src/.env is never read: the server reads the project's settings from the .env at its root, as its scripts start it (plitzi-server).",
         fix: 'Move it to the root: mv src/.env .env',
         autofix: { action: 'move', from: 'src/.env', to: '.env' }
       })

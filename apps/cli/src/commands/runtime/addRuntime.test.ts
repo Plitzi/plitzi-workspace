@@ -42,22 +42,16 @@ const project = async (mode: 'server' | 'client'): Promise<void> => {
 };
 
 describe('plitzi runtime add', () => {
-  it('writes the runtime where the server runs it, and has start:dev restart on it', async () => {
+  it('writes the runtime where the server runs it, and leaves package.json as it is: start:dev watches it', async () => {
     await project('server');
+    const before = await read('package.json');
 
     await addRuntime({});
 
     expect(process.exitCode).toBeUndefined();
     expect(await read('src/runtime/index.ts')).toContain('export default defineRuntime({');
-    expect(await startDev()).toHaveProperty(
-      ['scripts', 'start:dev'],
-      expect.stringContaining('--watch-path=./src/runtime')
-    );
-    // Debugging it is the same server: it restarts on the runtime too.
-    expect(await startDev()).toHaveProperty(
-      ['scripts', 'start:dev-inspect'],
-      expect.stringMatching(/--inspect .*--watch-path=\.\/src\/runtime/)
-    );
+    expect(await read('package.json')).toBe(before);
+    expect(said.join('\n')).not.toContain('is yours');
     // The server already runs whatever is there: nothing of the CLI's changes.
     expect(await read('src/main.ts')).toContain('await serveProject({');
   });

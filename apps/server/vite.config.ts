@@ -117,7 +117,10 @@ export default defineConfig(({ mode }) => {
           bundle: path.resolve(root, 'src/bundle.ts'),
           // A space's site built and shipped: what a deployment that deploys, or the CLI, loads — never a page server.
           deploy: path.resolve(root, 'src/deploy.ts'),
-          // What `start:dev` of such a project preloads: its `.env`, read where Node's own flag would make the watcher
+          // How such a project's server is run — `plitzi-server start`, `dev` and `author` (`bin/`) — with the flags Node
+          // needs for it: loads nothing of the server, which the project's own entry point does.
+          launch: path.resolve(root, 'src/launch.ts'),
+          // What `plitzi-server dev` preloads in such a project: its `.env`, read where Node's own flag would make the watcher
           // restart on every write in the project. A side effect and nothing else, so it is an entry of its own.
           env: path.resolve(root, 'src/env.ts'),
           // A release's steps — maintenance on and off, the schemas migrated — run by `plitzi-server` (`bin/`), apart

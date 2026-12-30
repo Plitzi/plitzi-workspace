@@ -116,6 +116,32 @@ export const FUNCTIONS_DIR = 'src/functions';
 export const RUNTIME_DIR = 'src/runtime';
 export const RUNTIME_ENTRY = `${RUNTIME_DIR}/index.ts`;
 
+/** The space's server actions, a folder like the space: `index.ts` lists them for the server, one action a file. */
+export const ACTIONS_DIR = 'src/actions';
+
+/** The space's connectors, one JSON manifest each. */
+export const CONNECTORS_DIR = 'src/connectors';
+
+/**
+ * The server's adapters to the backend a project's data lives in: code `src/config/serverOptions.ts` imports and hands
+ * over (`adapters.users`, `adapters.tenants`, `functions.native`). The server's, never the space's: `space push` takes
+ * none of it.
+ */
+export const ADAPTERS_DIR = 'src/adapters';
+
+/**
+ * The folders of the server's own code: what a development server starts again on (`plitzi-server dev`), and what a save
+ * of never authors the space again. The space and the plugins are not among them — the running server follows those.
+ */
+export const SERVER_CODE_DIRS = [
+  'src/config',
+  ACTIONS_DIR,
+  CONNECTORS_DIR,
+  FUNCTIONS_DIR,
+  RUNTIME_DIR,
+  ADAPTERS_DIR
+] as const;
+
 /**
  * The project's entry point — the page server, or the Vite app — in `src/`, where an entry point is looked for. The
  * CLI's all the same: `plitzi upgrade` keeps it current, and what a project changes goes in `src/config/serverOptions.ts`.

@@ -46,7 +46,7 @@ export const MACHINERY: ReadonlySet<string> = new Set([
  * own, it is still read, and stays. One the project changed is its own, shown and left.
  */
 export const RETIRED_MACHINERY: Readonly<Record<string, string>> = {
-  // `.env` is read as the scripts start now (`--env-file-if-exists`, `start:dev`'s preload), before any module is.
+  // `.env` is read as the scripts start now (`plitzi-server`), before any module is.
   'src/env.ts': MAIN_FILE,
   // `build` bundles the server now (`.plitzi/build.ts`), rather than compiling it with this config.
   'tsconfig.build.json': BUILD_FILE

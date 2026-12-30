@@ -92,10 +92,15 @@ export const createProject = async (mode: string, template: string): Promise<str
 
 export type ServedProject = { origin: string; port: number; said: () => string; stop: () => Promise<void> };
 
-/** A project's server, developing, once it is ready. */
-export const serveProject = async (dir: string): Promise<ServedProject> => {
+/** A project's server, by the script its `package.json` starts it with, once it is ready. */
+export const serveProject = async (dir: string, script = 'start'): Promise<ServedProject> => {
   const port = await unusedPort();
-  const child: ChildProcess = spawn(process.execPath, ['--import', '@plitzi/sdk-server/env', 'src/main.ts'], {
+  const { scripts } = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf-8')) as {
+    scripts: Record<string, string>;
+  };
+  // A program of `node_modules/.bin`, found as the package manager would: without its own process between.
+  const [program, ...args] = scripts[script].split(' ');
+  const child: ChildProcess = spawn(process.execPath, [path.join(MODULES, '.bin', program), ...args], {
     cwd: dir,
     env: terminal({ PORT: String(port) })
   });

@@ -4,8 +4,6 @@ import path from 'node:path';
 import { formattedJson } from './formattedJson';
 import { installCommand, managerFiles, managerPackageFields, runCommand } from './packageManager';
 import {
-  ACTIONS_DIR,
-  ADAPTERS_DIR,
   AUTHOR_FILE,
   BUILD_DIR,
   BUILD_FILE,
@@ -16,7 +14,6 @@ import {
   DATA_DIR,
   DEV_SCRIPT,
   DEV_SERVER_FILE,
-  FUNCTIONS_DIR,
   JOBS_FILE,
   KV_FILE,
   LINT_CACHE_FILE,
@@ -25,7 +22,6 @@ import {
   PROJECT_STATE,
   PROJECT_TMP,
   REPORTS_DIR,
-  RUNTIME_DIR,
   SKILLS_DIR,
   SPACE_NOTES,
   START_SCRIPT,
@@ -127,39 +123,10 @@ export const NODE_RANGE = '^24.24.0 || >=26.15.0';
 export const NODE_ENGINES = { node: NODE_RANGE };
 
 /**
- * Node, with the project's `.env` in `process.env` before any module of it is evaluated — what `serverOptions.ts` and
- * the actions read at their top level. Read by Node itself, so no file of the project has to load first; and only if
- * there is one, so a deployment that sets its environment needs none.
- */
-const nodeWithEnv = (args: string): string => `node --env-file-if-exists=.env ${args}`;
-
-/**
- * The same, for a process Node watches: `.env` preloaded by `@plitzi/sdk-server/env`. Node's own flag would hand the
- * watcher the folder `.env` is in — the project's root — and with `--watch-path` it restarts on any change under it:
- * the server's own `tmp/dev-server.json`, written at boot, restarted it forever. A change to `.env` is a restart by hand.
- */
-const watchedNodeWithEnv = (args: string): string => `node --import @plitzi/sdk-server/env ${args}`;
-
-/** What `start:dev` restarts on: the server's own code — and, in a project made from a space, its actions' folders. */
-const watchPaths = ({ source, fromSpace, runtime }: CreateAnswers): string =>
-  [
-    `./${MAIN_FILE}`,
-    './src/config',
-    ...(source === 'local' || fromSpace ? [`./${ACTIONS_DIR}`] : []),
-    ...(fromSpace ? ['./src/connectors'] : []),
-    ...(runtime ? [`./${RUNTIME_DIR}`] : []),
-    `./${FUNCTIONS_DIR}`,
-    // What serverOptions imports from there is the server's own code: a change to an adapter restarts it.
-    `./${ADAPTERS_DIR}`
-  ]
-    .map(watched => `--watch-path=${watched}`)
-    .join(' ');
-
-/**
  * What `start` means, which is the whole difference between the two modes.
  *
  * `client` runs Vite, so a save is a hot module replacement — the page updates without reloading, and editing the
- * space is a live loop. `server` runs the page server under Node's `--watch`: there is no client bundle of this
+ * space is a live loop. `server` runs the page server (`start:dev`, watched): there is no client bundle of this
  * project's own to hot-replace (the SDK is served by the server from its own copy), so a save to the server's code
  * restarts the process — and a save to a local space is re-authored in place and the open page reloads. Both are one command; only one of them is HMR, and calling
  * the other one HMR would be a promise the loop does not keep.
@@ -170,23 +137,17 @@ export const projectScripts = (answers: CreateAnswers): Record<string, string> =
   return {
     ...(mode === 'server'
       ? {
-          [START_SCRIPT]: nodeWithEnv(MAIN_FILE),
-          /**
-           * Watched by PATH, not wholesale.
-           *
-           * The server compiles the project's plugins into `tmp/.sdk-plugins/` and then IMPORTS what it built, so a
-           * bare `--watch` sees its own output land, restarts, compiles again, and never stops. Neither the space nor
-           * the plugins are among them: the server re-authors a local space on save and the open pages swap it in place
-           * (`updatePages`), and the server builds a plugin again on save and the open pages swap it where it is drawn
-           * — so only the server's own code restarts it: its entry, options and actions, and `src/functions/`.
-           */
-          [DEV_SCRIPT]: watchedNodeWithEnv(`${watchPaths(answers)} ${MAIN_FILE}`),
+          // `plitzi-server` is the server package's (`launch.ts`): what Node has to be told — the `.env` read first, the
+          // folders watched, production's `NODE_ENV` — is said there and never here, so a project's `package.json` does
+          // not carry Plitzi's flags, nor falls behind when they change.
+          [START_SCRIPT]: 'plitzi-server start',
+          [DEV_SCRIPT]: 'plitzi-server dev',
           /**
            * `start:dev` with Node's inspector on 127.0.0.1:9229 — a debugger (VS Code, chrome://inspect) attaches to the
            * server, and attaches again after each restart. Only the server: the author script a save runs is a process
            * of its own, started without it.
            */
-          'start:dev-inspect': watchedNodeWithEnv(`--inspect ${watchPaths(answers)} ${MAIN_FILE}`),
+          'start:dev-inspect': 'plitzi-server dev --inspect',
           /**
            * What production runs: the server bundled (`${BUILD_FILE}`) — its entry and the modules it imports by their
            * path, as JavaScript, with what they share in chunks. Node strips types by loading a TypeScript transformer
@@ -194,9 +155,7 @@ export const projectScripts = (answers: CreateAnswers): Record<string, string> =
            * a deployment runs what `build` wrote, a few files and no TypeScript at all.
            */
           build: `node ${BUILD_FILE}`,
-          // Production by itself: without the variable the server is a development one — dev tools, every action's
-          // trace in the answer — wherever somebody deployed it and forgot to set it.
-          'start:prod': `NODE_ENV=production ${nodeWithEnv(`${BUILD_DIR}/main.js`)}`
+          'start:prod': 'plitzi-server start --production'
         }
       : {
           start: 'vite',
@@ -209,7 +168,7 @@ export const projectScripts = (answers: CreateAnswers): Record<string, string> =
      */
     'start:preview': 'plitzi run preview',
     // A server project's with `.env` read, as its server has it when it authors the same space on a save.
-    ...(source === 'local' ? { author: mode === 'server' ? nodeWithEnv(AUTHOR_FILE) : `node ${AUTHOR_FILE}` } : {}),
+    ...(source === 'local' ? { author: mode === 'server' ? 'plitzi-server author' : `node ${AUTHOR_FILE}` } : {}),
     // How the space's source is written — its files, data, tokens, repeats — eslint's way; `lint` is the code's.
     ...(source === 'local' ? { 'lint:space': 'plitzi space lint' } : {}),
     // One line per error — file(line,col) and the message — rather than a framed excerpt of each. Each of the three
@@ -380,9 +339,8 @@ const settingsSection = ({ mode, source }: CreateAnswers): string =>
 
 \`.env\` holds them — what the actions sign with${source === 'cloud' ? ', the key the space is read with' : ''} — and is never committed;
 \`.env.example\` names the same settings with no secret in them, and is: a fresh clone copies it to \`.env\` and fills
-it in. Each script reads \`.env\` as it starts — Node's \`--env-file-if-exists=.env\`, or \`start:dev\`'s preload — before
-any of the project's code loads, so every module finds them in \`process.env\`; a change to it is read on the next
-start, and a deployment that sets its environment needs no file.`
+it in. Each script reads \`.env\` as it starts (\`plitzi-server\`), before any of the project's code loads, so every
+module finds them in \`process.env\`; a change to it is read on the next start, and a deployment that sets its environment needs no file.`
     : `## Settings
 
 \`.env\` holds them${source === 'cloud' ? ' — the public key the page renders with' : ''} and is never committed; \`.env.example\` names

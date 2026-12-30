@@ -32,7 +32,7 @@ import type { Pool } from 'mysql2/promise';
  * Exit codes: 0 done (or nothing pending), 1 pending (`migrate status`) or failed, 2 asked wrongly.
  */
 
-const USAGE = `plitzi-server — a deployment's release steps
+const USAGE = `plitzi-server — a deployment's release steps (a project's own server: plitzi-server start --help)
 
   maintenance           asked step by step, in a terminal: where it stands, then on or off
   maintenance on [--message <text>] [--until <ISO date | 30m | 2h>] [--by <who>]

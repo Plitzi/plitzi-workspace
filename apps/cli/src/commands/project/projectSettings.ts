@@ -11,7 +11,7 @@ export interface ProjectSettings {
 
 /**
  * What the project's processes start with: what its `.env` sets, under what the environment already has — as its
- * scripts read it (`--env-file-if-exists=.env`). Read, never loaded into this process's own environment.
+ * scripts read it (`plitzi-server`). Read, never loaded into this process's own environment.
  */
 export const projectSettings = async (root: string): Promise<ProjectSettings> => {
   const text = await fs.readFile(path.join(root, '.env'), 'utf-8').catch(() => undefined);

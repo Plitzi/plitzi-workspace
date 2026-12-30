@@ -867,8 +867,8 @@ work.
 
 ## The run's folder (`paths.ts`)
 
-Everything lives in `tmp/plitzi-runs/<run>/`. `tmp/` is already out of git, the lint, the formatter and the server's
-`--watch-path`s; `.plitzi/` is committed and linted, so nothing of a run is there. Nothing assumes git, and the CLI
+Everything lives in `tmp/plitzi-runs/<run>/`. `tmp/` is already out of git, the lint, the formatter and what the
+server watches; `.plitzi/` is committed and linted, so nothing of a run is there. Nothing assumes git, and the CLI
 never commits.
 
 ```

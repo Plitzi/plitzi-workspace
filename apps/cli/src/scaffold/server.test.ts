@@ -95,14 +95,9 @@ describe('the server a project starts', () => {
       expect(files['src/env.ts']).toBeUndefined();
       expect(files['src/main.ts']).not.toContain('env.ts');
       expect(files['src/main.ts']).not.toContain('loadEnvFile');
-      for (const name of ['start', 'start:prod', ...(source === 'local' ? ['author'] : [])]) {
-        expect(scripts[name]).toMatch(/^(NODE_ENV=production )?node --env-file-if-exists=\.env /);
+      for (const name of ['start', 'start:dev', 'start:prod', ...(source === 'local' ? ['author'] : [])]) {
+        expect(scripts[name]).toMatch(/^plitzi-server (start|dev|author)/);
       }
-
-      // Node's flag under `--watch-path` has the watcher restart on any write in the project's root — the server's
-      // own `tmp/` among them — so the watched process preloads it instead.
-      expect(scripts['start:dev']).toMatch(/^node --import @plitzi\/sdk-server\/env --watch-path=/);
-      expect(scripts['start:dev']).not.toContain('--env-file');
     }
 
     expect(MACHINERY.has('src/env.ts')).toBe(false);

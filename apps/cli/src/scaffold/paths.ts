@@ -6,7 +6,7 @@
  * it — where it came from (`space.json`), the functions' working copy (`functions.json`), what `create` wrote
  * (`scaffold.json`). Committed.
  */
-import { CLI_DIR, PROJECT_TMP } from '@plitzi/sdk-shared/project';
+import { ACTIONS_DIR, CLI_DIR, PROJECT_TMP } from '@plitzi/sdk-shared/project';
 
 /**
  * How a tsconfig's `include` reads the CLI's folder: TypeScript leaves a folder whose name starts with a dot out when it
@@ -20,15 +20,10 @@ export const CLI_DIR_INCLUDE = `${CLI_DIR}/**/*`;
  */
 export const BUILD_FILE = `${CLI_DIR}/build.ts`;
 
-/**
- * The server's adapters to the backend a project's data lives in: code \`src/config/serverOptions.ts\` imports and hands
- * over (\`adapters.users\`, \`adapters.tenants\`, \`functions.native\`). Nothing reads the folder by itself — it is the convention the CLI keeps: made
- * by \`create\`, watched by \`start:dev\`. The server's, never the space's: \`space push\` takes none of it.
- */
-export const ADAPTERS_DIR = 'src/adapters';
-
 export {
+  ACTIONS_DIR,
   ACTIVE_RUN_FILE,
+  ADAPTERS_DIR,
   AUTHOR_FILE,
   BUILD_DIR,
   CLI_DIR,
@@ -98,8 +93,6 @@ export const REPORTS_DIR = `${CLI_DIR}/plitzi-reports`;
 export const RUN_REPORTS_DIR = `${REPORTS_DIR}/runs`;
 export const AGENT_REPORTS_DIR = `${REPORTS_DIR}/agents`;
 
-/** The space's server actions, a folder like the space: `index.ts` lists them for the server, one action a file. */
-export const ACTIONS_DIR = 'src/actions';
 export const ACTIONS_ENTRY = `${ACTIONS_DIR}/index.ts`;
 
 /** What Playwright leaves of a run: traces, failures' pictures. */

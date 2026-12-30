@@ -28,7 +28,7 @@ export const envFindings = (root: string): LayoutFinding[] => {
     finding(
       'env-in-src',
       file,
-      `${file} is never read: Node reads the project's settings from the .env at its root, as its scripts start it (--env-file-if-exists=.env).`,
+      `${file} is never read: the server reads the project's settings from the .env at its root, as its scripts start it (plitzi-server).`,
       movable ? `Move it to the root: mv ${file} .env` : `Copy what it sets into the root's .env, then delete ${file}.`,
       movable ? { action: 'move', from: file, to: '.env' } : undefined
     )

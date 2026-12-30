@@ -345,14 +345,10 @@ describe('the scaffold', () => {
   });
 
   /**
-   * The server compiles plugins into `tmp/.sdk-plugins/` and then imports what it built, so a bare `--watch` sees its
-   * own output land, restarts, compiles again, and never stops. Everything a project writes for itself is in `tmp/`,
-   * ignored; what the CLI records about it is in `.plitzi/`, committed — a clone without it could not pull or push.
+   * Everything a project writes for itself is in `tmp/`, ignored; what the CLI records about it is in `.plitzi/`,
+   * committed — a clone without it could not pull or push.
    */
-  it('watches only the source in server mode, ignores what it writes for itself, and keeps what the CLI records', () => {
-    const server = JSON.parse(scaffold(answers())['package.json']) as { scripts: Record<string, string> };
-
-    expect(server.scripts['start:dev']).toContain('--watch-path=./src');
+  it('ignores what a project writes for itself, and keeps what the CLI records', () => {
     for (const mode of ['server', 'client'] as const) {
       const ignored = scaffold(answers({ mode }))['.gitignore'].split('\n');
       expect(ignored).toContain('tmp');
@@ -435,9 +431,7 @@ describe('the scaffold', () => {
       };
 
       // A server project's with `.env` read, as its server has it when it authors the same space on a save.
-      expect(scripts.author).toBe(
-        mode === 'server' ? 'node --env-file-if-exists=.env .plitzi/author.ts' : 'node .plitzi/author.ts'
-      );
+      expect(scripts.author).toBe(mode === 'server' ? 'plitzi-server author' : 'node .plitzi/author.ts');
       expect(devDependencies.tsx).toBeUndefined();
       expect(engines.node).toBe(NODE_RANGE);
       expect(compilerOptions).toMatchObject({
@@ -453,7 +447,24 @@ describe('the scaffold', () => {
     const server = JSON.parse(scaffold(answers({ mode: 'server' }))['package.json']) as {
       scripts: Record<string, string>;
     };
-    expect(server.scripts.start).toBe('node --env-file-if-exists=.env src/main.ts');
+    expect(server.scripts.start).toBe('plitzi-server start');
+  });
+
+  // Every flag Node needs to run the server is Plitzi's to know: written in each project, they were unreadable there
+  // and stayed as they were when Plitzi's changed.
+  it('writes no flag of Node’s in the scripts that run the server', () => {
+    const { scripts } = JSON.parse(scaffold(answers({ mode: 'server' }))['package.json']) as {
+      scripts: Record<string, string>;
+    };
+
+    expect(Object.fromEntries(Object.entries(scripts).filter(([name]) => /^(start|author)/.test(name)))).toEqual({
+      start: 'plitzi-server start',
+      'start:dev': 'plitzi-server dev',
+      'start:dev-inspect': 'plitzi-server dev --inspect',
+      'start:prod': 'plitzi-server start --production',
+      'start:preview': 'plitzi run preview',
+      author: 'plitzi-server author'
+    });
   });
 
   /**
@@ -467,8 +478,8 @@ describe('the scaffold', () => {
 
     expect(scripts.build).toBe('node .plitzi/build.ts');
     expect(files['.plitzi/build.ts']).toContain("import { bundleProject } from '@plitzi/sdk-server/bundle';");
-    // Production by itself: without the variable a deployed server is a development one.
-    expect(scripts['start:prod']).toBe('NODE_ENV=production node --env-file-if-exists=.env dist/main.js');
+    // Production by itself: without it a deployed server is a development one.
+    expect(scripts['start:prod']).toBe('plitzi-server start --production');
     expect(files['tsconfig.build.json']).toBeUndefined();
     expect(RETIRED_MACHINERY['tsconfig.build.json']).toBe('.plitzi/build.ts');
     // The same project from `src/main.ts` and from `dist/main.js`: the folder its scripts run in.
@@ -588,12 +599,7 @@ describe('the scaffold', () => {
     const scriptsOf = (mode: 'server' | 'client'): Record<string, string> =>
       (JSON.parse(scaffold(answers({ mode }))['package.json']) as { scripts: Record<string, string> }).scripts;
 
-    expect(scriptsOf('server')['start:dev-inspect']).toBe(
-      scriptsOf('server')['start:dev'].replace(
-        '--import @plitzi/sdk-server/env ',
-        '--import @plitzi/sdk-server/env --inspect '
-      )
-    );
+    expect(scriptsOf('server')['start:dev-inspect']).toBe(`${scriptsOf('server')['start:dev']} --inspect`);
     expect(scriptsOf('client')).not.toHaveProperty('start:dev-inspect');
   });
 

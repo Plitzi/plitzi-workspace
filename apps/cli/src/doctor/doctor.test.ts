@@ -371,7 +371,13 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
   it('says a script that starts Node on a file, or watches a folder, that is not there', async () => {
     await fs.rm(path.join(project, 'src/functions'), { recursive: true });
     const changed = await manifest();
-    const scripts = isRecord(changed.scripts) ? { ...changed.scripts, author: 'node .plitzi/authoring.ts' } : {};
+    const scripts = isRecord(changed.scripts)
+      ? {
+          ...changed.scripts,
+          author: 'node .plitzi/authoring.ts',
+          'start:dev': 'node --import @plitzi/sdk-server/env --watch-path=./src/functions src/main.ts'
+        }
+      : {};
     await write('package.json', JSON.stringify({ ...changed, scripts }, null, 2));
 
     const report = await run();
@@ -411,6 +417,14 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
       expect.objectContaining({ severity: 'warning', file: 'package.json' })
     ]);
     expect(report.findings.filter(finding => finding.code === 'script-env-unread')).toEqual([]);
+
+    await write(
+      'package.json',
+      JSON.stringify({ ...changed, scripts: { ...scripts, 'start:prod': 'plitzi-server start' } }, null, 2)
+    );
+    expect(findingOf(await run(), 'start-prod-not-production')?.fix).toContain(
+      '--production after plitzi-server start'
+    );
   });
 
   /** Node's watcher, handed `--env-file`, watches the project's root: every write in it is a restart. */
@@ -533,7 +547,8 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
 
     const report = await run({ fix: true });
 
-    expect(codes(report)).toEqual([]);
+    // Its `author` works where it is now, and is still an older CLI's: `upgrade`'s to bring up to date, never a repair's.
+    expect(codes(report)).toEqual(['script-outdated']);
     expect(report.ok).toBe(true);
     expect(await read('src/space/index.ts')).toContain("from './tokens.ts'");
     expect(await read('src/space/index.ts')).toContain("from '../plugins/StatCard/declaration.ts'");

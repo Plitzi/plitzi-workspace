@@ -60,7 +60,7 @@ const mainDoc = (local: boolean): string => `/**
  * functions and runtime, \`public/\`, \`${DATA_DIR}/\`, the \`kv\` in \`${KV_FILE}\`, the port — and, while developing,
  * authors the space again on a save and reloads the open pages (\`@plitzi/sdk-server\`'s README, "Projects").${local ? LOCAL_DOC : CLOUD_DOC}
  * It runs in the project's root, as its scripts start it — \`.env\` there is read before anything here loads
- * (\`--env-file-if-exists=.env\`; \`start:dev\` preloads it, \`@plitzi/sdk-server/env\`).
+ * (\`plitzi-server\`).
  *
  * This file is the CLI's: \`plitzi upgrade\` keeps it current. What the server does besides is
  * \`${SERVER_OPTIONS_FILE}\`.

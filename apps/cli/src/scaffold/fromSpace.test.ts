@@ -263,7 +263,7 @@ describe('the server a project made from a space runs', () => {
   const create = scaffold({ ...answers(), fromSpace: false });
 
   it('is the one `create` writes — its port, health, reloads and settings — with what the space brought besides', () => {
-    const main = scaffold({ ...answers(), fromSpace: true, runtime: true })['src/main.ts'];
+    const main = scaffold({ ...answers(), fromSpace: true })['src/main.ts'];
 
     expect(main).toBe(create['src/main.ts']);
     expect(main).toContain('await serveProject({ ');
@@ -276,10 +276,7 @@ describe('the server a project made from a space runs', () => {
     // The CLI's, so `upgrade` writes them into a project made before them, with the script that watches them.
     expect(machineryFiles({ ...answers(), fromSpace: true })).toHaveProperty(['src/connectors/.gitkeep']);
     const manifest: unknown = JSON.parse(scaffold({ ...answers(), fromSpace: true })['package.json']);
-    expect(manifest).toHaveProperty(
-      ['scripts', 'start:dev'],
-      'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/actions --watch-path=./src/connectors --watch-path=./src/functions --watch-path=./src/adapters src/main.ts'
-    );
+    expect(manifest).toHaveProperty(['scripts', 'start:dev'], 'plitzi-server dev');
   });
 });
 

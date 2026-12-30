@@ -289,8 +289,7 @@ export const answersFor = async (
     environment: 'main',
     packageManager: manager,
     ...(managerVersion === undefined ? {} : { managerVersion }),
-    ...(fromSpace ? { fromSpace } : {}),
-    ...(plitzi.runtime ? { runtime: true } : {})
+    ...(fromSpace ? { fromSpace } : {})
   };
 
   return answers;

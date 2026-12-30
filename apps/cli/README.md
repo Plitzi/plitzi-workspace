@@ -1107,7 +1107,7 @@ follows them); a part out of place with one reading of where it goes, moved the 
 `src/plugins/`, an `index.js` to `index.ts`, `src/.env` to the root when it has none, a name that differs only in case
 renamed through one of its own; `.env.example` written from `.env` with no value kept, `.env` copied from
 `.env.example`; an older CLI's dead files and caches deleted; `.gitignore` lines added or taken out; `"type": "module"`
-and `engines`; a folder `start:dev` watches; a `PLITZI_SIGNING_SECRET` where there is none (or one too short). A move
+and `engines`; a folder a script of your own has Node watch; a `PLITZI_SIGNING_SECRET` where there is none (or one too short). A move
 that would write over a file is said and left. What replaces a file of the project's, installs, or touches git is
 recommended, never done — `upgrade --write` and the install are a step of their own.
 
@@ -1134,7 +1134,7 @@ did you mean `index.ts`, `src/plugins/`? — and one that differs only in case s
 | Area        | What is held                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `layout`    | where an older CLI kept what this one reads elsewhere (`src/space.ts`, `src/site/`, `src/actions.ts`, `src/author.ts`, `functions/`) and what it left behind (`src/plugins/declarations.ts`, `.sdk-plugins/`, `.plitzi/dev-server.json`, the `tmp/space.json` an older `src/main.ts` re-read the space from); every part where the server, `npm run author` and the CLI's checks read it (`PROJECT_LAYOUT_CODES`, above)                                                                                                             |
-| `packages`  | `"type": "module"`, the Node version; every package the project and its scripts need, declared and installed at a version its range allows; the SDK's packages at one version, no older than the CLI; one copy of the SDK and of React (none installed inside another); the scripts — gone, behind the CLI, or the project's own — the file each Node script starts, every folder `start:dev` watches, and a server's scripts reading `.env` (`--env-file-if-exists`; a watched one by the preload, never Node's flag); one lockfile |
+| `packages`  | `"type": "module"`, the Node version; every package the project and its scripts need, declared and installed at a version its range allows; the SDK's packages at one version, no older than the CLI; one copy of the SDK and of React (none installed inside another); the scripts — gone, behind the CLI, or the project's own — of a script of your own that runs Node, the file it starts, every folder it watches, and that it reads `.env` (`--env-file-if-exists`; a watched one by the preload, never Node's flag); one lockfile |
 | `machinery` | the CLI's files (`MACHINERY`), as `upgrade` sees them: gone, behind, or the project's own (said, never failed); one it no longer writes, left over (`src/env.ts`); the scaffold record                                                                                                                                                                                                                                                                                                                                               |
 | `config`    | `tsconfig.json` reads `src/` and `.plitzi/` and sets what Node's type stripping needs; `start:prod` runs the file `build` writes (`dist/main.js`); `.gitignore` keeps `.env` out (and `node_modules`, `tmp`, `dist`, `state`) and `.plitzi/` in; `.env` not in git; the signing secret, as long as the project's own server wants it; a cloud project's key; a check password with no account beside it (`check-user-missing`)                                                                                                          |
 | `sources`   | what Node runs as written — `src/main.ts`, `src/config/`, `src/actions/`, `src/space/`, `src/runtime/`, `.plitzi/author.ts`, the plugins' declarations, and all they import: every relative import a file that is there, with its extension; JSON imported `with { type: 'json' }`; no JSX; every package declared (a devDependency, in what production runs, is said); what the server loads by name exported (`space`, `actions`, the runtime's default)                                                                           |
@@ -1522,13 +1522,13 @@ names them differently on purpose: a server gets the secret self-hosting key, a 
 whose protection is the origin it is presenting from.
 
 Every project has a `.env`, never committed, and a `.env.example`, committed: the same settings with no secret in them,
-for a clone to copy and fill in. A server project's `.env` is read as each script starts —
-`node --env-file-if-exists=.env` in `start`, `start:prod` and `author`, and in `start:dev`, which Node watches,
-`node --import @plitzi/sdk-server/env` (Node's flag there has its watcher restart on every write in the project) —
-`start:dev-inspect` is the same with Node's inspector open on 127.0.0.1:9229, for a debugger to attach —
-before any of its modules is evaluated, so `src/config/serverOptions.ts` and the actions find their settings in
+for a clone to copy and fill in. A server project's `.env` is read as each script starts — `start`, `start:dev`,
+`start:prod` and `author` run `plitzi-server`, the server package's own command, which knows every flag Node needs, so
+`package.json` carries none (`@plitzi/sdk-server`'s README, "Projects") — before any of its modules is evaluated, so `src/config/serverOptions.ts` and the actions find their settings in
 `process.env` as they load. A change to it is read on the next start, and a deployment that sets its environment needs
-no file. `start:prod` also sets `NODE_ENV=production` itself — without it a deployed server is a development one, its
+no file. `start:dev-inspect` is `start:dev` with Node's inspector open on 127.0.0.1:9229, for a debugger to attach; a
+folder of your own is watched with `plitzi-server dev --watch src/panels`. `start:prod` runs in production by itself
+(`plitzi-server start --production`) — without it a deployed server is a development one, its
 dev tools on and every action's trace in what a visitor is answered (`doctor` says a `start:prod` that does not). In
 production a space held in the project is served as a release, `production` (`PLITZI_ENVIRONMENT` names another): its
 pages are kept for `cache.ttlMs` as a published environment's are, and its kv, jobs and tenants are apart from what

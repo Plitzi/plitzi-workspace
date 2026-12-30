@@ -206,10 +206,23 @@ from their source at boot, as always.
 The project is the working directory — where every script of its `package.json` runs it, and where a deployment runs
 `node dist/main.js` — never worked out from where a file is: `serveProject` and `authorProjectSpace` refuse to start
 anywhere else, naming what is missing (`package.json`, `src/`; `projectRoot` of `@plitzi/sdk-shared/project`, one
-check for both). Its settings are in `process.env` before any module loads: the scripts start Node with
-`--env-file-if-exists=.env`, and no file of the project reads `.env`. `start:dev`, which Node watches, preloads it
-instead — `node --import @plitzi/sdk-server/env --watch-path=… src/main.ts` — since Node, handed an env file under
-`--watch-path`, watches the folder it is in and restarts on every write there: the server's own `tmp/`, from boot.
+check for both).
+
+Its scripts run `plitzi-server`, which this package installs and which knows what Node has to be told, so a project's
+`package.json` carries none of Node's flags:
+
+| Command | Runs |
+| --- | --- |
+| `plitzi-server start` | `src/main.ts` |
+| `plitzi-server start --production` | `dist/main.js`, what `build` wrote, with `NODE_ENV=production` set by itself |
+| `plitzi-server dev` | `src/main.ts`, started again on a save to the server's own code. `--watch <path>` adds a folder or a file of the project's own, as many times as needed; `--inspect` (or `--inspect=<[host:]port>`) opens Node's inspector |
+| `plitzi-server author` | `.plitzi/author.ts`: the space authored, and what it found; `--json` for a tool |
+
+Each reads `.env` before any module of the project loads — what the environment already sets wins, and no file of the
+project reads it. A flag it does not know is refused; the project's own arguments go after `--`, and Node's in
+`NODE_OPTIONS`. A script written by hand runs Node itself — `node --env-file-if-exists=.env src/main.ts` — but for one
+Node watches: handed an env file under `--watch-path`, Node watches the folder it is in and restarts on every write there,
+the server's own `tmp/` from boot, so it preloads the file instead: `node --import @plitzi/sdk-server/env --watch-path=…`.
 
 Both hold the project to its layout before anything else (`assertProjectLayout` of `@plitzi/sdk-shared/project`,
 what `plitzi doctor` says too): a part where the server would read nothing — a plugin folder with no `index.ts` (or
@@ -264,7 +277,7 @@ While developing — `NODE_ENV` other than `production` — `devMode` and `liveP
   swaps them in memory and hands them to every open page, which swaps the space where it stands — its state, scroll and
   focus kept (`updatePages`); a page with elements the server draws loads again instead. What the script refuses it
   prints, and the page keeps the last space that authored. A save to the server's own code — `main.ts`, `src/config/`,
-  `src/actions/`, `src/connectors/`, `src/functions/`, `src/runtime/` — is `start:dev`'s to restart on; of a plugin,
+  `src/actions/`, `src/connectors/`, `src/functions/`, `src/runtime/`, `src/adapters/` — is `start:dev`'s to restart on; of a plugin,
   only its `declaration.ts` is the space's.
 - **A terminal shows the last save, not every save**: how the space authors is a block at its foot, drawn again in its
   place — the time, how many saves, the warnings whole and the suggestions by name — and whatever else is printed (your
@@ -2115,7 +2128,7 @@ orchestrator's probes and an autoscaler.
 
 A release that changes the databases runs as a deployment's operators expect one to: **maintenance on, the databases
 migrated, the new code deployed, maintenance off** — each a step a pipeline runs, with the same image the servers run.
-`@plitzi/sdk-server` ships the command for them, `plitzi-server`:
+`@plitzi/sdk-server` ships the command for them, `plitzi-server` — the one a project's scripts run its server with:
 
 ```bash
 plitzi-server maintenance on --message "Back by 10:15 UTC" --until 2026-12-06T10:15:00Z --by release-pipeline

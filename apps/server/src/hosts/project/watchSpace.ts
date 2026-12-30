@@ -3,7 +3,7 @@ import { watch } from 'node:fs';
 import path from 'node:path';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { AUTHOR_FILE, SOURCE_DIR } from '@plitzi/sdk-shared/project';
+import { AUTHOR_FILE, MAIN_FILE, SERVER_CODE_DIRS, SOURCE_DIR } from '@plitzi/sdk-shared/project';
 
 import type { LiveScreen } from './liveScreen';
 import type { Schema, Style } from '@plitzi/sdk-shared';
@@ -19,14 +19,16 @@ export type AuthoredDocuments = { schema: Schema; style: Style };
 const isAuthoredDocuments = (message: unknown): message is AuthoredDocuments =>
   isRecord(message) && isRecord(message.schema) && isRecord(message.style);
 
+/** What `start:dev` restarts the server on, as the watcher of `src/` names it: relative to that folder. */
+const serverCode = [MAIN_FILE, ...SERVER_CODE_DIRS].map(each => path.relative(SOURCE_DIR, each));
+
 /**
- * What of `src/` is the space's: everything but the server's own code — its entry point, the server options,
- * actions, connectors, functions and runtime — which `start:dev` restarts the server on instead; and of a plugin, only
- * its declaration — its component is swapped in the open pages by the server itself.
+ * What of `src/` is the space's: everything but the server's own code (`SERVER_CODE_DIRS`, its entry point), which
+ * `start:dev` restarts the server on instead; and of a plugin, only its declaration — its component is swapped in the
+ * open pages by the server itself.
  */
 const authored = (file: string): boolean =>
-  file !== 'main.ts' &&
-  !/^(config|actions|connectors|functions|runtime)([\\/]|$)/.test(file) &&
+  !serverCode.some(each => file === each || file.startsWith(`${each}${path.sep}`)) &&
   (!/^plugins([\\/]|$)/.test(file) || path.basename(file) === 'declaration.ts');
 
 /** The most of what a refusing script printed that is kept to say why: its report starts with what matters. */

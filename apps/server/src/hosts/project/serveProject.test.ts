@@ -200,7 +200,7 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     expect(said).toContain(
       '2. src/plugin/ holds src/plugin/Chart/index.ts, and nothing reads it there — did you mean src/plugins/?'
     );
-    expect(said).toContain("3. src/.env is never read: Node reads the project's settings");
+    expect(said).toContain("3. src/.env is never read: the server reads the project's settings");
     expect(said).not.toContain('    at ');
     expect(code).toBe(1);
     expect(authored).not.toHaveBeenCalled();

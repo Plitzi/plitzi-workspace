@@ -531,6 +531,9 @@ After finishing any set of code changes, always run:
   through `applySketchOperations` (`sdk-authoring` `sketch/`): the builder applies a change itself first with the same
   function, so what it shows is what is kept. Its words are one set — sketch, page, layer, object, flow, note,
   reference — never "canvas", "board" or "frame" (`docs/en/sketches.md`).
+- **A generated project's `package.json` names commands, never their flags**: what Node needs to run the server is in
+  `plitzi-server` (`apps/server/src/launch.ts`), so a change to it reaches every project with the package. The server's
+  own folders are one list, `SERVER_CODE_DIRS` (`sdk-shared/project/paths`): what restarts it, and what never re-authors.
 - **A snippet is authored in a space of its own**, whose one page is scaffolding: the classes and page ids of the space
   it goes into are said to authoring (`declaredClasses`, `declaredPages`), never declared again — `addSpec` passes the
   space's classes; declared in `classes`, the space's own would be replaced.
