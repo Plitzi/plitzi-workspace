@@ -236,12 +236,24 @@ jobs:
 
       - name: Install browser
         if: steps.cache-browsers.outputs.cache-hit != 'true'
-        run: yarn playwright install --with-deps chromium
+        run: yarn playwright install chromium
 
-      # A cached browser still needs the system libraries Chromium links against.
+      # The system libraries Chromium links against, cached browser or not. It takes seconds, but a slow package mirror
+      # once took eighteen minutes of the job's twenty: an attempt is cut and made again instead of waited for. `timeout`
+      # runs as root because apt does, and only root can stop it; `dpkg --configure -a` finishes what a cut one left.
       - name: Install browser system dependencies
-        if: steps.cache-browsers.outputs.cache-hit == 'true'
-        run: yarn playwright install-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            if sudo timeout --kill-after=10 120 "$(command -v node)" node_modules/@playwright/test/cli.js install-deps chromium; then
+              exit 0
+            fi
+
+            echo "::warning::Attempt $attempt to install the browser's system libraries failed or took over two minutes"
+            sudo dpkg --configure -a || echo '::warning::dpkg could not finish what the attempt left'
+          done
+
+          echo "::error::The browser's system libraries could not be installed in three attempts"
+          exit 1
 
       # Each part writes a blob, which `e2e-report` merges into one report; failures are annotated on the run as they
       # happen. Every target that can run without provisioning does, the builder included.
