@@ -480,6 +480,29 @@ describe('plitzi upgrade', () => {
     expect(recorded, 'the project’s own script recorded as the CLI’s').not.toHaveProperty('lint');
   });
 
+  // `start:dev` with a folder of the project's own was the project's for ever, Plitzi's flags in it included.
+  it('takes Plitzi’s flags out of a script the project added a folder to, keeps the folder, and is done after', async () => {
+    const manifest: unknown = JSON.parse(await read('package.json'));
+    if (!isRecord(manifest) || !isRecord(manifest.scripts)) {
+      throw new Error('the scaffold wrote no scripts');
+    }
+
+    const watched =
+      'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/panels src/main.ts';
+    const scripts = { ...manifest.scripts, 'start:dev': watched };
+    await fs.writeFile(file('package.json'), `${JSON.stringify({ ...manifest, scripts }, null, 2)}\n`);
+
+    const shown = await run(['packages'], { write: true });
+
+    const to = 'plitzi-server dev --watch src/panels';
+    expect(shown.packages).toMatchObject({ updatedScripts: [{ name: 'start:dev', from: watched, to }] });
+    expect(JSON.parse(await read('package.json'))).toHaveProperty(['scripts', 'start:dev'], to);
+    expect((await run(['packages'])).packages).toMatchObject({
+      updatedScripts: [],
+      ownScripts: [{ name: 'start:dev', yours: to }]
+    });
+  });
+
   // Taking the CLI's AGENTS.md showed the project's own section as deleted, and nothing said NOTES.md was its place.
   it('moves the sections of the project’s own in AGENTS.md to NOTES.md when the CLI’s is taken', async () => {
     const ours = await read('AGENTS.md');

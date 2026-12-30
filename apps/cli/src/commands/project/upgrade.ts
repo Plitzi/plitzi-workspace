@@ -18,6 +18,7 @@ import { refreshTeamAbout, TEAM_FILE } from '../../core/team';
 import { unifiedDiff } from '../../fix/diff';
 import { MIGRATIONS, runMigrations } from '../../migrations';
 import { detectManagerVersion, installCommand } from '../../scaffold';
+import { launcherScript } from '../../scaffold/launcherScripts';
 import { RETIRED_MACHINERY } from '../../scaffold/machinery';
 import { projectDlx, projectExec } from '../../scaffold/packageManager';
 import { PROJECT_NOTES } from '../../scaffold/paths';
@@ -88,7 +89,7 @@ export interface PackagesPlan {
   added: { section: Section; name: string; range: string }[];
   raised: { section: Section; name: string; from: string; to: string }[];
   scripts: { name: string; command: string }[];
-  /** Scripts the CLI wrote and nobody changed since, brought up to what it writes now. */
+  /** Scripts brought up to what the CLI writes now: its own nobody changed since, or carrying flags it no longer writes. */
   updatedScripts: { name: string; from: string; to: string }[];
   /** Scripts the project wrote otherwise: left as they are, and said. */
   ownScripts: { name: string; yours: string; ours: string }[];
@@ -126,7 +127,9 @@ const stringsOf = (value: unknown): Record<string, string> =>
 /**
  * `package.json` brought up to the CLI. `wrote` is what the CLI wrote of its scripts (the scaffold record): one the
  * project still has as written is the CLI's and takes today's command; one it changed is its own and is only said —
- * replaced when `take` names it (`script:start`), as one an older CLI wrote before its scripts were recorded is.
+ * replaced when `take` names it (`script:start`), as one an older CLI wrote before its scripts were recorded is. One
+ * that only carries the flags the CLI once wrote there takes the command that knows them, whoever wrote it, the folders
+ * it added to the watch kept (`launcherScript`).
  * `local` names the packages installed locally, whose range is the project's to change with what it installs.
  */
 export const planPackages = (
@@ -151,7 +154,13 @@ export const planPackages = (
       plan.updatedScripts.push({ name, from: scripts[name], to: command });
       scripts[name] = command;
     } else if (scripts[name] !== command) {
-      plan.ownScripts.push({ name, yours: scripts[name], ours: command });
+      const launcher = answers.mode === 'server' ? launcherScript(scripts[name]) : undefined;
+      if (launcher === undefined) {
+        plan.ownScripts.push({ name, yours: scripts[name], ours: command });
+      } else {
+        plan.updatedScripts.push({ name, from: scripts[name], to: launcher });
+        scripts[name] = launcher;
+      }
     }
 
     if (scripts[name] === command) {

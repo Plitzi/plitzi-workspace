@@ -13,6 +13,7 @@ import { installedOf, readManifest } from '../commands/project/installed';
 import { localPackages } from '../commands/project/localPackages';
 import { planPackages } from '../commands/project/upgrade';
 import { installCommand, LOCKFILES } from '../scaffold';
+import { launcherScript } from '../scaffold/launcherScripts';
 import { projectDlx } from '../scaffold/packageManager';
 import { CLI_VERSION, NODE_ENGINES, SDK_VERSION, packageJson } from '../scaffold/project';
 
@@ -209,12 +210,15 @@ const scaffoldChecks = async (context: DoctorContext): Promise<Finding[]> => {
     );
   }
 
-  for (const { name, to } of plan.updatedScripts) {
+  for (const { name, from, to } of plan.updatedScripts) {
     findings.push(
-      say.warning('script-outdated', `The script ${name} is as an older CLI wrote it: this one writes "${to}".`, {
-        file: 'package.json',
-        fix: UPGRADE_PACKAGES
-      })
+      say.warning(
+        'script-outdated',
+        launcherScript(from) === to
+          ? `The script ${name} carries flags of Node's that Plitzi sets by itself now: "${to}" does the same.`
+          : `The script ${name} is as an older CLI wrote it: this one writes "${to}".`,
+        { file: 'package.json', fix: UPGRADE_PACKAGES }
+      )
     );
   }
 

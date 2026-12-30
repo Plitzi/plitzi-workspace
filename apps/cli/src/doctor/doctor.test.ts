@@ -403,6 +403,30 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
     ]);
   });
 
+  // Written by a CLI that recorded nothing, and with a folder of the project's own watched: Plitzi's flags all the same.
+  it('says a script carrying the flags Plitzi sets by itself, and the command that keeps what the project added', async () => {
+    const changed = await manifest();
+    const scripts = isRecord(changed.scripts)
+      ? {
+          ...changed.scripts,
+          start: 'node --env-file-if-exists=.env src/main.ts',
+          'start:dev':
+            'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/panels src/main.ts'
+        }
+      : {};
+    await write('package.json', JSON.stringify({ ...changed, scripts }, null, 2));
+    await write('src/panels/index.ts', 'export {};\n');
+
+    const report = await run();
+
+    const outdated = report.findings.filter(finding => finding.code === 'script-outdated');
+    expect(outdated.map(finding => finding.message)).toEqual([
+      `The script start carries flags of Node's that Plitzi sets by itself now: "plitzi-server start" does the same.`,
+      `The script start:dev carries flags of Node's that Plitzi sets by itself now: "plitzi-server dev --watch src/panels" does the same.`
+    ]);
+    expect(outdated[0]).toMatchObject({ severity: 'warning', fix: 'plitzi upgrade packages --write' });
+  });
+
   // Deployed without the variable, the server was a development one: dev tools on, every action's trace in its answer.
   it('says a start:prod that does not run in production by itself', async () => {
     const changed = await manifest();
