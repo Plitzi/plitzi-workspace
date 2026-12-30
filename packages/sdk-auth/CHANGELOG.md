@@ -1,5 +1,12 @@
 # @plitzi/sdk-auth
 
+## 0.40.31
+
+### Patch Changes
+
+- @plitzi/sdk-navigation@0.40.31
+  - @plitzi/sdk-shared@0.40.31
+
 ## 0.40.30
 
 ### Patch Changes
