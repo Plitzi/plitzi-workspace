@@ -400,9 +400,14 @@ describe('resolveRscData', () => {
         ...(ids ? { ids } : {})
       });
 
-    // Deferred, not cancelled: the browser's own ask can join the run still going.
+    // Deferred, not cancelled: the browser's own ask can join the run still going. The slow one answers only once the page
+    // is here: a page that waited for it would never come, however fast or slow the machine is.
     it('sends the page without what is slower, and leaves it resolving', async () => {
       let signal: AbortSignal | undefined;
+      let answer: (data: { late: boolean }) => void = () => undefined;
+      const late = new Promise<{ late: boolean }>(resolve => {
+        answer = resolve;
+      });
       const resolveElement = vi.fn<RscElementResolver>().mockImplementation(context => {
         if (context.element.id !== 'postApi') {
           return Promise.resolve({ ok: true });
@@ -410,15 +415,14 @@ describe('resolveRscData', () => {
 
         signal = context.signal;
 
-        return new Promise(resolve => setTimeout(() => resolve({ late: true }), 150));
+        return late;
       });
-      const startedAt = Date.now();
 
       const result = await page(buildSchema(), resolveElement);
 
-      expect(Date.now() - startedAt).toBeLessThan(120);
       expect(result.serverData).toEqual({ postNested: { ok: true }, postApi: { [RSC_DEFERRED]: true } });
       expect(signal?.aborted, 'the run the browser may join was cancelled').toBe(false);
+      answer({ late: true });
     });
 
     it('waits for one that says `defer: false`, and for one the head reads', async () => {
