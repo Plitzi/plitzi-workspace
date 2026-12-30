@@ -18,6 +18,7 @@ export const CLI_DIR_INCLUDE = `${CLI_DIR}/**/*`;
  * What `npm run build` runs: the server bundled for production (`@plitzi/sdk-server/bundle`) into `BUILD_DIR`, for
  * `start:prod`. The CLI's: `plitzi upgrade` keeps it current.
  */
+/** What `build` ran before `plitzi-server build`: an older CLI's, or a project's own where it named packages in it. */
 export const BUILD_FILE = `${CLI_DIR}/build.ts`;
 
 export {
@@ -27,6 +28,7 @@ export {
   AUTHOR_FILE,
   BUILD_DIR,
   CLI_DIR,
+  CONNECTORS_DIR,
   DATA_ALIAS,
   DATA_DIR,
   DEV_SERVER_FILE,

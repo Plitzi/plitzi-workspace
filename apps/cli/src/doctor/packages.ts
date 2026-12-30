@@ -12,6 +12,7 @@ import { readBehind } from '../account/behind';
 import { installedOf, readManifest } from '../commands/project/installed';
 import { localPackages } from '../commands/project/localPackages';
 import { planPackages } from '../commands/project/upgrade';
+import { ownRetired } from '../commands/project/upgradeFiles';
 import { installCommand, LOCKFILES } from '../scaffold';
 import { launcherScript } from '../scaffold/launcherScripts';
 import { projectDlx } from '../scaffold/packageManager';
@@ -170,7 +171,10 @@ const manifestChecks = (context: DoctorContext): Finding[] => {
 /** What the CLI writes into `package.json` that the project lacks or holds older, and the scripts it changed. */
 const scaffoldChecks = async (context: DoctorContext): Promise<Finding[]> => {
   const text = await fs.readFile(path.join(context.root, 'package.json'), 'utf-8');
-  const plan = planPackages(text, context.answers, context.record?.scripts);
+  const plan = planPackages(text, context.answers, {
+    wrote: context.record?.scripts,
+    ownFiles: await ownRetired(context.root, context.record?.files ?? {})
+  });
   const findings: Finding[] = [];
   for (const { section, name, range } of plan.added) {
     findings.push(
@@ -215,7 +219,7 @@ const scaffoldChecks = async (context: DoctorContext): Promise<Finding[]> => {
       say.warning(
         'script-outdated',
         launcherScript(from) === to
-          ? `The script ${name} carries flags of Node's that Plitzi sets by itself now: "${to}" does the same.`
+          ? `The script ${name} spells out what Plitzi does by itself now: "${to}" does the same.`
           : `The script ${name} is as an older CLI wrote it: this one writes "${to}".`,
         { file: 'package.json', fix: UPGRADE_PACKAGES }
       )

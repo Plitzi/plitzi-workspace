@@ -6,7 +6,6 @@ import { installCommand, managerFiles, managerPackageFields, runCommand } from '
 import {
   AUTHOR_FILE,
   BUILD_DIR,
-  BUILD_FILE,
   CHECKS_CACHE,
   CLI_DIR,
   CLI_DIR_INCLUDE,
@@ -149,12 +148,12 @@ export const projectScripts = (answers: CreateAnswers): Record<string, string> =
            */
           'start:dev-inspect': 'plitzi-server dev --inspect',
           /**
-           * What production runs: the server bundled (`${BUILD_FILE}`) — its entry and the modules it imports by their
+           * What production runs: the server bundled — its entry and the modules it imports by their
            * path, as JavaScript, with what they share in chunks. Node strips types by loading a TypeScript transformer
            * into the process, ~10 MB a server keeps for its whole life, and resolves and links every module it imports:
            * a deployment runs what `build` wrote, a few files and no TypeScript at all.
            */
-          build: `node ${BUILD_FILE}`,
+          build: 'plitzi-server build',
           'start:prod': 'plitzi-server start --production'
         }
       : {
@@ -171,10 +170,10 @@ export const projectScripts = (answers: CreateAnswers): Record<string, string> =
     ...(source === 'local' ? { author: mode === 'server' ? 'plitzi-server author' : `node ${AUTHOR_FILE}` } : {}),
     // How the space's source is written — its files, data, tokens, repeats — eslint's way; `lint` is the code's.
     ...(source === 'local' ? { 'lint:space': 'plitzi space lint' } : {}),
-    // One line per error — file(line,col) and the message — rather than a framed excerpt of each. Each of the three
-    // keeps what it read in tmp/ and reads again only what changed: a run's lint, run twice, 3.7 s then 0.5 s —
-    // and a run's task checks its copy again and again.
-    typecheck: `tsc -p tsconfig.json --noEmit --pretty false --incremental --tsBuildInfoFile ${CHECKS_CACHE}/tsc.tsbuildinfo`,
+    // Each of the three keeps what it read in tmp/ and reads again only what changed: a run's lint, run twice, 3.7 s
+    // then 0.5 s — and a run's task checks its copy again and again. `tsc` is told where by the CLI's `tsconfigBase`;
+    // eslint and prettier take it on their command line alone.
+    typecheck: 'tsc --noEmit',
     lint: `eslint . --cache --cache-location ${LINT_CACHE_FILE}`,
     format: `prettier --write . --cache --cache-location ${CHECKS_CACHE}/prettier.json`,
     // A module's own tests, beside it (`node --test`, Node stripping their types): run by `verify` and by every run's
@@ -214,22 +213,6 @@ export const packageJson = (answers: CreateAnswers, extra: Record<string, string
   )}\n`;
 
 /**
- * What `build` compiles: the server's own code, to `dist/`, with each relative `.ts` import rewritten to the `.js` it
- * becomes. The plugins are left out — the page server builds those itself, from their source.
- */
-/** `.plitzi/build.ts`: the server bundled for production, by the package that serves it — the rules are the server's. */
-export const buildScript = (): string => `/**
- * \`npm run build\`: the server as production runs it (\`start:prod\`), bundled into ${BUILD_DIR}/ — its entry, the modules it
- * imports by their path (the space, the runtime) and what they share. The plugins and functions are built from their
- * source when the server starts, as always. This file is the CLI's: \`plitzi upgrade\` keeps it current.
- */
-import { bundleProject } from '@plitzi/sdk-server/bundle';
-
-const { modules, chunks, ms } = await bundleProject();
-console.log(\`[build] \${modules} modules of the project and \${chunks} chunks of the packages they import, \${ms} ms\`);
-`;
-
-/**
  * The compiler options the CLI keeps up, in its own folder: the project's `tsconfig.json` extends them and says what
  * is read — so a folder of the project's own (`scripts/`, `tools/`) is added there without touching a file of the CLI's.
  */
@@ -242,6 +225,11 @@ export const tsconfigBase = ({ mode }: CreateAnswers): string =>
         moduleResolution: 'bundler',
         strict: true,
         noEmit: true,
+        // One line per error — file(line,col) and the message — rather than a framed excerpt of each.
+        pretty: false,
+        // What it read, kept to read again only what changed. Relative to this file, which sits in the CLI's folder.
+        incremental: true,
+        tsBuildInfoFile: `${path.posix.relative(CLI_DIR, CHECKS_CACHE)}/tsc.tsbuildinfo`,
         esModuleInterop: true,
         skipLibCheck: true,
         resolveJsonModule: true,
@@ -367,7 +355,9 @@ ${settingsSection(answers)}
 
 - \`${CLI_DIR}/\` is the CLI's part of the project — ${answers.source === 'local' ? 'the script that authors the space, ' : ''}${answers.mode === 'server' ? 'the types plugins import' : 'the base styles of the page'}
   — kept current by \`plitzi upgrade\`, as is \`${MAIN_FILE}\`, the entry point. Everything else you write is in \`src/\`;
-  \`${CLI_DIR}/README.md\` says what each of its folders is.
+  \`${CLI_DIR}/README.md\` says what each of its folders is. It is also where the CLI records the space the project came
+  from, its functions' working copy and the files \`create\` wrote, so \`plitzi space pull\`, \`space push\` and
+  \`upgrade\` know where they stand. Commit it.
 - \`public/\` is served to anyone who asks, as it is: every file in it is on the internet once the project is deployed.
   Pictures and files meant for every visitor go there — never a secret, a key, a private document or what only some
   visitors may read.${
@@ -386,8 +376,6 @@ ${settingsSection(answers)}
   keeps it elsewhere.`
       : ''
   }
-- \`.plitzi/\` is what the CLI records about the project — the space it came from, its functions' working copy, the
-  files \`create\` wrote — so \`plitzi space pull\`, \`space push\` and \`upgrade\` know where they stand. Commit it.
 
 ## The skills
 
@@ -640,7 +628,6 @@ export const projectFiles = (answers: CreateAnswers): ProjectFiles => ({
   'package.json': packageJson(answers),
   'tsconfig.json': tsconfig(answers),
   [TSCONFIG_BASE]: tsconfigBase(answers),
-  ...(answers.mode === 'server' ? { [BUILD_FILE]: buildScript() } : {}),
   '.gitignore': gitignore(answers),
   'README.md': readme(answers),
   'AGENTS.md': agentsFile(answers),

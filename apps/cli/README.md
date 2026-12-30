@@ -187,7 +187,7 @@ when an install fails the CLI says which setting names it.
 (`assets.d.ts`, server mode) or the page's base styles (`preflight.css`, client mode), the compiler options
 (`tsconfig.base.json`, which the project's own `tsconfig.json` extends — a folder of yours, `scripts/` or `tools/`, goes
 in its `include`), and a `README.md` saying what each folder of `src/` is. `src/main.ts`, the entry point, is the CLI's too, kept in `src/` where an entry point is
-looked for; `upgrade` keeps all of them current, and the build (`.plitzi/build.ts`, `bundleProject` of `@plitzi/sdk-server/bundle`) bundles the server into `dist/main.js`. In server mode it is a few lines: it authors the space
+looked for; `upgrade` keeps all of them current, and the build (`plitzi-server build`, which leaves a package of yours to `node_modules` with `--external <package>`) bundles the server into `dist/main.js`. In server mode it is a few lines: it authors the space
 (`authorProjectSpace` from `@plitzi/sdk-authoring/node`, which reads `src/space/` as `author` reads it) and hands
 it, the actions and the options to `serveProject` from `@plitzi/sdk-server/project`, which wires the rest from where the
 project keeps it — so a fix to the server arrives with `npm update`, not as a file to upgrade. Neither is told where the
@@ -383,7 +383,7 @@ to is kept by the files it is authored from (`tmp/plitzi-cache/authored`): each 
 no cache, and a home page that asks a CDN, a video host and a font service for dozens of files would ask on every load. A check reads two
 pages at a time, each at its widths at once, and waits 250 ms of quiet on the project's own pages (500 on another
 site's) — four pages at two widths went from 8.4 s to 3.1 s. A project's `typecheck`, `lint` and `format`
-keep what they read in `tmp/plitzi-cache/checks` (`--incremental`, `--cache`) and read again only what changed: a
+keep what they read in `tmp/plitzi-cache/checks` (`incremental` in `.plitzi/tsconfig.base.json`, `--cache`) and read again only what changed: a
 check run again in the same copy (lint 3.7 s → 0.5 s). A project whose scripts an older CLI wrote is told so by
 `plitzi doctor` (`script-outdated`), and `plitzi upgrade packages --write` brings them up to these.
 

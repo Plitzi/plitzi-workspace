@@ -421,8 +421,8 @@ describe('plitzi doctor', { timeout: 30_000 }, () => {
 
     const outdated = report.findings.filter(finding => finding.code === 'script-outdated');
     expect(outdated.map(finding => finding.message)).toEqual([
-      `The script start carries flags of Node's that Plitzi sets by itself now: "plitzi-server start" does the same.`,
-      `The script start:dev carries flags of Node's that Plitzi sets by itself now: "plitzi-server dev --watch src/panels" does the same.`
+      `The script start spells out what Plitzi does by itself now: "plitzi-server start" does the same.`,
+      `The script start:dev spells out what Plitzi does by itself now: "plitzi-server dev --watch src/panels" does the same.`
     ]);
     expect(outdated[0]).toMatchObject({ severity: 'warning', fix: 'plitzi upgrade packages --write' });
   });

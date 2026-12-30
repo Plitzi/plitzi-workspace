@@ -1,6 +1,7 @@
 import {
   ACTIONS_ENTRY,
   ADAPTERS_DIR,
+  CONNECTORS_DIR,
   DATA_DIR,
   FUNCTIONS_DIR,
   JOBS_FILE,
@@ -163,5 +164,5 @@ export const serverFiles = (answers: CreateAnswers): ProjectFiles => ({
   [SERVER_OPTIONS_FILE]: serverOptionsModule(answers.source !== 'cloud'),
   ...(answers.source === 'cloud' ? {} : { [ACTIONS_ENTRY]: actionsModule() }),
   // A project made from a space: the folders its actions and connectors are, there for `start:dev` to watch.
-  ...(answers.fromSpace ? { 'src/connectors/.gitkeep': '' } : {})
+  ...(answers.fromSpace ? { [`${CONNECTORS_DIR}/.gitkeep`]: '' } : {})
 });

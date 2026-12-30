@@ -195,12 +195,12 @@ its own server — the space gets a page for it at `/plitzi-preview`; a name tha
 refused saying which there are (`SpacePreviewError`).
 
 Production runs the project bundled — `bundleProject` of `@plitzi/sdk-server/bundle`, which the project's `build` calls
-(`.plitzi/build.ts`): `dist/main.js`, and the modules the server imports by their path as it runs — the space
+(`plitzi-server build`): `dist/main.js`, and the modules the server imports by their path as it runs — the space
 (`dist/space/index.js`) and the runtime (`dist/runtime/index.js`), where `projectModule` looks for them in a built
 project — with what they share in `dist/chunks/`, so the three are one copy of every package. React and the SDK stay in
 `node_modules`: the plugins the server compiles when it starts import them from there, and a second React would draw
 with other contexts. So does a native package, found by its manifest (`gypfile`, a binary, a loader of one), and one
-named in `external` — a package that reads its own files by a path of its own. The plugins and the functions are built
+named with `--external` — a package that reads its own files by a path of its own. The plugins and the functions are built
 from their source at boot, as always.
 
 The project is the working directory — where every script of its `package.json` runs it, and where a deployment runs
@@ -216,9 +216,10 @@ Its scripts run `plitzi-server`, which this package installs and which knows wha
 | `plitzi-server start` | `src/main.ts` |
 | `plitzi-server start --production` | `dist/main.js`, what `build` wrote, with `NODE_ENV=production` set by itself |
 | `plitzi-server dev` | `src/main.ts`, started again on a save to the server's own code. `--watch <path>` adds a folder or a file of the project's own, as many times as needed; `--inspect` (or `--inspect=<[host:]port>`) opens Node's inspector |
+| `plitzi-server build` | the server bundled for production into `dist/`. `--external <package>`, as many times as needed, leaves one to `node_modules` |
 | `plitzi-server author` | `.plitzi/author.ts`: the space authored, and what it found; `--json` for a tool |
 
-Each reads `.env` before any module of the project loads — what the environment already sets wins, and no file of the
+All but `build` read `.env` before any module of the project loads — what the environment already sets wins, and no file of the
 project reads it. A flag it does not know is refused; the project's own arguments go after `--`, and Node's in
 `NODE_OPTIONS`. A script written by hand runs Node itself — `node --env-file-if-exists=.env src/main.ts` — but for one
 Node watches: handed an env file under `--watch-path`, Node watches the folder it is in and restarts on every write there,

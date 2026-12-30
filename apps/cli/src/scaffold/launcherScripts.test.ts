@@ -7,6 +7,7 @@ describe('a script carrying the flags the CLI once wrote', () => {
     ['node --env-file-if-exists=.env src/main.ts', 'plitzi-server start'],
     ['NODE_ENV=production node --env-file-if-exists=.env dist/main.js', 'plitzi-server start --production'],
     ['node --env-file-if-exists=.env .plitzi/author.ts', 'plitzi-server author'],
+    ['node .plitzi/build.ts', 'plitzi-server build'],
     [
       'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/actions --watch-path=./src/functions --watch-path=./src/adapters src/main.ts',
       'plitzi-server dev'

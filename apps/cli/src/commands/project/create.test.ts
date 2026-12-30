@@ -151,10 +151,15 @@ describe('the scaffold', () => {
     expect(server.dependencies['@plitzi/sdk-server']).toBeTruthy();
     expect(client.dependencies['@plitzi/plitzi-sdk']).toBeTruthy();
     expect(client.scripts.start).toBe('vite');
-    // One line per type error, which an agent reads whole, rather than a framed excerpt of each.
-    expect(client.scripts.typecheck).toBe(
-      'tsc -p tsconfig.json --noEmit --pretty false --incremental --tsBuildInfoFile tmp/plitzi-cache/checks/tsc.tsbuildinfo'
-    );
+    // One line per type error, which an agent reads whole, and what it read kept in tmp/: the CLI's options, not flags.
+    expect(client.scripts.typecheck).toBe('tsc --noEmit');
+    expect(JSON.parse(scaffold(answers({ mode: 'client' }))['.plitzi/tsconfig.base.json'])).toMatchObject({
+      compilerOptions: {
+        pretty: false,
+        incremental: true,
+        tsBuildInfoFile: '../tmp/plitzi-cache/checks/tsc.tsbuildinfo'
+      }
+    });
   });
 
   /** The loop the client mode exists for: a save updates the page without reloading it. */
@@ -476,15 +481,16 @@ describe('the scaffold', () => {
     const files = scaffold(answers({ mode: 'server' }));
     const { scripts } = JSON.parse(files['package.json']) as { scripts: Record<string, string> };
 
-    expect(scripts.build).toBe('node .plitzi/build.ts');
-    expect(files['.plitzi/build.ts']).toContain("import { bundleProject } from '@plitzi/sdk-server/bundle';");
+    expect(scripts.build).toBe('plitzi-server build');
     // Production by itself: without it a deployed server is a development one.
     expect(scripts['start:prod']).toBe('plitzi-server start --production');
-    expect(files['tsconfig.build.json']).toBeUndefined();
-    expect(RETIRED_MACHINERY['tsconfig.build.json']).toBe('.plitzi/build.ts');
+    for (const older of ['.plitzi/build.ts', 'tsconfig.build.json']) {
+      expect(files[older]).toBeUndefined();
+      expect(RETIRED_MACHINERY[older]).toBe('package.json');
+    }
+
     // The same project from `src/main.ts` and from `dist/main.js`: the folder its scripts run in.
     expect(files['src/main.ts']).toContain('space: authorProjectSpace');
-    expect(scaffold(answers({ mode: 'client' }))['.plitzi/build.ts']).toBeUndefined();
   });
 
   // Claude Code finds the skill on its own; any other agent looks for AGENTS.md, and CLAUDE.md imports it.

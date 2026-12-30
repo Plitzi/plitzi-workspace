@@ -1,4 +1,4 @@
-import { ADAPTERS_DIR, BUILD_FILE, CLI_DIR, FUNCTIONS_DIR, MAIN_FILE, TSCONFIG_BASE } from './paths';
+import { ADAPTERS_DIR, BUILD_FILE, CLI_DIR, CONNECTORS_DIR, FUNCTIONS_DIR, MAIN_FILE, TSCONFIG_BASE } from './paths';
 
 /**
  * The files of a project that are this CLI's machinery rather than the project's own: what `plitzi upgrade` keeps up
@@ -15,7 +15,6 @@ export const MACHINERY: ReadonlySet<string> = new Set([
   // The entry point, in `src/` where one is looked for — and the CLI's folder, all of it.
   MAIN_FILE,
   `${CLI_DIR}/author.ts`,
-  BUILD_FILE,
   `${CLI_DIR}/preflight.css`,
   `${CLI_DIR}/assets.d.ts`,
   `${CLI_DIR}/README.md`,
@@ -37,17 +36,18 @@ export const MACHINERY: ReadonlySet<string> = new Set([
   'src/plugins/.gitkeep',
   `${FUNCTIONS_DIR}/.gitkeep`,
   `${ADAPTERS_DIR}/.gitkeep`,
-  'src/connectors/.gitkeep'
+  `${CONNECTORS_DIR}/.gitkeep`
 ]);
 
 /**
- * Machinery an older CLI wrote and this one no longer does, by the machinery file that read it: `plitzi upgrade` removes
- * one nobody changed since, once the file that read it is the CLI's current one — beside a reader the project made its
- * own, it is still read, and stays. One the project changed is its own, shown and left.
+ * Machinery an older CLI wrote and this one no longer does, by what read it: `plitzi upgrade` removes one nobody changed
+ * since, once the machinery file that read it is the CLI's current one, or no script of `package.json` names it. Beside a
+ * reader the project made its own it is still read, and stays. One the project changed is its own, shown and left.
  */
 export const RETIRED_MACHINERY: Readonly<Record<string, string>> = {
   // `.env` is read as the scripts start now (`plitzi-server`), before any module is.
   'src/env.ts': MAIN_FILE,
-  // `build` bundles the server now (`.plitzi/build.ts`), rather than compiling it with this config.
-  'tsconfig.build.json': BUILD_FILE
+  // `build` is `plitzi-server build` now; before it ran this file, and before that compiled with this config.
+  [BUILD_FILE]: 'package.json',
+  'tsconfig.build.json': 'package.json'
 };

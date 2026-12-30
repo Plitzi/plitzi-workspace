@@ -12,7 +12,7 @@ import { localPackages } from './localPackages';
 import { projectFormatter } from './projectFormatter';
 import { digestOf, readScaffoldRecord, writeScaffoldRecord } from './scaffoldRecord';
 import { readOrigin } from './spaceOrigin';
-import { machineryPlan, notesWith, readText, WRITES } from './upgradeFiles';
+import { machineryPlan, notesWith, ownRetired, readText, WRITES } from './upgradeFiles';
 import { activeRuns } from '../../core/record';
 import { refreshTeamAbout, TEAM_FILE } from '../../core/team';
 import { unifiedDiff } from '../../fix/diff';
@@ -124,20 +124,36 @@ const stringsOf = (value: unknown): Record<string, string> =>
       )
     : {};
 
+/** The scripts of a `package.json`, as its text says them: none, when there is none. */
+export const scriptsOf = (text: string | undefined): Record<string, string> => {
+  const parsed: unknown = JSON.parse(text ?? '{}');
+
+  return isRecord(parsed) ? stringsOf(parsed.scripts) : {};
+};
+
 /**
  * `package.json` brought up to the CLI. `wrote` is what the CLI wrote of its scripts (the scaffold record): one the
  * project still has as written is the CLI's and takes today's command; one it changed is its own and is only said —
  * replaced when `take` names it (`script:start`), as one an older CLI wrote before its scripts were recorded is. One
  * that only carries the flags the CLI once wrote there takes the command that knows them, whoever wrote it, the folders
  * it added to the watch kept (`launcherScript`).
- * `local` names the packages installed locally, whose range is the project's to change with what it installs.
+ * `local` names the packages installed locally, whose range is the project's to change with what it installs. `ownFiles`
+ * are the CLI's files the project changed: a script that runs one runs the project's own code, and stays.
  */
 export const planPackages = (
   text: string,
   answers: CreateAnswers,
-  wrote: Record<string, string> = {},
-  local: ReadonlySet<string> = new Set(),
-  take: readonly string[] = []
+  {
+    wrote = {},
+    local = new Set(),
+    take = [],
+    ownFiles = []
+  }: {
+    wrote?: Record<string, string>;
+    local?: ReadonlySet<string>;
+    take?: readonly string[];
+    ownFiles?: readonly string[];
+  } = {}
 ): PackagesPlan => {
   const parsed: unknown = JSON.parse(text);
   const ours: unknown = JSON.parse(packageJson(answers));
@@ -150,11 +166,15 @@ export const planPackages = (
     if (!(name in scripts)) {
       plan.scripts.push({ name, command });
       scripts[name] = command;
-    } else if (scripts[name] !== command && (wrote[name] === scripts[name] || take.includes(`script:${name}`))) {
-      plan.updatedScripts.push({ name, from: scripts[name], to: command });
-      scripts[name] = command;
     } else if (scripts[name] !== command) {
-      const launcher = answers.mode === 'server' ? launcherScript(scripts[name]) : undefined;
+      const taken = take.includes(`script:${name}`);
+      const own = !taken && ownFiles.some(file => scripts[name].includes(file));
+      const launcher =
+        taken || (!own && wrote[name] === scripts[name])
+          ? command
+          : !own && answers.mode === 'server'
+            ? launcherScript(scripts[name])
+            : undefined;
       if (launcher === undefined) {
         plan.ownScripts.push({ name, yours: scripts[name], ours: command });
       } else {
@@ -547,11 +567,24 @@ export const upgrade = async (parts: readonly string[], options: UpgradeOptions)
 
   const answers = plitzi ? await answersFor(root, plitzi, manager, origin !== undefined) : undefined;
 
+  const manifest = await readText(path.join(root, 'package.json'));
+  const local = await localPackages(root);
+  const packages =
+    answers && manifest !== undefined && wanted.has('packages')
+      ? planPackages(manifest, answers, {
+          wrote: record?.scripts,
+          local: new Set(local.map(entry => entry.name)),
+          take: options.take,
+          ownFiles: await ownRetired(root, record?.files ?? {}, options.take)
+        })
+      : undefined;
+
   if (answers && wanted.has('files')) {
     const recorded = record?.files ?? {};
     const { plans, seeds, retired, spaces } = await machineryPlan(root, answers, {
       ...(origin ? { origin } : {}),
       recorded,
+      scripts: scriptsOf(packages?.after ?? manifest),
       take: options.take ?? []
     });
     if (write) {
@@ -616,15 +649,8 @@ export const upgrade = async (parts: readonly string[], options: UpgradeOptions)
   }
 
   if (answers && wanted.has('packages')) {
-    const text = await readText(path.join(root, 'package.json'));
-    const wrote = record?.scripts;
-    const local = await localPackages(root);
-    const plan =
-      text === undefined
-        ? undefined
-        : planPackages(text, answers, wrote, new Set(local.map(entry => entry.name)), options.take ?? []);
-    if (plan) {
-      const { after, recorded, ...rest } = plan;
+    if (packages) {
+      const { after, recorded, ...rest } = packages;
       let installed: NonNullable<UpgradeReport['packages']>['install'];
       if (after !== undefined) {
         installed = 'needed';

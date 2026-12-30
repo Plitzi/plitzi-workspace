@@ -6,6 +6,7 @@ import { NOTES_FILE, servedSkills } from '@plitzi/sdk-shared/instructions';
 
 import {
   ACTIONS_ENTRY,
+  CONNECTORS_DIR,
   DATA_DIR,
   FUNCTIONS_DIR,
   RUNTIME_BUNDLE,
@@ -265,7 +266,7 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
     asJson.push(`src/actions/${identifier}.json stays JSON: ${reading.reason}`);
   });
   exported.connectors.forEach(({ identifier, name, manifest }) => {
-    files[`src/connectors/${identifier}.json`] = `${JSON.stringify({ id: identifier, name, manifest }, null, 2)}\n`;
+    files[`${CONNECTORS_DIR}/${identifier}.json`] = `${JSON.stringify({ id: identifier, name, manifest }, null, 2)}\n`;
   });
   files[ACTIONS_ENTRY] = actionsModule(coded);
   const functions = Object.fromEntries(

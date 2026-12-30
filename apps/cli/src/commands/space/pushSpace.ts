@@ -11,7 +11,7 @@ import { SPACE_IMPORT_FORMAT } from '@plitzi/sdk-shared/source';
 
 import { authorizedRequest } from '../../account/session';
 import { projectRun } from '../../scaffold/packageManager';
-import { ACTIONS_ENTRY, DATA_DIR, PUBLIC_DIR } from '../../scaffold/paths';
+import { ACTIONS_ENTRY, CONNECTORS_DIR, DATA_DIR, PUBLIC_DIR } from '../../scaffold/paths';
 import { versionLabel } from '../project/createFrom';
 import { PUBLIC_ASSETS_DIR, dataReadsOf, onItsCdn, projectDataFiles, tokenOf } from '../project/projectFiles';
 import { loadProjectSpace } from '../project/projectSpace';
@@ -95,7 +95,7 @@ const projectActions = async (root: string): Promise<SpaceImport['actions'] | { 
  * any leaves the space's as they are, rather than removing one added in the builder since.
  */
 const projectConnectors = async (root: string): Promise<SpaceImport['connectors'] | { problem: string }> => {
-  const read = await readJsonFolder(path.join(root, 'src/connectors'));
+  const read = await readJsonFolder(path.join(root, CONNECTORS_DIR));
   if (!read || read.length === 0) {
     return undefined;
   }
@@ -105,7 +105,7 @@ const projectConnectors = async (root: string): Promise<SpaceImport['connectors'
   );
 
   return broken
-    ? { problem: `src/connectors/${broken.file} is not a connector: { "id", "name", "manifest" }.` }
+    ? { problem: `${CONNECTORS_DIR}/${broken.file} is not a connector: { "id", "name", "manifest" }.` }
     : read.flatMap(({ value }) =>
         isRecord(value) && typeof value.id === 'string' && isRecord(value.manifest)
           ? [

@@ -1,4 +1,4 @@
-import { AUTHOR_FILE, BUILD_DIR, MAIN_FILE, SERVER_CODE_DIRS } from './paths';
+import { AUTHOR_FILE, BUILD_DIR, BUILD_FILE, MAIN_FILE, SERVER_CODE_DIRS } from './paths';
 
 /**
  * The scripts an older CLI wrote with Node's flags in them (`node --import @plitzi/sdk-server/env --watch-path=… …`),
@@ -54,6 +54,10 @@ const nodeRun = (command: string) => {
  * project's own, a file of its own, `.env` left unread. A folder it watches besides Plitzi's is kept (`--watch`).
  */
 export const launcherScript = (command: string): string | undefined => {
+  if (command.trim() === `node ${BUILD_FILE}`) {
+    return 'plitzi-server build';
+  }
+
   const run = nodeRun(command);
   if (!run || !(run.env || run.preload)) {
     return undefined;

@@ -7,10 +7,10 @@ import { parseArgs } from 'node:util';
 import { AUTHOR_FILE, BUILD_DIR, MAIN_FILE, SERVER_CODE_DIRS } from '@plitzi/sdk-shared/project/paths';
 
 /**
- * `plitzi-server start`, `dev` and `author`: how a project's server is run, so a project's `package.json` names the
+ * `plitzi-server start`, `dev`, `build` and `author`: how a project's server is run, so a project's `package.json` names the
  * command and none of the flags Node needs for it — which change with Plitzi, and are its to know.
  *
- * Each reads the project's `.env` before any module of the project is evaluated, a variable the environment already sets
+ * What runs the project's code reads its `.env` before any module of the project is evaluated, a variable the environment already sets
  * kept: `serverOptions.ts` and the actions read it at their top level.
  */
 
@@ -23,6 +23,9 @@ const USAGE = `plitzi-server — a project's server, run from its root with its 
   dev [--inspect[=<[host:]port>]] [--watch <path>]...
                          serve it while developing, started again on a save to the server's own code;
                          --watch adds a folder or file of your own, --inspect opens Node's inspector (127.0.0.1:9229)
+  build [--external <package>]...
+                         bundle the server for production into ${BUILD_DIR}/; --external leaves a package of yours to
+                         node_modules: one that reads files of its own by their path
   author [--json]        author the space and say what it found (${AUTHOR_FILE})
 
   --verbose              every line the server has to say
@@ -34,6 +37,7 @@ export type Launch =
   | { kind: 'run'; file: string; args: string[]; production: boolean }
   /** Node started again with what only its command line takes: its watcher, the inspector. */
   | { kind: 'watch'; nodeArgs: string[] }
+  | { kind: 'build'; external: string[] }
   | { kind: 'help' }
   | { kind: 'refused'; why: string };
 
@@ -42,6 +46,7 @@ const refused = (why: string): Launch => ({ kind: 'refused', why });
 const OPTIONS = {
   start: { production: { type: 'boolean' }, verbose: { type: 'boolean' }, help: { type: 'boolean' } },
   dev: { watch: { type: 'string', multiple: true }, verbose: { type: 'boolean' }, help: { type: 'boolean' } },
+  build: { external: { type: 'string', multiple: true }, help: { type: 'boolean' } },
   author: { json: { type: 'boolean' }, help: { type: 'boolean' } }
 } as const;
 
@@ -73,6 +78,17 @@ const planStart = (root: string, args: string[], own: string[]): Launch => {
   }
 
   return { kind: 'run', file, args: [...passed(values, ['verbose']), ...own], production };
+};
+
+const planBuild = (root: string, args: string[]): Launch => {
+  const { values } = parseArgs({ args, options: OPTIONS.build });
+  if (values.help) {
+    return { kind: 'help' };
+  }
+
+  return missing(root, MAIN_FILE)
+    ? refused(`${MAIN_FILE} is not in ${root}: run it in a project.`)
+    : { kind: 'build', external: values.external ?? [] };
 };
 
 const planAuthor = (root: string, args: string[], own: string[]): Launch => {
@@ -135,15 +151,35 @@ export const planLaunch = (argv: readonly string[], root: string, preload: strin
   const cut = rest.indexOf('--');
   const args = cut === -1 ? rest : rest.slice(0, cut);
   const own = cut === -1 ? [] : rest.slice(cut + 1);
+  const plans: Record<Command, () => Launch> = {
+    start: () => planStart(root, args, own),
+    dev: () => planDev(root, args, own, preload),
+    build: () => planBuild(root, args),
+    author: () => planAuthor(root, args, own)
+  };
   try {
-    return command === 'start'
-      ? planStart(root, args, own)
-      : command === 'dev'
-        ? planDev(root, args, own, preload)
-        : planAuthor(root, args, own);
+    return plans[command]();
   } catch (error) {
     // A flag mistyped — `--prod` — is never passed on unsaid: it would serve a development server in production.
     return refused(error instanceof Error ? error.message : String(error));
+  }
+};
+
+const build = async (external: string[]): Promise<void> => {
+  // Only for a build: a server that starts never loads what bundles one.
+  const { bundleProject } = await import('./bundle');
+  try {
+    const { modules, chunks, ms } = await bundleProject({ external });
+    process.stdout.write(
+      `[build] ${modules} modules of the project and ${chunks} chunks of the packages they import, ${ms} ms\n`
+    );
+  } catch (error) {
+    // What esbuild refuses it has printed already, each at its file and line.
+    if (!(error instanceof Error && 'errors' in error)) {
+      throw error;
+    }
+
+    process.exitCode = 1;
   }
 };
 
@@ -179,6 +215,12 @@ export const launch = async (argv: readonly string[], preload: string): Promise<
     // Windows has no such call. Ctrl-C reaches every process of the console: this one waits for the server's own end.
     process.on('SIGINT', () => undefined);
     process.exitCode = spawnSync(process.execPath, plan.nodeArgs, { stdio: 'inherit' }).status ?? 1;
+
+    return true;
+  }
+
+  if (plan.kind === 'build') {
+    await build(plan.external);
 
     return true;
   }

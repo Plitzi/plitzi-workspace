@@ -45,7 +45,7 @@ const scaffoldCliServer = async (workspaceRoot: string): Promise<void> => {
     '--no-install'
   ]);
   // What a deployment runs: the project's own `build`, in the project — the server bundled by the workspace's sdk-server.
-  await run('node', ['.plitzi/build.ts'], { cwd: dir });
+  await run('node', [path.join(workspaceRoot, 'apps/server/bin/plitzi-server.mjs'), 'build'], { cwd: dir });
 };
 
 export const TARGETS: Target[] = [

@@ -6,7 +6,7 @@ import { branchNameOf, isBranchDocumentsKey, isBranchName, readWorkingPlace } fr
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { isTextFile } from '../../scaffold/fromSpace';
-import { ACTIONS_DIR, SPACE_DIR } from '../../scaffold/paths';
+import { ACTIONS_DIR, CONNECTORS_DIR, SPACE_DIR } from '../../scaffold/paths';
 
 import type { Formatter } from './projectFormatter';
 import type { ProjectFromSpace } from '../../scaffold/fromSpace';
@@ -60,7 +60,7 @@ const isStrings = (value: unknown): value is Record<string, string> =>
 export const digest = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
 
 /** The folders the space part is made of: the pages, the actions, the connectors. */
-export const SPACE_FOLDERS = [`${SPACE_DIR}/`, `${ACTIONS_DIR}/`, 'src/connectors/'];
+export const SPACE_FOLDERS = [`${SPACE_DIR}/`, `${ACTIONS_DIR}/`, `${CONNECTORS_DIR}/`];
 
 /** The space is code and JSON: a folder's `.gitkeep`, or a note beside its files, is never part of it. */
 export const isSpaceFile = (file: string): boolean =>

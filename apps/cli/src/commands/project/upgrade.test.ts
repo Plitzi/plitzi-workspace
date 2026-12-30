@@ -503,6 +503,49 @@ describe('plitzi upgrade', () => {
     });
   });
 
+  /** `.plitzi/build.ts` was how a project built, and where one named the packages to leave out of the bundle. */
+  describe('a project whose build ran .plitzi/build.ts', () => {
+    const older = "import { bundleProject } from '@plitzi/sdk-server/bundle';\n\nawait bundleProject();\n";
+    const builtByOlderCli = async (text = older): Promise<void> => {
+      const manifest = JSON.parse(await read('package.json')) as { scripts: Record<string, string> };
+      const scripts = { ...manifest.scripts, build: 'node .plitzi/build.ts' };
+      await fs.writeFile(file('package.json'), `${JSON.stringify({ ...manifest, scripts }, null, 2)}\n`);
+      await fs.writeFile(file('.plitzi/build.ts'), text);
+      const record = await readScaffoldRecord(root);
+      await writeScaffoldRecord(root, '0.40.30', {
+        files: { ...record?.files, '.plitzi/build.ts': digestOf(older) },
+        scripts
+      });
+    };
+    const buildScript = async (): Promise<string> =>
+      (JSON.parse(await read('package.json')) as { scripts: Record<string, string> }).scripts.build;
+
+    it('takes the command, and the file goes with the script that ran it — never before it', async () => {
+      await builtByOlderCli();
+
+      await run(['files'], { write: true });
+      expect(await read('.plitzi/build.ts')).toBe(older);
+
+      expect(recordsIn((await run([])).files)).toContainEqual({ file: '.plitzi/build.ts', status: 'removed' });
+      await run(['files', 'packages'], { write: true });
+      expect(await buildScript()).toBe('plitzi-server build');
+      await expect(fs.access(file('.plitzi/build.ts'))).rejects.toThrow();
+    });
+
+    it('keeps both when the project made the file its own, until --take names it', async () => {
+      await builtByOlderCli(older.replace('()', "({ external: ['a-package'] })"));
+
+      const shown = await run(['files', 'packages'], { write: true });
+      expect(shown.packages).toMatchObject({ ownScripts: [{ name: 'build', yours: 'node .plitzi/build.ts' }] });
+      expect(await buildScript()).toBe('node .plitzi/build.ts');
+      expect(await read('.plitzi/build.ts')).toContain('a-package');
+
+      await run(['files', 'packages'], { write: true, take: ['.plitzi/build.ts'] });
+      expect(await buildScript()).toBe('plitzi-server build');
+      await expect(fs.access(file('.plitzi/build.ts'))).rejects.toThrow();
+    });
+  });
+
   // Taking the CLI's AGENTS.md showed the project's own section as deleted, and nothing said NOTES.md was its place.
   it('moves the sections of the project’s own in AGENTS.md to NOTES.md when the CLI’s is taken', async () => {
     const ours = await read('AGENTS.md');

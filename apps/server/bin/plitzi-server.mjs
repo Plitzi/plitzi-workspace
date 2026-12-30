@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `plitzi-server`: a project's server run (`start`, `dev`, `author` — `src/launch.ts`), and a deployment's release steps:
+// `plitzi-server`: a project's server run (`start`, `dev`, `build`, `author` — `src/launch.ts`), and a deployment's release steps:
 // maintenance on and off, the schemas migrated (`src/operate.ts`).
 import { createInterface } from 'node:readline/promises';
 

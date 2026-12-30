@@ -267,7 +267,9 @@ const buildChecks = async (root: string): Promise<Finding[]> => {
   const manifest: unknown = JSON.parse((await readOptional(path.join(root, 'package.json'))) ?? '{}');
   const scripts = isRecord(manifest) && isRecord(manifest.scripts) ? manifest.scripts : {};
   const startProd = typeof scripts['start:prod'] === 'string' ? scripts['start:prod'] : '';
-  const builds = typeof scripts.build === 'string' && scripts.build.includes(BUILD_FILE);
+  const builds =
+    typeof scripts.build === 'string' &&
+    (/plitzi-server build\b/.test(scripts.build) || scripts.build.includes(BUILD_FILE));
   const runs = /node\s+(?:--\S+\s+)*(\S+\.js)\b/.exec(startProd)?.[1];
   const written = `${BUILD_DIR}/${path.basename(MAIN_FILE).replace(/\.ts$/, '.js')}`;
   if (!builds || !runs || path.normalize(runs) === path.normalize(written)) {

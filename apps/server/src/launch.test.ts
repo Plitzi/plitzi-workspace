@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { planLaunch } from './launch';
+import { launch, planLaunch } from './launch';
 
 import type { ChildProcess } from 'node:child_process';
 
@@ -129,6 +129,13 @@ describe('what plitzi-server runs', () => {
     });
   });
 
+  it('builds a project, leaving to node_modules what it names', async () => {
+    expect(plan('build')).toEqual({ kind: 'build', external: [] });
+    expect(plan('build', '--external', 'a', '--external', '@b/c')).toEqual({ kind: 'build', external: ['a', '@b/c'] });
+    await fs.rm(path.join(root, 'src/main.ts'));
+    expect(plan('build')).toMatchObject({ kind: 'refused' });
+  });
+
   it('authors a project whose space is its own', async () => {
     expect(plan('author')).toMatchObject({ kind: 'refused' });
     await write('.plitzi/author.ts', SAYS);
@@ -183,4 +190,36 @@ describe('the process it runs', () => {
     );
     expect(dev.runs().at(-1)).toMatchObject({ key: 'b' });
   }, 25_000);
+});
+
+describe('plitzi-server build', () => {
+  // In this process: what bundles a project is imported as the package's build has it, not as Node reads its source.
+  const build = async (): Promise<string> => {
+    vi.spyOn(process, 'cwd').mockReturnValue(root);
+    const said = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    await launch(['build'], PRELOAD);
+
+    return said.mock.calls.join('');
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it('writes what start --production serves', async () => {
+    expect(await build()).toContain('[build] 1 modules of the project');
+    vi.restoreAllMocks();
+
+    const served = start(['start', '--production']);
+    expect(await served.ended).toBe(0);
+    expect(served.runs()).toMatchObject([{ script: path.join(root, 'dist/main.js'), mode: 'production' }]);
+  });
+
+  it('fails on what does not bundle, which esbuild has said, with no stack of its own', async () => {
+    await write('src/main.ts', "import 'a-package-nobody-has';\n");
+
+    expect(await build()).toBe('');
+    expect(process.exitCode).toBe(1);
+  });
 });

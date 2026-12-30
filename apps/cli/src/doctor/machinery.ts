@@ -1,8 +1,11 @@
+import path from 'node:path';
+
 import { sayer } from './types';
 import { compareVersions, versionOf } from './versions';
-import { machineryPlan } from '../commands/project/upgradeFiles';
+import { scriptsOf } from '../commands/project/upgrade';
+import { machineryPlan, readText } from '../commands/project/upgradeFiles';
 import { projectDlx } from '../scaffold/packageManager';
-import { AUTHOR_FILE, BUILD_FILE, MAIN_FILE, TSCONFIG_BASE } from '../scaffold/paths';
+import { AUTHOR_FILE, MAIN_FILE, TSCONFIG_BASE } from '../scaffold/paths';
 import { CLI_VERSION } from '../scaffold/project';
 
 import type { Check, Finding } from './types';
@@ -20,7 +23,6 @@ const ESSENTIAL: ReadonlySet<string> = new Set([
   MAIN_FILE,
   AUTHOR_FILE,
   TSCONFIG_BASE,
-  BUILD_FILE,
   'vite.config.ts',
   'index.html',
   '.gitignore'
@@ -52,7 +54,8 @@ export const checkMachinery: Check = async ({ root, answers, origin, record }) =
 
   const { plans, retired } = await machineryPlan(root, answers, {
     ...(origin ? { origin } : {}),
-    recorded: record?.files ?? {}
+    recorded: record?.files ?? {},
+    scripts: scriptsOf(await readText(path.join(root, 'package.json')))
   });
   for (const plan of plans) {
     if (plan.status === 'added') {

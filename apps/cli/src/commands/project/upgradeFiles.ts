@@ -193,21 +193,43 @@ export interface RetiredPlan {
   status: 'removed' | 'retired';
 }
 
+/** What the CLI no longer writes, still there and changed by the project: its own code now, and a script's that runs it. */
+export const ownRetired = async (
+  root: string,
+  recorded: Record<string, string>,
+  take: readonly string[] = []
+): Promise<string[]> => {
+  const found = await Promise.all(
+    Object.keys(RETIRED_MACHINERY).map(async file => {
+      const yours = await readText(path.join(root, file));
+      const taken = take.includes('all') || take.includes(file);
+
+      return yours !== undefined && !taken && recorded[file] !== digestOf(yours) ? [file] : [];
+    })
+  );
+
+  return found.flat();
+};
+
 /**
  * What the CLI no longer writes (`RETIRED_MACHINERY`), still in the project: removed when nobody changed it since the
- * CLI wrote it, or `--take` names it — `retired`, left, when the project did. Only once the machinery file that read it
- * is the CLI's current one: beside one the project made its own, it is still read.
+ * CLI wrote it, or `--take` names it — `retired`, left, when the project did. Only once nothing reads it: the machinery
+ * file that did is the CLI's current one, and no script (`scripts`) names it.
  */
 const planRetired = async (
   root: string,
   plans: readonly FilePlan[],
   recorded: Record<string, string>,
-  take: readonly string[]
+  take: readonly string[],
+  scripts: Readonly<Record<string, string>>
 ): Promise<RetiredPlan[]> => {
+  const isRead = (file: string, by: string): boolean =>
+    by === 'package.json' ? Object.values(scripts).some(command => command.includes(file)) : !theClisAfter(plans, by);
+
   const planned = await Promise.all(
     Object.entries(RETIRED_MACHINERY).map(async ([file, readBy]): Promise<RetiredPlan | undefined> => {
       const yours = await readText(path.join(root, file));
-      if (yours === undefined || !theClisAfter(plans, readBy)) {
+      if (yours === undefined || isRead(file, readBy)) {
         return undefined;
       }
 
@@ -229,7 +251,18 @@ const planRetired = async (
 export const machineryPlan = async (
   root: string,
   answers: CreateAnswers,
-  { origin, recorded, take = [] }: { origin?: SpaceOrigin; recorded: Record<string, string>; take?: readonly string[] }
+  {
+    origin,
+    recorded,
+    scripts,
+    take = []
+  }: {
+    origin?: SpaceOrigin;
+    recorded: Record<string, string>;
+    /** The scripts of `package.json`, as they are to be once the upgrade is made. */
+    scripts: Readonly<Record<string, string>>;
+    take?: readonly string[];
+  }
 ): Promise<{ plans: FilePlan[]; seeds: FilePlan[]; retired: RetiredPlan[]; spaces: string[] }> => {
   // A file the space gave in the CLI's place is the space's, kept by `plitzi space pull` — never offered here.
   const given = new Set(Object.keys(origin?.files ?? {}));
@@ -240,7 +273,7 @@ export const machineryPlan = async (
   return {
     plans,
     seeds: await planSeeds(root, seedFiles(answers), plans),
-    retired: await planRetired(root, plans, recorded, take),
+    retired: await planRetired(root, plans, recorded, take, scripts),
     spaces: machinery.filter(([file]) => given.has(file)).map(([file]) => file)
   };
 };
